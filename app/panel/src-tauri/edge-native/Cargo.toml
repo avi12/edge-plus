@@ -26,22 +26,16 @@ features = [
   "Win32_System_Threading",
   "Win32_System_Time",
   "Win32_UI_Shell",
-  "Win32_UI_WindowsAndMessaging",
+  "Win32_UI_WindowsAndMessaging"
 ]
 
 [dependencies.windows]
 version = "0.61"
-features = [
-  "ApplicationModel",
-  "Data_Xml_Dom",
-  "Foundation",
-  "Management_Deployment",
-  "UI_Notifications",
-]
+features = ["ApplicationModel", "Data_Xml_Dom", "Foundation", "Management_Deployment", "UI_Notifications"]
 
 # The one place unsafe FFI is allowed; the core crate forbids it.
 
-# avi12-lint:begin rust-config (generated from rust-config-avi12; edit avi12-rust.local.toml)
+# avi12-lint:begin rust-config (generated from lint-config rust-config; edit avi12-rust.local.toml)
 [lints.rust]
 # edge-native is the Win32 and COM layer
 unsafe_code = "allow"
