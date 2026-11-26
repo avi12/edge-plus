@@ -1,5 +1,5 @@
 {
-  "extends": ["stylelint-config-avi12"],
+  "extends": ["lint-config/stylelint"],
   "rules": {
     "value-keyword-case": ["lower", { "ignoreProperties": ["-winui-based-on"] }]
   }

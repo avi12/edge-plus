@@ -18,7 +18,7 @@
   listed: one the catalogue does not name is reported UNKNOWN with its top-row
   colour.
 
-  It injects only into the Edge it starts, but `pnpm dev` injects into every
+  It injects only into the Edge it starts, but `bun run dev` injects into every
   Edge, so run it on a desktop of its own when that is running.
 
 .EXAMPLE

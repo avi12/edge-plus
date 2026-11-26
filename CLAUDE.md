@@ -172,12 +172,12 @@ side and must match the DLL's (`app/dll/src/{config.h,dllmain.cpp,log.h}`).
   `unsafe` and every Win32 / WinRT call the core makes; the core forbids
   `unsafe`.
 - **The window** (`ui/`, TypeScript) is a separate Node process the core
-  starts. It draws WinUI's own controls through dynwinrt's bindings (`pnpm
+  starts. It draws WinUI's own controls through dynwinrt's bindings (`bun run
   restore` generates them into `.winapp/bindings`; `ui/window/winui.ts` is their
   one import site), renders the View the core sends and answers with Actions,
   one JSON line each way. The View is state only (enums and values): every
   word the window shows is in its `.svelte` markup, so a saved text edit hot
-  reloads like any other, in `pnpm dev` and `pnpm app` alike. The feature
+  reloads like any other, in `bun run dev` and `bun run app` alike. The feature
   titles and the paused-build sentence, which the core's toast says too, have
   one home both read: `ui/window/wording/shared-wording.json`. The core's own
   sentences (toasts, action errors) stay in `wording.rs`. `ui/protocol.g.ts` is
@@ -193,7 +193,7 @@ side and must match the DLL's (`app/dll/src/{config.h,dllmain.cpp,log.h}`).
   the package's compiler requires.
 - **The window kit**: a release exe embeds Node, the bundled scripts, dynwinrt
   (with `vcruntime140.dll` beside its native module, which a clean Windows
-  lacks), the Windows App SDK bootstrapper and runtime packages (`pnpm
+  lacks), the Windows App SDK bootstrapper and runtime packages (`bun run
   build:window`), unpacked under the data folder once per kit; the core
   installs the runtime for the user when it is missing. An exe built inside the
   checkout runs `ui/` with the Node on PATH instead.
@@ -209,21 +209,21 @@ side and must match the DLL's (`app/dll/src/{config.h,dllmain.cpp,log.h}`).
   `is`/`has`/`can`/`should` booleans and full words everywhere (clippy's
   `min-ident-chars` and oxlint's `id-length` enforce it). The `if` and enum
   rules apply.
-- **Build, test, run** (in `app/panel`): `pnpm restore` once, `pnpm
-  build` (the kit, then the release exe), `pnpm test` (`node --test` and `cargo
-  test`), `pnpm app` (the full panel from source), and `pnpm dev` (the real Rust core, with the window kept up for good: `ui/dev/dev-server.ts`).
-  `pnpm dev:sandbox` gives the core its own data folder (`LOCALAPPDATA` under `.verify/`)
+- **Build, test, run** (in `app/panel`): `bun run restore` once, `bun run
+  build` (the kit, then the release exe), `bun run test` (`node --test` and `cargo
+  test`), `bun run app` (the full panel from source), and `bun run dev` (the real Rust core, with the window kept up for good: `ui/dev/dev-server.ts`).
+  `bun run dev:sandbox` gives the core its own data folder (`LOCALAPPDATA` under `.verify/`)
   and reads Edge's version from the install folder
   (`EDGEPLUS_SIMULATE_EDGE_DIR`), so your Edge and settings stay untouched; a
   saved `.svelte`/`.ts` hot reloads in place, a saved `.rs` rebuilds, a good
   build swaps the core it started, a failed one keeps the old core and prints
   the error, and the window never closes (the core is told to start
-  `ui/dev/relay.ts` as its window through `EDGEPLUS_WINDOW_COMMAND`). `pnpm
+  `ui/dev/relay.ts` as its window through `EDGEPLUS_WINDOW_COMMAND`). `bun run
   dev` is live: the core runs on the machine itself and **injects into every
-  Edge on the pinned build**; `pnpm dev:sandbox` is the same in a sandbox. Both refuse to start while an `edgeplus.exe` runs. There
-  is no fake core: the window tests (`pnpm test:windows`) and `scripts/capture.ts`
+  Edge on the pinned build**; `bun run dev:sandbox` is the same in a sandbox. Both refuse to start while an `edgeplus.exe` runs. There
+  is no fake core: the window tests (`bun run test:windows`) and `scripts/capture.ts`
   drive the same sandboxed real core (`test/real-core.ts`; `cargo build` first).
-- **Never run the full panel against Avi's Edge** unless asked (`pnpm dev` is
+- **Never run the full panel against Avi's Edge** unless asked (`bun run dev` is
   live because Avi asked for it, so theme changes reach his Edge): at start it
   injects the DLL into every Edge browser process on the pinned build,
   replacing a loaded DLL that differs from the one it carries. To compare it
@@ -237,7 +237,7 @@ side and must match the DLL's (`app/dll/src/{config.h,dllmain.cpp,log.h}`).
   clang-format, clang-tidy's fixes and the panel's fixers). The gate is
   clang-format (`.clang-format`), clang-tidy (`.clang-tidy`, correctness as
   errors), a restricted-syntax pass, the `shared.g.rs` freshness check, the
-  panel's `pnpm lint:verify` (`avi12-lint`: oxlint, oxfmt, stylelint and ESLint for the Svelte files, from `avi12/lint-config` v0.4.8; clippy at `-D warnings`, rustfmt,
+  panel's `bun run lint:verify` (`avi12-lint`: oxlint, oxfmt, stylelint and ESLint for the Svelte files, from `avi12/lint-config` v0.4.8; clippy at `-D warnings`, rustfmt,
   `tsc`, svelte-check, the fallow audit and winui-svelte's `check:editor`,
   which fails on anything VS Code's Svelte language server would underline or
   show as `any`) and the window protocol's freshness. Every `.svelte` file

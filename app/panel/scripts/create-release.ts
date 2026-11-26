@@ -8,7 +8,7 @@ import { createRelease, feedFileName } from "winui-svelte/updater";
 // downloads to install (the same exe, which installs itself when run outside
 // the install), in out/release for .github/workflows/release.yml to attach.
 //
-//   pnpm create-release
+//   bun run create-release
 //
 // EDGEPLUS_CHANNEL names a channel (beta writes releases.beta.json, the file
 // feedFileName gives it); without it the feed is releases.json, the one an

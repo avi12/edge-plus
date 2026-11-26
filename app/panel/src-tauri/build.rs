@@ -77,7 +77,7 @@ fn main() -> Result<(), String> {
     embed_window_kit(&manifest.join("..").join("dist").join("window"), &out_dir)
 }
 
-// A release build carries the window kit (`pnpm build:window`) when one is
+// A release build carries the window kit (`bun run build:window`) when one is
 // built; a dev build runs the checkout's TypeScript instead (window_kit.rs).
 fn embed_window_kit(kit: &Path, out_dir: &Path) -> Result<(), String> {
     println!("cargo::rustc-check-cfg=cfg(window_kit)");

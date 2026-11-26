@@ -20,16 +20,16 @@
     "dev:sandbox": "node --disable-warning=ExperimentalWarning ui/dev/dev-server.ts --sandbox",
     "build:window": "node --disable-warning=ExperimentalWarning scripts/build-window.ts",
     "create-release": "node --disable-warning=ExperimentalWarning scripts/create-release.ts",
-    "build": "pnpm build:window && cargo build --release --manifest-path src-tauri/Cargo.toml",
+    "build": "bun run build:window && cargo build --release --manifest-path src-tauri/Cargo.toml",
     "check": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint:js": "avi12-lint --fix",
     "lint:rust": "cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings && cargo fmt --manifest-path src-tauri/Cargo.toml --all",
-    "lint": "pnpm lint:js && pnpm lint:rust && pnpm check && pnpm fallow",
-    "lint:verify": "avi12-lint && cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings && cargo fmt --manifest-path src-tauri/Cargo.toml --all --check && pnpm check && pnpm fallow",
+    "lint": "bun run lint:js && bun run lint:rust && bun run check && bun run fallow",
+    "lint:verify": "avi12-lint && cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings && cargo fmt --manifest-path src-tauri/Cargo.toml --all --check && bun run check && bun run fallow",
     "test:windows": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/desktop/on-desktop.ps1 -Log .verify/test-windows.log -Arguments \"--test --test-timeout=600000 test/window.test.ts\"",
     "test:js": "node --disable-warning=ExperimentalWarning --test --test-timeout=120000 \"ui/**/*.test.ts\"",
     "test:rust": "cargo test --manifest-path src-tauri/Cargo.toml --workspace",
-    "test": "pnpm test:js && pnpm test:rust",
+    "test": "bun run test:js && bun run test:rust",
     "fallow": "fallow audit --base HEAD"
   },
   "dependencies": {
@@ -40,34 +40,32 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@ast-grep/cli": "0.51.2",
     "@microsoft/dynwinrt-codegen": "0.1.0-preview.23",
     "@microsoft/winappcli": "0.7.1",
     "@types/node": "^24.10.0",
-    "avi12-lint": "github:avi12/lint-config#v0.4.14&path:/packages/avi12-lint",
     "esbuild": "~0.25.12",
     "eslint": "^10.12.0",
-    "eslint-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/eslint-config",
     "eslint-plugin-svelte": "^3.23.1",
     "fallow": "2.103.0",
-    "fallow-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/fallow-config",
+    "globals": "^17.13.0",
+    "lint-config": "github:avi12/lint-config#v0.12.0",
     "oxfmt": "^0.78.0",
-    "oxfmt-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/oxfmt-config",
     "oxlint": "1.90.0",
-    "oxlint-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/oxlint-config",
-    "oxlint-plugin-naming": "github:avi12/lint-config#v0.4.14&path:/packages/oxlint-plugin-naming",
     "postcss": "^8.5.31",
     "postcss-html": "^1.8.1",
     "stylelint": "^17.16.0",
-    "stylelint-config-avi12": "github:avi12/lint-config#v0.4.14&path:/packages/stylelint-config",
+    "stylelint-config-ccb": "^3.32.0",
     "svelte-check": "^4.7.7",
     "svelte-eslint-parser": "^1.10.0",
     "typescript": "^6.0.3",
+    "typescript-eslint": "^8.72.1",
     "vite": "8.3.4"
   },
   "engines": {
     "node": ">=24"
   },
-  "packageManager": "pnpm@11.13.1",
+  "packageManager": "bun@1.4.5",
   "winapp": {
     "jsBindings": {
       "additionalWinmds": [

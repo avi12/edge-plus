@@ -17,11 +17,12 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
       - uses: dtolnay/rust-toolchain@stable
       - name: The tag names the version in Cargo.toml
         shell: pwsh
@@ -38,7 +39,7 @@ jobs:
           Build-ReleaseExe | Out-Host
           cargo build --release --manifest-path app/panel/src-tauri/Cargo.toml -p edgeplus-launcher
       - name: Pack the Squirrel-style release
-        run: pnpm --dir app/panel create-release
+        run: bun run --cwd app/panel create-release
       - name: Attach it to the release
         shell: pwsh
         env:

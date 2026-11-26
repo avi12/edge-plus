@@ -307,7 +307,7 @@ extensions in the profile), the bookmarks bar menu (no bookmarks), skin off.
 site-info, downloads, capture toolbar): in a throwaway Edge with the skin forced
 on it opens each, PrintWindows every window of the test pid, and prints name,
 size, top-row colour, expectation and PASS/FAIL; a window the catalogue does not
-name is UNKNOWN. Run it on a desktop of its own when `pnpm dev` is running
+name is UNKNOWN. Run it on a desktop of its own when `bun run dev` is running
 (that injects into every Edge): `pwsh tools\Sweep-Popups.ps1`, `-Only
 overflow_menu` for one row. Captures land in `app/dll/out/shots-re/sweep-*.png`.
 

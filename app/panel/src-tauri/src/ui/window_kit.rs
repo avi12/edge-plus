@@ -1,6 +1,6 @@
 //! Where the window's process comes from. A dev run starts the checkout's
 //! TypeScript with the Node on PATH. A published exe carries the window kit
-//! (`pnpm build:window`: Node, the bundled scripts, dynwinrt, the Windows App
+//! (`bun run build:window`: Node, the bundled scripts, dynwinrt, the Windows App
 //! runtime's packages), which build.rs zips into the exe and the first window
 //! unpacks under the data folder, once per kit.
 
@@ -13,7 +13,7 @@ use crate::platform::actions::panel_log;
 use crate::platform::paths;
 
 /// A JSON array, program first: the command a dev run starts as the window
-/// (`pnpm dev:real` points it at a relay to the window it keeps up).
+/// (`bun run dev:real` points it at a relay to the window it keeps up).
 const COMMAND_VARIABLE: &str = "EDGEPLUS_WINDOW_COMMAND";
 const NODE: &str = "node";
 const NODE_FLAGS: [&str; 1] = ["--disable-warning=ExperimentalWarning"];
@@ -38,7 +38,7 @@ impl Entry {
         }
     }
 
-    /// In the kit, as `pnpm build:window` names the bundle.
+    /// In the kit, as `bun run build:window` names the bundle.
     #[cfg(window_kit)]
     const fn bundle(self) -> &'static str {
         match self {

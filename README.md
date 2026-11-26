@@ -139,8 +139,8 @@ yourself:
 
 ```powershell
 cd app\panel
-pnpm install; pnpm restore    # once: the Windows App SDK and the window's bindings
-pnpm build                    # -> src-tauri\target\release\edgeplus.exe
+bun install; bun run restore    # once: the Windows App SDK and the window's bindings
+bun run build                    # -> src-tauri\target\release\edgeplus.exe
 ```
 
 Open the panel, open Edge, and flip the switches. There is no extension to load
@@ -162,13 +162,13 @@ user's choices so they apply again on a supported build, says so on each card
 
 ## Develop
 
-The panel (Rust, Node 24 with pnpm, Windows App SDK 2.2; in `app/panel`):
+The panel (Rust, Node 24 and Bun, Windows App SDK 2.2; in `app/panel`):
 
 ```powershell
-pnpm app       # the full panel from source (it injects into Edge)
-pnpm dev       # the real core in a sandbox, the window hot reloading (your Edge is untouched)
-pnpm test      # node --test for the window, cargo test for the core
-pnpm build     # the window kit, then the release exe that embeds it
+bun run app       # the full panel from source (it injects into Edge)
+bun run dev       # the real core in a sandbox, the window hot reloading (your Edge is untouched)
+bun run test      # node --test for the window, cargo test for the core
+bun run build     # the window kit, then the release exe that embeds it
 pwsh ..\..\tools\lint.ps1    # the C++ gate and the panel's own linters
 ```
 

@@ -35,9 +35,9 @@ The tag starts `.github/workflows/release.yml` on GitHub, which:
 
 1. checks the tag names the version in `Cargo.toml`;
 2. builds the window kit and the release exe that embeds it (`Build-ReleaseExe`:
-   `pnpm install`, `pnpm restore` and `pnpm build` in `app/panel`, rebuilding the
+   `bun install`, `bun run restore` and `bun run build` in `app/panel`, rebuilding the
    embedded split DLL if its sources are newer) and the launcher;
-3. packs the release (`pnpm create-release`, `app/panel/scripts/create-release.ts`):
+3. packs the release (`bun run create-release`, `app/panel/scripts/create-release.ts`):
    `edgeplus.exe` and `edgeplus-launcher.exe` as `EdgePlus-<version>.zip`,
    added to `releases.json` with its SHA-256 and size, and `EdgePlus-Setup.exe`;
 4. attaches the three files to the release with `gh release upload`.

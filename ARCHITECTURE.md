@@ -340,8 +340,8 @@ with the tools in `docs/re/`.
 ```powershell
 app\dll\build.cmd              # the DLL (MSVC) -> build\edgeplus-split.dll
 app\dll\test\run.cmd           # the DLL's pure-logic tests
-pnpm --dir app\panel build        # the panel, with the DLL and window kit embedded
-pnpm --dir app\panel test         # the panel's tests (window and core)
+bun run --cwd app\panel build        # the panel, with the DLL and window kit embedded
+bun run --cwd app\panel test         # the panel's tests (window and core)
 pwsh tools\lint.ps1                     # clang-format, clang-tidy, the panel's linters
 ```
 

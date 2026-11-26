@@ -152,8 +152,8 @@ if (-not $Staged) {
     [string] $panel = Join-Path $root 'app\panel'
     [string] $script = if ($Fix) { 'lint' } else { 'lint:verify' }
 
-    Write-Host "[lint] panel (pnpm $script)"
-    & pnpm --dir $panel $script
+    Write-Host "[lint] panel (bun run $script)"
+    & bun run --cwd $panel $script
     $panelOk = $LASTEXITCODE -eq 0
 
     [string] $protocol = Join-Path $panel 'ui\protocol.g.ts'

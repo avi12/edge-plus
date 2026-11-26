@@ -9,15 +9,15 @@ import { createWindowSupervisor, pipeNameOf, servePipe, spawnWindowProcess } fro
 // The panel's dev server: the window stays up and the side that drives it
 // reloads under it, so an edit shows without a restart.
 //
-//   pnpm dev          the real Rust core, built and started by this process, on
+//   bun run dev          the real Rust core, built and started by this process, on
 //                     the machine itself.
-//   pnpm dev:sandbox  the same core in a sandbox: its data folder is
+//   bun run dev:sandbox  the same core in a sandbox: its data folder is
 //                     .verify/dev-data (not yours) and Edge is the installed
 //                     folder read for its version only, so it never injects
 //                     into or changes the Edge you use. It still writes the
 //                     start-up entry if you switch that on.
 //
-// WARNING, pnpm dev: at start it injects the split DLL into EVERY Edge browser
+// WARNING, bun run dev: at start it injects the split DLL into EVERY Edge browser
 // process on the pinned build, and it changes the settings, the start-up entry
 // and Edge's themes like the installed panel. Both refuse to start while any
 // edgeplus.exe is running (the single-instance guard would hand its start-up

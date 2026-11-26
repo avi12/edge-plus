@@ -1,9 +1,0 @@
-packages:
-  - app/panel
-allowBuilds:
-  # Its postinstall only prints a greeting.
-  "@microsoft/winappcli": false
-  # Installs its platform binary, which bundling the window needs (as in avi/pade).
-  esbuild: true
-minimumReleaseAgeExclude:
-  - winui-svelte@0.0.4 || 0.0.8 || 0.0.11 || 0.0.13 || 0.0.15 || 0.0.18

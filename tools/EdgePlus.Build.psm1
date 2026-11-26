@@ -156,7 +156,7 @@ function Set-ProductVersion {
     Set-Content $manifest $text -Encoding utf8NoBOM -NoNewline
 }
 
-# The release build: the window kit (pnpm build:window), then the core in
+# The release build: the window kit (bun run build:window), then the core in
 # release, which embeds it. Returns the exe.
 function Build-ReleaseExe {
     [OutputType([string])]
@@ -164,9 +164,9 @@ function Build-ReleaseExe {
     [string] $panel = Join-Path (Get-RepoRoot) 'app\panel'
     # Their output goes to the console: left in the pipeline, a line such as
     # pnpm's "Scope: all 3 workspace projects" was returned along with the path.
-    Invoke-Checked 'pnpm install' { pnpm --dir $panel install --frozen-lockfile } | Out-Host
-    Invoke-Checked 'pnpm restore' { pnpm --dir $panel restore } | Out-Host
-    Invoke-Checked 'pnpm build' { pnpm --dir $panel build } | Out-Host
+    Invoke-Checked 'bun install' { bun install --cwd $panel --frozen-lockfile } | Out-Host
+    Invoke-Checked 'bun run restore' { bun run --cwd $panel restore } | Out-Host
+    Invoke-Checked 'bun run build' { bun run --cwd $panel build } | Out-Host
     return Join-Path $panel 'src-tauri\target\release\edgeplus.exe'
 }
 

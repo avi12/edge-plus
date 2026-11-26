@@ -11,7 +11,7 @@ import { z } from "zod";
 // and adds the Windows App SDK runtime's packages, which the core installs for
 // the user when they are missing.
 //
-//   pnpm build:window
+//   bun run build:window
 
 const ROOT = path.join(import.meta.dirname, "..");
 const KIT = path.join(ROOT, "dist", "window");
@@ -32,7 +32,7 @@ function nugetCache() {
     JSON.parse(readFileSync(path.join(ROOT, ".winapp", "winmds.lock.json"), "utf8"))
   );
   if (!lock.success) {
-    throw new Error("Run pnpm restore first: .winapp/winmds.lock.json names no NuGet cache");
+    throw new Error("Run bun run restore first: .winapp/winmds.lock.json names no NuGet cache");
   }
 
   return lock.data.nuget_cache_dir;
