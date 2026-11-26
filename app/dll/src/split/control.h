@@ -63,15 +63,18 @@ inline void OnConfigChanged() {
 }
 
 inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
-  if (wparam == CodeOf(Command::kRedrawFollowedPages)) {
+  const bool isRedrawPages = wparam == CodeOf(Command::kRedrawFollowedPages);
+  if (isRedrawPages) {
     RefreshThemeColors();
     return;
   }
-  if (wparam == CodeOf(Command::kReloadConfig)) {
+  const bool isReloadConfig = wparam == CodeOf(Command::kReloadConfig);
+  if (isReloadConfig) {
     OnConfigChanged();
     return;
   }
-  if (wparam == CodeOf(Command::kApplyConfig)) {
+  const bool isApplyConfig = wparam == CodeOf(Command::kApplyConfig);
+  if (isApplyConfig) {
     const bool shouldApply = g_hasPendingConfig && !g_isTornDown;
     if (shouldApply) {
       ApplyConfig(hwnd, g_pendingConfig);
@@ -80,7 +83,8 @@ inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
   }
   // With the split off, the DLL stays loaded for theming alone.
   if (!SplitActive()) {
-    if (wparam == CodeOf(Command::kApplyTheme)) {
+    const bool isApplyTheme = wparam == CodeOf(Command::kApplyTheme);
+    if (isApplyTheme) {
       ApplyForCurrentOsMode(hwnd);
     } else if (wparam == CodeOf(Command::kTeardown)) {
       Teardown(hwnd);
@@ -190,7 +194,8 @@ inline LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wparam,
   // RegisterHotKey must run on the thread that owns the window; this WndProc is
   // exactly that thread, so register lazily on the first message we see — but
   // only while the split is on (the DLL may be loaded for theming alone).
-  if (!g_hasHotKeys && SplitActive()) {
+  const bool needsHotKeys = !g_hasHotKeys && SplitActive();
+  if (needsHotKeys) {
     RegisterHotKeys(hwnd);
   }
   const bool isEscapeDuringDrag =

@@ -31,7 +31,8 @@ inline bool TextfieldPlace(void* findBarView, void** row, size_t* index) {
   void* parent = textfield ? edge::ViewParent(textfield) : nullptr;
   const size_t count = parent ? edge::ViewChildCount(parent) : 0;
   for (size_t i = 0; i < count; i++) {
-    if (edge::ViewChildAt(parent, i) == textfield) {
+    const bool isTextfield = edge::ViewChildAt(parent, i) == textfield;
+    if (isTextfield) {
       *row = parent;
       *index = i;
       return true;
@@ -112,7 +113,9 @@ inline void SyncDecorations(void* findBarView) {
   const bool isShowing = OptionOf(findBarView) == find_text::Option::kRegExp;
   const Decorations decorations =
       isShowing ? EnsureDecorations(findBarView) : FindDecorations(findBarView);
-  if (!decorations.prefix || !decorations.suffix) {
+  const bool isMissingDecoration =
+      (decorations.prefix == nullptr) || (decorations.suffix == nullptr);
+  if (isMissingDecoration) {
     return;
   }
   const find_text::LiteralDecoration literal = find_text::RegExpDecoration(
@@ -121,7 +124,8 @@ inline void SyncDecorations(void* findBarView) {
   std::string& lastShown = ShownSuffixes()[findBarView];
   const bool isVisibilityChanged =
       edge::ViewGetVisible(decorations.prefix) != isShowing;
-  if (!isVisibilityChanged && shown == lastShown) {
+  const bool isAlreadyShown = !isVisibilityChanged && shown == lastShown;
+  if (isAlreadyShown) {
     return;
   }
   lastShown = shown;

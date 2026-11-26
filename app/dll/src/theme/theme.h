@@ -28,7 +28,8 @@ struct ThemeId {
 
   void Set(const char* bytes, size_t count) {
     length = count < sizeof(value) ? count : 0;
-    if (length > 0) {
+    const bool hasLength = length > 0;
+    if (hasLength) {
       std::memcpy(value, bytes, length);
     }
   }

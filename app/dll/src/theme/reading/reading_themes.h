@@ -57,7 +57,8 @@ inline constexpr std::array<ThemeInfo, 12> kThemes = {{
 [[nodiscard]] constexpr bool ThemeOf(int32_t value,
                                      ReadingTheme* theme) noexcept {
   for (const ThemeInfo& info : kThemes) {
-    if (static_cast<int32_t>(info.theme) == value) {
+    const bool isTheme = static_cast<int32_t>(info.theme) == value;
+    if (isTheme) {
       *theme = info.theme;
       return true;
     }
@@ -104,7 +105,8 @@ inline constexpr uint32_t kByteMask = 0xff;
 [[nodiscard]] constexpr Choices ChoicesFromBytes(
     std::span<const uint8_t> bytes) noexcept {
   Choices choices;
-  if (bytes.size() != kChoicesFileSize) {
+  const bool isWrongSize = bytes.size() != kChoicesFileSize;
+  if (isWrongSize) {
     return choices;
   }
   const auto valueAt = [&](size_t offset) {
@@ -136,7 +138,9 @@ inline constexpr uint32_t kByteMask = 0xff;
     return isNumber && ThemeOf(value, theme);
   };
   Choices parsed;
-  if (!themeIn(light, &parsed.light) || !themeIn(dark, &parsed.dark)) {
+  const bool isUnknownTheme =
+      !themeIn(light, &parsed.light) || !themeIn(dark, &parsed.dark);
+  if (isUnknownTheme) {
     return false;
   }
   *choices = parsed;

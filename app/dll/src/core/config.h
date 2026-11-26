@@ -78,7 +78,8 @@ inline constexpr char kLocalAppDataVariable[] = "LOCALAPPDATA";
   char localAppData[MAX_PATH] = {};
   const DWORD length =
       GetEnvironmentVariableA(kLocalAppDataVariable, localAppData, MAX_PATH);
-  if (length == 0 || length >= MAX_PATH) {
+  const bool isBadLength = length == 0 || length >= MAX_PATH;
+  if (isBadLength) {
     return std::string();
   }
   return std::string(localAppData, length) + relativePath;

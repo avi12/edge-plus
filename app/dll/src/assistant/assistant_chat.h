@@ -188,7 +188,8 @@ inline bool Ask(HWND window, void* mcv, const std::string& prompt,
 // was this ask that opened it, so the page gets its width back.
 inline void ReleasePanel(void* mcv) {
   Chat* chat = ChatFor(mcv);
-  if (!chat || !chat->isOurPanel) {
+  const bool isForeignChat = (chat == nullptr) || !chat->isOurPanel;
+  if (isForeignChat) {
     return;
   }
   chat->isOurPanel = false;
@@ -222,7 +223,8 @@ inline void Cancel(void* mcv) {
 
 inline bool IsAnyStopping() {
   for (const auto& [mcv, chat] : Chats()) {
-    if (chat.phase == Phase::kStopping) {
+    const bool isStopping = chat.phase == Phase::kStopping;
+    if (isStopping) {
       return true;
     }
   }
@@ -241,7 +243,8 @@ inline void OnArmed(void* mcv, unsigned long long token,
   const bool isNeedingUser =
       result.isString && result.text == chat_scripts::AnswerText(
                                             chat_scripts::ScriptAnswer::kUser);
-  if (isNeedingUser && isHiddenUnsent) {
+  const bool isWaitingToSend = isNeedingUser && isHiddenUnsent;
+  if (isWaitingToSend) {
     Log("[chat] the hidden chat shows its notice; asking through the panel");
     SendThroughPanel(*chat);
     return;
@@ -253,7 +256,8 @@ inline void OnArmed(void* mcv, unsigned long long token,
     return;
   }
   const bool isTyped = chat->delivery == chat_scripts::Delivery::kTyped;
-  if (isHiddenUnsent && isTyped) {
+  const bool isUnsentTyped = isHiddenUnsent && isTyped;
+  if (isUnsentTyped) {
     Log("[chat] typed the question into the hidden chat");
     chat->isSent = true;
   } else if (isHiddenUnsent) {
@@ -289,7 +293,8 @@ inline void OnReplyAnswer(void* mcv, unsigned long long token,
   if (isNeedingUser) {
     // A dialog (a security check, a consent page) waits for the person in the
     // panel, which is open: do not count their time against the answer's.
-    if (chat->blockedSince == 0) {
+    const bool isNewlyBlocked = chat->blockedSince == 0;
+    if (isNewlyBlocked) {
       chat->blockedSince = now;
     }
     chat->phaseStartedAt = now;
@@ -299,7 +304,8 @@ inline void OnReplyAnswer(void* mcv, unsigned long long token,
         chat->onNotice(Notice::kNeedsUser);
       }
     }
-    if (now - chat->blockedSince > kUserWaitMs) {
+    const bool hasWaitedTooLong = now - chat->blockedSince > kUserWaitMs;
+    if (hasWaitedTooLong) {
       Fail(*chat,
            NameOf(*chat) + " is still waiting for you to accept its notice.");
     }
@@ -365,7 +371,8 @@ inline void StepWaitingForPanel(void* mcv, Chat& chat, void* frame,
 
 inline void StepWaitingForReply(void* mcv, Chat& chat, const void* frame,
                                 ULONGLONG now) {
-  if (now - chat.phaseStartedAt > kReplyTimeoutMs) {
+  const bool hasTimedOut = now - chat.phaseStartedAt > kReplyTimeoutMs;
+  if (hasTimedOut) {
     Fail(chat, NameOf(chat) + " did not answer in time.");
     return;
   }
@@ -431,7 +438,8 @@ inline void Tick() {
   DropStale();
   const ULONGLONG now = GetTickCount64();
   for (auto& [mcv, chat] : Chats()) {
-    if (chat.phase == Phase::kIdle) {
+    const bool isIdle = chat.phase == Phase::kIdle;
+    if (isIdle) {
       continue;
     }
     void* frame = edge::CopilotChatFrame();
@@ -462,7 +470,8 @@ inline void Tick() {
       }
       continue;
     }
-    if (chat.phase == Phase::kWaitingForPanel) {
+    const bool isWaitingForPanel = chat.phase == Phase::kWaitingForPanel;
+    if (isWaitingForPanel) {
       StepWaitingForPanel(mcv, chat, frame, now);
     } else {
       StepWaitingForReply(mcv, chat, frame, now);

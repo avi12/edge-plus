@@ -11,7 +11,8 @@ inline constexpr int kMaxDepth = 64;
 
 // A tab only asks for its outline when it paints, which may be a long way off.
 inline void RepaintTabs(void* view, int depth = 0) {
-  if (depth > kMaxDepth) {
+  const bool isTooDeep = depth > kMaxDepth;
+  if (isTooDeep) {
     return;
   }
   if (edge::IsEdgeTabView(view)) {

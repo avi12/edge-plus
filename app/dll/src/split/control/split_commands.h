@@ -36,7 +36,8 @@ inline BOOL CALLBACK BreakUpWindowSplits(HWND hwnd, LPARAM /*unused*/) {
     return TRUE;
   }
   const int dissolved = split_data::BreakUpGrownSplits(tsm);
-  if (dissolved > 0) {
+  const bool hasDissolved = dissolved > 0;
+  if (hasDissolved) {
     // Nudge Edge to re-evaluate its split view now the active tab has left the
     // split, so the window starts collapsing before the hooks come off. The
     // grown MCV keeps surplus containers, so the final full-width layout may

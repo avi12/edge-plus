@@ -55,7 +55,8 @@ inline constexpr int kFocusEdgeTolerance = 1;
                                               Direction direction) {
   const Rect* from = nullptr;
   for (const LeafRect& leafRect : leaves) {
-    if (leafRect.leaf == fromLeaf) {
+    const bool isFromLeaf = leafRect.leaf == fromLeaf;
+    if (isFromLeaf) {
       from = &leafRect.rect;
       break;
     }
@@ -67,7 +68,8 @@ inline constexpr int kFocusEdgeTolerance = 1;
   int bestDistance = 0;
   int bestFacing = 0;
   for (const LeafRect& leafRect : leaves) {
-    if (leafRect.leaf == fromLeaf) {
+    const bool isFromLeaf = leafRect.leaf == fromLeaf;
+    if (isFromLeaf) {
       continue;
     }
     const int distance = DirectionalGap(*from, leafRect.rect, direction);

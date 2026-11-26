@@ -59,7 +59,8 @@ inline void OnHighlighted(void* mcv, void* view, unsigned long long askId,
       session->ask.failure.empty() ? session->ask.note : session->ask.failure;
   const bool isCut = session->ask.isPageCut || session->ask.plan.isCut;
   EndAsk(*session);
-  if (!parsed.isOk || parsed.count == 0) {
+  const bool hasNoAnswer = !parsed.isOk || parsed.count == 0;
+  if (hasNoAnswer) {
     FailAsk(*session,
             parsed.error.empty() ? kPageChangedMessage : parsed.error);
     return;
@@ -136,7 +137,8 @@ inline void OnAssistantReply(void* mcv, void* view, unsigned long long askId,
   const ask_text::Answer answer =
       ask_text::ParseAnswer(reply.text, ask.plan.chunks[ask.nextChunk].indices);
   ask_text::Accumulate(&ask.highlights, answer);
-  if (ask.note.empty() && !answer.isNone) {
+  const bool isUnanswered = ask.note.empty() && !answer.isNone;
+  if (isUnanswered) {
     ask.note = answer.note;
   }
   ask.nextChunk++;

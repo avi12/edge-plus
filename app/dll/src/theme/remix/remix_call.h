@@ -51,7 +51,8 @@ inline constexpr std::array<std::string_view, 4> kDarkmodeSpellings = {
   size_t from = 0;
   while (true) {
     const size_t nameStart = script.find(name, from);
-    if (nameStart == std::string_view::npos) {
+    const bool hasNoName = nameStart == std::string_view::npos;
+    if (hasNoName) {
       return nameStart;
     }
     const size_t end = nameStart + name.size();
@@ -88,8 +89,10 @@ struct Span {
   char quote = 0;
   for (size_t i = start; i < script.size(); i++) {
     const char letter = script[i];
-    if (quote != 0) {
-      if (letter == '\\') {
+    const bool isInQuote = quote != 0;
+    if (isInQuote) {
+      const bool isEscape = letter == '\\';
+      if (isEscape) {
         i++;
       } else if (letter == quote) {
         quote = 0;
@@ -151,7 +154,8 @@ struct Span {
     return true;
   }
   for (const std::string_view spelling : kDarkmodeSpellings) {
-    if (text == spelling) {
+    const bool isSpelling = text == spelling;
+    if (isSpelling) {
       return true;
     }
   }
@@ -168,7 +172,8 @@ struct ThemeCall {
 [[nodiscard]] inline ThemeCall FindThemeCall(std::string_view script) {
   for (const std::string_view name : kThemeFunctions) {
     const size_t argumentsAt = FindCallArguments(script, name);
-    if (argumentsAt != std::string_view::npos) {
+    const bool hasArguments = argumentsAt != std::string_view::npos;
+    if (hasArguments) {
       return {name, argumentsAt};
     }
   }

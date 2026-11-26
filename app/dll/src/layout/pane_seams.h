@@ -79,7 +79,8 @@ inline bool ResizeSeam(Node& root, const Seam& seam, int delta) {
   }
   FixWeights(*split);
   const int combinedLength = seam.lengthBefore + seam.lengthAfter;
-  if (combinedLength <= 0) {
+  const bool hasNoLength = combinedLength <= 0;
+  if (hasNoLength) {
     return false;
   }
   const int minLength = std::min(kDesiredMinPane, combinedLength / 2);

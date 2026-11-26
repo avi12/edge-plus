@@ -23,7 +23,8 @@ inline bool IsAnyAsking() {
   for (const auto& [mcv, session] : Sessions()) {
     const bool isHoldingWidth =
         (session.findBarView != nullptr) && session.widenedBarWidth != 0;
-    if (session.ask.id != 0 || isHoldingWidth) {
+    const bool isPollNeeded = session.ask.id != 0 || isHoldingWidth;
+    if (isPollNeeded) {
       return true;
     }
   }
@@ -31,7 +32,8 @@ inline bool IsAnyAsking() {
 }
 
 inline void StopTimerIfIdle() {
-  if (!IsAnyAsking() && channel::g_window) {
+  const bool isAskingOver = !IsAnyAsking() && (channel::g_window != nullptr);
+  if (isAskingOver) {
     KillTimer(channel::g_window, kTimerId);
   }
 }

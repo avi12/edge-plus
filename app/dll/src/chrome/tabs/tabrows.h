@@ -132,7 +132,8 @@ inline void SpreadPiledSplits(void* helper, void* result) {
   }
   int pushedDown = 0;
   for (size_t iIndex = 0; iIndex < list.count;) {
-    if (pushedDown != 0) {
+    const bool isPushedDown = pushedDown != 0;
+    if (isPushedDown) {
       list.RectAt(iIndex).y += pushedDown;
     }
     const size_t length = SplitRunLength(list, iIndex);
@@ -176,7 +177,9 @@ inline void SpreadPiledSplits(void* helper, void* result) {
 inline void SpreadDraggedSplit(void* views, void* bounds) {
   const size_t count = edge::DraggedViewCount(views);
   const bool isOneRectPerView = edge::RectVectorCount(bounds) == count;
-  if (!isOneRectPerView || count <= static_cast<size_t>(kPairedMembers)) {
+  const bool isUnpaired =
+      !isOneRectPerView || count <= static_cast<size_t>(kPairedMembers);
+  if (isUnpaired) {
     return;
   }
   void* const* tabViews = edge::DraggedViews(views);
@@ -211,7 +214,8 @@ inline void SpreadDraggedSplit(void* views, void* bounds) {
     }
   }
   const int rowHeight = list.RectAt(0).height;
-  if (rowPitch == 0) {
+  const bool hasNoPitch = rowPitch == 0;
+  if (hasNoPitch) {
     rowPitch = rowHeight + kDefaultRowGap;
   }
   list.RectAt(0).y = top;
@@ -267,12 +271,14 @@ inline bool IsInList(void* tab) {
   const size_t count = edge::ViewChildCount(g_listView);
   for (size_t i = 0; i < count; i++) {
     void* child = edge::ViewChildAt(g_listView, i);
-    if (child == tab) {
+    const bool isChild = child == tab;
+    if (isChild) {
       return true;
     }
     const size_t rowCount = edge::ViewChildCount(child);
     for (size_t j = 0; j < rowCount; j++) {
-      if (edge::ViewChildAt(child, j) == tab) {
+      const bool isHoldingTab = edge::ViewChildAt(child, j) == tab;
+      if (isHoldingTab) {
         return true;
       }
     }
@@ -281,12 +287,14 @@ inline bool IsInList(void* tab) {
 }
 
 inline void SetPreviewTab(void* tab) {
-  if (tab == g_previewTab) {
+  const bool isPreviewTab = tab == g_previewTab;
+  if (isPreviewTab) {
     return;
   }
   void* previous = g_previewTab;
   g_previewTab = tab;
-  if (previous && IsInList(previous)) {
+  const bool isPreviousListed = (previous != nullptr) && IsInList(previous);
+  if (isPreviousListed) {
     RepaintPreviewTab(previous);
   }
   RepaintPreviewTab(tab);
@@ -322,7 +330,8 @@ inline size_t SlotOfTab(const BoundsList& list, int tabIndex) {
   int tabsSeen = 0;
   for (size_t iIndex = 0; iIndex < list.count; iIndex++) {
     if (list.TabAt(iIndex)) {
-      if (tabsSeen == tabIndex) {
+      const bool isWantedTab = tabsSeen == tabIndex;
+      if (isWantedTab) {
         return iIndex;
       }
       tabsSeen++;
@@ -363,7 +372,8 @@ inline void CloseUp(const BoundsList& list, const DetachLayout& detach,
                     const RunRects& run) {
   size_t next = 0;
   for (size_t iSlot = detach.runStart; iSlot < detach.runEnd; iSlot++) {
-    if (iSlot != detach.slot) {
+    const bool isOtherSlot = iSlot != detach.slot;
+    if (isOtherSlot) {
       list.RectAt(iSlot) = run.before[next++];
     }
   }
@@ -373,7 +383,8 @@ inline void CloseUp(const BoundsList& list, const DetachLayout& detach,
 inline int ShiftRemaining(const BoundsList& list, const DetachLayout& detach,
                           int offset, bool isVertical, int reach) {
   for (size_t iSlot = detach.runStart; iSlot < detach.runEnd; iSlot++) {
-    if (iSlot == detach.slot) {
+    const bool isDetachedSlot = iSlot == detach.slot;
+    if (isDetachedSlot) {
       continue;
     }
     Rect& rect = list.RectAt(iSlot);
@@ -455,12 +466,14 @@ inline void ApplyDetachPreview(void* helper, void* result) {
     void* firstTab = list.TabAt(i);
     g_listView = firstTab ? edge::ViewParent(firstTab) : nullptr;
   }
-  if (g_previewTabIndex < 0) {
+  const bool hasNoPreviewTab = g_previewTabIndex < 0;
+  if (hasNoPreviewTab) {
     return;
   }
   DetachLayout detach;
   detach.slot = SlotOfTab(list, g_previewTabIndex);
-  if (detach.slot >= list.count) {
+  const bool isPastEnd = detach.slot >= list.count;
+  if (isPastEnd) {
     return;
   }
   void* tab = list.TabAt(detach.slot);
@@ -482,17 +495,20 @@ inline void ApplyDetachPreview(void* helper, void* result) {
 // `kNoDetachPreview` ends the preview. Pass `isRelayoutWanted` false when the real
 // change is about to relayout anyway.
 inline void SetDetachPreview(int tabIndex, bool isRelayoutWanted = true) {
-  if (tabIndex == g_previewTabIndex) {
+  const bool isPreview = tabIndex == g_previewTabIndex;
+  if (isPreview) {
     return;
   }
   g_previewTabIndex = tabIndex;
   Log("[tabrows] detach preview of tab %d (list view %p, relayout %d)",
       tabIndex, g_listView, isRelayoutWanted ? 1 : 0);
-  if (g_listView && isRelayoutWanted) {
+  const bool shouldRelayout = (g_listView != nullptr) && isRelayoutWanted;
+  if (shouldRelayout) {
     edge::InvalidateLayout(g_listView);
     edge::LayoutImmediately(g_listView);
   }
-  if (tabIndex < 0) {
+  const bool hasNoTab = tabIndex < 0;
+  if (hasNoTab) {
     g_listView = nullptr;
     SetPreviewTab(nullptr);
   }
@@ -521,7 +537,8 @@ inline constexpr int kProbeY = 104;
 // Logs each view's vtable (name it with tools/re/symbols.py), so the class that
 // draws a row can be found without RTTI. `origin` is `view`'s parent's position.
 inline void Walk(void* view, int depth, Point origin, Point probe, int* found) {
-  if (depth > kMaxDepth) {
+  const bool isTooDeep = depth > kMaxDepth;
+  if (isTooDeep) {
     return;
   }
   const Rect bounds = edge::ViewBounds(view);

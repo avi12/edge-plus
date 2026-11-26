@@ -37,7 +37,8 @@ inline constinit bool g_isResolved = false;
 
 [[nodiscard]] inline Role RoleOf(int colorId) noexcept {
   const bool isInRange = colorId >= 0 && colorId < kMaxId;
-  if (!g_isResolved || !isInRange) {
+  const bool isUnavailable = !g_isResolved || !isInRange;
+  if (isUnavailable) {
     return Role::kNone;
   }
   return g_roleById[static_cast<size_t>(colorId)];
@@ -54,7 +55,8 @@ inline constinit std::vector<NamedId> g_names;
 
 [[nodiscard]] inline std::string_view NameOf(int colorId) {
   for (const NamedId& named : g_names) {
-    if (named.id == colorId) {
+    const bool isNamedColor = named.id == colorId;
+    if (isNamedColor) {
       return named.name;
     }
   }
@@ -174,7 +176,8 @@ inline void Resolve() {
   }
   const auto base =
       reinterpret_cast<uintptr_t>(GetModuleHandleW(edge155::kModule));
-  if (base == 0) {
+  const bool hasNoBase = base == 0;
+  if (hasNoBase) {
     return;
   }
   Log("[colours] reading Edge's colour name tables");

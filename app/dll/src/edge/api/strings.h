@@ -80,7 +80,8 @@ inline std::string StdStringText(const void* string) {
 }
 
 inline std::string Utf16ToUtf8(U16View text) {
-  if (text.length == 0) {
+  const bool isEmptyText = text.length == 0;
+  if (isEmptyText) {
     return std::string();
   }
   const int length = static_cast<int>(text.length);

@@ -58,7 +58,8 @@ struct Query {
     const bool isKnown =
         std::string_view(kRegExpFlags).find(flags[i]) != std::string_view::npos;
     const bool isRepeated = flags.find(flags[i]) != i;
-    if (!isKnown || isRepeated) {
+    const bool isRejected = !isKnown || isRepeated;
+    if (isRejected) {
       return false;
     }
   }
@@ -115,7 +116,8 @@ inline constexpr char kIgnoreCaseFlag[] = "i";
 }
 
 [[nodiscard]] inline Query ParseQuery(std::string_view typed, Option option) {
-  if (option == Option::kNone) {
+  const bool isUnknownOption = option == Option::kNone;
+  if (isUnknownOption) {
     return ParseQuery(typed);
   }
   Query query;
@@ -123,7 +125,8 @@ inline constexpr char kIgnoreCaseFlag[] = "i";
   if (question.empty()) {
     return query;
   }
-  if (option == Option::kAsk) {
+  const bool isAskOption = option == Option::kAsk;
+  if (isAskOption) {
     query.mode = Mode::kAsk;
     query.pattern = question;
     return query;
@@ -243,7 +246,8 @@ enum class PatternProblem {
   if (pattern.empty()) {
     return PatternProblem::kEmpty;
   }
-  if (pattern.size() > kMaxPatternChars) {
+  const bool isTooLong = pattern.size() > kMaxPatternChars;
+  if (isTooLong) {
     return PatternProblem::kTooLong;
   }
   // For each open group: whether its body ended in a repeat.
@@ -252,7 +256,8 @@ enum class PatternProblem {
   bool isPreviousRepeat = false;
   for (size_t i = 0; i < pattern.size(); i++) {
     const char character = pattern[i];
-    if (character == '\\') {
+    const bool isEscape = character == '\\';
+    if (isEscape) {
       const bool isLast = i + 1 == pattern.size();
       if (isLast) {
         return PatternProblem::kDanglingEscape;
@@ -276,7 +281,8 @@ enum class PatternProblem {
       groupEndsInRepeat.pop_back();
       const bool isRepeatedNext =
           i + 1 < pattern.size() && StartsRepeat(pattern[i + 1]);
-      if (isBodyRepeating && isRepeatedNext) {
+      const bool isNestedRepeat = isBodyRepeating && isRepeatedNext;
+      if (isNestedRepeat) {
         return PatternProblem::kNestedRepeat;
       }
       isPreviousRepeat = false;
@@ -313,7 +319,8 @@ struct Search {
 [[nodiscard]] inline Search BuildSearch(const Query& query) {
   Search search;
   search.problem = CheckRegex(query.pattern);
-  if (search.problem != PatternProblem::kNone) {
+  const bool hasProblem = search.problem != PatternProblem::kNone;
+  if (hasProblem) {
     return search;
   }
   search.source = query.pattern;
@@ -333,13 +340,16 @@ inline constexpr int kNoMatch = -1;
 // Wraps at both ends; `current` is kNoMatch before the first step.
 [[nodiscard]] inline constexpr int StepMatch(int current, int count,
                                              Step step) noexcept {
-  if (count <= 0) {
+  const bool hasNoMatches = count <= 0;
+  if (hasNoMatches) {
     return kNoMatch;
   }
-  if (current < 0 || current >= count) {
+  const bool isOutOfRange = current < 0 || current >= count;
+  if (isOutOfRange) {
     return step == Step::kNext ? 0 : count - 1;
   }
-  if (step == Step::kNext) {
+  const bool isForward = step == Step::kNext;
+  if (isForward) {
     return current + 1 == count ? 0 : current + 1;
   }
   return current == 0 ? count - 1 : current - 1;
@@ -361,11 +371,13 @@ struct SearchResult {
 inline constexpr size_t kMaxCountDigits = 9;
 
 [[nodiscard]] inline constexpr bool IsDigits(std::string_view text) noexcept {
-  if (text.empty() || text.size() > kMaxCountDigits) {
+  const bool isBadLength = text.empty() || text.size() > kMaxCountDigits;
+  if (isBadLength) {
     return false;
   }
   for (const char character : text) {
-    if (character < '0' || character > '9') {
+    const bool isNotDigit = character < '0' || character > '9';
+    if (isNotDigit) {
       return false;
     }
   }

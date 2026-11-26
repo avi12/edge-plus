@@ -46,7 +46,9 @@ inline followed_pages::Switches CurrentSwitches() {
 
 inline theme_tone::Tone ToneForPage(void* webContents) {
   const followed_pages::Switches switches = CurrentSwitches();
-  if (!followed_pages::IsAnyOn(switches) || !webContents) {
+  const bool isNotFollowed =
+      !followed_pages::IsAnyOn(switches) || (webContents == nullptr);
+  if (isNotFollowed) {
     return theme_tone::Tone::kUnknown;
   }
   const bool isFollowedPage =
@@ -73,7 +75,8 @@ inline void* __fastcall h_preferred(void* out, const void* siteInfo,
   void* result = o_preferred(out, siteInfo, webContents, extraArgument);
   remix_darkmode::ObservePage(webContents, out, CurrentSwitches());
   const theme_tone::Tone tone = ToneForPage(webContents);
-  if (tone == theme_tone::Tone::kUnknown) {
+  const bool isToneUnknown = tone == theme_tone::Tone::kUnknown;
+  if (isToneUnknown) {
     return result;
   }
   const bool isDark = tone == theme_tone::Tone::kDark;
@@ -84,7 +87,8 @@ inline void* __fastcall h_preferred(void* out, const void* siteInfo,
   g_lastPreferredMode = mode;
   const bool isCooledDown =
       GetTickCount64() - g_lastRedrawAskedAt > kRedrawCooldownMs;
-  if (isToneChanged && isCooledDown) {
+  const bool shouldApply = isToneChanged && isCooledDown;
+  if (shouldApply) {
     g_lastRedrawAskedAt = GetTickCount64();
     channel::Post(channel::CodeOf(channel::Command::kRedrawFollowedPages));
   }
@@ -117,7 +121,8 @@ inline constinit WebContentsProvider_t o_contents_provider = nullptr;
 
 inline const void* __fastcall h_contents_provider(void* webContents) {
   const theme_tone::Tone tone = ToneForPage(webContents);
-  if (tone == theme_tone::Tone::kUnknown) {
+  const bool isToneUnknown = tone == theme_tone::Tone::kUnknown;
+  if (isToneUnknown) {
     return o_contents_provider(webContents);
   }
   const bool isDark = tone == theme_tone::Tone::kDark;

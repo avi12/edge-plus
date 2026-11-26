@@ -42,7 +42,8 @@ inline constexpr int kAlphaDigits = 3;
   std::string text = std::to_string(value);
   // "0.219608" -> "0.219": enough for a wash.
   const size_t point = text.find('.');
-  if (point != std::string::npos) {
+  const bool hasPoint = point != std::string::npos;
+  if (hasPoint) {
     text.resize(point + 1 + kAlphaDigits);
   }
   return text;

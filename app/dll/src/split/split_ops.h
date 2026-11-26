@@ -184,14 +184,16 @@ inline bool FocusNeighbour(void* mcv, Direction direction) {
   LayoutTree(geometry::LiveTree(mcv, panes), geometry::SplitArea(mcv), kPaneGap,
              leaves);
   const int target = DirectionalNeighbour(leaves, ActiveLeaf(mcv), direction);
-  if (target == kNoLeaf) {
+  const bool hasNoTarget = target == kNoLeaf;
+  if (hasNoTarget) {
     return false;
   }
   void* contents =
       edge::ContainerWebContents(edge::McvContainerAt(mcv, target));
   const int stripIndex =
       contents ? edge::IndexOfWebContents(tsm, contents) : -1;
-  if (stripIndex < 0) {
+  const bool isNotInStrip = stripIndex < 0;
+  if (isNotInStrip) {
     return false;
   }
   edge::ActivateTabAt(tsm, stripIndex);
@@ -270,7 +272,8 @@ inline void SyncPanesToMembers(void* mcv) {
         edge::ContainerWebView(edge::McvContainerAt(mcv, i)), contents[i]);
     edge::WebContentsWasShown(contents[i]);
   }
-  if (mismatches > 0) {
+  const bool hasMismatches = mismatches > 0;
+  if (hasMismatches) {
     edge::InvalidateLayout(mcv);
     Log("[sync] re-fed %d of %d panes to match the split", mismatches,
         paneCount);
@@ -282,10 +285,12 @@ inline int NeighbourLeaf(const Node& tree, int closing) {
   std::vector<int> order;
   CollectLeaves(tree, order);
   for (size_t i = 0; i < order.size(); i++) {
-    if (order[i] != closing) {
+    const bool isSurvivor = order[i] != closing;
+    if (isSurvivor) {
       continue;
     }
-    if (i > 0) {
+    const bool isNotFirst = i > 0;
+    if (isNotFirst) {
       return order[i - 1];
     }
     return i + 1 < order.size() ? order[i + 1] : closing;
@@ -315,7 +320,8 @@ inline bool RemovePaneFromSplit(void* mcv, int pane,
       edge::ContainerWebContents(edge::McvContainerAt(mcv, nextActiveLeaf));
   const int remaining =
       split_data::CloseMember(tsm, closingContents, activeContents, fate);
-  if (remaining == 0) {
+  const bool isDone = remaining == 0;
+  if (isDone) {
     return false;
   }
   RemovePane(tree, pane);

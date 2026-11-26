@@ -28,10 +28,12 @@ inline constexpr int kBisectionSteps = 40;
 // Solves x(t) = progress by bisection (monotonic for x control points in
 // [0,1]), then returns y(t).
 [[nodiscard]] inline constexpr double Ease(double progress) noexcept {
-  if (progress <= 0.0) {
+  const bool isAtStart = progress <= 0.0;
+  if (isAtStart) {
     return 0.0;
   }
-  if (progress >= 1.0) {
+  const bool isAtEnd = progress >= 1.0;
+  if (isAtEnd) {
     return 1.0;
   }
   double low = 0.0;

@@ -72,7 +72,8 @@ inline void __fastcall h_find(void* findBarView, const edge::U16View* typed) {
   const edge::U16View nothing{u"", 0};
   o_find(findBarView, &nothing);
   Reset(mcv, *session);
-  if (query.mode == find_text::Mode::kRegExp) {
+  const bool isRegExp = query.mode == find_text::Mode::kRegExp;
+  if (isRegExp) {
     RunSearch(mcv, *session, query);
   } else {
     ShowStatus(findBarView, HintStatus());
@@ -101,7 +102,8 @@ inline bool HandleNext(void* findBarView, bool isReverse) {
   if (isOtherTab) {
     Reset(mcv, *session);
   }
-  if (query.mode == find_text::Mode::kRegExp) {
+  const bool isRegExp = query.mode == find_text::Mode::kRegExp;
+  if (isRegExp) {
     const bool isSearched = session->target != nullptr;
     if (isSearched) {
       StepBy(mcv, *session, step);
@@ -113,7 +115,8 @@ inline bool HandleNext(void* findBarView, bool isReverse) {
   const bool isAsking = session->ask.id != 0;
   const bool isAnswered = session->askedText == typed;
   const bool isQuestionEmpty = query.pattern.empty();
-  if (isAsking || isQuestionEmpty) {
+  const bool isNothingToAsk = isAsking || isQuestionEmpty;
+  if (isNothingToAsk) {
     return true;
   }
   if (isAnswered) {
@@ -188,7 +191,8 @@ inline void __fastcall h_button_toggled(void* toggle) {
                           ? edge155::off::FINDTOGGLE_id_ask
                           : edge155::off::FINDTOGGLE_id_regexp;
   void* other = edge::FindToggle(findBarView, otherId);
-  if (isTurningOn && other && !isFlag) {
+  const bool shouldTurnOffOther = isTurningOn && (other != nullptr) && !isFlag;
+  if (shouldTurnOffOther) {
     edge::FindToggleSetOn(other, false);
   }
   find_flags::Flag excluded = find_flags::Flag::kIndices;

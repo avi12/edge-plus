@@ -84,7 +84,8 @@ inline size_t LiftIgnoredHandlers(void* profile) {
     return 0;
   }
   const size_t ignoredCount = edge::IgnoredHandlerCount(registry);
-  if (ignoredCount == 0) {
+  const bool hasIgnoredNone = ignoredCount == 0;
+  if (hasIgnoredNone) {
     return 0;
   }
   std::vector<edge::ProtocolHandlerStorage> copies(ignoredCount);

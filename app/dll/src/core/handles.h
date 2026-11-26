@@ -24,7 +24,8 @@ class Unique {
       : handle_(std::exchange(other.handle_, Handle{})) {
   }
   Unique& operator=(Unique&& other) noexcept {
-    if (this != &other) {
+    const bool isOtherObject = this != &other;
+    if (isOtherObject) {
       Reset(std::exchange(other.handle_, Handle{}));
     }
     return *this;

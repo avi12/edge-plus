@@ -56,7 +56,8 @@ inline void ObservePage(void* webContents, const void* preferred,
       profile ? edge::ThemeServiceForProfile(profile) : nullptr;
   theme_tone::Tone tone =
       themeService ? edge::ThemeTone(themeService) : theme_tone::Tone::kUnknown;
-  if (tone == theme_tone::Tone::kUnknown) {
+  const bool isToneUnknown = tone == theme_tone::Tone::kUnknown;
+  if (isToneUnknown) {
     const bool isOwnDark = blink_scheme::IsDarkPageScheme(edge::Field<int32_t>(
         preferred, edge155::off::PREFERREDSCHEME_color_scheme));
     tone = isOwnDark ? theme_tone::Tone::kDark : theme_tone::Tone::kLight;
@@ -122,7 +123,9 @@ struct Target {
   }
   remix_arguments::Result coloured =
       remix_arguments::WithColour(script, colour.hue, colour.intensity);
-  if (coloured.outcome != remix_arguments::Outcome::kRewritten) {
+  const bool isNotRewritten =
+      coloured.outcome != remix_arguments::Outcome::kRewritten;
+  if (isNotRewritten) {
     return std::string(script);
   }
   return std::move(coloured.script);
@@ -138,7 +141,9 @@ struct Target {
   const std::string current = InColour(script, colour);
   remix_arguments::Result result =
       remix_arguments::WithPageAwareTheme(current, target.isDark, target.pair);
-  if (result.outcome == remix_arguments::Outcome::kNotThemeCall) {
+  const bool isNotThemeCall =
+      result.outcome == remix_arguments::Outcome::kNotThemeCall;
+  if (isNotThemeCall) {
     return std::string();
   }
   remix_template_copy::KeepOnce();
@@ -154,7 +159,9 @@ struct Target {
       target.isPreviewing ? "the editor" : "edge",
       remix_colors::IsNoColour(colour) ? ", no colour" : "",
       static_cast<int>(result.outcome), LoggedLength(script), script.c_str());
-  if (result.outcome != remix_arguments::Outcome::kRewritten) {
+  const bool isNotRewritten =
+      result.outcome != remix_arguments::Outcome::kRewritten;
+  if (isNotRewritten) {
     return std::string();
   }
   Log("[remix-theme] appearance call, as run: %.*s", LoggedLength(current),

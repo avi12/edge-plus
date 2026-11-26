@@ -18,7 +18,8 @@ namespace edgeplus::find {
 
 inline void* EnsureToggle(void* findBarView, int toggleId, bool* isAdded) {
   void* toggle = edge::FindToggle(findBarView, toggleId);
-  if (!toggle && g_isEnabled) {
+  const bool isToggleMissing = (toggle == nullptr) && g_isEnabled;
+  if (isToggleMissing) {
     toggle = edge::AddFindToggle(findBarView, toggleId);
     *isAdded = *isAdded || toggle != nullptr;
   }
@@ -85,7 +86,8 @@ inline void SyncTogglesNow(void* findBarView) {
       edge::FindToggleSetEnabled(toggle, !isEdgeLocked);
     }
   }
-  if (isAdded || isFlagVisibilityChanged) {
+  const bool isChanged = isAdded || isFlagVisibilityChanged;
+  if (isChanged) {
     edge::FindBarRelayoutOptions(findBarView);
   }
   SyncDecorations(findBarView);

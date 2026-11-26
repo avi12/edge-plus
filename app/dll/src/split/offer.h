@@ -186,7 +186,8 @@ inline void CloseOfferPane() {
     return;
   }
   const int pageIndex = tsm && page ? edge::IndexOfWebContents(tsm, page) : -1;
-  if (pageIndex >= 0) {
+  const bool isPage = pageIndex >= 0;
+  if (isPage) {
     edge::CloseTabAt(tsm, pageIndex);
   }
 }

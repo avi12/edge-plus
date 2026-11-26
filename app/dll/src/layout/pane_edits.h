@@ -116,7 +116,8 @@ inline void RenumberAfterRemoval(Node& node, int removed) {
 // slot, `newest`.
 inline void RenumberAsNewest(Node& node, int leaf, int newest) {
   if (node.isLeaf) {
-    if (node.leaf == leaf) {
+    const bool isWantedLeaf = node.leaf == leaf;
+    if (isWantedLeaf) {
       node.leaf = newest;
     } else if (node.leaf > leaf) {
       node.leaf--;

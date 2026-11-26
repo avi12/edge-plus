@@ -37,11 +37,13 @@ inline bool IsActive() {
 
 // The split view is being destroyed: its drag ends with it, laying nothing out.
 inline void ForgetSplitView(void* mcv) {
-  if (g_session.mcv == mcv) {
+  const bool isSessionView = g_session.mcv == mcv;
+  if (isSessionView) {
     g_session = Session{};
     overlay::Hide();
   }
-  if (g_heldOut.mcv == mcv) {
+  const bool isHeldOutView = g_heldOut.mcv == mcv;
+  if (isHeldOutView) {
     g_heldOut = HeldOutPane{};
   }
 }
@@ -95,7 +97,9 @@ inline void ShowDetachInTabList(void* mcv, int pane, dock::Zone zone) {
   const bool isGrownSplit =
       edge::McvActiveSplitPanes(mcv) > tabrows::kPairedMembers;
   int tabIndex = -1;
-  if (zone == dock::Zone::kDetach && isGrownSplit) {
+  const bool isDetachingGrownSplit =
+      zone == dock::Zone::kDetach && isGrownSplit;
+  if (isDetachingGrownSplit) {
     void* contents =
         edge::ContainerWebContents(edge::McvContainerAt(mcv, pane));
     tabIndex = edge::IndexOfWebContents(edge::McvTabStripModel(mcv), contents);

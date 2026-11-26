@@ -11,7 +11,8 @@ namespace edgeplus::web_text {
 
 [[nodiscard]] inline std::string TruncateUtf8(std::string_view text,
                                               size_t maxBytes) {
-  if (text.size() <= maxBytes) {
+  const bool isShortEnough = text.size() <= maxBytes;
+  if (isShortEnough) {
     return std::string(text);
   }
   size_t end = maxBytes;
@@ -67,7 +68,8 @@ namespace edgeplus::web_text {
         break;
       default: {
         constexpr unsigned char kFirstPrintable = 0x20;
-        if (byte < kFirstPrintable) {
+        const bool isControlByte = byte < kFirstPrintable;
+        if (isControlByte) {
           char escape[8];
           std::snprintf(escape, sizeof(escape), "\\u%04x", byte);
           literal += escape;
@@ -103,7 +105,8 @@ inline constexpr char kFalseField[] = "0";
   size_t start = 0;
   while (true) {
     const size_t end = text.find(separator, start);
-    if (end == std::string_view::npos) {
+    const bool isLastPiece = end == std::string_view::npos;
+    if (isLastPiece) {
       pieces.emplace_back(text.substr(start));
       return pieces;
     }

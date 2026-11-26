@@ -29,7 +29,8 @@ inline std::map<void*, Pool>& Pools() {
 // Above the panes in z-order.
 inline void Ensure(void* mcv) {
   const int count = static_cast<int>(edge::McvCount(mcv));
-  if (count <= kStockContainerCount) {
+  const bool isStockCount = count <= kStockContainerCount;
+  if (isStockCount) {
     return;
   }
   Pool& pool = Pools()[mcv];
@@ -47,7 +48,8 @@ inline void Ensure(void* mcv) {
 }
 
 inline Rect RectOf(const Seam& seam) {
-  if (seam.axis == Axis::kHorizontal) {
+  const bool isHorizontal = seam.axis == Axis::kHorizontal;
+  if (isHorizontal) {
     return Rect{seam.position, seam.crossStart, seam.thickness,
                 seam.crossLength};
   }
@@ -67,7 +69,8 @@ inline void Place(void* mcv, const Node& tree, const Rect& area,
     edge::SetViewVisible(edgeHandle, true);
     edge::EmplaceChildLayout(childLayouts, &edgeHandle, &isShown, &zeroRect);
   }
-  if (entry == Pools().end()) {
+  const bool isMissing = entry == Pools().end();
+  if (isMissing) {
     return;
   }
   Pool& pool = entry->second;
@@ -156,7 +159,8 @@ inline void ResetToEqual(void* mcv, const Seam& seam, Node tree) {
 
 // The split view is being destroyed, and its divider views with it.
 inline void ForgetSplitView(void* mcv) {
-  if (g_drag.mcv == mcv) {
+  const bool isDraggedView = g_drag.mcv == mcv;
+  if (isDraggedView) {
     g_drag = Drag{};
   }
   Pools().erase(mcv);

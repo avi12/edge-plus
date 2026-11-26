@@ -268,7 +268,8 @@ enum class RunMode {
                                           uintptr_t anchor) {
   const bool hasBody = signatures::HasBody(body);
   const bool isAnchorPastOffset = anchor >= body.offset;
-  if (!hasBody || !isAnchorPastOffset) {
+  const bool isUnanchored = !hasBody || !isAnchorPastOffset;
+  if (isUnanchored) {
     return false;
   }
   const uintptr_t start = anchor - body.offset;
@@ -305,7 +306,8 @@ enum class RunMode {
   const resolution::Verdict verdict =
       resolution::Decide(entry, hitsPerProbe, relation, isPlausible);
   *status = verdict.status;
-  if (verdict.status != resolution::Status::kResolved) {
+  const bool isUnresolved = verdict.status != resolution::Status::kResolved;
+  if (isUnresolved) {
     return std::nullopt;
   }
   const bool isInside = entry.kind == signatures::EntryKind::kInside;

@@ -120,7 +120,8 @@ inline void* CopilotChatFrame() {
   for (void* frame : FramesOf(panel)) {
     const std::string url = FrameUrl(frame);
     for (const std::string_view host : kChatHosts) {
-      if (url.find(host) != std::string::npos) {
+      const bool isHostMatch = url.find(host) != std::string::npos;
+      if (isHostMatch) {
         return frame;
       }
     }

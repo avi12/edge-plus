@@ -49,13 +49,16 @@ struct Run {
 namespace detail {
 
 [[nodiscard]] constexpr int HexValue(char digit) noexcept {
-  if (digit >= '0' && digit <= '9') {
+  const bool isDecimalDigit = digit >= '0' && digit <= '9';
+  if (isDecimalDigit) {
     return digit - '0';
   }
-  if (digit >= 'a' && digit <= 'f') {
+  const bool isLowerHexDigit = digit >= 'a' && digit <= 'f';
+  if (isLowerHexDigit) {
     return digit - 'a' + kHexLetterBase;
   }
-  if (digit >= 'A' && digit <= 'F') {
+  const bool isUpperHexDigit = digit >= 'A' && digit <= 'F';
+  if (isUpperHexDigit) {
     return digit - 'A' + kHexLetterBase;
   }
   return -1;
@@ -115,7 +118,8 @@ namespace detail {
   static constexpr char kDigits[] = "0123456789ABCDEF";
   std::string text;
   for (size_t i = 0; i < pattern.bytes.size(); i++) {
-    if (i != 0) {
+    const bool isLaterByte = i != 0;
+    if (isLaterByte) {
       text.push_back(' ');
     }
     const bool isWildcard = pattern.mask[i] == kWildcard;
@@ -162,7 +166,8 @@ namespace detail {
       isInRun = true;
     }
     const size_t length = i - start + 1;
-    if (length > best.length) {
+    const bool isLonger = length > best.length;
+    if (isLonger) {
       best = {start, length};
     }
   }
@@ -199,7 +204,8 @@ namespace detail {
        iPosition + pattern.bytes.size() <= haystack.size(); iPosition++) {
     if (MatchesAt(haystack, iPosition, pattern)) {
       hits.push_back(iPosition);
-      if (hits.size() >= limit) {
+      const bool hasEnoughHits = hits.size() >= limit;
+      if (hasEnoughHits) {
         break;
       }
     }
@@ -230,7 +236,8 @@ class MultiScanner {
   }
 
   void Scan(std::span<const uint8_t> haystack) {
-    if (haystack.size() < kKeyLength) {
+    const bool isTooShort = haystack.size() < kKeyLength;
+    if (isTooShort) {
       return;
     }
     const uint8_t* const data = haystack.data();

@@ -52,7 +52,8 @@ inline void Trace(bool isStarting) {
   g_isTracing = false;
   for (int iColorId = kFirstId; iColorId < kFirstId + kIdCount; iColorId++) {
     const uint32_t hits = g_hits[iColorId].load(std::memory_order_relaxed);
-    if (hits == 0) {
+    const bool hasNoHits = hits == 0;
+    if (hasNoHits) {
       continue;
     }
     const std::string_view name = colour_ids::NameOf(iColorId);

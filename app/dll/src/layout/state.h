@@ -129,7 +129,8 @@ inline void EndTreeHandOver(void* mcv) {
 // splits' own, and a split torn off lives on in another window.
 inline void ForgetSplitView(void* mcv) {
   PendingTrees().erase(mcv);
-  if (g_activeMcv == mcv) {
+  const bool isActiveView = g_activeMcv == mcv;
+  if (isActiveView) {
     g_activeMcv = nullptr;
   }
 }

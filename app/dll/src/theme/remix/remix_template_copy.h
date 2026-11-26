@@ -72,7 +72,8 @@ inline void KeepOnce() {
   }
   WIN32_FIND_DATAA found{};
   HANDLE search = FindFirstFileA((userData + "*").c_str(), &found);
-  if (search == INVALID_HANDLE_VALUE) {
+  const bool hasNoSearch = search == INVALID_HANDLE_VALUE;
+  if (hasNoSearch) {
     return;
   }
   do {

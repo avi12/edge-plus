@@ -52,7 +52,8 @@ struct TabGrid {
              leaves);
   std::stable_sort(leaves.begin(), leaves.end(),
                    [](const LeafRect& first, const LeafRect& second) {
-                     if (first.rect.y != second.rect.y) {
+                     const bool isNewRow = first.rect.y != second.rect.y;
+                     if (isNewRow) {
                        return first.rect.y < second.rect.y;
                      }
                      return first.rect.x < second.rect.x;

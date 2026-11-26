@@ -62,7 +62,8 @@ inline void EnsureGrips(void* mcv) {
 // Every bar of a grown split has a grip.
 inline bool LocateBar(const void* bar, void** mcv, int* pane) {
   const auto entry = Grips().find(bar);
-  if (entry == Grips().end()) {
+  const bool isMissing = entry == Grips().end();
+  if (isMissing) {
     return false;
   }
   void* split = entry->second.mcv;

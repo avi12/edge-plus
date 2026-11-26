@@ -53,7 +53,8 @@ inline constexpr uint32_t kLightHoverPercent = 8;
 // flips with the system either way.
 [[nodiscard]] constexpr Tone SkinToneFor(Tone themeTone,
                                          bool isSystemDark) noexcept {
-  if (themeTone != Tone::kUnknown) {
+  const bool isToneKnown = themeTone != Tone::kUnknown;
+  if (isToneKnown) {
     return themeTone;
   }
   return isSystemDark ? Tone::kDark : Tone::kLight;

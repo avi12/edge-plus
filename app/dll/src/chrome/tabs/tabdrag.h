@@ -214,11 +214,13 @@ inline void* PickSplitUnder(void* controller, void* context, void* tsm,
                             Point screenPoint) {
   void* draggedContents = edge::DraggedContents(controller, 0);
   const int index = SplitUnder(context, tsm, draggedContents, screenPoint);
-  if (index < 0) {
+  const bool isOutOfStrip = index < 0;
+  if (isOutOfStrip) {
     return nullptr;
   }
   void* splitContents = edge::TabWebContentsAt(tsm, index);
-  if (g_picked.splitContents != splitContents) {
+  const bool isOtherSplit = g_picked.splitContents != splitContents;
+  if (isOtherSplit) {
     Log("[tabdrag] picked the split of tab %d", index);
   }
   g_picked = PickedSplit{controller, splitContents};
@@ -246,7 +248,8 @@ inline void* PickPlainTabUnder(void* controller, void* context, void* tsm,
     if (!isUnderPointer) {
       continue;
     }
-    if (g_picked.splitContents != contents) {
+    const bool isOtherContents = g_picked.splitContents != contents;
+    if (isOtherContents) {
       Log("[tabdrag] picked plain tab %d", i);
     }
     g_picked = PickedSplit{controller, contents};
@@ -259,7 +262,8 @@ inline void* PickPlainTabUnder(void* controller, void* context, void* tsm,
 // its pane's own split, or else the page shown when its tab was grabbed.
 inline void* PickedSplitFor(void* controller, void* tsm,
                             const PaneOrigin* pane) {
-  if (g_picked.controller != controller) {
+  const bool isOtherController = g_picked.controller != controller;
+  if (isOtherController) {
     void* splitContents =
         pane ? pane->splitContents : PageShownBefore(controller);
     g_picked = PickedSplit{controller, splitContents};
@@ -343,7 +347,8 @@ inline void LeaveDockMode() {
 
 // The split view is being destroyed: nothing still queued may reach it.
 inline void ForgetSplitView(void* mcv) {
-  if (g_session.mcv == mcv) {
+  const bool isSessionView = g_session.mcv == mcv;
+  if (isSessionView) {
     overlay::Hide();
     g_session = Session{};
   }
@@ -355,7 +360,8 @@ inline void ForgetSplitView(void* mcv) {
   if (isPaneFromIt) {
     g_paneOrigin.reset();
   }
-  if (g_scriptedTabDragMcv == mcv) {
+  const bool isScriptedDragView = g_scriptedTabDragMcv == mcv;
+  if (isScriptedDragView) {
     g_scriptedTabDragMcv = nullptr;
   }
 }
@@ -474,7 +480,8 @@ inline int __fastcall h_continue_dragging(void* controller,
   const void* tabUnder =
       isOverTabList ? PickSplitUnder(controller, context, tsm, *screenPoint)
                     : nullptr;
-  if (!tabUnder && isAltOverTabList) {
+  const bool isAltOverList = (tabUnder == nullptr) && isAltOverTabList;
+  if (isAltOverList) {
     tabUnder = PickPlainTabUnder(controller, context, tsm, *screenPoint);
   }
   const bool isOverTargetTab = tabUnder != nullptr;
@@ -640,7 +647,8 @@ inline void SimulateGripMove(Point rootLocation) {
 // `reason`: TABDRAG_end_complete (let go) or TABDRAG_end_cancel (Escape).
 inline void SimulateGripEnd(int reason) {
   if (drag::IsActive()) {
-    if (reason == edge155::off::TABDRAG_end_complete) {
+    const bool isDragCompleted = reason == edge155::off::TABDRAG_end_complete;
+    if (isDragCompleted) {
       drag::Release();
     } else {
       drag::Cancel();

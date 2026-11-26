@@ -38,7 +38,8 @@ inline bool RebuildChatButton(void* toolbar) {
       edge155::off::EDGETOOLBAR_discoverBase);
   const bool isRebuilt =
       Field<void*>(toolbar, edge155::off::EDGETOOLBAR_chatButton) != oldButton;
-  if (isRebuilt && oldParent) {
+  const bool hasMovedParent = isRebuilt && (oldParent != nullptr);
+  if (hasMovedParent) {
     ViewRemoveChild(oldParent, oldButton);
   }
   return isRebuilt;
@@ -48,7 +49,8 @@ inline bool RebuildChatButton(void* toolbar) {
 inline bool IsCopilotButton(void* view) {
   const uintptr_t vtable = VtableRva(view);
   for (const uintptr_t candidate : edge155::rva::CopilotButton_vftables) {
-    if (vtable == Rva(candidate)) {
+    const bool isCandidateType = vtable == Rva(candidate);
+    if (isCandidateType) {
       return true;
     }
   }
@@ -61,7 +63,8 @@ inline bool IsCopilotDropdownButton(void* view) {
   const uintptr_t vtable = VtableRva(view);
   for (const uintptr_t candidate :
        edge155::rva::CopilotDropdownButton_vftables) {
-    if (vtable == Rva(candidate)) {
+    const bool isCandidateType = vtable == Rva(candidate);
+    if (isCandidateType) {
       return true;
     }
   }

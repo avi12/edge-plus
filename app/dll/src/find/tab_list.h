@@ -16,7 +16,9 @@ inline void* FindTab(void* mcv, const std::string& tabId) {
   const int count = tsm ? edge::TabCount(tsm) : 0;
   for (int i = 0; i < count; i++) {
     void* contents = edge::TabWebContentsAt(tsm, i);
-    if ((contents != nullptr) && TabIdOf(contents) == tabId) {
+    const bool isWantedTab =
+        (contents != nullptr) && TabIdOf(contents) == tabId;
+    if (isWantedTab) {
       return contents;
     }
   }

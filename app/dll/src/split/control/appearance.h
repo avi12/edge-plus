@@ -46,7 +46,8 @@ inline BOOL CALLBACK RepaintWindowTabs(HWND hwnd, LPARAM /*unused*/) {
 // Off is Edge's own look: its tab outline, and its selected tab's colours
 // (colour_detours.h h_getcolor), which the theme's re-apply rebuilds.
 inline void ApplyCyberpunkSkin(bool isOn) {
-  if (tab_shape::g_isCyberpunkSkinOn == isOn) {
+  const bool isUnchanged = tab_shape::g_isCyberpunkSkinOn == isOn;
+  if (isUnchanged) {
     return;
   }
   tab_shape::g_isCyberpunkSkinOn = isOn;

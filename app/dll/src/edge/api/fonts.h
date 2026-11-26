@@ -30,7 +30,8 @@ static_assert(sizeof(ShortString) == 24, "a libc++ std::string is 24 bytes");
 
 [[nodiscard]] inline std::optional<ShortString> MakeShortString(
     std::string_view text) {
-  if (text.size() > ShortString::kCapacity) {
+  const bool isTooLong = text.size() > ShortString::kCapacity;
+  if (isTooLong) {
     return std::nullopt;
   }
   ShortString shortString;

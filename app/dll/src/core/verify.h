@@ -122,7 +122,8 @@ inline constexpr uint8_t kStockIndexCap = 2;
     return false;
   }
   for (size_t i = 0; i < expected.size(); i++) {
-    if (actual[i] != expected[i]) {
+    const bool isByteDifferent = actual[i] != expected[i];
+    if (isByteDifferent) {
       return false;
     }
   }
@@ -205,7 +206,9 @@ inline constexpr uint8_t kStockIndexCap = 2;
   }
   const bool isSplitAvailable =
       availability::IsAvailable(edge155::signatures::Feature::kSplit);
-  if (isSplitAvailable && !PatchSitesHoldTheirInstructions()) {
+  const bool isPatchSiteChanged =
+      isSplitAvailable && !PatchSitesHoldTheirInstructions();
+  if (isPatchSiteChanged) {
     Log("[verify] a patch site does not hold the instruction it was reversed "
         "from");
     return false;
@@ -214,7 +217,9 @@ inline constexpr uint8_t kStockIndexCap = 2;
   // it must hold Edge's own empty virtual, or it is not the vtable we read.
   const bool hasAvailableHandlers = availability::IsAvailable(
       edge155::signatures::Feature::kProtocolHandlers);
-  if (hasAvailableHandlers && !edge::RphDoneSlotIsStock()) {
+  const bool isRphSlotChanged =
+      hasAvailableHandlers && !edge::RphDoneSlotIsStock();
+  if (isRphSlotChanged) {
     Log("[verify] handler bubble Done slot is not Edge's empty virtual");
     return false;
   }

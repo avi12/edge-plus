@@ -177,7 +177,8 @@ inline void Apply(void* mcv, std::vector<LeafRect>& placed, bool shouldSnap) {
       // Never drawn and in a container already on screen: a tab switch, not a
       // pane move, so the tab appears in place.
       Rect from = target.rect;
-      if (lastDrawn != LastDrawn().end()) {
+      const bool hasLastDrawn = lastDrawn != LastDrawn().end();
+      if (hasLastDrawn) {
         from = lastDrawn->second;
       } else if (motion::Empty(onScreen) && !g_isNextEntryInPlace) {
         from = motion::EntryRect(target.rect, before);

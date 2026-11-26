@@ -95,7 +95,8 @@ inline void ShowStatus(void* findBarView, const Status& status) {
   edge::FindBarSetLabel(findBarView, Utf16Of(label));
   edge::ViewSetTooltip(edge::FindBarLabel(findBarView), status.detail.c_str());
   for (auto& [mcv, session] : Sessions()) {
-    if (session.findBarView == findBarView) {
+    const bool isSessionView = session.findBarView == findBarView;
+    if (isSessionView) {
       session.isBusy = status.isBusy;
     }
   }

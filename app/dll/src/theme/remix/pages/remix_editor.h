@@ -38,7 +38,8 @@ struct Editor {
     const std::string url = edge::TabUrl(contents);
     Editor editor;
     editor.preview = remix_colors::PreviewFromUrl(url);
-    if (editor.preview != theme_tone::Tone::kUnknown) {
+    const bool isPreviewing = editor.preview != theme_tone::Tone::kUnknown;
+    if (isPreviewing) {
       editor.hasPair = remix_colors::PairFromUrl(url, &editor.pair);
       return editor;
     }

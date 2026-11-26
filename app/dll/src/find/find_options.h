@@ -19,10 +19,12 @@ inline find_text::Option OptionOf(void* findBarView) {
   void* regExp =
       edge::FindToggle(findBarView, edge155::off::FINDTOGGLE_id_regexp);
   void* ask = edge::FindToggle(findBarView, edge155::off::FINDTOGGLE_id_ask);
-  if (regExp && edge::FindToggleIsOn(regExp)) {
+  const bool isRegExpOn = (regExp != nullptr) && edge::FindToggleIsOn(regExp);
+  if (isRegExpOn) {
     return find_text::Option::kRegExp;
   }
-  if (ask && edge::FindToggleIsOn(ask)) {
+  const bool isAskOn = (ask != nullptr) && edge::FindToggleIsOn(ask);
+  if (isAskOn) {
     return find_text::Option::kAsk;
   }
   return find_text::Option::kNone;
@@ -50,7 +52,8 @@ inline int ToggleIdOfFlag(find_flags::Flag flag) {
 
 inline const find_flags::FlagInfo* FlagOfToggleId(int toggleId) {
   for (const find_flags::FlagInfo& info : find_flags::kFlags) {
-    if (ToggleIdOfFlag(info.flag) == toggleId) {
+    const bool isFlagToggle = ToggleIdOfFlag(info.flag) == toggleId;
+    if (isFlagToggle) {
       return &info;
     }
   }
@@ -71,7 +74,8 @@ inline find_flags::FlagSet FlagsOn(void* findBarView) {
   find_flags::FlagSet set;
   for (const find_flags::FlagInfo& info : find_flags::kFlags) {
     void* toggle = edge::FindToggle(findBarView, ToggleIdOfFlag(info.flag));
-    if (toggle && edge::FindToggleIsOn(toggle)) {
+    const bool isToggleOn = (toggle != nullptr) && edge::FindToggleIsOn(toggle);
+    if (isToggleOn) {
       find_flags::SetOn(&set, info.flag, true);
     }
   }

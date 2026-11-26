@@ -187,15 +187,17 @@ inline const VectorIcon* QuarterTurn(const VectorIcon* source,
         out.push_back(arguments[0]);
         break;
       case edge155::off::ICON_MOVE_TO:
-      case edge155::off::ICON_LINE_TO:
+      case edge155::off::ICON_LINE_TO: {
         currentX = ArgumentOf(arguments[0]);
         currentY = ArgumentOf(arguments[1]);
-        if (command == edge155::off::ICON_MOVE_TO) {
+        const bool isMove = command == edge155::off::ICON_MOVE_TO;
+        if (isMove) {
           startX = currentX;
           startY = currentY;
         }
         appendPoint(command, currentX, currentY);
         break;
+      }
       case edge155::off::ICON_V_LINE_TO:
         currentY = ArgumentOf(arguments[0]);
         appendPoint(edge155::off::ICON_LINE_TO, currentX, currentY);

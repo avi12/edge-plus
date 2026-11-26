@@ -552,21 +552,25 @@ inline int CloseMember(void* tsm, const void* closingContents,
   const SplitSettings settings = ReadSettings(tsm, split.token);
 
   edge::RemoveSplitImpl(tsm, split.token, kTransactionalRemove);
-  if (fate == MemberFate::kClose) {
+  const bool isClosing = fate == MemberFate::kClose;
+  if (isClosing) {
     edge::CloseTabAt(tsm,
                      edge::GetIndexOfTabRecursive(root, memberTabs[closing]));
   }
 
   const int remaining = memberCount - 1;
-  if (remaining >= kMinSplitMembers) {
+  const bool isStillSplit = remaining >= kMinSplitMembers;
+  if (isStillSplit) {
     int memberIndices[kMemberBufferSize];
     int indexCount = 0;
     for (int i = 0; i < memberCount; i++) {
-      if (i == closing) {
+      const bool isClosingMember = i == closing;
+      if (isClosingMember) {
         continue;
       }
       const int memberIndex = edge::GetIndexOfTabRecursive(root, memberTabs[i]);
-      if (memberIndex < 0) {
+      const bool isNotMember = memberIndex < 0;
+      if (isNotMember) {
         Log("[close] lost member %d after the close", i);
         return 0;
       }

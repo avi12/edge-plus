@@ -73,7 +73,8 @@ struct SpanShare {
                                                   const Rect& bounds, int gap) {
   std::vector<Rect> rects;
   const int childCount = static_cast<int>(node.children.size());
-  if (node.isLeaf || childCount == 0) {
+  const bool isTerminal = node.isLeaf || childCount == 0;
+  if (isTerminal) {
     return rects;
   }
   rects.reserve(node.children.size());
@@ -139,7 +140,8 @@ inline constexpr int kReadingOrderExtent = 10000;
              leaves);
   std::stable_sort(leaves.begin(), leaves.end(),
                    [](const LeafRect& first, const LeafRect& second) {
-                     if (first.rect.y != second.rect.y) {
+                     const bool isNewRow = first.rect.y != second.rect.y;
+                     if (isNewRow) {
                        return first.rect.y < second.rect.y;
                      }
                      return first.rect.x < second.rect.x;

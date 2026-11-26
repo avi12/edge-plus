@@ -84,7 +84,8 @@ inline void SaveChoices(const reading_themes::Choices& choices) {
 }
 
 inline void ApplyTo(void* browserContext) {
-  if (!g_isActive || !browserContext) {
+  const bool isIgnored = !g_isActive || (browserContext == nullptr);
+  if (isIgnored) {
     return;
   }
   const bool isDark = theme::IsOsDarkMode();
@@ -96,7 +97,8 @@ inline void ApplyTo(void* browserContext) {
 }
 
 inline void OnAnswer(void* browserContext, const edge::ScriptResult& result) {
-  if (!g_isActive || !result.isString) {
+  const bool isUnusable = !g_isActive || !result.isString;
+  if (isUnusable) {
     return;
   }
   const std::vector<std::string> fields = web_text::SplitFields(result.text);
@@ -109,7 +111,8 @@ inline void OnAnswer(void* browserContext, const edge::ScriptResult& result) {
   const bool isValid =
       isPick && reading_themes::ChoicesFromFields(
                     field(PickField::kLight), field(PickField::kDark), &picked);
-  if (!isValid || picked == g_choices) {
+  const bool isUnchanged = !isValid || picked == g_choices;
+  if (isUnchanged) {
     return;
   }
   const bool isDark = theme::IsOsDarkMode();
@@ -161,7 +164,8 @@ inline void Stop(HWND window) {
   if (isTurningOn) {
     g_choices = LoadChoices();
   }
-  if (isPreviouslyActive != g_isActive) {
+  const bool hasChanged = isPreviouslyActive != g_isActive;
+  if (hasChanged) {
     Log("[reading] follows Windows %s (light %d, dark %d)",
         g_isActive ? "on" : "off", static_cast<int32_t>(g_choices.light),
         static_cast<int32_t>(g_choices.dark));

@@ -139,7 +139,8 @@ inline OutlineArc ArcOfCaller(const void* caller) {
       {edge155::rva::EdgeTabStyleViews_GetPath_bottomRightArc_return,
        OutlineArc::kBottomRight}};
   for (const auto& [rva, arc] : arcs) {
-    if (caller == edge::At(rva)) {
+    const bool isFromCaller = caller == edge::At(rva);
+    if (isFromCaller) {
       return arc;
     }
   }

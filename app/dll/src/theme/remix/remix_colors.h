@@ -92,7 +92,8 @@ constexpr std::string_view kDarkKey = "dark=";
     return true;
   }
   const size_t comma = text.find(kNumberSeparator);
-  if (comma == std::string_view::npos) {
+  const bool hasNoComma = comma == std::string_view::npos;
+  if (hasNoComma) {
     return false;
   }
   Colour parsed;
@@ -158,7 +159,8 @@ constexpr std::string_view kDarkKey = "dark=";
 // The pair in a page address, or false when it carries none.
 [[nodiscard]] inline bool PairFromUrl(std::string_view url, Pair* pair) {
   const size_t fragmentAt = url.find(kFragmentKey);
-  if (fragmentAt == std::string_view::npos) {
+  const bool hasNoFragment = fragmentAt == std::string_view::npos;
+  if (hasNoFragment) {
     return false;
   }
   return ParsePair(url.substr(fragmentAt + kFragmentKey.size()), pair);
@@ -167,20 +169,24 @@ constexpr std::string_view kDarkKey = "dark=";
 // The mode the editor in `url` previews: kUnknown when it names none.
 [[nodiscard]] inline theme_tone::Tone PreviewFromUrl(std::string_view url) {
   const size_t fragmentAt = url.find(kFragmentKey);
-  if (fragmentAt == std::string_view::npos) {
+  const bool hasNoFragment = fragmentAt == std::string_view::npos;
+  if (hasNoFragment) {
     return theme_tone::Tone::kUnknown;
   }
   const size_t previewAt = url.find(kPreviewKey, fragmentAt);
-  if (previewAt == std::string_view::npos) {
+  const bool hasNoPreview = previewAt == std::string_view::npos;
+  if (hasNoPreview) {
     return theme_tone::Tone::kUnknown;
   }
   const std::string_view rest = url.substr(previewAt + kPreviewKey.size());
   const std::string_view name =
       rest.substr(0, rest.find(detail::kSideSeparator));
-  if (name == kLightName) {
+  const bool isLightName = name == kLightName;
+  if (isLightName) {
     return theme_tone::Tone::kLight;
   }
-  if (name == kDarkName) {
+  const bool isDarkName = name == kDarkName;
+  if (isDarkName) {
     return theme_tone::Tone::kDark;
   }
   return theme_tone::Tone::kUnknown;

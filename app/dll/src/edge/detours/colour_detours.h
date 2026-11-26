@@ -56,7 +56,8 @@ inline bool IsReadForHover() {
               EdgeTabStyleViews_PaintInactiveTabBackground_PaintTabBackground_return)};
   for (USHORT i = 0; i < count; i++) {
     for (const void* caller : hoverCallers) {
-      if (frames[i] == caller) {
+      const bool isCallerFrame = frames[i] == caller;
+      if (isCallerFrame) {
         return true;
       }
     }
@@ -143,7 +144,8 @@ inline constinit void* g_foregroundTab = nullptr;
 inline constinit bool g_isForegroundTabActive = false;
 inline bool IsActiveTabAlert(int colorId) {
   for (const int alertId : edge155::off::UICOLOR_active_tab_alert) {
-    if (colorId == alertId) {
+    const bool isAlert = colorId == alertId;
+    if (isAlert) {
       return true;
     }
   }

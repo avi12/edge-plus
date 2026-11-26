@@ -74,7 +74,8 @@ inline void ApplyBarWidth(Session& session, bool isAsking) {
     // timer's tick (Tick) holds it.
     StartTimer();
   }
-  if (wanted == current) {
+  const bool isUnchanged = wanted == current;
+  if (isUnchanged) {
     return;
   }
   SetWindowPos(bar, nullptr, barRect.right - wanted, barRect.top, wanted,

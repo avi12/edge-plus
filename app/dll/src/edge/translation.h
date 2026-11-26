@@ -35,7 +35,8 @@ inline void Fill(std::vector<Placement> placements) {
 // previous build's value, which on this one is some other code.
 [[nodiscard]] inline bool IsUnplaced(uintptr_t pinnedRva) noexcept {
   for (const uintptr_t unplaced : edge155::unplaced::kRvas) {
-    if (unplaced == pinnedRva) {
+    const bool isStillUnplaced = unplaced == pinnedRva;
+    if (isStillUnplaced) {
       return true;
     }
   }

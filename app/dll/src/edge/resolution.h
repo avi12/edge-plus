@@ -184,12 +184,14 @@ inline constexpr uint32_t kPercent = 100;
   if (windowsByCandidate.empty()) {
     return {Status::kMissing, 0, false};
   }
-  if (windowsByCandidate.size() > 1) {
+  const bool isAmbiguous = windowsByCandidate.size() > 1;
+  if (isAmbiguous) {
     return {Status::kConflict, 0, false};
   }
   const auto [rva, windows] = *windowsByCandidate.begin();
   const bool isStrong = windows == kBothWindows;
-  if (isStrong || IsWeakAcceptable(entry, relation)) {
+  const bool isAcceptable = isStrong || IsWeakAcceptable(entry, relation);
+  if (isAcceptable) {
     return {Status::kResolved, rva, isStrong};
   }
   return {Status::kRejected, 0, false};

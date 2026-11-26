@@ -71,11 +71,13 @@ inline constexpr char kAlwaysOnFlag = 'g';
 
 [[nodiscard]] inline constexpr bool HasExclusive(Flag flag,
                                                  Flag* other) noexcept {
-  if (flag == Flag::kUnicode) {
+  const bool isUnicode = flag == Flag::kUnicode;
+  if (isUnicode) {
     *other = Flag::kUnicodeSets;
     return true;
   }
-  if (flag == Flag::kUnicodeSets) {
+  const bool isUnicodeSets = flag == Flag::kUnicodeSets;
+  if (isUnicodeSets) {
     *other = Flag::kUnicode;
     return true;
   }
@@ -112,7 +114,8 @@ inline constexpr void SetOn(FlagSet* set, Flag flag, bool isOn) noexcept {
   std::string merged;
   for (const FlagInfo& info : kFlags) {
     const bool isTyped = typedFlags.find(info.letter) != std::string_view::npos;
-    if (isTyped || IsOn(set, info.flag)) {
+    const bool isSet = isTyped || IsOn(set, info.flag);
+    if (isSet) {
       merged.push_back(info.letter);
     }
   }

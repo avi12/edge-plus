@@ -37,12 +37,14 @@ struct Result {
                                                bool isTargetDark,
                                                const remix_colors::Pair& pair) {
   const remix_call::ThemeCall call = remix_call::FindThemeCall(script);
-  if (call.argumentsAt == std::string_view::npos) {
+  const bool hasNoArguments = call.argumentsAt == std::string_view::npos;
+  if (hasNoArguments) {
     return {Outcome::kNotThemeCall, {}};
   }
   const std::vector<remix_call::Span> arguments =
       remix_call::SplitArguments(script, call.argumentsAt);
-  if (arguments.size() <= remix_call::kDarkmodeIndex) {
+  const bool hasNoDarkmode = arguments.size() <= remix_call::kDarkmodeIndex;
+  if (hasNoDarkmode) {
     return {Outcome::kUnknownShape, {}};
   }
   const std::string_view darkmode = remix_call::Unquoted(
@@ -80,12 +82,14 @@ struct Result {
 [[nodiscard]] inline Result WithColour(std::string_view script, int hue,
                                        int saturation) {
   const size_t argumentsAt = remix_call::FindThemeCall(script).argumentsAt;
-  if (argumentsAt == std::string_view::npos) {
+  const bool hasNoArguments = argumentsAt == std::string_view::npos;
+  if (hasNoArguments) {
     return {Outcome::kNotThemeCall, {}};
   }
   const std::vector<remix_call::Span> arguments =
       remix_call::SplitArguments(script, argumentsAt);
-  if (arguments.size() <= remix_call::kDarkmodeIndex) {
+  const bool hasNoDarkmode = arguments.size() <= remix_call::kDarkmodeIndex;
+  if (hasNoDarkmode) {
     return {Outcome::kUnknownShape, {}};
   }
   const std::string hueText = std::to_string(hue);
@@ -105,7 +109,8 @@ struct Result {
     copiedTo = span.end;
   }
   rewritten += script.substr(copiedTo);
-  if (rewritten == script) {
+  const bool isUnchanged = rewritten == script;
+  if (isUnchanged) {
     return {Outcome::kUnchanged, {}};
   }
   return {Outcome::kRewritten, std::move(rewritten)};

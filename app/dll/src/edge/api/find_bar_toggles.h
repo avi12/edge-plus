@@ -26,7 +26,8 @@ inline void* FindToggle(void* findBarView, int toggleId) {
       Field<uint8_t*>(optionsView, edge155::off::FINDOPTIONS_toggle_map_root);
   while (node) {
     const int key = Field<int32_t>(node, edge155::off::MAPNODE_key);
-    if (toggleId == key) {
+    const bool isKey = toggleId == key;
+    if (isKey) {
       return Field<void*>(node, edge155::off::MAPNODE_value);
     }
     node = Field<uint8_t*>(node, toggleId < key ? edge155::off::MAPNODE_left
@@ -92,7 +93,8 @@ inline void* AddFindToggle(void* findBarView, int toggleId) {
       sibling = FindToggle(findBarView, siblingId);
     }
   }
-  if (!optionsView || !sibling) {
+  const bool isIncomplete = (optionsView == nullptr) || (sibling == nullptr);
+  if (isIncomplete) {
     return nullptr;
   }
   using Fn = void(__fastcall*)(const void*, int, int, void*);

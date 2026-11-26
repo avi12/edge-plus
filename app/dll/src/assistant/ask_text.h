@@ -55,7 +55,8 @@ struct PageParagraphs {
 [[nodiscard]] inline PageParagraphs ParsePageParagraphs(std::string_view raw) {
   PageParagraphs page;
   const std::vector<std::string> fields = web_text::SplitFields(raw);
-  if (fields[0] == web_text::kErrorTag) {
+  const bool isError = fields[0] == web_text::kErrorTag;
+  if (isError) {
     page.error = fields.size() > 1 ? fields[1] : std::string();
     return page;
   }
@@ -132,7 +133,8 @@ inline void AppendParagraph(const std::vector<std::string>& texts, size_t first,
     flats.push_back(Flatten(texts[i]));
     paragraphChars += flats.back().size();
   }
-  if (paragraphChars < kMinParagraphChars) {
+  const bool isShortParagraph = paragraphChars < kMinParagraphChars;
+  if (isShortParagraph) {
     return;
   }
   size_t keptChars = 0;
@@ -141,7 +143,8 @@ inline void AppendParagraph(const std::vector<std::string>& texts, size_t first,
     if (flat.empty()) {
       continue;
     }
-    if (flat.size() > kMaxParagraphChars) {
+    const bool isTooLong = flat.size() > kMaxParagraphChars;
+    if (isTooLong) {
       flat = web_text::TruncateUtf8(flat, kMaxParagraphChars) + "...";
     }
     keptChars += flat.size();
@@ -221,7 +224,8 @@ struct Plan {
       current = Chunk{};
       current.prompt = head;
       previousParagraph = -1;
-      if (plan.chunks.size() == kMaxChunks) {
+      const bool isFull = plan.chunks.size() == kMaxChunks;
+      if (isFull) {
         plan.isCut = true;
         return plan;
       }
@@ -256,7 +260,8 @@ struct Reply {
   const std::string_view rest = separator == std::string_view::npos
                                     ? std::string_view()
                                     : raw.substr(separator + 1);
-  if (marker == web_text::kOkTag) {
+  const bool isOkReply = marker == web_text::kOkTag;
+  if (isOkReply) {
     reply.isOk = true;
     reply.text = rest;
   } else if (marker == web_text::kErrorTag) {
@@ -284,7 +289,8 @@ struct Answer {
   const bool isP =
       start < text.size() && (text[start] == 'P' || text[start] == 'p');
   const bool isWordStart = start == 0 || !IsWordChar(text[start - 1]);
-  if (!isP || !isWordStart) {
+  const bool isNotLabelStart = !isP || !isWordStart;
+  if (isNotLabelStart) {
     return -1;
   }
   size_t cursor = start + 1;
@@ -297,7 +303,8 @@ struct Answer {
   }
   const bool hasDigits = cursor > start + 1;
   const bool isWordEnd = cursor >= text.size() || !IsWordChar(text[cursor]);
-  if (!hasDigits || !isWordEnd) {
+  const bool isNotLabel = !hasDigits || !isWordEnd;
+  if (isNotLabel) {
     return -1;
   }
   *end = cursor;
@@ -307,7 +314,8 @@ struct Answer {
 [[nodiscard]] inline constexpr bool Contains(std::span<const int> numbers,
                                              int number) noexcept {
   for (const int candidate : numbers) {
-    if (candidate == number) {
+    const bool isMatch = candidate == number;
+    if (isMatch) {
       return true;
     }
   }
@@ -326,18 +334,21 @@ inline constexpr size_t kMaxNoteChars = 200;
 
 [[nodiscard]] inline std::string FirstSentence(std::string_view text) {
   size_t end = text.find('\n');
-  if (end == std::string_view::npos) {
+  const bool isLastLine = end == std::string_view::npos;
+  if (isLastLine) {
     end = text.size();
   }
   for (size_t i = 0; i + 1 < end; i++) {
     const bool isStop = text[i] == '.' || text[i] == '!' || text[i] == '?';
-    if (isStop && text[i + 1] == ' ') {
+    const bool isSentenceEnd = isStop && text[i + 1] == ' ';
+    if (isSentenceEnd) {
       end = i + 1;
       break;
     }
   }
   std::string sentence = Trim(text.substr(0, end));
-  if (sentence.size() > kMaxNoteChars) {
+  const bool isLongNote = sentence.size() > kMaxNoteChars;
+  if (isLongNote) {
     sentence = web_text::TruncateUtf8(sentence, kMaxNoteChars) + "...";
   }
   return sentence;
@@ -375,7 +386,8 @@ inline constexpr size_t kMaxNoteChars = 200;
       dashLength = dash.size();
     }
   }
-  if (dashLength == 0) {
+  const bool hasNoDash = dashLength == 0;
+  if (hasNoDash) {
     return -1;
   }
   cursor += dashLength;
@@ -393,15 +405,17 @@ inline constexpr size_t kMaxNoteChars = 200;
   const auto add = [&](int number) {
     const bool isNew =
         Contains(offered, number) && !Contains(answer.indices, number);
-    if (isNew &&
-        answer.indices.size() < static_cast<size_t>(kMaxLabelsPerReply)) {
+    const bool shouldAdd = isNew && answer.indices.size() <
+                                        static_cast<size_t>(kMaxLabelsPerReply);
+    if (shouldAdd) {
       answer.indices.push_back(number);
     }
   };
   for (size_t i = 0; i < reply.size(); i++) {
     size_t end = 0;
     const int number = LabelAt(reply, i, &end);
-    if (number < 0) {
+    const bool isNegative = number < 0;
+    if (isNegative) {
       continue;
     }
     i = end - 1;
