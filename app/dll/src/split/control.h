@@ -194,8 +194,8 @@ inline LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wparam,
   // RegisterHotKey must run on the thread that owns the window; this WndProc is
   // exactly that thread, so register lazily on the first message we see — but
   // only while the split is on (the DLL may be loaded for theming alone).
-  const bool needsHotKeys = !g_hasHotKeys && SplitActive();
-  if (needsHotKeys) {
+  const bool shouldRegisterHotKeys = !g_hasHotKeys && SplitActive();
+  if (shouldRegisterHotKeys) {
     RegisterHotKeys(hwnd);
   }
   const bool isEscapeDuringDrag =

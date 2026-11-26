@@ -382,7 +382,8 @@ inline constexpr size_t kMaxNoteChars = 200;
   const std::string_view dashes[] = {"-", "\xE2\x80\x93", "\xE2\x80\x94"};
   size_t dashLength = 0;
   for (const std::string_view dash : dashes) {
-    if (text.substr(cursor, dash.size()) == dash) {
+    const bool isDash = text.substr(cursor, dash.size()) == dash;
+    if (isDash) {
       dashLength = dash.size();
     }
   }

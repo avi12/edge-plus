@@ -77,8 +77,8 @@ inline void SyncTitleFont(void* tabObject) {
   }
   const bool isMono = g_monoFont && current->impl == g_monoFont->impl;
   const bool shouldBeMono = tab_shape::g_isCyberpunkSkinOn;
-  const bool needsMono = shouldBeMono && !isMono;
-  if (needsMono) {
+  const bool isMonoMissing = shouldBeMono && !isMono;
+  if (isMonoMissing) {
     if (!g_edgeFont) {
       g_edgeFont = edge::CopyFontList(*current);
     }
