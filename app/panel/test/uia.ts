@@ -73,7 +73,9 @@ function run({ pid, action, id = "", value = "", item = "" }: UiaRequest) {
   }
 
   const output = result.stdout.trim();
-  return output === "" ? [] : JSON.parse(output);
+  // Unknown until a caller's schema reads it.
+  const report: unknown = output === "" ? [] : JSON.parse(output);
+  return report;
 }
 
 function asList<Item>(value: Item | Item[]) {
