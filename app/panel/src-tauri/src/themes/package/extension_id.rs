@@ -39,6 +39,8 @@ fn letter(nibble: u8) -> Option<char> {
 mod tests {
     use crate::themes::package::extension_id::*;
 
+    const PUBLIC_KEY: [u8; 3] = [1, 2, 3];
+
     const THEME_ID: &str = "aaaabbbbccccddddeeeeffffgggghhhh";
 
     #[test]
@@ -49,11 +51,11 @@ mod tests {
             !is_valid(&format!("{}q", &THEME_ID[..31])),
             "q is not in the alphabet"
         );
-        let from_key = from_public_key(&[1, 2, 3]);
+        let from_key = from_public_key(&PUBLIC_KEY);
         assert!(is_valid(&from_key), "an id from a key is an id");
         assert_eq!(
             from_key,
-            from_public_key(&[1, 2, 3]),
+            from_public_key(&PUBLIC_KEY),
             "the same key, the same id"
         );
     }

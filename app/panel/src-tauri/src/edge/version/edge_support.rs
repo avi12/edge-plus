@@ -47,7 +47,8 @@ pub(crate) fn support_of(
     let Some(build) = edge else {
         return Support::Full;
     };
-    if build == pinned {
+    let is_pinned_build = build == pinned;
+    if is_pinned_build {
         return Support::Full;
     }
     match report.filter(|status| status.build == build) {

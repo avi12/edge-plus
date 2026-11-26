@@ -50,7 +50,8 @@ unsafe extern "system" fn collect_window(window: HWND, candidates: LPARAM) -> BO
         unsafe {
             GetWindowThreadProcessId(window, std::ptr::addr_of_mut!(process_id));
         }
-        if process_id != 0 {
+        let is_real_process = process_id != 0;
+        if is_real_process {
             // SAFETY: browser_pids passes its HashSet as the lparam and holds
             // it, unaliased, for the whole EnumWindows call.
             let candidates = unsafe { &mut *(candidates as *mut HashSet<u32>) };

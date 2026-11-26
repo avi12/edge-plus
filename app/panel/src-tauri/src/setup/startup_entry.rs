@@ -85,7 +85,8 @@ pub(crate) fn repoint_to(executable: &Path) -> io::Result<bool> {
         return Ok(false);
     };
     let wanted = run_command(executable);
-    if command == wanted {
+    let is_wanted = command == wanted;
+    if is_wanted {
         return Ok(false);
     }
     edge_native::write_string(Hive::CurrentUser, &keys.run, NAME, &wanted)?;

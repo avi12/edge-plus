@@ -112,7 +112,8 @@ fn clear(mode: ColorMode) -> bool {
     let _gate = settings::gate();
     let mut settings = Settings::load();
     let is_default_already = settings.theming.slot(mode).is_empty();
-    if !settings.features.theming || is_default_already {
+    let has_nothing_to_restore = !settings.features.theming || is_default_already;
+    if has_nothing_to_restore {
         return false;
     }
     settings.theming.clear_slot(mode);

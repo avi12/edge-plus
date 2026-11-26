@@ -30,7 +30,8 @@ impl FileVersion {
     #[must_use]
     pub(crate) fn parse(text: &str) -> Option<Self> {
         let parts: Vec<&str> = text.trim().split('.').collect();
-        if parts.len() != PART_COUNT {
+        let has_wrong_part_count = parts.len() != PART_COUNT;
+        if has_wrong_part_count {
             return None;
         }
         let mut numbers = [0_u16; PART_COUNT];

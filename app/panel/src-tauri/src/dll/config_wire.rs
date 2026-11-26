@@ -262,10 +262,16 @@ mod tests {
         assert_eq!(0, u32_at(&defaults, REMIX_THEME_ACTIVE_OFFSET), "off");
     }
 
+    const OVERLONG_ID_LETTERS: usize = 100;
+    const LIGHT_ID_LENGTH_OFFSET: usize = 12;
+
     #[test]
     fn an_id_is_cut_to_its_field() {
-        let too_long = encode(&config(&"x".repeat(100), false));
-        assert_eq!(shared::WIRE_ID_CAPACITY, u32_at(&too_long, 12));
+        let too_long = encode(&config(&"x".repeat(OVERLONG_ID_LETTERS), false));
+        assert_eq!(
+            shared::WIRE_ID_CAPACITY,
+            u32_at(&too_long, LIGHT_ID_LENGTH_OFFSET)
+        );
         assert_eq!(
             0, too_long[DARK_ID_OFFSET],
             "a cut id does not spill into the next"

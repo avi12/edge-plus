@@ -140,7 +140,8 @@ fn read_value(
         if should_read_again {
             continue;
         }
-        if status != ERROR_SUCCESS {
+        let has_failed = status != ERROR_SUCCESS;
+        if has_failed {
             return None;
         }
         data.truncate(byte_length as usize);
@@ -195,14 +196,16 @@ impl Drop for OpenKey {
 }
 
 fn to_result(status: WIN32_ERROR) -> io::Result<()> {
-    if status == ERROR_SUCCESS {
+    let is_read = status == ERROR_SUCCESS;
+    if is_read {
         return Ok(());
     }
     Err(io::Error::from_raw_os_error(status.cast_signed()))
 }
 
 fn ignoring_missing(status: WIN32_ERROR) -> io::Result<()> {
-    if status == ERROR_FILE_NOT_FOUND {
+    let is_missing = status == ERROR_FILE_NOT_FOUND;
+    if is_missing {
         return Ok(());
     }
     to_result(status)

@@ -35,31 +35,50 @@ pub(crate) struct DllStatus {
     pub total_entries: u32,
 }
 
+/// The status file's fields, in the order the DLL writes them.
+#[derive(Clone, Copy)]
+enum Field {
+    Mode,
+    Major,
+    Minor,
+    Build,
+    Patch,
+    AvailableFeatures,
+    ResolvedEntries,
+    TotalEntries,
+}
+
 impl DllStatus {
     /// None for a file of the wrong size or a mode this panel does not know.
     #[must_use]
     pub(crate) fn decode(bytes: &[u8]) -> Option<Self> {
-        if bytes.len() != WIRE_BYTES {
+        let is_wrong_size = bytes.len() != WIRE_BYTES;
+        if is_wrong_size {
             return None;
         }
-        let field = |index: usize| {
-            let start = index * FIELD_BYTES;
+        let field = |name: Field| {
+            let start = name as usize * FIELD_BYTES;
             let raw: [u8; FIELD_BYTES] = bytes.get(start..start + FIELD_BYTES)?.try_into().ok()?;
             Some(u32::from_le_bytes(raw))
         };
-        let mode = match field(0)? {
+        let mode = match field(Field::Mode)? {
             shared::STATUS_MODE_PINNED => Mode::Pinned,
             shared::STATUS_MODE_RESOLVED => Mode::Resolved,
             shared::STATUS_MODE_REFUSED => Mode::Refused,
             _ => return None,
         };
-        let part = |index: usize| u16::try_from(field(index)?).ok();
+        let part = |name: Field| u16::try_from(field(name)?).ok();
         Some(Self {
             mode,
-            build: FileVersion::new(part(1)?, part(2)?, part(3)?, part(4)?),
-            available_features: field(5)?,
-            resolved_entries: field(6)?,
-            total_entries: field(7)?,
+            build: FileVersion::new(
+                part(Field::Major)?,
+                part(Field::Minor)?,
+                part(Field::Build)?,
+                part(Field::Patch)?,
+            ),
+            available_features: field(Field::AvailableFeatures)?,
+            resolved_entries: field(Field::ResolvedEntries)?,
+            total_entries: field(Field::TotalEntries)?,
         })
     }
 }
@@ -105,6 +124,14 @@ pub(crate) fn forget() -> io::Result<()> {
 mod tests {
     use crate::dll::dll_status::*;
 
+    const MAJOR: u16 = 157;
+    const BUILD: u16 = 4400;
+    const PATCH: u16 = 12;
+    const RESOLVED_ENTRIES: u32 = 280;
+    const REFUSED_ENTRIES: u32 = 10;
+    const TOTAL_ENTRIES: u32 = 284;
+
+    const UNKNOWN_MODE: u32 = 9;
     fn wire(fields: [u32; 8]) -> Vec<u8> {
         fields
             .iter()
@@ -116,28 +143,40 @@ mod tests {
     fn a_resolved_build_names_its_features() {
         let bytes = wire([
             shared::STATUS_MODE_RESOLVED,
-            157,
+            u32::from(MAJOR),
             0,
-            4400,
-            12,
+            u32::from(BUILD),
+            u32::from(PATCH),
             shared::FEATURE_BIT_SPLIT | shared::FEATURE_BIT_THEMING,
-            280,
-            284,
+            RESOLVED_ENTRIES,
+            TOTAL_ENTRIES,
         ]);
         let status = DllStatus::decode(&bytes).expect("decodes");
         assert_eq!(Mode::Resolved, status.mode);
-        assert_eq!(FileVersion::new(157, 0, 4400, 12), status.build);
+        assert_eq!(FileVersion::new(MAJOR, 0, BUILD, PATCH), status.build);
         assert_eq!(
             shared::FEATURE_BIT_SPLIT | shared::FEATURE_BIT_THEMING,
             status.available_features
         );
         assert_eq!(None, feature_bit(Feature::QuietDevMode));
-        assert_eq!((280, 284), (status.resolved_entries, status.total_entries));
+        assert_eq!(
+            (RESOLVED_ENTRIES, TOTAL_ENTRIES),
+            (status.resolved_entries, status.total_entries)
+        );
     }
 
     #[test]
     fn a_refusal_decodes_and_nothing_else_does() {
-        let refused = wire([shared::STATUS_MODE_REFUSED, 157, 0, 4400, 12, 0, 10, 284]);
+        let refused = wire([
+            shared::STATUS_MODE_REFUSED,
+            u32::from(MAJOR),
+            0,
+            u32::from(BUILD),
+            u32::from(PATCH),
+            0,
+            REFUSED_ENTRIES,
+            TOTAL_ENTRIES,
+        ]);
         assert_eq!(
             Mode::Refused,
             DllStatus::decode(&refused).expect("decodes").mode
@@ -145,11 +184,29 @@ mod tests {
         assert_eq!(None, DllStatus::decode(&refused[..refused.len() - 1]));
         assert_eq!(
             None,
-            DllStatus::decode(&wire([9, 157, 0, 4400, 12, 0, 0, 0]))
+            DllStatus::decode(&wire([
+                UNKNOWN_MODE,
+                u32::from(MAJOR),
+                0,
+                u32::from(BUILD),
+                u32::from(PATCH),
+                0,
+                0,
+                0
+            ]))
         );
         assert_eq!(
             None,
-            DllStatus::decode(&wire([0, 99_999, 0, 4400, 12, 0, 0, 0])),
+            DllStatus::decode(&wire([
+                0,
+                99_999,
+                0,
+                u32::from(BUILD),
+                u32::from(PATCH),
+                0,
+                0,
+                0
+            ])),
             "a version part past 16 bits is not a build"
         );
     }
@@ -158,9 +215,9 @@ mod tests {
     fn every_dll_feature_has_a_distinct_bit() {
         let bits: Vec<u32> = Feature::ALL.into_iter().filter_map(feature_bit).collect();
         assert_eq!(9, bits.len());
-        for (index, bit) in bits.iter().enumerate() {
+        for (i_bit, bit) in bits.iter().enumerate() {
             assert!(bit.is_power_of_two());
-            assert!(!bits[..index].contains(bit));
+            assert!(!bits[..i_bit].contains(bit));
         }
     }
 }

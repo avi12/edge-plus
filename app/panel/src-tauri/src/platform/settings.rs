@@ -267,7 +267,8 @@ impl Theming {
     pub(crate) fn relink(&mut self, old_id: &str, entry: ThemeEntry) {
         let new_id = entry.id.clone();
         let rename = |id: &mut String| {
-            if id == old_id {
+            let is_replaced = id == old_id;
+            if is_replaced {
                 id.clone_from(&new_id);
             }
         };
@@ -303,7 +304,8 @@ impl Theming {
             history
                 .retain(|earlier| earlier != id && (earlier.is_empty() || is_available(earlier)));
             let previous = history.last().cloned();
-            if self.slot(mode) != id {
+            let is_other_theme = self.slot(mode) != id;
+            if is_other_theme {
                 continue;
             }
             let back_to = previous.unwrap_or_default();

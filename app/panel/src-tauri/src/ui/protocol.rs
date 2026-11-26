@@ -399,7 +399,8 @@ mod tests {
             .join("ui")
             .join("protocol.g.ts");
         let current = std::fs::read_to_string(&target).unwrap_or_default();
-        if current != generated {
+        let is_stale = current != generated;
+        if is_stale {
             std::fs::write(&target, generated).expect("write ui/protocol.g.ts");
         }
     }
@@ -418,21 +419,27 @@ mod tests {
         }
     }
 
+    const FIRST_FRAME_ID: u32 = 3;
+    const SECOND_FRAME_ID: u32 = 4;
+    const TIMESTAMP: u64 = 9;
+    const WIDTH: i32 = 3;
+    const HEIGHT: i32 = 4;
+
     #[test]
     fn a_core_request_serialises_with_type_and_data() {
         let frame = RequestFrame {
-            id: 3,
+            id: FIRST_FRAME_ID,
             message: CoreMessage::Notice("hi".to_owned()),
-            timestamp: 9,
+            timestamp: TIMESTAMP,
         };
         assert_eq!(
             serde_json::to_string(&frame).expect("a valid frame"),
             r#"{"id":3,"type":"notice","data":"hi","timestamp":9}"#
         );
         let frame = RequestFrame {
-            id: 4,
+            id: SECOND_FRAME_ID,
             message: CoreMessage::BringBack,
-            timestamp: 9,
+            timestamp: TIMESTAMP,
         };
         assert_eq!(
             serde_json::to_string(&frame).expect("a valid frame"),
@@ -441,8 +448,8 @@ mod tests {
         let place = CoreMessage::Place(Bounds {
             x: 1,
             y: 2,
-            width: 3,
-            height: 4,
+            width: WIDTH,
+            height: HEIGHT,
         });
         assert_eq!(
             serde_json::to_string(&place).expect("a valid frame"),

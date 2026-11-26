@@ -140,14 +140,17 @@ const DEFAULT_THEME_NAME: &str = "Default theme";
 /// goes without moving the others. The id is empty for the default theme.
 fn badges_of(state: &PanelState, id: &str, source: Option<ThemeBadge>) -> Vec<ThemeBadge> {
     let mut badges = Vec::new();
-    if state.theming.light == id {
+    let is_light = state.theming.light == id;
+    if is_light {
         badges.push(ThemeBadge::Light);
     }
-    if state.theming.dark == id {
+    let is_dark = state.theming.dark == id;
+    if is_dark {
         badges.push(ThemeBadge::Dark);
     }
     badges.extend(source);
-    if state.worn_theme.as_deref() == Some(id) {
+    let is_worn = state.worn_theme.as_deref() == Some(id);
+    if is_worn {
         badges.push(ThemeBadge::InUse);
     }
     badges
@@ -208,6 +211,7 @@ mod tests {
     const UPDATED: FileVersion = FileVersion::new(156, 0, 1, 0);
 
     fn state(choice: Features, edge: Option<FileVersion>) -> PanelState {
+        let is_updated_build = edge == Some(UPDATED);
         PanelState {
             features: choice,
             theming: Theming::default(),
@@ -221,7 +225,7 @@ mod tests {
             is_auto_update: true,
             edge_build: edge,
             supported_edge_build: SUPPORTED,
-            support: if edge == Some(UPDATED) {
+            support: if is_updated_build {
                 Support::Refused
             } else {
                 Support::Full

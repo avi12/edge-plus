@@ -67,26 +67,30 @@ fn main() -> Result<(), String> {
         "edgeplus carries {DLL_NAME} inside itself and cannot find it at {}. Build it first: app\\dll\\build.cmd",
         dll.display()
     );
-    let out_dir = PathBuf::from(context(std::env::var("OUT_DIR"), "OUT_DIR")?);
+    let output_directory = PathBuf::from(context(std::env::var("OUT_DIR"), "OUT_DIR")?);
     context(
-        fs::copy(&dll, out_dir.join(DLL_NAME)),
+        fs::copy(&dll, output_directory.join(DLL_NAME)),
         "copy the split DLL into OUT_DIR",
     )?;
     println!("cargo:rerun-if-changed={}", dll.display());
 
-    embed_window_kit(&manifest.join("..").join("dist").join("window"), &out_dir)
+    embed_window_kit(
+        &manifest.join("..").join("dist").join("window"),
+        &output_directory,
+    )
 }
 
 // A release build carries the window kit (`bun run build:window`) when one is
 // built; a dev build runs the checkout's TypeScript instead (window_kit.rs).
-fn embed_window_kit(kit: &Path, out_dir: &Path) -> Result<(), String> {
+fn embed_window_kit(kit: &Path, output_directory: &Path) -> Result<(), String> {
     println!("cargo::rustc-check-cfg=cfg(window_kit)");
     println!("cargo:rerun-if-changed={}", kit.display());
     let is_release = std::env::var("PROFILE").is_ok_and(|profile| profile == RELEASE_PROFILE);
-    if !is_release || !kit.join(KIT_ENTRY).exists() {
+    let has_no_kit = !is_release || !kit.join(KIT_ENTRY).exists();
+    if has_no_kit {
         return Ok(());
     }
-    let archive = out_dir.join(KIT_ARCHIVE);
+    let archive = output_directory.join(KIT_ARCHIVE);
     let mut writer = zip::ZipWriter::new(context(
         fs::File::create(&archive),
         "create the kit archive",

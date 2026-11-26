@@ -65,7 +65,8 @@ pub(crate) fn parse(json: &str, feed_url: &str, current: Version) -> Option<Upda
         .filter_map(|release| Some((Version::parse(&release.version).ok()?, release)))
         .max_by_key(|(version, _)| *version)?;
     let (version, release) = newest;
-    if version <= current {
+    let is_not_newer = version <= current;
+    if is_not_newer {
         return None;
     }
     offer(version, release, feed_url)
@@ -78,7 +79,8 @@ fn offer(version: Version, release: &Release, feed_url: &str) -> Option<UpdateOf
     // A name with a separator would unpack outside the packages folder.
     let is_plain_name =
         !release.file.is_empty() && !release.file.contains([PATH_SEPARATOR, '\\', ':']);
-    if !has_digest || !is_plain_name {
+    let is_unusable = !has_digest || !is_plain_name;
+    if is_unusable {
         return None;
     }
     let (folder, _) = feed_url.rsplit_once(PATH_SEPARATOR)?;
@@ -118,6 +120,9 @@ fn is_loopback(host: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use crate::setup::update_feed::*;
+
+    /// One digit short of a SHA-256 in hex.
+    const SHORT_DIGEST_LENGTH: usize = 63;
 
     const FEED_URL: &str = "https://example.com/latest/download/releases.json";
 
@@ -181,7 +186,7 @@ mod tests {
                 "without a digest nothing is offered",
             ),
             (
-                feed("0.0.2", "e.zip", &"a".repeat(63)),
+                feed("0.0.2", "e.zip", &"a".repeat(SHORT_DIGEST_LENGTH)),
                 FEED_URL,
                 "a digest of the wrong length is refused",
             ),

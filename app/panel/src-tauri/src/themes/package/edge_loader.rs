@@ -75,7 +75,8 @@ fn run(launcher: &Path, workspace: &Path, zip_bytes: &[u8]) -> std::io::Result<O
         if child.try_wait()?.is_some() {
             break;
         }
-        if started.elapsed() > CHECK_TIMEOUT {
+        let is_overdue = started.elapsed() > CHECK_TIMEOUT;
+        if is_overdue {
             // Only the process started here is stopped.
             child.kill()?;
             return Ok(None);

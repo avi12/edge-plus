@@ -222,14 +222,17 @@ fn read_u32(bytes: &[u8], offset: usize) -> Option<u32> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::themes::package::crx::*;
+
+    /// CRX3 whose header claims 255 bytes that are not there.
+    const OVERLONG_HEADER: [u8; 9] = [3, 0, 0, 0, 0xff, 0, 0, 0, 0];
 
     #[test]
     fn not_a_crx_is_refused() {
         assert!(read(&[1, 2, 3]).is_err(), "three bytes are not a CRX");
         let wrong_version = [b"Cr24".as_slice(), &[2, 0, 0, 0, 0, 0, 0, 0, 0]].concat();
         assert!(read(&wrong_version).is_err(), "CRX2 is refused");
-        let overlong = [b"Cr24".as_slice(), &[3, 0, 0, 0, 0xff, 0, 0, 0, 0]].concat();
+        let overlong = [b"Cr24".as_slice(), &OVERLONG_HEADER].concat();
         assert!(
             read(&overlong).is_err(),
             "a header longer than the file is refused"

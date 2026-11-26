@@ -171,7 +171,8 @@ fn remove_other_kits(current: &Path) {
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        if path != current {
+        let is_other_kit = path != current;
+        if is_other_kit {
             let _ = fs::remove_dir_all(&path);
         }
     }

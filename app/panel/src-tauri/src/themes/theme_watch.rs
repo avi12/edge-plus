@@ -90,7 +90,8 @@ fn poll(fingerprints: &Mutex<Fingerprints>, on_refreshed: &impl Fn(ThemeRefresh)
             continue;
         };
         let is_unchanged = fingerprint == known;
-        if is_unchanged || !is_watching {
+        let should_skip = is_unchanged || !is_watching;
+        if should_skip {
             fingerprints.pending.remove(&theme.id);
             continue;
         }

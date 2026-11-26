@@ -35,7 +35,8 @@ impl Wear {
     /// an id that is not UTF-8.
     #[must_use]
     pub(crate) fn decode(bytes: &[u8]) -> Option<Self> {
-        if bytes.len() != WIRE_BYTES {
+        let is_wrong_size = bytes.len() != WIRE_BYTES;
+        if is_wrong_size {
             return None;
         }
         let field = |index: usize| {
@@ -75,6 +76,11 @@ mod tests {
 
     const THEME: &str = "abcdefghijklmnopabcdefghijklmnop";
 
+    const STAMP: u32 = 7;
+    const UNKNOWN_CAUSE: u32 = 9;
+    /// The id's length follows the stamp and the cause.
+    const ID_LENGTH_FIELD: std::ops::Range<usize> = 2 * size_of::<u32>()..3 * size_of::<u32>();
+
     fn wire(stamp: u32, cause: u32, theme_id: &str) -> Vec<u8> {
         let length = u32::try_from(theme_id.len()).expect("a short id");
         let mut bytes = Vec::new();
@@ -88,11 +94,11 @@ mod tests {
 
     #[test]
     fn reads_a_theme_and_who_put_it_on() {
-        let wear = Wear::decode(&wire(7, shared::WEAR_CAUSE_EDGE_PLUS, THEME)).expect("a wear");
+        let wear = Wear::decode(&wire(STAMP, shared::WEAR_CAUSE_EDGE_PLUS, THEME)).expect("a wear");
         assert_eq!(
             wear,
             Wear {
-                stamp: 7,
+                stamp: STAMP,
                 cause: WearCause::EdgePlus,
                 theme_id: THEME.to_owned(),
             }
@@ -115,9 +121,9 @@ mod tests {
         let mut short = wire(1, shared::WEAR_CAUSE_USER, "");
         short.pop();
         assert_eq!(None, Wear::decode(&short));
-        assert_eq!(None, Wear::decode(&wire(1, 9, "")));
+        assert_eq!(None, Wear::decode(&wire(1, UNKNOWN_CAUSE, "")));
         let mut overlong = wire(1, shared::WEAR_CAUSE_USER, "");
-        overlong[8..12].copy_from_slice(&(shared::WIRE_ID_CAPACITY + 1).to_le_bytes());
+        overlong[ID_LENGTH_FIELD].copy_from_slice(&(shared::WIRE_ID_CAPACITY + 1).to_le_bytes());
         assert_eq!(None, Wear::decode(&overlong));
     }
 }

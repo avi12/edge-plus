@@ -179,6 +179,8 @@ mod tests {
         folder
     }
 
+    const KEY_NAME_DIGITS: usize = 16;
+
     #[test]
     fn a_packed_folder_reads_back_signed_and_stable() {
         let root = temporary_folder("pack");
@@ -278,7 +280,7 @@ mod tests {
             .file_stem()
             .and_then(|stem| stem.to_str())
             .is_some_and(|stem| {
-                stem.len() == 16 && stem.chars().all(|digit| digit.is_ascii_hexdigit())
+                stem.len() == KEY_NAME_DIGITS && stem.chars().all(|digit| digit.is_ascii_hexdigit())
             });
         assert!(is_hex, "sixteen hex digits");
         assert_eq!(

@@ -76,7 +76,8 @@ pub(crate) fn validate(zip_bytes: &[u8]) -> ThemeFileResult<()> {
     let total: u64 = (0..archive.len())
         .filter_map(|index| archive.by_index_raw(index).ok().map(|entry| entry.size()))
         .sum();
-    if total > MAX_THEME_BYTES {
+    let is_too_large = total > MAX_THEME_BYTES;
+    if is_too_large {
         return Err(invalid(wording::THEME_TOO_LARGE));
     }
     let manifest = read_manifest(&mut archive)?;
@@ -119,8 +120,8 @@ pub(crate) fn revise(zip_bytes: &[u8], revision: u16) -> ThemeFileResult<(Vec<u8
     );
 
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
-    for index in 0..source.len() {
-        let entry = source.by_index_raw(index).map_err(not_a_zip)?;
+    for i_entry in 0..source.len() {
+        let entry = source.by_index_raw(i_entry).map_err(not_a_zip)?;
         let is_manifest = entry.name().is_ok_and(|name| name == MANIFEST_NAME);
         if is_manifest {
             continue;
@@ -154,7 +155,8 @@ fn read_entry(archive: &mut Archive<'_>, name: &str, limit: u64) -> ThemeFileRes
         Err(ZipError::FileNotFound) => return Err(invalid(wording::entry_missing(name))),
         Err(error) => return Err(not_a_zip(error)),
     };
-    if entry.size() > limit {
+    let is_over_limit = entry.size() > limit;
+    if is_over_limit {
         return Err(invalid(wording::entry_too_large(name)));
     }
     let mut bytes = Vec::new();
@@ -239,7 +241,7 @@ fn png_size(bytes: &[u8]) -> Option<(u32, u32)> {
         .filter(|_| bytes.starts_with(PNG_MAGIC))?;
     let read = |offset: usize| {
         header
-            .get(offset..offset + 4)
+            .get(offset..offset + size_of::<u32>())
             .and_then(|field| field.try_into().ok())
             .map(u32::from_be_bytes)
     };
@@ -271,6 +273,9 @@ pub(crate) mod tests {
         bytes
     }
 
+    const UHD_WIDTH: u32 = 3840;
+    const UHD_HEIGHT: u32 = 2160;
+
     #[test]
     fn a_theme_image_past_four_megapixels_is_refused() {
         let manifest = r#"{"manifest_version":3,"name":"T","version":"1.0.0","theme":{"images":{"theme_ntp_background":"ntp.png"}}}"#;
@@ -281,7 +286,7 @@ pub(crate) mod tests {
             ]))
         };
         assert!(check(&png_of(2560, 1440)).is_ok(), "2560x1440 installs");
-        let refused = check(&png_of(3840, 2160));
+        let refused = check(&png_of(UHD_WIDTH, UHD_HEIGHT));
         assert!(
             matches!(refused, Err(ThemeFileError::Invalid(message)) if message == "Could not decode image: 'ntp.png'"),
             "4K is refused in Edge's own words"
@@ -383,6 +388,8 @@ pub(crate) mod tests {
         );
     }
 
+    const REVISION: u16 = 7;
+
     #[test]
     fn revise_stamps_the_revision_after_three_parts() {
         let zip = zip_of(&[
@@ -392,7 +399,7 @@ pub(crate) mod tests {
             ),
             ("images/a.png", b"png"),
         ]);
-        let (revised, version) = revise(&zip, 7).expect("revise");
+        let (revised, version) = revise(&zip, REVISION).expect("revise");
         assert_eq!("2.0.0.7", version);
         let mut archive = ZipArchive::new(Cursor::new(revised.as_slice())).expect("zip");
         assert!(archive.by_name("images/a.png").is_ok());

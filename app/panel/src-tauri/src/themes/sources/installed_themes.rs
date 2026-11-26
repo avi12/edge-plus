@@ -264,11 +264,14 @@ mod tests {
         );
     }
 
+    const OLDER_MINOR: i64 = 9;
+    const NEWER_MINOR: i64 = 10;
+
     #[test]
     fn versions_compare_numerically() {
         let older = version_key(Path::new(r"x\1.9.0_0"));
         let newer = version_key(Path::new(r"x\1.10.0_1"));
-        let is_numeric = older[1] == 9 && newer[1] == 10;
+        let is_numeric = older[1] == OLDER_MINOR && newer[1] == NEWER_MINOR;
         assert!(is_numeric, "1.10 is ten, not one-dot-one-oh");
         assert!(older < newer);
         assert!(vec![1, 0] < vec![1, 0, 0], "longer is newer");

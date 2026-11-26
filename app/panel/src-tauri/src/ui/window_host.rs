@@ -254,7 +254,8 @@ fn handle(id: u64, frame: RequestFrame<UiMessage>) {
 
 /// Off the link's thread: an injection can wait on Edge.
 fn run(request: u32, action: Action) {
-    if action == Action::RestartToUpdate {
+    let is_restart_to_update = action == Action::RestartToUpdate;
+    if is_restart_to_update {
         restart_to_update(request);
         return;
     }

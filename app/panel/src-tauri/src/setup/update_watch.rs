@@ -255,7 +255,8 @@ impl Watcher {
                 ));
             }
             let read = source.read(&mut chunk)?;
-            if read == 0 {
+            let is_at_end = read == 0;
+            if is_at_end {
                 return destination.flush();
             }
             let Some(received) = chunk.get(..read) else {
@@ -273,7 +274,8 @@ fn delete_other_downloads(folder: &Path, keep: &str) -> io::Result<()> {
     for entry in fs::read_dir(folder)?.flatten() {
         let is_file = entry.file_type().is_ok_and(|file_type| file_type.is_file());
         let is_other = paths::fold_case(&entry.file_name().to_string_lossy()) != keep;
-        if is_file && is_other {
+        let is_other_file = is_file && is_other;
+        if is_other_file {
             let _ = fs::remove_file(entry.path());
         }
     }
@@ -306,7 +308,8 @@ pub(crate) fn restart_into(_update: &ReadyUpdate) -> io::Result<()> {
 pub(crate) fn prune(running: Version) {
     let root = install_layout::root();
     for version in installed_versions(&root) {
-        if version < running {
+        let is_older = version < running;
+        if is_older {
             let _ = fs::remove_dir_all(app_folder(&root, version));
         }
     }

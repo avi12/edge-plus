@@ -18,7 +18,8 @@ pub(crate) fn from_nullable(handle: HANDLE) -> Option<OwnedHandle> {
 /// Takes ownership of a handle from an API that returns
 /// `INVALID_HANDLE_VALUE` on failure (`CreateToolhelp32Snapshot`).
 pub(crate) fn from_invalidable(handle: HANDLE) -> Option<OwnedHandle> {
-    if handle == INVALID_HANDLE_VALUE {
+    let is_invalid = handle == INVALID_HANDLE_VALUE;
+    if is_invalid {
         return None;
     }
     from_nullable(handle)

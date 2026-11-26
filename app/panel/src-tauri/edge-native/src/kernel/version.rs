@@ -22,7 +22,8 @@ pub fn file_version(path: &Path) -> Option<[u16; 4]> {
     // SAFETY: the path is NUL-terminated and lives across the call; the
     // handle out-parameter is optional.
     let size = unsafe { GetFileVersionInfoSizeW(wide_path.as_ptr(), std::ptr::null_mut()) };
-    if size == 0 {
+    let is_empty = size == 0;
+    if is_empty {
         return None;
     }
     let mut resource = vec![0u8; size as usize];

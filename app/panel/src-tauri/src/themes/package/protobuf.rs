@@ -97,7 +97,8 @@ pub(crate) fn varint(value: u64) -> Vec<u8> {
     loop {
         let low = value.to_le_bytes()[0] & VARINT_PAYLOAD_MASK;
         value >>= VARINT_PAYLOAD_BITS;
-        if value == 0 {
+        let is_last_byte = value == 0;
+        if is_last_byte {
             bytes.push(low);
             return bytes;
         }
@@ -126,14 +127,17 @@ mod tests {
         }
     }
 
+    /// A field number that takes two bytes as a varint.
+    const WIDE_FIELD: u64 = 10_000;
+
     #[test]
     fn protobuf_fields_round_trip() {
-        assert_eq!(vec![0x90, 0x4e], varint(10_000));
-        let mut data = length_delimited_field(Number(10_000), b"abc");
+        assert_eq!(vec![0x90, 0x4e], varint(WIDE_FIELD));
+        let mut data = length_delimited_field(Number(WIDE_FIELD), b"abc");
         data.extend_from_slice(&length_delimited_field(Number(1), b""));
         let fields = read_fields(&data, 0, data.len()).expect("fields");
         assert_eq!(2, fields.len());
-        assert!(fields[0].is_number(Number(10_000)));
+        assert!(fields[0].is_number(Number(WIDE_FIELD)));
         assert_eq!(b"abc", fields[0].payload(&data));
         assert!(fields[1].is_number(Number(1)) && fields[1].length == 0);
     }

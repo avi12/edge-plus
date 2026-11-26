@@ -106,7 +106,8 @@ impl<'de> Deserialize<'de> for Color {
             .map_err(|_| refuse::<D>(wording::COLOR_NEEDS_CHANNELS))?;
         let is_rgb = channels.len() == RGB_CHANNELS;
         let is_rgba = channels.len() == RGBA_CHANNELS;
-        if !is_rgb && !is_rgba {
+        let is_not_color = !is_rgb && !is_rgba;
+        if is_not_color {
             return Err(refuse::<D>(wording::COLOR_NEEDS_CHANNELS));
         }
         let is_valid = channels.iter().enumerate().all(|(index, channel)| {

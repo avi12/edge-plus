@@ -135,11 +135,15 @@ mod tests {
             .as_str()
     }
 
+    const HUNDRED_YEARS_IN_MICROSECONDS: u64 = 100 * 365 * 24 * 60 * 60 * 1_000_000;
+
     #[test]
     fn the_snooze_ends_a_hundred_years_on_in_microseconds_since_1601() {
         let epoch_1601 = UNIX_EPOCH - Duration::from_secs(SECONDS_FROM_1601_TO_1970);
-        let hundred_years: u64 = 100 * 365 * 24 * 60 * 60 * 1_000_000;
-        assert_eq!(hundred_years.to_string(), snooze_end(epoch_1601));
+        assert_eq!(
+            HUNDRED_YEARS_IN_MICROSECONDS.to_string(),
+            snooze_end(epoch_1601)
+        );
     }
 
     #[test]

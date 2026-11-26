@@ -28,7 +28,8 @@ pub(crate) fn next(previous: InjectOffer, state: &PanelState) -> InjectOffer {
     if !state.is_split_loaded {
         return InjectOffer::Ready;
     }
-    if previous == InjectOffer::Hidden {
+    let was_hidden = previous == InjectOffer::Hidden;
+    if was_hidden {
         return InjectOffer::Hidden;
     }
     InjectOffer::Injected

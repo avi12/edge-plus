@@ -24,11 +24,15 @@ const BASE64_ALPHABET: &[u8; 64] =
 const BASE64_PADDING: char = '=';
 const BASE64_GROUP_BYTES: usize = 3;
 const BASE64_SEXTET_MASK: u32 = 0b11_1111;
+const BASE64_GROUP_LETTERS: usize = 4;
+/// Where each letter's six bits start in a group's 24, first letter first.
+const BASE64_SEXTET_SHIFTS: [u32; BASE64_GROUP_LETTERS] = [18, 12, 6, 0];
 
 /// Standard base64 with padding, as `-EncodedCommand` reads it; the only use, so
 /// no crate for it.
 fn base64(bytes: &[u8]) -> String {
-    let mut encoded = String::with_capacity(bytes.len().div_ceil(BASE64_GROUP_BYTES) * 4);
+    let mut encoded =
+        String::with_capacity(bytes.len().div_ceil(BASE64_GROUP_BYTES) * BASE64_GROUP_LETTERS);
     for group in bytes.chunks(BASE64_GROUP_BYTES) {
         let mut padded = [0_u8; BASE64_GROUP_BYTES];
         for (slot, byte) in padded.iter_mut().zip(group) {
@@ -37,12 +41,12 @@ fn base64(bytes: &[u8]) -> String {
         // Three bytes make 24 bits, read out as four six-bit letters.
         let bits = padded
             .iter()
-            .fold(0_u32, |bits, &byte| (bits << 8) | u32::from(byte));
-        let sextets = [18, 12, 6, 0].map(|shift| (bits >> shift) & BASE64_SEXTET_MASK);
+            .fold(0_u32, |bits, &byte| (bits << u8::BITS) | u32::from(byte));
+        let sextets = BASE64_SEXTET_SHIFTS.map(|shift| (bits >> shift) & BASE64_SEXTET_MASK);
         // A short last group carries one letter more than its bytes.
         let letter_count = group.len() + 1;
-        for (index, sextet) in sextets.into_iter().enumerate() {
-            let is_letter = index < letter_count;
+        for (i_sextet, sextet) in sextets.into_iter().enumerate() {
+            let is_letter = i_sextet < letter_count;
             let letter = usize::try_from(sextet)
                 .ok()
                 .and_then(|position| BASE64_ALPHABET.get(position))
@@ -57,6 +61,9 @@ fn base64(bytes: &[u8]) -> String {
 mod tests {
     use crate::setup::hidden_powershell::*;
 
+    const BITS_PER_BYTE: u32 = 8;
+    const BITS_PER_SEXTET: u32 = 6;
+
     fn decode_base64(text: &str) -> Vec<u8> {
         let mut bits = 0_u32;
         let mut bit_count = 0;
@@ -66,11 +73,12 @@ mod tests {
                 .iter()
                 .position(|&letter| letter == character)
                 .expect("a base64 letter");
-            bits = (bits << 6) | u32::try_from(value).expect("fits");
-            bit_count += 6;
-            if bit_count >= 8 {
-                bit_count -= 8;
-                bytes.push(u8::try_from((bits >> bit_count) & 0xFF).expect("a byte"));
+            bits = (bits << BITS_PER_SEXTET) | u32::try_from(value).expect("fits");
+            bit_count += BITS_PER_SEXTET;
+            let has_whole_byte = bit_count >= BITS_PER_BYTE;
+            if has_whole_byte {
+                bit_count -= BITS_PER_BYTE;
+                bytes.push(u8::try_from((bits >> bit_count) & u32::from(u8::MAX)).expect("a byte"));
             }
         }
         bytes

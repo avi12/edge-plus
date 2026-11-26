@@ -165,7 +165,8 @@ fn hold_unless_used(id: &str, assign_to: Option<ColorMode>) {
         let theming = Settings::load().theming;
         theming.light == id || theming.dark == id
     };
-    if !is_used_now && !is_assigned {
+    let is_unused = !is_used_now && !is_assigned;
+    if is_unused {
         theme_hold::hold(id);
     }
 }
@@ -211,7 +212,8 @@ pub(crate) fn sync_local_names() {
         let Some(name) = found else {
             continue;
         };
-        if theme.name != name {
+        let is_renamed = theme.name != name;
+        if is_renamed {
             theme.name = name;
             is_changed = true;
         }
@@ -270,7 +272,8 @@ pub(crate) fn unassign(id: &str) -> ActionResult<()> {
 /// what Edge has is left as it was.
 pub(crate) fn refresh_local(id: &str, origin: &str) -> ActionResult<()> {
     let local = local_theme_crx(Path::new(origin))?;
-    if local.id != id {
+    let is_other_id = local.id != id;
+    if is_other_id {
         return Err(ActionError::User(wording::IDENTITY_CHANGED.to_owned()));
     }
     let stored = stored_crx(id);
@@ -404,7 +407,8 @@ fn uninstall_once_not_worn(id: &str) -> ActionResult<()> {
     if dll_channel::is_loaded() {
         let polls = LEAVE_THEME_WAIT.as_millis() / INSTALL_WATCH_INTERVAL.as_millis();
         for _ in 0..polls {
-            if worn_theme_id().as_deref() != Some(id) {
+            let is_not_worn = worn_theme_id().as_deref() != Some(id);
+            if is_not_worn {
                 break;
             }
             thread::sleep(INSTALL_WATCH_INTERVAL);

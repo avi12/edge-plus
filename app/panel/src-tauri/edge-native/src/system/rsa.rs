@@ -301,7 +301,8 @@ fn byte_count(length: usize) -> io::Result<u32> {
 }
 
 fn check(status: i32, action: &str) -> io::Result<()> {
-    if status >= 0 {
+    let is_success = status >= 0;
+    if is_success {
         return Ok(());
     }
     Err(io::Error::other(format!(
