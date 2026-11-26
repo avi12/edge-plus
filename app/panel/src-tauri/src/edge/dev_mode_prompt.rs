@@ -120,8 +120,7 @@ fn profile_folders(user_data: &Path) -> Vec<String> {
         .and_then(|state| state.get("profile"))
         .and_then(|profile| profile.get("info_cache"))
         .and_then(Value::as_object)
-        .map(|profiles| profiles.keys().cloned().collect())
-        .unwrap_or_default()
+        .map_or_default(|profiles| profiles.keys().cloned().collect())
 }
 
 #[cfg(test)]

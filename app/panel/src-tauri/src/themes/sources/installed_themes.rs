@@ -102,8 +102,7 @@ pub(crate) fn scan(user_data: &Path) -> Vec<InstalledTheme> {
 pub(crate) fn version_key(folder: &Path) -> Vec<i64> {
     let name = folder
         .file_name()
-        .map(|name| name.to_string_lossy().into_owned())
-        .unwrap_or_default();
+        .map_or_default(|name| name.to_string_lossy().into_owned());
     let version = name
         .split(VERSION_FOLDER_SEPARATOR)
         .next()
@@ -143,8 +142,7 @@ fn scan_profile(profile: &Path) -> Vec<InstalledTheme> {
     for extension in extensions {
         let id = extension
             .file_name()
-            .map(|name| name.to_string_lossy().into_owned())
-            .unwrap_or_default();
+            .map_or_default(|name| name.to_string_lossy().into_owned());
         let is_registered = registered.as_ref().is_none_or(|ids| ids.contains(&id));
         let is_listable = extension_id::is_valid(&id) && is_registered;
         if !is_listable {
