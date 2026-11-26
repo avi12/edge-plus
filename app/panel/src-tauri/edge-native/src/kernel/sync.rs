@@ -83,7 +83,7 @@ impl Drop for NamedMutex {
 mod tests {
     use windows_sys::Win32::System::Threading::{CreateEventW, WaitForSingleObject};
 
-    use super::*;
+    use crate::kernel::sync::*;
 
     const SIGNALED: u32 = 0;
 

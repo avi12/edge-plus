@@ -165,9 +165,9 @@ mod tests {
 
     use zip::ZipArchive;
 
-    use super::*;
     use crate::themes::package::theme_manifest::MANIFEST_NAME;
     use crate::themes::package::theme_manifest::tests::zip_of;
+    use crate::themes::package::theme_packer::*;
 
     const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 1, 2, 3];
 

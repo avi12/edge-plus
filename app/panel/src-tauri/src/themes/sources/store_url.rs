@@ -156,7 +156,7 @@ fn capitalize(word: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::themes::sources::store_url::*;
     use crate::ui::wording;
 
     const THEME_ID: &str = "aaaabbbbccccddddeeeeffffgggghhhh";

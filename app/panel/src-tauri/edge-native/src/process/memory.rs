@@ -16,7 +16,7 @@ pub fn trim_working_set() {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::process::memory::*;
 
     #[test]
     fn trims_without_panicking() {

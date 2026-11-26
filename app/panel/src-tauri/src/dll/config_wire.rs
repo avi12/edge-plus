@@ -169,7 +169,7 @@ fn write_id(wire: &mut [u8], length_offset: usize, id_offset: usize, id: &str) {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::dll::config_wire::*;
     use crate::platform::settings::ColorMode;
 
     fn from_settings(settings: &Settings) -> DllConfig {

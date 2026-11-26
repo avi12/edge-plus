@@ -248,8 +248,8 @@ fn png_size(bytes: &[u8]) -> Option<(u32, u32)> {
 
 #[cfg(test)]
 pub(crate) mod tests {
-    use super::*;
     use crate::themes::package::manifest;
+    use crate::themes::package::theme_manifest::*;
 
     /// A ZIP of `entries`, each a name and its bytes.
     pub(crate) fn zip_of(entries: &[(&str, &[u8])]) -> Vec<u8> {

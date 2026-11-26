@@ -24,7 +24,7 @@ fn upper_hex(bytes: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::setup::update_digest::*;
 
     fn digest(contents: &str) -> String {
         upper_hex(&Sha256::digest(contents.as_bytes()))

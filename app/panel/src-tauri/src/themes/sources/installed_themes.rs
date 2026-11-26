@@ -196,7 +196,7 @@ fn read_messages(version_folder: &Path, manifest: Option<&Value>) -> Option<Valu
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::themes::sources::installed_themes::*;
 
     fn json(text: &str) -> Value {
         serde_json::from_str(text).expect("json")

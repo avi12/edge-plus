@@ -196,7 +196,7 @@ pub(crate) fn uninstall() -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::setup::installation::*;
 
     #[test]
     fn removal_ends_only_processes_from_the_root_then_unloads_the_dll() {

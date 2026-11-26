@@ -55,7 +55,7 @@ fn create(command_line: &str, extra_flags: PROCESS_CREATION_FLAGS) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::process::spawn::*;
 
     #[test]
     fn starts_a_detached_process() {

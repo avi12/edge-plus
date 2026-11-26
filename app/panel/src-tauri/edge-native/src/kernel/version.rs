@@ -71,7 +71,7 @@ fn low_word(double_word: u32) -> u16 {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::kernel::version::*;
 
     #[test]
     fn splits_the_fixed_info_words() {

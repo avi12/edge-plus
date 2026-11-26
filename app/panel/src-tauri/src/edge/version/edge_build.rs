@@ -58,8 +58,8 @@ pub(crate) fn judged(builds: &[FileVersion], pinned: FileVersion) -> Option<File
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::dll::dll_status::{DllStatus, Mode};
+    use crate::edge::version::edge_build::*;
     use crate::edge::version::edge_support;
     use crate::platform::settings::Features;
 

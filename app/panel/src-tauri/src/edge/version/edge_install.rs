@@ -57,7 +57,7 @@ fn launcher(hive: Hive) -> Option<PathBuf> {
 mod tests {
     use std::fs;
 
-    use super::*;
+    use crate::edge::version::edge_install::*;
 
     /// The seam: a fake install folder holding any versioned msedge.exe.
     /// Needs edge-native (file versions).

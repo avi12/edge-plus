@@ -117,7 +117,7 @@ fn is_loopback(host: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::setup::update_feed::*;
 
     const FEED_URL: &str = "https://example.com/latest/download/releases.json";
 

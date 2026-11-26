@@ -38,7 +38,7 @@ fn local_time() -> SYSTEMTIME {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::kernel::clock::*;
 
     fn has_shape(text: &str, shape: &str) -> bool {
         let is_same_length = text.len() == shape.len();

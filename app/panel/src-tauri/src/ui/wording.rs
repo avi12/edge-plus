@@ -167,8 +167,8 @@ pub(crate) fn describe_paused(edge: &EdgeBuild, paused: &[Feature]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::edge::version::file_version::FileVersion;
+    use crate::ui::wording::*;
 
     const SUPPORTED: FileVersion = FileVersion::new(155, 0, 4283, 45);
     const UPDATED: FileVersion = FileVersion::new(156, 0, 1, 0);

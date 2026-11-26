@@ -57,7 +57,7 @@ pub(crate) fn all_cards() -> impl Iterator<Item = CardSlot> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::ui::panel_layout::*;
 
     #[test]
     fn every_feature_has_exactly_one_card() {

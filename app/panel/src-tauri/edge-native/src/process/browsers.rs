@@ -147,7 +147,7 @@ fn image_path(pid: u32) -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
 
-    use super::*;
+    use crate::process::browsers::*;
 
     #[test]
     fn lists_browser_pids_without_panicking() {

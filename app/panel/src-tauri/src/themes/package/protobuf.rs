@@ -115,7 +115,7 @@ pub(crate) fn length_delimited_field(number: impl FieldNumber, payload: &[u8]) -
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::themes::package::protobuf::*;
 
     #[derive(Clone, Copy)]
     struct Number(u64);

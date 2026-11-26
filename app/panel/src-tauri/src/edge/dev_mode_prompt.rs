@@ -125,7 +125,7 @@ fn profile_folders(user_data: &Path) -> Vec<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::edge::dev_mode_prompt::*;
 
     fn snooze_at(preferences: &Value) -> Option<&str> {
         preferences

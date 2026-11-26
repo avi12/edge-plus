@@ -36,10 +36,10 @@ pub(crate) fn next(previous: InjectOffer, state: &PanelState) -> InjectOffer {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::edge::version::edge_support::Support;
     use crate::edge::version::file_version::FileVersion;
     use crate::platform::settings::{Features, Theming};
+    use crate::ui::inject_offer::*;
 
     const SUPPORTED: FileVersion = FileVersion::new(155, 0, 4283, 62);
     const EVERY_OFFER: [InjectOffer; 3] = [

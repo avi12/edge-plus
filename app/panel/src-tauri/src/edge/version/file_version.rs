@@ -74,7 +74,7 @@ impl fmt::Display for FileVersion {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::edge::version::file_version::*;
 
     fn version(text: &str) -> FileVersion {
         FileVersion::parse(text).expect("parses")

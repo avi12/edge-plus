@@ -131,7 +131,7 @@ fn launcher_of(command: &str) -> &str {
 mod tests {
     use std::process::Command;
 
-    use super::*;
+    use crate::setup::startup_entry::*;
 
     /// The registry checks write under a throwaway HKCU\Software\EdgePlusTest
     /// key, never the real Run key, and delete it afterwards.

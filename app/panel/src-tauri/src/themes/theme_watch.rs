@@ -184,7 +184,7 @@ fn collect_files(folder: &Path, files: &mut Vec<PathBuf>) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::themes::theme_watch::*;
 
     #[test]
     fn a_theme_fingerprint_follows_its_files_and_is_none_when_gone() {

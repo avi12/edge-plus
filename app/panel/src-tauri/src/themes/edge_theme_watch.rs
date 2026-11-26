@@ -128,8 +128,8 @@ fn clear(mode: ColorMode) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::dll::dll_wear::WearCause;
+    use crate::themes::edge_theme_watch::*;
 
     fn wear(stamp: u32) -> Wear {
         Wear {

@@ -103,7 +103,7 @@ pub(crate) fn forget() -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::dll::dll_status::*;
 
     fn wire(fields: [u32; 8]) -> Vec<u8> {
         fields

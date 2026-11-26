@@ -214,7 +214,7 @@ fn is_missing(error: &io::Error) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::system::registry::*;
 
     const VALUE: &str = "Greeting";
 

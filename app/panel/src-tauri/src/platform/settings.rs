@@ -399,7 +399,7 @@ impl Settings {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::platform::settings::*;
 
     #[test]
     fn a_relinked_theme_keeps_its_place_and_slots() {

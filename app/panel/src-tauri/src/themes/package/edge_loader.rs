@@ -109,7 +109,7 @@ fn refusal_in(log: &str) -> Option<String> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::themes::package::edge_loader::*;
     use crate::themes::package::theme_manifest::{MANIFEST_NAME, tests::zip_of};
 
     #[test]

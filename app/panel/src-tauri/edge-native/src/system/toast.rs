@@ -98,7 +98,7 @@ fn escape_xml(text: &str) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::system::toast::*;
 
     #[test]
     fn escapes_the_text() {

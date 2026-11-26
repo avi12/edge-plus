@@ -37,7 +37,7 @@ fn letter(nibble: u8) -> Option<char> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::themes::package::extension_id::*;
 
     const THEME_ID: &str = "aaaabbbbccccddddeeeeffffgggghhhh";
 

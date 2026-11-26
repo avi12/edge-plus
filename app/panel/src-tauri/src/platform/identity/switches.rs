@@ -12,7 +12,7 @@ pub(crate) fn is_present(command_line: &[String], name: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::platform::identity::switches::*;
 
     fn line(arguments: &[&str]) -> Vec<String> {
         arguments

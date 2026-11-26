@@ -71,7 +71,7 @@ pub(crate) fn read() -> Option<Wear> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::dll::dll_wear::*;
 
     const THEME: &str = "abcdefghijklmnopabcdefghijklmnop";
 

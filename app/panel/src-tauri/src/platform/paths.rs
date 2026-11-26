@@ -37,9 +37,7 @@ pub(crate) fn under_local_app_data(relative_path: &str) -> PathBuf {
 
 #[must_use]
 pub(crate) fn data_root() -> PathBuf {
-    config_file()
-        .parent()
-        .map_or_default(Path::to_path_buf)
+    config_file().parent().map_or_default(Path::to_path_buf)
 }
 
 #[must_use]

@@ -55,7 +55,7 @@ fn base64(bytes: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::setup::hidden_powershell::*;
 
     fn decode_base64(text: &str) -> Vec<u8> {
         let mut bits = 0_u32;

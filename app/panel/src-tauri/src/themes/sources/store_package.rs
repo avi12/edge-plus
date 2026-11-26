@@ -57,7 +57,7 @@ fn package(id: &str, store: ThemeStore) -> Option<Vec<u8>> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::themes::sources::store_package::*;
 
     /// Reaches the Chrome Web Store: `cargo test -- --ignored`.
     #[test]

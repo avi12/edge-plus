@@ -130,7 +130,7 @@ pub(crate) fn should_notify(
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::edge::version::edge_support::*;
     use crate::platform::shared;
 
     const PINNED: FileVersion = FileVersion::new(155, 0, 4283, 62);

@@ -111,8 +111,7 @@ fn read_headers(bytes: &[u8]) -> ThemeFileResult<(Vec<Field>, Vec<Field>, Field)
 pub(crate) fn read_proof(bytes: &[u8]) -> ThemeFileResult<CrxProof> {
     let (header, proof, key) = read_headers(bytes)?;
     let payload_of = |field: Option<Field>| -> Vec<u8> {
-        field
-            .map_or_default(|field| field.payload(bytes).to_vec())
+        field.map_or_default(|field| field.payload(bytes).to_vec())
     };
     Ok(CrxProof {
         public_key: key.payload(bytes).to_vec(),

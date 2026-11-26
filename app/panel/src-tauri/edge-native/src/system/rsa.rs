@@ -311,7 +311,7 @@ fn check(status: i32, action: &str) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::system::rsa::*;
 
     const KEY_BITS: u32 = 2048;
     /// A 2048-bit key with exponent 65537 is always this long as SPKI DER.

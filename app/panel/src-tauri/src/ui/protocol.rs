@@ -335,7 +335,7 @@ const TRAY_MESSAGE_TYPES: [(&str, &str); 2] = [("open", "void"), ("exitAndRevert
 
 #[cfg(test)]
 mod tests {
-    use super::*;
+    use crate::ui::protocol::*;
     use std::fmt::Write;
     use std::path::Path;
 

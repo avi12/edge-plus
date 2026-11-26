@@ -87,8 +87,8 @@ pub(crate) fn ordered(themes: &[ThemeEntry], ids: &[String]) -> Vec<ThemeEntry> 
 
 #[cfg(test)]
 mod tests {
-    use super::*;
     use crate::platform::settings::{Settings, ThemeSource, Theming};
+    use crate::themes::theme_order::*;
 
     fn ids(names: &[&str]) -> Vec<String> {
         names.iter().map(|&name| name.to_owned()).collect()

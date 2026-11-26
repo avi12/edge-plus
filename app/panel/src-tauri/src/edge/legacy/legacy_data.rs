@@ -91,7 +91,7 @@ fn copy_into(
 mod tests {
     use std::path::PathBuf;
 
-    use super::*;
+    use crate::edge::legacy::legacy_data::*;
 
     const SETTINGS: &str = "settings.json";
     const SKIPPED_DLL: &str = "fixedge-split.dll";
