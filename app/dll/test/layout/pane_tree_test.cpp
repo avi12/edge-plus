@@ -1,7 +1,7 @@
 // Unit tests for pane_tree.h.
 #include <cstdio>
-#include "../../src/layout/pane_edits.h"
-#include "../../src/layout/pane_tree.h"
+#include "layout/pane_edits.h"
+#include "layout/pane_tree.h"
 
 using namespace edgeplus;
 

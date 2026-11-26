@@ -2,9 +2,9 @@
 #include <cstdio>
 #include <string>
 #include <vector>
-#include "../../src/layout/pane_edits.h"
-#include "../../src/layout/pane_layout.h"
-#include "../../src/layout/pane_tree.h"
+#include "layout/pane_edits.h"
+#include "layout/pane_layout.h"
+#include "layout/pane_tree.h"
 
 using namespace edgeplus;
 

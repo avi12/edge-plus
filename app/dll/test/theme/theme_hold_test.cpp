@@ -1,6 +1,6 @@
 // Unit tests for theme_hold.h.
 #include <cstdio>
-#include "../../src/theme/theme_hold.h"
+#include "theme/theme_hold.h"
 
 using namespace edgeplus::theme_hold;
 

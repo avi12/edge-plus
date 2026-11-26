@@ -1,7 +1,7 @@
 // Unit tests for remix_arguments.h.
 #include <cstdio>
 #include <string>
-#include "../../../src/theme/remix/remix_arguments.h"
+#include "theme/remix/remix_arguments.h"
 
 using edgeplus::remix_arguments::Outcome;
 using edgeplus::remix_arguments::WithColour;

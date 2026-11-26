@@ -1,6 +1,6 @@
 // Unit tests for menu_border_insets.h.
 #include <cstdio>
-#include "../../../src/chrome/menu/menu_border_insets.h"
+#include "chrome/menu/menu_border_insets.h"
 
 using namespace edgeplus::menu_border_insets;
 

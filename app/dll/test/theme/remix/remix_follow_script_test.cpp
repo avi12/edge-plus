@@ -1,7 +1,7 @@
 // Unit tests for remix_follow_script.h.
 #include <cstdio>
 #include <string>
-#include "../../../src/theme/remix/remix_follow_script.h"
+#include "theme/remix/remix_follow_script.h"
 
 using edgeplus::remix_follow_script::FollowModeScript;
 using edgeplus::remix_page_helper::kHelperScript;

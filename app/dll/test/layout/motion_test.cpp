@@ -1,7 +1,7 @@
 // Unit tests for motion.h.
 #include <cstdio>
 #include <vector>
-#include "../../src/layout/motion.h"
+#include "layout/motion.h"
 
 using namespace edgeplus;
 using namespace edgeplus::motion;

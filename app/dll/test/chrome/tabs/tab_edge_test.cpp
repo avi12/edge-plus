@@ -1,6 +1,6 @@
 // Unit tests for tab_edge.h.
 #include <cstdio>
-#include "../../../src/chrome/tabs/tab_edge.h"
+#include "chrome/tabs/tab_edge.h"
 
 using namespace edgeplus;
 using namespace edgeplus::tab_edge;

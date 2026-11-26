@@ -1,7 +1,7 @@
 // Unit tests for remix_page_helper.h.
 #include <cstdio>
 #include <string>
-#include "../../../src/theme/remix/remix_page_helper.h"
+#include "theme/remix/remix_page_helper.h"
 
 using edgeplus::remix_page_helper::kHelperScript;
 using edgeplus::remix_page_helper::PairLiteral;

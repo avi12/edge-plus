@@ -1,6 +1,6 @@
 // Unit tests for theme_wear.h.
 #include <cstdio>
-#include "../../src/theme/theme_wear.h"
+#include "theme/theme_wear.h"
 
 using namespace edgeplus::theme_wear;
 using edgeplus::theme_notice::Assigned;

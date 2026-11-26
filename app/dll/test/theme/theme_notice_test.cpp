@@ -1,6 +1,6 @@
 // Unit tests for theme_notice.h.
 #include <cstdio>
-#include "../../src/theme/theme_notice.h"
+#include "theme/theme_notice.h"
 
 using namespace edgeplus::theme_notice;
 

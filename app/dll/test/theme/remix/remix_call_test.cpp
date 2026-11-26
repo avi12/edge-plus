@@ -3,7 +3,7 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include "../../../src/theme/remix/remix_call.h"
+#include "theme/remix/remix_call.h"
 
 using edgeplus::remix_call::FindThemeCall;
 using edgeplus::remix_call::IsKnownDarkmode;

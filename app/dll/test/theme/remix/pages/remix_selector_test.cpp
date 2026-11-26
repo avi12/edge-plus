@@ -1,7 +1,7 @@
 // Unit tests for remix_selector.h.
 #include <cstdio>
 #include <string>
-#include "../../../../src/theme/remix/pages/remix_selector.h"
+#include "theme/remix/pages/remix_selector.h"
 
 using namespace edgeplus::remix_selector;
 using edgeplus::remix_selector_reset::kSelectorResetClass;

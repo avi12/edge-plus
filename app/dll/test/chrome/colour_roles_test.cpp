@@ -4,7 +4,7 @@
 #include <exception>
 #include <set>
 #include <string>
-#include "../../src/chrome/colours/colour_roles.h"
+#include "chrome/colours/colour_roles.h"
 
 using namespace edgeplus::colour_roles;
 using edgeplus::cyberpunk_palette::Role;

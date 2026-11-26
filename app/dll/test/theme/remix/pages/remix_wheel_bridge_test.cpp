@@ -2,8 +2,8 @@
 // (remix_selector.h) asks it in the same words.
 #include <cstdio>
 #include <string>
-#include "../../../../src/theme/remix/pages/remix_selector.h"
-#include "../../../../src/theme/remix/pages/remix_wheel_bridge.h"
+#include "theme/remix/pages/remix_selector.h"
+#include "theme/remix/pages/remix_wheel_bridge.h"
 
 using namespace edgeplus::remix_wheel_bridge;
 using edgeplus::remix_selector::SelectorScript;

@@ -7,11 +7,11 @@
 #include <string>
 #include <utility>
 #include <vector>
-#include "../../src/layout/pane_edits.h"
-#include "../../src/layout/pane_layout.h"
-#include "../../src/layout/pane_moves.h"
-#include "../../src/layout/pane_normalize.h"
-#include "../../src/layout/pane_tree.h"
+#include "layout/pane_edits.h"
+#include "layout/pane_layout.h"
+#include "layout/pane_moves.h"
+#include "layout/pane_normalize.h"
+#include "layout/pane_tree.h"
 
 using namespace edgeplus;
 

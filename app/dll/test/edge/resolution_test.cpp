@@ -1,7 +1,7 @@
 // Unit tests for resolution.h and build_relation.h.
 #include <cstdio>
 #include <vector>
-#include "../../src/edge/resolution.h"
+#include "edge/resolution.h"
 
 using namespace edgeplus;
 using namespace edgeplus::resolution;
