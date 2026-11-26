@@ -20,8 +20,8 @@ importers:
         specifier: 5.56.7
         version: 5.56.7(@typescript-eslint/types@8.72.2)
       winui-svelte:
-        specifier: ^0.0.15
-        version: 0.0.15(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(svelte@5.56.7(@typescript-eslint/types@8.72.2))(vite@8.3.4(@types/node@24.19.2)(esbuild@0.25.12))
+        specifier: ^0.0.18
+        version: 0.0.18(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(svelte@5.56.7(@typescript-eslint/types@8.72.2))(vite@8.3.4(@types/node@24.19.2)(esbuild@0.25.12))
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -46,7 +46,7 @@ importers:
         version: 10.13.0(supports-color@10.2.2)
       eslint-config-avi12:
         specifier: github:avi12/lint-config#v0.4.14&path:/packages/eslint-config
-        version: https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/eslint-config(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint-plugin-svelte@3.23.1(eslint@10.13.0(supports-color@10.2.2))(svelte@5.56.7(@typescript-eslint/types@8.72.2)))(eslint@10.13.0(supports-color@10.2.2))(svelte-eslint-parser@1.10.0(svelte@5.56.7(@typescript-eslint/types@8.72.2)))(typescript@6.0.3)
+        version: https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/eslint-config(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint-plugin-svelte@3.23.1(eslint@10.13.0(supports-color@10.2.2))(svelte@5.56.7(@typescript-eslint/types@8.72.2)))(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(svelte-eslint-parser@1.10.0(svelte@5.56.7(@typescript-eslint/types@8.72.2)))(typescript@6.0.3)
       eslint-plugin-svelte:
         specifier: ^3.23.1
         version: 3.23.1(eslint@10.13.0(supports-color@10.2.2))(svelte@5.56.7(@typescript-eslint/types@8.72.2))
@@ -67,7 +67,7 @@ importers:
         version: 1.90.0(oxlint-tsgolint@7.0.2005)
       oxlint-config-avi12:
         specifier: github:avi12/lint-config#v0.4.14&path:/packages/oxlint-config
-        version: https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/oxlint-config(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(oxlint@1.90.0(oxlint-tsgolint@7.0.2005))(typescript@6.0.3)
+        version: https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/oxlint-config(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(oxlint@1.90.0(oxlint-tsgolint@7.0.2005))(supports-color@10.2.2)(typescript@6.0.3)
       oxlint-plugin-naming:
         specifier: github:avi12/lint-config#v0.4.14&path:/packages/oxlint-plugin-naming
         version: https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/oxlint-plugin-naming(oxlint@1.90.0(oxlint-tsgolint@7.0.2005))
@@ -82,7 +82,7 @@ importers:
         version: 17.16.0(supports-color@10.2.2)(typescript@6.0.3)
       stylelint-config-avi12:
         specifier: github:avi12/lint-config#v0.4.14&path:/packages/stylelint-config
-        version: https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/stylelint-config(postcss-html@1.8.1)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(typescript@6.0.3)
+        version: https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/stylelint-config(postcss-html@1.8.1)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3)
       svelte-check:
         specifier: ^4.7.7
         version: 4.7.7(picomatch@4.0.7)(svelte@5.56.7(@typescript-eslint/types@8.72.2))(typescript@6.0.3)
@@ -2445,8 +2445,8 @@ packages:
     engines: {node: '>= 8'}
     hasBin: true
 
-  winui-svelte@0.0.15:
-    resolution: {integrity: sha512-jrc29nk7omfQDr2QfcywemKlzvEqJoUfTVHbG/3v2v0+KQj3A6OgstZt1BMzf/JMgQnuTLcO4L1iZgA28GmwsA==}
+  winui-svelte@0.0.18:
+    resolution: {integrity: sha512-v8RS+euRuggoo0mB5cxvnLUXOI9Pz7tZ8qGvJ+286Ok3g6VzYiqm07qB2qF4zJ3+fKttwYvkhUnSbpoK8iCC5g==}
     engines: {node: '>=24'}
     cpu: [x64, arm64]
     os: [win32]
@@ -2525,10 +2525,10 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@carlosjeurissen/stylelint-csstree-validator@3.3.1(typescript@6.0.3)':
+  '@carlosjeurissen/stylelint-csstree-validator@3.3.1(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
       css-tree: 2.3.1
-      stylelint: 16.26.1(typescript@6.0.3)
+      stylelint: 16.26.1(supports-color@10.2.2)(typescript@6.0.3)
     transitivePeerDependencies:
       - supports-color
       - typescript
@@ -3032,10 +3032,10 @@ snapshots:
 
   '@types/trusted-types@2.0.7': {}
 
-  '@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)':
+  '@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)':
     dependencies:
       '@eslint-community/regexpp': 4.12.2
-      '@typescript-eslint/parser': 8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
+      '@typescript-eslint/parser': 8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       '@typescript-eslint/scope-manager': 8.72.2
       '@typescript-eslint/type-utils': 8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
       '@typescript-eslint/utils': 8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
@@ -3048,7 +3048,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)':
+  '@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)':
     dependencies:
       '@typescript-eslint/scope-manager': 8.72.2
       '@typescript-eslint/types': 8.72.2
@@ -3399,20 +3399,20 @@ snapshots:
 
   escape-string-regexp@5.0.0: {}
 
-  eslint-config-avi12@https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/eslint-config(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint-plugin-svelte@3.23.1(eslint@10.13.0(supports-color@10.2.2))(svelte@5.56.7(@typescript-eslint/types@8.72.2)))(eslint@10.13.0(supports-color@10.2.2))(svelte-eslint-parser@1.10.0(svelte@5.56.7(@typescript-eslint/types@8.72.2)))(typescript@6.0.3):
+  eslint-config-avi12@https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/eslint-config(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint-plugin-svelte@3.23.1(eslint@10.13.0(supports-color@10.2.2))(svelte@5.56.7(@typescript-eslint/types@8.72.2)))(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(svelte-eslint-parser@1.10.0(svelte@5.56.7(@typescript-eslint/types@8.72.2)))(typescript@6.0.3):
     dependencies:
       eslint: 10.13.0(supports-color@10.2.2)
       eslint-plugin-svelte: 3.23.1(eslint@10.13.0(supports-color@10.2.2))(svelte@5.56.7(@typescript-eslint/types@8.72.2))
-      eslint-plugin-unused-imports: 4.4.1(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))
+      eslint-plugin-unused-imports: 4.4.1(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))
       globals: 17.13.0
       svelte-eslint-parser: 1.10.0(svelte@5.56.7(@typescript-eslint/types@8.72.2))
       typescript: 6.0.3
-      typescript-eslint: 8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
+      typescript-eslint: 8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
     transitivePeerDependencies:
       - '@typescript-eslint/eslint-plugin'
       - supports-color
 
-  eslint-plugin-jsdoc@65.4.5(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3):
+  eslint-plugin-jsdoc@65.4.5(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3):
     dependencies:
       '@es-joy/escodegen': 5.0.1
       '@es-joy/jsdoccomment': 1.1.0
@@ -3465,11 +3465,11 @@ snapshots:
     transitivePeerDependencies:
       - ts-node
 
-  eslint-plugin-unused-imports@4.4.1(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2)):
+  eslint-plugin-unused-imports@4.4.1(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2)):
     dependencies:
       eslint: 10.13.0(supports-color@10.2.2)
     optionalDependencies:
-      '@typescript-eslint/eslint-plugin': 8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
+      '@typescript-eslint/eslint-plugin': 8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
 
   eslint-scope@8.4.0:
     dependencies:
@@ -3968,12 +3968,12 @@ snapshots:
       '@oxfmt/binding-win32-x64-msvc': 0.78.0
       svelte: 5.56.7(@typescript-eslint/types@8.72.2)
 
-  oxlint-config-avi12@https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/oxlint-config(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(oxlint@1.90.0(oxlint-tsgolint@7.0.2005))(typescript@6.0.3):
+  oxlint-config-avi12@https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/oxlint-config(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(oxlint@1.90.0(oxlint-tsgolint@7.0.2005))(supports-color@10.2.2)(typescript@6.0.3):
     dependencies:
       '@stylistic/eslint-plugin': 5.10.0(eslint@10.13.0(supports-color@10.2.2))
-      eslint-plugin-jsdoc: 65.4.5(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
+      eslint-plugin-jsdoc: 65.4.5(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       eslint-plugin-perfectionist: 5.13.0(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
-      eslint-plugin-unused-imports: 4.4.1(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))
+      eslint-plugin-unused-imports: 4.4.1(@typescript-eslint/eslint-plugin@8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))
       oxlint: 1.90.0(oxlint-tsgolint@7.0.2005)
     transitivePeerDependencies:
       - '@typescript-eslint/eslint-plugin'
@@ -4271,18 +4271,18 @@ snapshots:
       style-search: 0.1.0
       stylelint: 17.16.0(supports-color@10.2.2)(typescript@6.0.3)
 
-  stylelint-config-avi12@https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/stylelint-config(postcss-html@1.8.1)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(typescript@6.0.3):
+  stylelint-config-avi12@https://codeload.github.com/avi12/lint-config/tar.gz/a5926ea04f8f46dcafc0d4cd74028b531b0bc2e5#path:/packages/stylelint-config(postcss-html@1.8.1)(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3):
     dependencies:
       postcss-html: 1.8.1
       stylelint: 17.16.0(supports-color@10.2.2)(typescript@6.0.3)
-      stylelint-config-ccb: 3.32.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(typescript@6.0.3)
+      stylelint-config-ccb: 3.32.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3)
     transitivePeerDependencies:
       - supports-color
       - typescript
 
-  stylelint-config-ccb@3.32.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(typescript@6.0.3):
+  stylelint-config-ccb@3.32.0(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(supports-color@10.2.2)(typescript@6.0.3):
     dependencies:
-      '@carlosjeurissen/stylelint-csstree-validator': 3.3.1(typescript@6.0.3)
+      '@carlosjeurissen/stylelint-csstree-validator': 3.3.1(supports-color@10.2.2)(typescript@6.0.3)
       '@double-great/stylelint-a11y': 3.8.1(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
       '@stylistic/stylelint-plugin': 5.3.1(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))
       caniuse-lite: 1.0.30001793
@@ -4397,7 +4397,7 @@ snapshots:
       resolve: 1.22.13
       stylelint: 17.16.0(supports-color@10.2.2)(typescript@6.0.3)
 
-  stylelint@16.26.1(typescript@6.0.3):
+  stylelint@16.26.1(supports-color@10.2.2)(typescript@6.0.3):
     dependencies:
       '@csstools/css-parser-algorithms': 3.0.5(@csstools/css-tokenizer@3.0.4)
       '@csstools/css-syntax-patches-for-csstree': 1.1.15(css-tree@3.2.1)
@@ -4581,10 +4581,10 @@ snapshots:
     dependencies:
       prelude-ls: 1.2.1
 
-  typescript-eslint@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3):
+  typescript-eslint@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3):
     dependencies:
-      '@typescript-eslint/eslint-plugin': 8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
-      '@typescript-eslint/parser': 8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
+      '@typescript-eslint/eslint-plugin': 8.72.2(@typescript-eslint/parser@8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3))(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
+      '@typescript-eslint/parser': 8.72.2(eslint@10.13.0(supports-color@10.2.2))(supports-color@10.2.2)(typescript@6.0.3)
       '@typescript-eslint/typescript-estree': 8.72.2(typescript@6.0.3)
       '@typescript-eslint/utils': 8.72.2(eslint@10.13.0(supports-color@10.2.2))(typescript@6.0.3)
       eslint: 10.13.0(supports-color@10.2.2)
@@ -4632,7 +4632,7 @@ snapshots:
     dependencies:
       isexe: 2.0.0
 
-  winui-svelte@0.0.15(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(svelte@5.56.7(@typescript-eslint/types@8.72.2))(vite@8.3.4(@types/node@24.19.2)(esbuild@0.25.12)):
+  winui-svelte@0.0.18(stylelint@17.16.0(supports-color@10.2.2)(typescript@6.0.3))(svelte@5.56.7(@typescript-eslint/types@8.72.2))(vite@8.3.4(@types/node@24.19.2)(esbuild@0.25.12)):
     dependencies:
       '@microsoft/dynwinrt': 0.1.0-preview.23
       svelte: 5.56.7(@typescript-eslint/types@8.72.2)
