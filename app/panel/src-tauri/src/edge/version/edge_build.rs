@@ -147,8 +147,8 @@ mod tests {
     #[test]
     fn features_already_off_are_not_reported() {
         let mut only_theming = Features::none();
-        only_theming.theming = true;
-        only_theming.quiet_dev_mode = true;
+        only_theming.is_theming_enabled = true;
+        only_theming.is_quiet_dev_mode_enabled = true;
         let paused = edge_support::paused(&only_theming, edge_support::Support::Refused);
         assert_eq!(vec![Feature::Theming], paused);
     }

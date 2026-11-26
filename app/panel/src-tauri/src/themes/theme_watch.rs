@@ -70,7 +70,7 @@ impl ThemeWatch {
 
 fn poll(fingerprints: &Mutex<Fingerprints>, on_refreshed: &impl Fn(ThemeRefresh)) {
     let settings = Settings::load();
-    let is_watching = settings.features.theming;
+    let is_watching = settings.features.is_theming_enabled;
     let local_themes = settings
         .theming
         .themes

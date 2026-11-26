@@ -86,35 +86,44 @@ pub(crate) enum ColorMode {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 pub(crate) struct Features {
-    pub native_split: bool,
-    pub theming: bool,
-    pub quiet_dev_mode: bool,
-    pub protocol_handlers: bool,
-    pub enhanced_find: bool,
-    pub web_ui_follows_theme: bool,
-    pub live_preview: bool,
+    #[serde(rename = "nativeSplit")]
+    pub is_native_split_enabled: bool,
+    #[serde(rename = "theming")]
+    pub is_theming_enabled: bool,
+    #[serde(rename = "quietDevMode")]
+    pub is_quiet_dev_mode_enabled: bool,
+    #[serde(rename = "protocolHandlers")]
+    pub is_protocol_handlers_enabled: bool,
+    #[serde(rename = "enhancedFind")]
+    pub is_enhanced_find_enabled: bool,
+    #[serde(rename = "webUiFollowsTheme")]
+    pub is_web_ui_follows_theme_enabled: bool,
+    #[serde(rename = "livePreview")]
+    pub is_live_preview_enabled: bool,
     /// On by default: it was part of the theming until it got a switch of its
     /// own. Saved under its oldest name (the cut-corner tabs' switch, which the
     /// skin replaced) so a saved choice carries over.
     #[serde(rename = "tabSpine")]
-    pub cyberpunk_skin: bool,
-    pub reading_theme: bool,
-    pub remix_theme: bool,
+    pub is_cyberpunk_skin_enabled: bool,
+    #[serde(rename = "readingTheme")]
+    pub is_reading_theme_enabled: bool,
+    #[serde(rename = "remixTheme")]
+    pub is_remix_theme_enabled: bool,
 }
 
 impl Default for Features {
     fn default() -> Self {
         Self {
-            native_split: true,
-            theming: false,
-            quiet_dev_mode: false,
-            protocol_handlers: false,
-            enhanced_find: false,
-            web_ui_follows_theme: false,
-            live_preview: false,
-            cyberpunk_skin: true,
-            reading_theme: false,
-            remix_theme: false,
+            is_native_split_enabled: true,
+            is_theming_enabled: false,
+            is_quiet_dev_mode_enabled: false,
+            is_protocol_handlers_enabled: false,
+            is_enhanced_find_enabled: false,
+            is_web_ui_follows_theme_enabled: false,
+            is_live_preview_enabled: false,
+            is_cyberpunk_skin_enabled: true,
+            is_reading_theme_enabled: false,
+            is_remix_theme_enabled: false,
         }
     }
 }
@@ -133,31 +142,31 @@ impl Features {
     #[must_use]
     pub(crate) fn is_on(&self, feature: Feature) -> bool {
         match feature {
-            Feature::NativeSplit => self.native_split,
-            Feature::Theming => self.theming,
-            Feature::QuietDevMode => self.quiet_dev_mode,
-            Feature::ProtocolHandlers => self.protocol_handlers,
-            Feature::EnhancedFind => self.enhanced_find,
-            Feature::WebUiFollowsTheme => self.web_ui_follows_theme,
-            Feature::LivePreview => self.live_preview,
-            Feature::CyberpunkSkin => self.cyberpunk_skin,
-            Feature::ReadingTheme => self.reading_theme,
-            Feature::RemixTheme => self.remix_theme,
+            Feature::NativeSplit => self.is_native_split_enabled,
+            Feature::Theming => self.is_theming_enabled,
+            Feature::QuietDevMode => self.is_quiet_dev_mode_enabled,
+            Feature::ProtocolHandlers => self.is_protocol_handlers_enabled,
+            Feature::EnhancedFind => self.is_enhanced_find_enabled,
+            Feature::WebUiFollowsTheme => self.is_web_ui_follows_theme_enabled,
+            Feature::LivePreview => self.is_live_preview_enabled,
+            Feature::CyberpunkSkin => self.is_cyberpunk_skin_enabled,
+            Feature::ReadingTheme => self.is_reading_theme_enabled,
+            Feature::RemixTheme => self.is_remix_theme_enabled,
         }
     }
 
     pub(crate) fn set(&mut self, feature: Feature, is_on: bool) {
         let switch = match feature {
-            Feature::NativeSplit => &mut self.native_split,
-            Feature::Theming => &mut self.theming,
-            Feature::QuietDevMode => &mut self.quiet_dev_mode,
-            Feature::ProtocolHandlers => &mut self.protocol_handlers,
-            Feature::EnhancedFind => &mut self.enhanced_find,
-            Feature::WebUiFollowsTheme => &mut self.web_ui_follows_theme,
-            Feature::LivePreview => &mut self.live_preview,
-            Feature::CyberpunkSkin => &mut self.cyberpunk_skin,
-            Feature::ReadingTheme => &mut self.reading_theme,
-            Feature::RemixTheme => &mut self.remix_theme,
+            Feature::NativeSplit => &mut self.is_native_split_enabled,
+            Feature::Theming => &mut self.is_theming_enabled,
+            Feature::QuietDevMode => &mut self.is_quiet_dev_mode_enabled,
+            Feature::ProtocolHandlers => &mut self.is_protocol_handlers_enabled,
+            Feature::EnhancedFind => &mut self.is_enhanced_find_enabled,
+            Feature::WebUiFollowsTheme => &mut self.is_web_ui_follows_theme_enabled,
+            Feature::LivePreview => &mut self.is_live_preview_enabled,
+            Feature::CyberpunkSkin => &mut self.is_cyberpunk_skin_enabled,
+            Feature::ReadingTheme => &mut self.is_reading_theme_enabled,
+            Feature::RemixTheme => &mut self.is_remix_theme_enabled,
         };
         *switch = is_on;
     }
@@ -337,10 +346,12 @@ pub(crate) struct Settings {
     pub last_edge_build: Option<String>,
     /// Puts the DLL into an Edge that (re)starts while the panel runs; off, the
     /// panel offers an Inject button instead. On by default, as it always was.
-    pub auto_inject: bool,
+    #[serde(rename = "autoInject")]
+    pub is_auto_inject_enabled: bool,
     /// Looks for a newer Edge+ release (`update_watch`) and offers to restart
     /// into it. On by default; off, Edge+ never contacts GitHub.
-    pub auto_update: bool,
+    #[serde(rename = "autoUpdate")]
+    pub is_auto_update_enabled: bool,
 }
 
 impl Default for Settings {
@@ -349,8 +360,8 @@ impl Default for Settings {
             features: Features::default(),
             theming: Theming::default(),
             last_edge_build: None,
-            auto_inject: true,
-            auto_update: true,
+            is_auto_inject_enabled: true,
+            is_auto_update_enabled: true,
         }
     }
 }
@@ -426,48 +437,48 @@ mod tests {
 
     #[test]
     fn a_byte_order_mark_is_read_past() {
-        assert!(!Settings::parse("\u{feff}{\"autoInject\":false}").auto_inject);
+        assert!(!Settings::parse("\u{feff}{\"autoInject\":false}").is_auto_inject_enabled);
     }
 
     // A file from before the switch existed checks for updates.
     #[test]
     fn auto_update_defaults_on_and_is_saved_camel_case() {
-        assert!(Settings::default().auto_update);
-        assert!(Settings::parse(r#"{"autoInject":true}"#).auto_update);
-        assert!(!Settings::parse(r#"{"autoUpdate":false}"#).auto_update);
+        assert!(Settings::default().is_auto_update_enabled);
+        assert!(Settings::parse(r#"{"autoInject":true}"#).is_auto_update_enabled);
+        assert!(!Settings::parse(r#"{"autoUpdate":false}"#).is_auto_update_enabled);
         let json = Settings {
-            auto_update: false,
+            is_auto_update_enabled: false,
             ..Settings::default()
         }
         .to_json();
         assert!(json.contains("\"autoUpdate\": false"));
-        assert!(!Settings::parse(&json).auto_update);
+        assert!(!Settings::parse(&json).is_auto_update_enabled);
     }
 
     // A file from before the switch existed keeps the old behaviour: inject.
     #[test]
     fn auto_inject_defaults_on_and_is_saved_camel_case() {
-        assert!(Settings::default().auto_inject);
-        assert!(Settings::parse(r#"{"features":{"nativeSplit":true}}"#).auto_inject);
-        assert!(!Settings::parse(r#"{"autoInject":false}"#).auto_inject);
+        assert!(Settings::default().is_auto_inject_enabled);
+        assert!(Settings::parse(r#"{"features":{"nativeSplit":true}}"#).is_auto_inject_enabled);
+        assert!(!Settings::parse(r#"{"autoInject":false}"#).is_auto_inject_enabled);
         let json = Settings {
-            auto_inject: false,
+            is_auto_inject_enabled: false,
             ..Settings::default()
         }
         .to_json();
         assert!(json.contains("\"autoInject\": false"));
-        assert!(!Settings::parse(&json).auto_inject);
+        assert!(!Settings::parse(&json).is_auto_inject_enabled);
     }
 
     // The reading themes are picked in reading mode itself, so the old
     // "readingMode" object is read past and never written.
     #[test]
     fn reading_mode_is_only_its_switch() {
-        assert!(!Settings::default().features.reading_theme);
+        assert!(!Settings::default().features.is_reading_theme_enabled);
         let loaded = Settings::parse(
             r#"{"features":{"readingTheme":true},"readingMode":{"light":"skyBlue","dark":"darkGrey"}}"#,
         );
-        assert!(loaded.features.reading_theme);
+        assert!(loaded.features.is_reading_theme_enabled);
         let json = loaded.to_json();
         assert!(json.contains("\"readingTheme\": true"));
         assert!(!json.contains("readingMode"));
@@ -492,8 +503,8 @@ mod tests {
         let settings = Settings::parse(
             r#"{"features":{"nativeSplit":false,"assistant":"gemini","enhancedFind":true}}"#,
         );
-        assert!(!settings.features.native_split);
-        assert!(settings.features.enhanced_find);
+        assert!(!settings.features.is_native_split_enabled);
+        assert!(settings.features.is_enhanced_find_enabled);
         assert_eq!("", settings.theming.light);
     }
 
@@ -513,7 +524,9 @@ mod tests {
           "lastEdgeBuild": "155.0.4283.62"
         }"#;
         let settings = Settings::parse(text);
-        assert!(settings.features.theming && settings.features.protocol_handlers);
+        assert!(
+            settings.features.is_theming_enabled && settings.features.is_protocol_handlers_enabled
+        );
         assert_eq!(2, settings.theming.themes.len());
         assert_eq!(ThemeSource::Store, settings.theming.themes[0].source);
         assert_eq!(ThemeSource::Local, settings.theming.themes[1].source);
@@ -558,17 +571,17 @@ mod tests {
         settings.save_to(&path).expect("save");
         let loaded = Settings::load_from(&path);
         fs::remove_file(&path).expect("remove");
-        assert!(loaded.features.live_preview);
+        assert!(loaded.features.is_live_preview_enabled);
         assert_eq!("abc", loaded.theming.light);
         assert!(!path.with_extension("json.tmp").exists());
-        assert!(Settings::load_from(&path).features.native_split);
+        assert!(Settings::load_from(&path).features.is_native_split_enabled);
     }
 
     #[test]
     fn broken_or_null_sections_fall_back() {
-        assert!(Settings::parse("not json").features.native_split);
+        assert!(Settings::parse("not json").features.is_native_split_enabled);
         let nulls = Settings::parse(r#"{"features":null,"theming":null}"#);
-        assert!(nulls.features.native_split);
+        assert!(nulls.features.is_native_split_enabled);
         assert_eq!(Vec::<ThemeEntry>::new(), nulls.theming.themes);
     }
 

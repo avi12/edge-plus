@@ -30,18 +30,18 @@ impl DllConfig {
     #[must_use]
     pub(crate) fn from_features(settings: &Settings, features: &Features) -> Self {
         Self {
-            is_split_active: features.native_split,
-            is_theming_active: features.theming,
-            is_protocol_handlers_active: features.protocol_handlers,
+            is_split_active: features.is_native_split_enabled,
+            is_theming_active: features.is_theming_enabled,
+            is_protocol_handlers_active: features.is_protocol_handlers_enabled,
             light_id: settings.theming.light.clone(),
             dark_id: settings.theming.dark.clone(),
             hold_id: theme_hold::held(),
-            is_enhanced_find_active: features.enhanced_find,
-            is_web_ui_follows_theme_active: features.web_ui_follows_theme,
-            is_live_preview_active: features.live_preview,
-            is_cyberpunk_skin_active: features.cyberpunk_skin,
-            is_reading_theme_active: features.reading_theme,
-            is_remix_theme_active: features.remix_theme,
+            is_enhanced_find_active: features.is_enhanced_find_enabled,
+            is_web_ui_follows_theme_active: features.is_web_ui_follows_theme_enabled,
+            is_live_preview_active: features.is_live_preview_enabled,
+            is_cyberpunk_skin_active: features.is_cyberpunk_skin_enabled,
+            is_reading_theme_active: features.is_reading_theme_enabled,
+            is_remix_theme_active: features.is_remix_theme_enabled,
         }
     }
 }

@@ -32,7 +32,7 @@ enum Reach {
 /// A settings change: with auto-inject off it reaches only the processes that
 /// already hold the DLL, and an Edge without one waits for the Inject button.
 pub(crate) fn apply(settings: &Settings) {
-    if settings.auto_inject {
+    if settings.is_auto_inject_enabled {
         apply_to(settings, Reach::EveryBrowser, &[]);
         return;
     }
@@ -95,7 +95,7 @@ pub(crate) fn sync_on_start() {
         dll_channel::signal_unload();
         wait_for_unload();
     }
-    let reach = if settings.auto_inject {
+    let reach = if settings.is_auto_inject_enabled {
         Reach::EveryBrowser
     } else {
         Reach::Holders

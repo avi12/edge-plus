@@ -250,8 +250,8 @@ mod tests {
     #[test]
     fn a_held_card_says_why() {
         let mut choice = Features::none();
-        choice.native_split = true;
-        choice.cyberpunk_skin = true;
+        choice.is_native_split_enabled = true;
+        choice.is_cyberpunk_skin_enabled = true;
         let updated = build(&state(choice, Some(UPDATED)), InjectOffer::Hidden, None);
         let edge = EdgeBuild {
             version: "156.0.1.0".to_owned(),

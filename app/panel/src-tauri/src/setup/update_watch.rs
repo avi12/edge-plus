@@ -283,7 +283,7 @@ fn delete_other_downloads(folder: &Path, keep: &str) -> io::Result<()> {
 }
 
 fn is_wanted() -> bool {
-    Settings::load().auto_update && install_layout::is_installed_run()
+    Settings::load().is_auto_update_enabled && install_layout::is_installed_run()
 }
 
 /// Hands the replacing to the launcher (`--apply`): it waits for this process to

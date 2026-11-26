@@ -183,9 +183,9 @@ mod tests {
     #[test]
     fn a_partial_build_pauses_only_what_the_dll_could_not_place() {
         let mut choice = Features::none();
-        choice.native_split = true;
-        choice.theming = true;
-        choice.quiet_dev_mode = true;
+        choice.is_native_split_enabled = true;
+        choice.is_theming_enabled = true;
+        choice.is_quiet_dev_mode_enabled = true;
         let support = Support::Partial(shared::FEATURE_BIT_SPLIT);
         assert_eq!(
             FeatureState::On,
@@ -206,7 +206,11 @@ mod tests {
         );
         assert_eq!(vec![Feature::Theming], paused(&choice, support));
         let sent = effective(&choice, support);
-        assert!(sent.native_split && !sent.theming && sent.quiet_dev_mode);
+        assert!(
+            sent.is_native_split_enabled
+                && !sent.is_theming_enabled
+                && sent.is_quiet_dev_mode_enabled
+        );
     }
 
     #[test]
@@ -230,15 +234,15 @@ mod tests {
     #[test]
     fn the_choice_comes_back_when_the_dll_can_run() {
         let mut choice = Features::none();
-        choice.native_split = true;
-        choice.theming = true;
-        choice.quiet_dev_mode = true;
+        choice.is_native_split_enabled = true;
+        choice.is_theming_enabled = true;
+        choice.is_quiet_dev_mode_enabled = true;
         let held = effective(&choice, Support::Refused);
-        assert!(!held.native_split && !held.theming);
-        assert!(held.quiet_dev_mode);
-        assert!(choice.native_split && choice.theming);
+        assert!(!held.is_native_split_enabled && !held.is_theming_enabled);
+        assert!(held.is_quiet_dev_mode_enabled);
+        assert!(choice.is_native_split_enabled && choice.is_theming_enabled);
         let back = effective(&choice, Support::Full);
-        assert!(back.native_split && back.theming);
+        assert!(back.is_native_split_enabled && back.is_theming_enabled);
     }
 
     #[test]

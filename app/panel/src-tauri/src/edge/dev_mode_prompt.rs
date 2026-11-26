@@ -40,7 +40,7 @@ pub(crate) fn wait_for_edge_exit_then_snooze(user_data: &Path) {
     while is_in_use(user_data) {
         thread::sleep(POLL_INTERVAL);
     }
-    if !Settings::load().features.quiet_dev_mode {
+    if !Settings::load().features.is_quiet_dev_mode_enabled {
         return;
     }
     let snooze_end = snooze_end(SystemTime::now());

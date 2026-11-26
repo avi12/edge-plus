@@ -43,7 +43,7 @@ pub(crate) fn set_start_with_windows(is_on: bool) -> ActionResult<PanelState> {
 pub(crate) fn set_auto_inject(is_on: bool) -> ActionResult<PanelState> {
     let _gate = settings::gate();
     let mut settings = Settings::load();
-    settings.auto_inject = is_on;
+    settings.is_auto_inject_enabled = is_on;
     settings.save()?;
     if is_on {
         dll_sync::apply_and_wait_for_load(&settings);
@@ -56,7 +56,7 @@ pub(crate) fn set_auto_inject(is_on: bool) -> ActionResult<PanelState> {
 pub(crate) fn set_auto_update(is_on: bool) -> ActionResult<PanelState> {
     let _gate = settings::gate();
     let mut settings = Settings::load();
-    settings.auto_update = is_on;
+    settings.is_auto_update_enabled = is_on;
     settings.save()?;
     if is_on {
         background_service::check_for_update_soon();
@@ -146,8 +146,8 @@ fn read(settings: &Settings) -> PanelState {
         is_start_with_windows: start_with_windows::is_enabled(),
         is_split_loaded: dll_channel::is_loaded(),
         is_split_wanted: dll_sync::is_wanted(settings),
-        is_auto_inject: settings.auto_inject,
-        is_auto_update: settings.auto_update,
+        is_auto_inject: settings.is_auto_inject_enabled,
+        is_auto_update: settings.is_auto_update_enabled,
         edge_build,
         supported_edge_build: edge_build::pinned(),
         support: edge_support::support_now(edge_build),

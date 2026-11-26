@@ -113,7 +113,7 @@ pub(crate) fn reconcile() -> io::Result<Option<BuildChange>> {
         settings.save()?;
         // A new build only shows once Edge restarted, so nothing is loaded:
         // with auto-inject off the DLL waits for the Inject button.
-        if settings.auto_inject {
+        if settings.is_auto_inject_enabled {
             dll_sync::apply(&settings);
         }
     }
@@ -245,7 +245,7 @@ impl Watcher {
 fn inject_into_new_processes() {
     let _gate = settings::gate();
     let settings = Settings::load();
-    if settings.auto_inject {
+    if settings.is_auto_inject_enabled {
         dll_sync::apply_and_wait_for_load(&settings);
     }
 }
