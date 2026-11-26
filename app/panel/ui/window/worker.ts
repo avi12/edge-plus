@@ -20,7 +20,7 @@ export type WindowPorts = z.infer<typeof windowPortsSchema>;
 
 /** ui/dev/hot-window.ts, loaded by URL when run from source; zod checks only that its entry is a function. */
 const isHotWindowModule = createGuard(
-  z.looseObject({
+  z.object({
     runHotWindow: z.function({
       input: [
         z.object({
