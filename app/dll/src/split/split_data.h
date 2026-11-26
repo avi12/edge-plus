@@ -338,8 +338,8 @@ inline bool CreateSplitWith(void* tsm, void* newTab, SplitLayout layout,
   int memberIndices[kMinSplitMembers] = {
       edge::GetIndexOfTabRecursive(root, active),
       edge::GetIndexOfTabRecursive(root, newTab)};
-  const bool areBothFound = memberIndices[0] >= 0 && memberIndices[1] >= 0;
-  if (!areBothFound) {
+  const bool hasBothMembers = memberIndices[0] >= 0 && memberIndices[1] >= 0;
+  if (!hasBothMembers) {
     Log("[create] lost a tab after placing the new one");
     return false;
   }

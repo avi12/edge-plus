@@ -12,9 +12,9 @@ namespace {
 struct CheckFailed {};
 
 int g_checks = 0;
-void Check(bool ok, const char* what) {
+void Check(bool isOk, const char* what) {
   g_checks++;
-  if (!ok) {
+  if (!isOk) {
     std::printf("FAIL: %s\n", what);
     throw CheckFailed{};
   }

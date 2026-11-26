@@ -10,7 +10,7 @@ namespace edgeplus::edge {
 
 // What constructing a raw_ptr from `pointee` does: takes a BackupRefPtr
 // reference when the pointee lives in PartitionAlloc's BRP pool.
-inline void AcquireRawPtrRef(void* pointee) {
+inline void AcquireRawPointerReference(void* pointee) {
   const auto* poolBaseGlobal =
       static_cast<const uint64_t*>(At(edge155::rva::BRP_pool_base_global));
   if (!poolBaseGlobal) {

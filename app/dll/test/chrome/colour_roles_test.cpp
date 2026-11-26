@@ -14,8 +14,8 @@ namespace {
 // A failed check ends the run: the checks after it read results it vouched for.
 struct CheckFailed {};
 
-void Check(bool ok, const char* what) {
-  if (!ok) {
+void Check(bool isOk, const char* what) {
+  if (!isOk) {
     std::printf("FAIL: %s\n", what);
     throw CheckFailed{};
   }

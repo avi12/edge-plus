@@ -27,10 +27,11 @@ inline void ContainerSetControlButtons(void* container, void** ownedBar) {
 // Build a ControlButtons bar and hand it to `container`, exactly as
 // EnsureControlButtons does for pane 1 (`not_first` = true there).
 inline void GiveControlButtons(void* container, void* browserView,
-                               bool notFirst) {
+                               bool isNotFirst) {
   void* bar = NewView(edge155::off::ControlButtons_size);
   using Ctor = void*(__fastcall*)(void*, void*, bool);
-  Callable<Ctor>(edge155::rva::ControlButtons_ctor)(bar, browserView, notFirst);
+  Callable<Ctor>(edge155::rva::ControlButtons_ctor)(bar, browserView,
+                                                    isNotFirst);
   void* ownedBar = bar;  // stands in for the unique_ptr the callee empties
   ContainerSetControlButtons(container, &ownedBar);
 }
@@ -50,10 +51,10 @@ inline void* NewControlButton(const void* icon) {
 // Add a button to a pane's hover bar, exactly as Edge adds ⋯ and X. `icon` is a
 // gfx::VectorIcon*; `clickable` = false wires no click handler.
 inline void* ControlButtonsAddButton(void* bar, int stringId, const void* icon,
-                                     bool clickable) {
+                                     bool isClickable) {
   using Fn = void*(__fastcall*)(void*, int, const void*, bool);
-  return Callable<Fn>(edge155::rva::ControlButtons_AddButton)(bar, stringId,
-                                                              icon, clickable);
+  return Callable<Fn>(edge155::rva::ControlButtons_AddButton)(
+      bar, stringId, icon, isClickable);
 }
 // Re-run the bar's own layout so its width follows its visible buttons.
 inline void ControlButtonsRelayout(void* bar) {

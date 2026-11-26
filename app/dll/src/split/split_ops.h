@@ -55,11 +55,11 @@ inline void FeedNewPane(void* mcv, int leaf) {
   const int tabCount = tsm ? edge::TabCount(tsm) : 0;
   Log("[feed] FeedNewPane leaf=%d bv=%p tsm=%p tabs=%d", leaf, browserView, tsm,
       tabCount);
-  for (int tabIndex = tabCount - 1; tabIndex >= 0; tabIndex--) {
+  for (int iTabIndex = tabCount - 1; iTabIndex >= 0; iTabIndex--) {
     const bool isFilled =
-        tabs::FillPane(browserView, edge::McvContainerAt(mcv, leaf), tabIndex);
+        tabs::FillPane(browserView, edge::McvContainerAt(mcv, leaf), iTabIndex);
     if (isFilled) {
-      Log("[feed] fed leaf %d from tab %d", leaf, tabIndex);
+      Log("[feed] fed leaf %d from tab %d", leaf, iTabIndex);
       return;
     }
   }

@@ -64,7 +64,7 @@ using ShouldOverride_t = bool(__fastcall*)(void*, void*, void*, int, bool,
 inline constinit ShouldOverride_t o_should_override = nullptr;
 inline bool __fastcall h_should_override(void* delegate, void* source,
                                          void* opener, int disposition,
-                                         bool argument5, void* params) {
+                                         bool isArgument5, void* params) {
   const bool isNewTabLink =
       (params != nullptr) && IsForegroundTab(disposition) &&
       edge::Field<bool>(params, edge155::off::NEWWINDOW_opener_suppressed);
@@ -79,8 +79,8 @@ inline bool __fastcall h_should_override(void* delegate, void* source,
     case LinkTarget::kNewPaneRight:
       return false;
     default:
-      return o_should_override(delegate, source, opener, disposition, argument5,
-                               params);
+      return o_should_override(delegate, source, opener, disposition,
+                               isArgument5, params);
   }
 }
 

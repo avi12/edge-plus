@@ -195,10 +195,10 @@ namespace detail {
   if (!isScannable) {
     return hits;
   }
-  for (size_t position = 0; position + pattern.bytes.size() <= haystack.size();
-       position++) {
-    if (MatchesAt(haystack, position, pattern)) {
-      hits.push_back(position);
+  for (size_t iPosition = 0;
+       iPosition + pattern.bytes.size() <= haystack.size(); iPosition++) {
+    if (MatchesAt(haystack, iPosition, pattern)) {
+      hits.push_back(iPosition);
       if (hits.size() >= limit) {
         break;
       }
@@ -235,14 +235,14 @@ class MultiScanner {
     }
     const uint8_t* const data = haystack.data();
     const size_t last = haystack.size() - kKeyLength;
-    for (size_t position = 0; position <= last; position++) {
-      const uint32_t key = KeyAt(data + position);
+    for (size_t iPosition = 0; iPosition <= last; iPosition++) {
+      const uint32_t key = KeyAt(data + iPosition);
       if (!seen_[Slot(key)]) {
         continue;
       }
       const auto [first, end] = byKey_.equal_range(key);
-      for (auto it = first; it != end; ++it) {
-        Record(haystack, position, it->second);
+      for (auto iIt = first; iIt != end; ++iIt) {
+        Record(haystack, iPosition, iIt->second);
       }
     }
   }

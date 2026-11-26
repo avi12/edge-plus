@@ -104,15 +104,15 @@ inline void SpreadRun(const BoundsList& list, size_t start,
   const Rect first = list.RectAt(start);
   const int rowWidth = rowRight - rowLeft;
   int placed = 0;
-  for (size_t row = 0; row < grid.rowSizes.size(); row++) {
-    const int slots = grid.rowSizes[row];
-    for (int slot = 0; slot < slots; slot++) {
-      const int position = placed + slot;
+  for (size_t iRow = 0; iRow < grid.rowSizes.size(); iRow++) {
+    const int slots = grid.rowSizes[iRow];
+    for (int iSlot = 0; iSlot < slots; iSlot++) {
+      const int position = placed + iSlot;
       const int member = grid.order.empty() ? position : grid.order[position];
       Rect& rect = list.RectAt(start + static_cast<size_t>(member));
-      rect.x = rowLeft + rowWidth * slot / slots;
-      rect.width = rowLeft + rowWidth * (slot + 1) / slots - rect.x;
-      rect.y = first.y + static_cast<int>(row) * rowPitch;
+      rect.x = rowLeft + rowWidth * iSlot / slots;
+      rect.width = rowLeft + rowWidth * (iSlot + 1) / slots - rect.x;
+      rect.y = first.y + static_cast<int>(iRow) * rowPitch;
       rect.height = first.height;
     }
     placed += slots;
@@ -131,39 +131,39 @@ inline void SpreadPiledSplits(void* helper, void* result) {
     return;
   }
   int pushedDown = 0;
-  for (size_t index = 0; index < list.count;) {
+  for (size_t iIndex = 0; iIndex < list.count;) {
     if (pushedDown != 0) {
-      list.RectAt(index).y += pushedDown;
+      list.RectAt(iIndex).y += pushedDown;
     }
-    const size_t length = SplitRunLength(list, index);
+    const size_t length = SplitRunLength(list, iIndex);
     const bool isPiledSplit = length > static_cast<size_t>(kPairedMembers) &&
-                              IsPiledUp(list, index, length);
+                              IsPiledUp(list, iIndex, length);
     if (!isPiledSplit) {
-      index += length;
+      iIndex += length;
       continue;
     }
-    int rowLeft = list.RectAt(index).x;
+    int rowLeft = list.RectAt(iIndex).x;
     int rowRight = rowLeft;
-    for (size_t i = index; i < index + length; i++) {
+    for (size_t i = iIndex; i < iIndex + length; i++) {
       const Rect& rect = list.RectAt(i);
       rowLeft = std::min(rowLeft, rect.x);
       rowRight = std::max(rowRight, rect.x + rect.width);
     }
-    const int rowHeight = list.RectAt(index).height;
-    const bool hasFollowingTab = index + length < list.count;
+    const int rowHeight = list.RectAt(iIndex).height;
+    const bool hasFollowingTab = iIndex + length < list.count;
     const int gap = hasFollowingTab
-                        ? list.RectAt(index + length).y -
-                              (list.RectAt(index).y + rowHeight) - pushedDown
+                        ? list.RectAt(iIndex + length).y -
+                              (list.RectAt(iIndex).y + rowHeight) - pushedDown
                         : kDefaultRowGap;
     const int rowPitch = rowHeight + std::max(gap, 0);
     const tab_grid::TabGrid grid =
-        GridOfSplit(list.TabAt(index), length, rowRight - rowLeft);
+        GridOfSplit(list.TabAt(iIndex), length, rowRight - rowLeft);
     const int rows = static_cast<int>(grid.rowSizes.size());
-    SpreadRun(list, index, grid, rowLeft, rowRight, rowPitch);
+    SpreadRun(list, iIndex, grid, rowLeft, rowRight, rowPitch);
     pushedDown += (rows - 1) * rowPitch;
     Log("[tabrows] spread a %zu-pane split over %d row(s), %d on the first",
         length, rows, grid.rowSizes.front());
-    index += length;
+    iIndex += length;
   }
 }
 
@@ -320,10 +320,10 @@ struct DetachLayout {
 // The slot count when there is no such tab.
 inline size_t SlotOfTab(const BoundsList& list, int tabIndex) {
   int tabsSeen = 0;
-  for (size_t index = 0; index < list.count; index++) {
-    if (list.TabAt(index)) {
+  for (size_t iIndex = 0; iIndex < list.count; iIndex++) {
+    if (list.TabAt(iIndex)) {
       if (tabsSeen == tabIndex) {
-        return index;
+        return iIndex;
       }
       tabsSeen++;
     }
@@ -362,9 +362,9 @@ inline RunRects MeasureRun(const BoundsList& list, const DetachLayout& detach,
 inline void CloseUp(const BoundsList& list, const DetachLayout& detach,
                     const RunRects& run) {
   size_t next = 0;
-  for (size_t slot = detach.runStart; slot < detach.runEnd; slot++) {
-    if (slot != detach.slot) {
-      list.RectAt(slot) = run.before[next++];
+  for (size_t iSlot = detach.runStart; iSlot < detach.runEnd; iSlot++) {
+    if (iSlot != detach.slot) {
+      list.RectAt(iSlot) = run.before[next++];
     }
   }
 }
@@ -372,11 +372,11 @@ inline void CloseUp(const BoundsList& list, const DetachLayout& detach,
 // Returns how far the shifted tabs then reach, starting from `reach`.
 inline int ShiftRemaining(const BoundsList& list, const DetachLayout& detach,
                           int offset, bool isVertical, int reach) {
-  for (size_t slot = detach.runStart; slot < detach.runEnd; slot++) {
-    if (slot == detach.slot) {
+  for (size_t iSlot = detach.runStart; iSlot < detach.runEnd; iSlot++) {
+    if (iSlot == detach.slot) {
       continue;
     }
-    Rect& rect = list.RectAt(slot);
+    Rect& rect = list.RectAt(iSlot);
     (isVertical ? rect.y : rect.x) += offset;
     reach = std::max(reach, ReachOf(rect, isVertical));
   }

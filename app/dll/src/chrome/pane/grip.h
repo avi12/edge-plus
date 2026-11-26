@@ -50,7 +50,7 @@ inline void EnsureGrips(void* mcv) {
     }
     void* button = edge::ControlButtonsAddButton(
         bar, edge155::off::ControlButtons_more_string_id, icons::Grip(),
-        /*clickable=*/false);
+        /*isClickable=*/false);
     edge::ViewReorderChild(bar, button, 0);  // grip, ⋯, X
     edge::ViewSetTooltip(button, kTooltip);
     edge::ControlButtonsRelayout(bar);

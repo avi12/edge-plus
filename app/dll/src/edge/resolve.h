@@ -380,16 +380,16 @@ enum class RunMode {
   uint16_t unresolvedFeatures = 0;
   std::vector<std::pair<uintptr_t, uintptr_t>> placed;
   std::vector<uint16_t> placedFeatures;
-  for (size_t index = 0; index < std::size(signatures::kEntries); index++) {
-    const signatures::Entry& entry = signatures::kEntries[index];
+  for (size_t iIndex = 0; iIndex < std::size(signatures::kEntries); iIndex++) {
+    const signatures::Entry& entry = signatures::kEntries[iIndex];
     std::vector<std::vector<uintptr_t>> hitsPerProbe(
         signatures::kProbesPerEntry);
     for (size_t i = 0; i < signatures::kProbesPerEntry; i++) {
-      const bool hasProbe = probeIds[index][i] != kNoProbe;
+      const bool hasProbe = probeIds[iIndex][i] != kNoProbe;
       if (!hasProbe) {
         continue;
       }
-      for (const size_t position : scanner.HitsOf(probeIds[index][i])) {
+      for (const size_t position : scanner.HitsOf(probeIds[iIndex][i])) {
         hitsPerProbe[i].push_back(image->textRva + position);
       }
     }

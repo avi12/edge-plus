@@ -126,9 +126,9 @@ inline void EnableHooks() {
 // Whether this config turns the feature on: config_apply.h then lifts every
 // profile's blocks.
 inline bool ApplyConfig(const config::Wire& wire) {
-  const bool wasActive = g_isActive;
+  const bool isPreviouslyActive = g_isActive;
   SetActive(wire.protocolHandlersActive != 0);
-  return !wasActive && g_isActive;
+  return !isPreviouslyActive && g_isActive;
 }
 
 // Before unload: no vtable slot may point into a DLL that is going away.

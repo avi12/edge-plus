@@ -22,15 +22,15 @@ inline constexpr uint32_t kMaskedFieldSize = 4;
                                    std::span<const uint32_t> maskOffsets) {
   uint64_t hash = kFnvOffsetBasis;
   size_t nextMask = 0;
-  for (size_t position = 0; position < code.size(); position++) {
+  for (size_t iPosition = 0; iPosition < code.size(); iPosition++) {
     while (nextMask < maskOffsets.size() &&
-           maskOffsets[nextMask] + kMaskedFieldSize <= position) {
+           maskOffsets[nextMask] + kMaskedFieldSize <= iPosition) {
       nextMask++;
     }
     const bool isMasked = nextMask < maskOffsets.size() &&
-                          position >= maskOffsets[nextMask] &&
-                          position < maskOffsets[nextMask] + kMaskedFieldSize;
-    const uint8_t value = isMasked ? 0 : code[position];
+                          iPosition >= maskOffsets[nextMask] &&
+                          iPosition < maskOffsets[nextMask] + kMaskedFieldSize;
+    const uint8_t value = isMasked ? 0 : code[iPosition];
     hash ^= value;
     hash *= kFnvPrime;
   }

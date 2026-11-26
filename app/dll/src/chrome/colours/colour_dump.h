@@ -18,13 +18,13 @@ inline constexpr int kIdCount = colour_ids::kMaxId;
 
 // One line per id: "[colours] 0x5ca 0xff202124".
 inline void Dump(void* view) {
-  for (int colorId = kFirstId; colorId < kFirstId + kIdCount; colorId++) {
-    const std::optional<uint32_t> color = edge::ViewColor(view, colorId);
+  for (int iColorId = kFirstId; iColorId < kFirstId + kIdCount; iColorId++) {
+    const std::optional<uint32_t> color = edge::ViewColor(view, iColorId);
     if (!color) {
       Log("[colours] no provider for the view");
       return;
     }
-    Log("[colours] 0x%x 0x%08x", colorId, *color);
+    Log("[colours] 0x%x 0x%08x", iColorId, *color);
   }
 }
 
@@ -50,13 +50,13 @@ inline void Trace(bool isStarting) {
     return;
   }
   g_isTracing = false;
-  for (int colorId = kFirstId; colorId < kFirstId + kIdCount; colorId++) {
-    const uint32_t hits = g_hits[colorId].load(std::memory_order_relaxed);
+  for (int iColorId = kFirstId; iColorId < kFirstId + kIdCount; iColorId++) {
+    const uint32_t hits = g_hits[iColorId].load(std::memory_order_relaxed);
     if (hits == 0) {
       continue;
     }
-    const std::string_view name = colour_ids::NameOf(colorId);
-    Log("[colours-read] 0x%x %.*s x%u", colorId, static_cast<int>(name.size()),
+    const std::string_view name = colour_ids::NameOf(iColorId);
+    Log("[colours-read] 0x%x %.*s x%u", iColorId, static_cast<int>(name.size()),
         name.data(), hits);
   }
 }

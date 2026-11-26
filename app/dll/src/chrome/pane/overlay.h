@@ -117,20 +117,21 @@ inline void Paint(const Rect& rect) {
   }
   const handles::SelectedObject selection{memoryContext.Get(), bitmap.Get()};
   auto* pixels = static_cast<uint32_t*>(bits);
-  for (int row = 0; row < rect.height; row++) {
-    for (int column = 0; column < rect.width; column++) {
+  for (int iRow = 0; iRow < rect.height; iRow++) {
+    for (int iColumn = 0; iColumn < rect.width; iColumn++) {
       const int distanceInside =
-          DistanceInside(column, row, rect.width, rect.height, radius);
+          DistanceInside(iColumn, iRow, rect.width, rect.height, radius);
       uint32_t pixel = 0;
       const bool isInside = distanceInside >= 0;
       if (isInside) {
         const bool isOnEdge = distanceInside < border;
         const bool isDashGap = g_style == Style::kSwap && isOnEdge &&
-                               dash > 0 && ((((column + row) / dash) % 2) != 0);
+                               dash > 0 &&
+                               ((((iColumn + iRow) / dash) % 2) != 0);
         const bool isOutline = isOnEdge && !isDashGap;
         pixel = isOutline ? edgePixel : fillPixel;
       }
-      pixels[row * rect.width + column] = pixel;
+      pixels[iRow * rect.width + iColumn] = pixel;
     }
   }
   POINT destination{rect.x, rect.y};
@@ -141,8 +142,8 @@ inline void Paint(const Rect& rect) {
                       memoryContext.Get(), &source, 0, &blend, ULW_ALPHA);
 }
 
-inline LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam,
-                                   LPARAM lparam) {
+inline LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wparam,
+                                        LPARAM lparam) {
   const bool isHitTest = message == WM_NCHITTEST;
   if (isHitTest) {
     return HTTRANSPARENT;
@@ -174,7 +175,7 @@ inline HINSTANCE ThisModule() {
   HMODULE thisModule = nullptr;
   GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
                          GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                     reinterpret_cast<LPCWSTR>(&WindowProc), &thisModule);
+                     reinterpret_cast<LPCWSTR>(&WindowProcedure), &thisModule);
   return thisModule;
 }
 
@@ -182,7 +183,7 @@ inline HINSTANCE ThisModule() {
 inline void Show(HWND owner, const Rect& rect, Style style) {
   if (!g_window) {
     WNDCLASSEXW windowClass{sizeof(windowClass)};
-    windowClass.lpfnWndProc = WindowProc;
+    windowClass.lpfnWndProc = WindowProcedure;
     windowClass.hInstance = ThisModule();
     windowClass.lpszClassName = kWindowClass;
     RegisterClassExW(&windowClass);  // fails harmlessly if already registered

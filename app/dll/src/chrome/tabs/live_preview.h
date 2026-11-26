@@ -133,9 +133,9 @@ inline bool Install() {
 }
 
 inline void ApplyConfig(const config::Wire& wire) {
-  const bool wasActive = g_isActive;
+  const bool isPreviouslyActive = g_isActive;
   g_isActive = wire.livePreviewActive != 0;
-  if (wasActive != g_isActive) {
+  if (isPreviouslyActive != g_isActive) {
     Log("[live-preview] %s", g_isActive ? "on" : "off");
   }
   if (!g_isActive) {

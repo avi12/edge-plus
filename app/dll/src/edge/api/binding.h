@@ -48,8 +48,8 @@ template <class Result, class... Arguments>
 struct UnresolvedStub<Result(__fastcall*)(Arguments...)> {
   static Result __fastcall Call(Arguments...) {
     static std::atomic<bool> isLogged{false};
-    const bool wasLogged = isLogged.exchange(true);
-    if (!wasLogged) {
+    const bool isAlreadyLogged = isLogged.exchange(true);
+    if (!isAlreadyLogged) {
       Log("[skip] a call to an Edge function this build has no place for");
     }
     if constexpr (!std::is_void_v<Result>) {

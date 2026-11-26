@@ -57,10 +57,10 @@ inline constinit void* g_activeMcv = nullptr;
 
 // The DLL can be loaded for theming alone, so every user-facing split action
 // checks this. On by default, for a DLL loaded before the panel's first config.
-inline constinit bool g_splitActive = true;
+inline constinit bool g_isSplitActive = true;
 
 inline bool SplitActive() {
-  return g_splitActive;
+  return g_isSplitActive;
 }
 
 // A pane dragged out over the tab list is laid out as if it had left the split

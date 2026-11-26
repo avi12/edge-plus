@@ -38,14 +38,14 @@ inline void Teardown(HWND hwnd) {
     reading_mode::Stop(hwnd);
   }
   find::Apply(false);
-  const bool wasFollowingTheme = theme_follow::g_isActive;
+  const bool isFollowingTheme = theme_follow::g_isActive;
   theme_follow::g_isActive = false;
-  if (wasFollowingTheme) {
+  if (isFollowingTheme) {
     RefreshThemeColors();
   }
-  const bool wasRemixFollowing = remix_mode::g_isActive;
+  const bool isRemixFollowing = remix_mode::g_isActive;
   remix_mode::g_isActive = false;
-  if (wasRemixFollowing) {
+  if (isRemixFollowing) {
     remix_skin_mode::Stop(hwnd);
     RefreshThemeColors();
   }

@@ -78,12 +78,12 @@ inline const VectorIcon* Grip() {
     std::vector<PathElement> path{
         CommandElement(edge155::off::ICON_CANVAS_DIMENSIONS),
         ArgumentElement(kCanvasSize)};
-    for (int row = 0; row < kRows; row++) {
-      for (int column = 0; column < kColumns; column++) {
+    for (int iRow = 0; iRow < kRows; iRow++) {
+      for (int iColumn = 0; iColumn < kColumns; iColumn++) {
         const float centerX =
-            kFirstCenterX + kDotSpacing * static_cast<float>(column);
+            kFirstCenterX + kDotSpacing * static_cast<float>(iColumn);
         const float centerY =
-            kFirstCenterY + kDotSpacing * static_cast<float>(row);
+            kFirstCenterY + kDotSpacing * static_cast<float>(iRow);
         // The dot's right-most point, then two half arcs (rx ry rotation
         // large-arc sweep dx dy) around it.
         path.push_back(CommandElement(edge155::off::ICON_MOVE_TO));

@@ -155,13 +155,13 @@ inline void Stop(HWND window) {
 // True when it has just come on (config_apply.h then sets the theme in every
 // window and starts the polling).
 [[nodiscard]] inline bool ApplyConfig(const config::Wire& wire) {
-  const bool wasActive = g_isActive;
+  const bool isPreviouslyActive = g_isActive;
   g_isActive = wire.readingThemeActive != 0;
-  const bool isTurningOn = !wasActive && g_isActive;
+  const bool isTurningOn = !isPreviouslyActive && g_isActive;
   if (isTurningOn) {
     g_choices = LoadChoices();
   }
-  if (wasActive != g_isActive) {
+  if (isPreviouslyActive != g_isActive) {
     Log("[reading] follows Windows %s (light %d, dark %d)",
         g_isActive ? "on" : "off", static_cast<int32_t>(g_choices.light),
         static_cast<int32_t>(g_choices.dark));

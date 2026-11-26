@@ -55,11 +55,11 @@ inline bool IsLive(void* mcv, const Session& session) {
 }
 
 inline void DropStale() {
-  for (auto entry = Sessions().begin(); entry != Sessions().end();) {
-    if (IsLive(entry->first, entry->second)) {
-      ++entry;
+  for (auto iEntry = Sessions().begin(); iEntry != Sessions().end();) {
+    if (IsLive(iEntry->first, iEntry->second)) {
+      ++iEntry;
     } else {
-      entry = Sessions().erase(entry);
+      iEntry = Sessions().erase(iEntry);
     }
   }
 }

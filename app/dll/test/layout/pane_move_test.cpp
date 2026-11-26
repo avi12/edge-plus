@@ -21,9 +21,9 @@ namespace {
 struct CheckFailed {};
 
 int g_checks = 0;
-void Check(bool ok, const char* what, const std::string& got = "") {
+void Check(bool isOk, const char* what, const std::string& got = "") {
   g_checks++;
-  if (!ok) {
+  if (!isOk) {
     std::printf("FAIL: %s %s\n", what, got.c_str());
     throw CheckFailed{};
   }
@@ -274,11 +274,11 @@ void RunChecks() {
   {
     // NOLINTNEXTLINE(bugprone-random-generator-seed,cert-msc32-c,cert-msc51-cpp)
     std::mt19937 generator(kRandomSeed);
-    for (int run = 0; run < kRandomRuns; run++) {
+    for (int iRun = 0; iRun < kRandomRuns; iRun++) {
       Node tree =
           FlatTree(2 + static_cast<int>(generator() % 2), Axis::kHorizontal);
       int nextLeaf = static_cast<int>(tree.children.size());
-      for (int step = 0; step < kEditsPerRun; step++) {
+      for (int iStep = 0; iStep < kEditsPerRun; iStep++) {
         std::vector<int> leaves;
         CollectLeaves(tree, leaves);
         const int moving = leaves[generator() % leaves.size()];

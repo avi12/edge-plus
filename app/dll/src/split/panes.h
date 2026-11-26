@@ -31,7 +31,7 @@ inline bool AddContainer(void* mcv) {
   edge::AddChildViewAt(mcv, container, edge::ViewChildCount(mcv));
   // The raw_ptr emplace_back moves in: it holds the reference a real one would
   // have taken (offsets.h Containers_emplace_back).
-  edge::AcquireRawPtrRef(container);
+  edge::AcquireRawPointerReference(container);
   void* slot = container;
   edge::ContainersEmplaceBack(edge::McvContainerVector(mcv), &slot);
   edge::SetViewVisible(container, true);

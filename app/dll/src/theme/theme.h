@@ -166,7 +166,7 @@ inline void ApplyConfig(void* hwnd, const config::Wire& wire) {
   g_darkTheme.Set(wire.darkId, wire.darkLength);
   g_heldTheme.Set(wire.holdId, wire.holdLength);
   g_installRetries = 0;
-  const bool wasActive = g_isActive;
+  const bool isPreviouslyActive = g_isActive;
   g_isActive = wire.themingActive != 0;
   if (g_isActive) {
     Log("[theme] active (light=%s dark=%s)",
@@ -175,7 +175,7 @@ inline void ApplyConfig(void* hwnd, const config::Wire& wire) {
     ApplyForCurrentOsMode(hwnd);
     return;
   }
-  if (!wasActive) {
+  if (!isPreviouslyActive) {
     return;
   }
   Log("[theme] disabled; reverting to default theme");

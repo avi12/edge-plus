@@ -74,11 +74,11 @@ struct PageParagraphs {
   }
   const std::vector<std::string> paragraphs =
       web_text::Split(joined, kParagraphSeparator);
-  for (size_t paragraph = 0; paragraph < paragraphs.size(); paragraph++) {
+  for (size_t iParagraph = 0; iParagraph < paragraphs.size(); iParagraph++) {
     for (const std::string& sentence :
-         web_text::Split(paragraphs[paragraph], kSentenceSeparator)) {
+         web_text::Split(paragraphs[iParagraph], kSentenceSeparator)) {
       page.texts.push_back(sentence);
-      page.paragraphs.push_back(static_cast<int>(paragraph));
+      page.paragraphs.push_back(static_cast<int>(iParagraph));
     }
   }
   return page;
@@ -412,8 +412,8 @@ inline constexpr size_t kMaxNoteChars = 200;
       add(number);
       continue;
     }
-    for (int member = number; member <= last; member++) {
-      add(member);
+    for (int iMember = number; iMember <= last; iMember++) {
+      add(iMember);
     }
     i = runEnd - 1;
   }

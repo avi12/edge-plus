@@ -29,9 +29,9 @@ struct TabGrid {
   const int rows = (count + perRow - 1) / perRow;
   std::vector<int> rowSizes;
   int placed = 0;
-  for (int row = 0; row < rows; row++) {
+  for (int iRow = 0; iRow < rows; iRow++) {
     const int remaining = count - placed;
-    const int size = (remaining + (rows - row) - 1) / (rows - row);
+    const int size = (remaining + (rows - iRow) - 1) / (rows - iRow);
     rowSizes.push_back(size);
     placed += size;
   }

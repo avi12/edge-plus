@@ -81,10 +81,10 @@ inline BOOL CALLBACK LiftWindowHandlerBlocks(HWND hwnd, LPARAM lparam) {
 }
 
 inline void ApplySplitConfig(HWND hwnd, const config::Wire& wire) {
-  const bool wasSplitActive = g_splitActive;
-  g_splitActive = wire.splitActive != 0;
-  const bool isTurningSplitOff = wasSplitActive && !g_splitActive;
-  const bool isTurningSplitOn = !wasSplitActive && g_splitActive;
+  const bool isSplitPreviouslyActive = g_isSplitActive;
+  g_isSplitActive = wire.splitActive != 0;
+  const bool isTurningSplitOff = isSplitPreviouslyActive && !g_isSplitActive;
+  const bool isTurningSplitOn = !isSplitPreviouslyActive && g_isSplitActive;
   if (isTurningSplitOff) {
     // Break splits up while the hooks still render the collapse.
     EnumWindows(BreakUpWindowSplits, 0);
@@ -102,12 +102,12 @@ inline void ApplySplitConfig(HWND hwnd, const config::Wire& wire) {
 }
 
 inline void ApplyReadingConfig(HWND hwnd, const config::Wire& wire) {
-  const bool wasReadingActive = reading_mode::g_isActive;
+  const bool isReadingPreviouslyActive = reading_mode::g_isActive;
   const bool isReadingTurningOn = reading_mode::ApplyConfig(wire);
   if (isReadingTurningOn) {
     EnumWindows(ApplyWindowReadingTheme, 0);
     reading_mode::StartPolling(hwnd);
-  } else if (wasReadingActive && !reading_mode::g_isActive) {
+  } else if (isReadingPreviouslyActive && !reading_mode::g_isActive) {
     reading_mode::Stop(hwnd);
   }
 }

@@ -79,7 +79,7 @@ inline constexpr DWORD kDrainStepMs = 20;
 // Whether `count` reached zero within `timeoutMs`.
 [[nodiscard]] inline bool WaitForZero(const std::atomic<int>& count,
                                       DWORD timeoutMs) {
-  for (DWORD waited = 0; waited < timeoutMs; waited += kDrainStepMs) {
+  for (DWORD iWaited = 0; iWaited < timeoutMs; iWaited += kDrainStepMs) {
     if (count == 0) {
       return true;
     }

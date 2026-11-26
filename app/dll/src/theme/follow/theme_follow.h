@@ -185,9 +185,9 @@ inline bool Install() {
 // True when the switch changed, so the caller asks every open profile to
 // compute its pages again.
 inline bool ApplyConfig(const config::Wire& wire) {
-  const bool wasActive = g_isActive;
+  const bool isPreviouslyActive = g_isActive;
   g_isActive = wire.webUiFollowsThemeActive != 0;
-  const bool isChanged = wasActive != g_isActive;
+  const bool isChanged = isPreviouslyActive != g_isActive;
   if (isChanged) {
     g_lastPreferredMode = kNoModeYet;
     Log("[theme-follow] %s", g_isActive ? "on" : "off");

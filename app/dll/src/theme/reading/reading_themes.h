@@ -90,10 +90,10 @@ inline constexpr uint32_t kByteMask = 0xff;
     const Choices& choices) noexcept {
   std::array<uint8_t, kChoicesFileSize> bytes{};
   const std::array<ReadingTheme, 2> sides = {choices.light, choices.dark};
-  for (size_t side = 0; side < sides.size(); side++) {
-    const auto value = static_cast<uint32_t>(sides[side]);
+  for (size_t iSide = 0; iSide < sides.size(); iSide++) {
+    const auto value = static_cast<uint32_t>(sides[iSide]);
     for (size_t i = 0; i < sizeof(uint32_t); i++) {
-      bytes[side * sizeof(uint32_t) + i] =
+      bytes[iSide * sizeof(uint32_t) + i] =
           static_cast<uint8_t>((value >> (i * kByteBits)) & kByteMask);
     }
   }

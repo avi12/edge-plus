@@ -93,11 +93,11 @@ inline bool IsLive(void* mcv, const Chat& chat) {
 }
 
 inline void DropStale() {
-  for (auto entry = Chats().begin(); entry != Chats().end();) {
-    if (IsLive(entry->first, entry->second)) {
-      ++entry;
+  for (auto iEntry = Chats().begin(); iEntry != Chats().end();) {
+    if (IsLive(iEntry->first, iEntry->second)) {
+      ++iEntry;
     } else {
-      entry = Chats().erase(entry);
+      iEntry = Chats().erase(iEntry);
     }
   }
 }

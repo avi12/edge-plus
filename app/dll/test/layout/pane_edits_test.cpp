@@ -17,9 +17,9 @@ namespace {
 struct CheckFailed {};
 
 int g_checks = 0;
-void Check(bool ok, const char* what, const std::string& got = "") {
+void Check(bool isOk, const char* what, const std::string& got = "") {
   g_checks++;
-  if (!ok) {
+  if (!isOk) {
     std::printf("FAIL: %s %s\n", what, got.c_str());
     throw CheckFailed{};
   }

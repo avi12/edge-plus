@@ -50,7 +50,7 @@ inline constexpr size_t kProposedLayoutBytes = 0x190;
 // than destroyed. Caller guarantees a bounded available size. `snap` (a window
 // resize) skips easing.
 inline void* TilePanes(void* mcv, void* out, int width, int height, int panes,
-                       bool snap) {
+                       bool shouldSnap) {
   std::memset(out, 0, kProposedLayoutBytes);
   edge::Field<int32_t>(out, edge155::off::PL_host_size + 0) = width;
   edge::Field<int32_t>(out, edge155::off::PL_host_size + 4) = height;
@@ -76,7 +76,7 @@ inline void* TilePanes(void* mcv, void* out, int width, int height, int panes,
       placed.push_back(leafRect);
     }
   }
-  anim::Apply(mcv, placed, snap);
+  anim::Apply(mcv, placed, shouldSnap);
 
   void* childLayouts =
       reinterpret_cast<uint8_t*>(out) + edge155::off::PL_child_layouts;

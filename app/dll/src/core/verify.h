@@ -212,9 +212,9 @@ inline constexpr uint8_t kStockIndexCap = 2;
   }
   // The link-handler bubble's Done slot is written while that feature is on;
   // it must hold Edge's own empty virtual, or it is not the vtable we read.
-  const bool areHandlersAvailable = availability::IsAvailable(
+  const bool hasAvailableHandlers = availability::IsAvailable(
       edge155::signatures::Feature::kProtocolHandlers);
-  if (areHandlersAvailable && !edge::RphDoneSlotIsStock()) {
+  if (hasAvailableHandlers && !edge::RphDoneSlotIsStock()) {
     Log("[verify] handler bubble Done slot is not Edge's empty virtual");
     return false;
   }

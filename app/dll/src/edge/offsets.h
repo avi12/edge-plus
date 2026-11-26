@@ -73,7 +73,7 @@ inline constexpr uintptr_t View_SetVisible = 0x10769c0;
 inline constexpr uintptr_t View_GetVisible = 0xfc43a8;  // bool (this)
 // vector<raw_ptr<ContentsContainerView,1>>::emplace_back<raw_ptr<...>>
 // (&vec@+0x360, raw_ptr*): it MOVES the raw_ptr in, taking no BackupRefPtr
-// reference, so the entry must hold one already (edge::AcquireRawPtrRef);
+// reference, so the entry must hold one already (edge::AcquireRawPointerReference);
 // the vector's destructor gives one back. A plain pointer passed as the
 // raw_ptr left the count one short: closing the window freed our pane while
 // its cached ChildLayout still pointed at it, and ReleaseInternal CHECKed

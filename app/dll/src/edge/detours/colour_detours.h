@@ -192,12 +192,12 @@ using UpdateForeground_t = void(__fastcall*)(void*);
 inline constinit UpdateForeground_t o_update_foreground = nullptr;
 inline void __fastcall h_update_foreground(void* tab) {
   void* const outerTab = g_foregroundTab;
-  const bool wasOuterActive = g_isForegroundTabActive;
+  const bool isOuterTabActive = g_isForegroundTabActive;
   g_foregroundTab = tab;
   g_isForegroundTabActive = edge::IsTabObjectActive(tab);
   o_update_foreground(tab);
   g_foregroundTab = outerTab;
-  g_isForegroundTabActive = wasOuterActive;
+  g_isForegroundTabActive = isOuterTabActive;
 }
 
 }  // namespace edgeplus::hooks

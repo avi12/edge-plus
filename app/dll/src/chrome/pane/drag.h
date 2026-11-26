@@ -122,12 +122,12 @@ inline void PutBack() {
 }
 
 inline void Cancel() {
-  const bool wasDragging = g_session.isDragging;
+  const bool isEndingDrag = g_session.isDragging;
   g_session = Session{};
   overlay::Hide();
   PutBack();
   tabrows::SetDetachPreview(tabrows::kNoDetachPreview);
-  if (wasDragging) {
+  if (isEndingDrag) {
     Log("[drag] cancelled");
   }
 }

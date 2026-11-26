@@ -14,13 +14,13 @@ inline constinit bool g_isActive = false;
 // True when the switch changed, so the caller asks every open profile to
 // compute its pages again.
 inline bool ApplyConfig(const config::Wire& wire) {
-  const bool wasActive = g_isActive;
+  const bool isPreviouslyActive = g_isActive;
   g_isActive = wire.remixThemeActive != 0;
-  const bool isTurnedOn = g_isActive && !wasActive;
+  const bool isTurnedOn = g_isActive && !isPreviouslyActive;
   if (isTurnedOn) {
     remix_colors_store::Load();
   }
-  const bool isChanged = wasActive != g_isActive;
+  const bool isChanged = isPreviouslyActive != g_isActive;
   if (isChanged) {
     Log("[remix-theme] %s", g_isActive ? "on" : "off");
   }

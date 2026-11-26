@@ -40,7 +40,7 @@ using channel::Command;
 using channel::IsInRange;
 using channel::OperandOf;
 
-inline constinit WNDPROC g_originalProc = nullptr;
+inline constinit WNDPROC g_originalProcedure = nullptr;
 
 inline constexpr wchar_t kColorSchemeSetting[] = L"ImmersiveColorSet";
 inline constexpr UINT kTeardownTimeoutMs = 5000;
@@ -185,8 +185,8 @@ inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
   CreateOrGrowByCommand(hwnd, wparam);
 }
 
-inline LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam,
-                                   LPARAM lparam) {
+inline LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wparam,
+                                        LPARAM lparam) {
   // RegisterHotKey must run on the thread that owns the window; this WndProc is
   // exactly that thread, so register lazily on the first message we see — but
   // only while the split is on (the DLL may be loaded for theming alone).
@@ -261,16 +261,16 @@ inline LRESULT CALLBACK WindowProc(HWND hwnd, UINT message, WPARAM wparam,
   // to a dead window and the DLL went silent until Edge restarted.
   const bool isClosing = message == WM_NCDESTROY;
   if (isClosing) {
-    WNDPROC originalProc = g_originalProc;
+    WNDPROC originalProcedure = g_originalProcedure;
     SetWindowLongPtrW(hwnd, GWLP_WNDPROC,
-                      reinterpret_cast<LONG_PTR>(originalProc));
+                      reinterpret_cast<LONG_PTR>(originalProcedure));
     anim::Remove();
     // Its hot-keys went with it; the next window registers them again.
     g_hasHotKeys = false;
     AdoptBrowserWindow(hwnd);
-    return CallWindowProcW(originalProc, hwnd, message, wparam, lparam);
+    return CallWindowProcW(originalProcedure, hwnd, message, wparam, lparam);
   }
-  return CallWindowProcW(g_originalProc, hwnd, message, wparam, lparam);
+  return CallWindowProcW(g_originalProcedure, hwnd, message, wparam, lparam);
 }
 
 // `excluded` (an LPARAM-packed HWND) is a window that is closing.
@@ -309,8 +309,8 @@ inline bool AdoptBrowserWindow(HWND excluded) {
     Log("[control] no browser window to subclass");
     return false;
   }
-  g_originalProc = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(
-      hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(WindowProc)));
+  g_originalProcedure = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(
+      hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(WindowProcedure)));
   Log("[control] subclassed hwnd=%p msg=%u", hwnd, channel::g_message);
   anim::Install(hwnd);
   // Theming shares this DLL and its UI-thread window but is config-driven. Read
@@ -334,16 +334,17 @@ inline void Install() {
 // for it, then restore the original window procedure.
 inline void Remove() {
   HWND hwnd = channel::g_window;
-  const bool isSubclassed = (hwnd != nullptr) && (g_originalProc != nullptr);
+  const bool isSubclassed =
+      (hwnd != nullptr) && (g_originalProcedure != nullptr);
   if (isSubclassed) {
     SendMessageTimeoutW(hwnd, channel::g_message, CodeOf(Command::kTeardown), 0,
                         SMTO_BLOCK, kTeardownTimeoutMs, nullptr);
     SetWindowLongPtrW(hwnd, GWLP_WNDPROC,
-                      reinterpret_cast<LONG_PTR>(g_originalProc));
+                      reinterpret_cast<LONG_PTR>(g_originalProcedure));
   }
   g_hasHotKeys = false;
   channel::g_window = nullptr;
-  g_originalProc = nullptr;
+  g_originalProcedure = nullptr;
 }
 
 }  // namespace edgeplus::control

@@ -148,10 +148,10 @@ struct Span {
   std::vector<NamedId> found;
   const std::vector<Span> spans = ReadOnlyData(base);
   for (const Span& span : spans) {
-    for (uintptr_t address = span.begin;
-         address + 2 * sizeof(uint64_t) <= span.end;
-         address += kEntryAlignment) {
-      const auto* entry = reinterpret_cast<const uint64_t*>(address);
+    for (uintptr_t iAddress = span.begin;
+         iAddress + 2 * sizeof(uint64_t) <= span.end;
+         iAddress += kEntryAlignment) {
+      const auto* entry = reinterpret_cast<const uint64_t*>(iAddress);
       const uint64_t idPlusOne = entry[1];
       const bool isIdShaped = idPlusOne >= 1 && idPlusOne <= kMaxId;
       if (!isIdShaped) {
