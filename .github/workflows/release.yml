@@ -8,6 +8,8 @@ on:
   push:
     tags:
       - "v*"
+  # A trial build of any branch: it attaches nothing.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -24,7 +26,21 @@ jobs:
         with:
           node-version: 24
       - uses: dtolnay/rust-toolchain@stable
+      # The split DLL's generator (app/dll/build.cmd), pinned by hash.
+      - name: Install sighmake
+        shell: pwsh
+        env:
+          SIGHMAKE_VERSION: "0.5.5.3"
+          SIGHMAKE_SHA256: 53530a53024fe5982e927240f8cdb0ecee087f4cccb5cafb4cfdd8b03a8fae59
+        run: |
+          $zip = Join-Path $env:RUNNER_TEMP sighmake.zip
+          Invoke-WebRequest "https://github.com/CitroenGames/sighmake/releases/download/v$env:SIGHMAKE_VERSION/sighmake-windows-x64.zip" -OutFile $zip
+          if ((Get-FileHash $zip).Hash -ne $env:SIGHMAKE_SHA256) {
+            throw 'The sighmake download does not match its pinned hash.'
+          }
+          Expand-Archive $zip -DestinationPath (Join-Path $env:USERPROFILE tools\sighmake)
       - name: The tag names the version in Cargo.toml
+        if: github.ref_type == 'tag'
         shell: pwsh
         run: |
           Import-Module ./tools/EdgePlus.Build.psm1
@@ -41,6 +57,7 @@ jobs:
       - name: Pack the Squirrel-style release
         run: bun run --cwd app/panel create-release
       - name: Attach it to the release
+        if: github.ref_type == 'tag'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
