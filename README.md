@@ -25,7 +25,7 @@ itself; Edge keeps running, and never needs to be closed.
 ## Requirements
 
 - Windows 10 version 2004 (build 19041) or later, 64-bit.
-- Microsoft Edge (Stable, 64-bit) 157.0.4341.42, the one build the DLL is
+- Microsoft Edge (Stable, 64-bit) 158.0.4370.45, the one build the DLL is
   pinned to (`app/dll/src/edge/offsets.h`). On any other build every
   feature that calls into `msedge.dll` pauses itself and Edge is left
   untouched; see *Setup*.
