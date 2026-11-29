@@ -66,6 +66,18 @@ inline bool Install(edge155::signatures::Feature feature, uintptr_t rva,
   return true;
 }
 
+// Must run before SetActiveIndex is hooked: the CHECK can sit within the
+// function's first five bytes (158.0.4370.45 has no prologue before it), so the
+// NOPs must be what MinHook relocates. NOPed afterwards they overwrite its jump
+// and crash Edge.
+inline void LiftActiveIndexCheck() {
+  uint8_t previousBytes[kCheckJumpLength] = {};
+  edge::PatchNop(edge155::rva::SetActiveIndex_index_jae, kCheckJumpLength,
+                 previousBytes);
+  Log("[patch] SetActiveIndex index check NOPed (was 0x%02x 0x%02x)",
+      previousBytes[0], previousBytes[1]);
+}
+
 [[nodiscard]] inline bool InstallAll() {
   using edge155::signatures::Feature;
   const bool isInitialized = MH_Initialize() == MH_OK;
@@ -92,6 +104,10 @@ inline bool Install(edge155::signatures::Feature feature, uintptr_t rva,
   Install(Feature::kSplit, edge155::rva::kChromeReloadInternal,
           reinterpret_cast<void*>(h_reload_internal), &o_reload_internal,
           "chrome::ReloadInternal");
+  const bool isSplitAvailable = availability::IsAvailable(Feature::kSplit);
+  if (isSplitAvailable) {
+    LiftActiveIndexCheck();
+  }
   Install(Feature::kSplit, edge155::rva::MultiContentsView_SetActiveIndex,
           reinterpret_cast<void*>(h_set_active), &o_set_active,
           "SetActiveIndex");
@@ -285,7 +301,6 @@ inline bool Install(edge155::signatures::Feature feature, uintptr_t rva,
   // Safety patches on Edge's 2-pane CHECKs. Never restored on unload: they point
   // at nothing of ours, and a split still grown past two when this DLL unloads
   // would otherwise hit a CHECK as soon as Edge touches pane 3+.
-  const bool isSplitAvailable = availability::IsAvailable(Feature::kSplit);
   if (isSplitAvailable) {
     const uint8_t previousGuard = edge::PatchByte(
         edge155::rva::SetWebContentsAtIndex_guard_imm, kLiftedIndexCap);
@@ -295,10 +310,6 @@ inline bool Install(edge155::signatures::Feature feature, uintptr_t rva,
     edge::PatchNop(edge155::rva::SplitA11yLabel_paneidx_jne, kCheckJumpLength,
                    previousBytes);
     Log("[patch] a11y pane-index check NOPed (was 0x%02x 0x%02x)",
-        previousBytes[0], previousBytes[1]);
-    edge::PatchNop(edge155::rva::SetActiveIndex_index_jae, kCheckJumpLength,
-                   previousBytes);
-    Log("[patch] SetActiveIndex index check NOPed (was 0x%02x 0x%02x)",
         previousBytes[0], previousBytes[1]);
   }
   Install(Feature::kSplit,
