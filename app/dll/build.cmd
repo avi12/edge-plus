@@ -5,12 +5,7 @@ REM Tools' bundled cmake + ninja compile. Outputs land in build\.
 REM (sighmake's vcxproj generator rejects VS Build Tools, so we use its cmake
 REM  generator, which the bundled cmake drives fine.)
 setlocal
-set "VCVARS=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
-if not exist "%VCVARS%" (
-  echo Could not find vcvars64.bat at "%VCVARS%" - edit build.cmd to point at your MSVC.
-  exit /b 1
-)
-call "%VCVARS%" >nul
+call "%~dp0vcvars.cmd" || exit /b 1
 
 REM Locate sighmake: PATH first, then the per-user install.
 set "SIGHMAKE="
@@ -23,7 +18,7 @@ if not defined SIGHMAKE (
 )
 
 set "ROOT=%~dp0"
-set "VSCMAKE=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\Common7\IDE\CommonExtensions\Microsoft\CMake"
+set "VSCMAKE=%VSINSTALLDIR%Common7\IDE\CommonExtensions\Microsoft\CMake"
 set "CM=%VSCMAKE%\CMake\bin\cmake.exe"
 set "NJ=%VSCMAKE%\Ninja\ninja.exe"
 if not exist "%CM%" set "CM=cmake"

@@ -1,9 +1,7 @@
 @echo off
 REM Build + run every pure unit test (*_test.cpp; host, no Edge deps).
 setlocal
-set "VCVARS=C:\Program Files (x86)\Microsoft Visual Studio\18\BuildTools\VC\Auxiliary\Build\vcvars64.bat"
-if not exist "%VCVARS%" (echo missing vcvars64.bat & exit /b 1)
-call "%VCVARS%" >nul
+call "%~dp0..\vcvars.cmd" || exit /b 1
 set "ROOT=%~dp0"
 pushd "%ROOT%"
 set "RC=0"
