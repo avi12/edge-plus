@@ -90,13 +90,17 @@ inline void AddToSplitImpl(void* tsm, void* outSplitId, void* splitId,
   Callable<Fn>(edge155::rva::TabStripModel_AddToSplitImpl)(
       tsm, outSplitId, splitId, indices, anchor, visualData, flag);
 }
-// AddToNewSplit(tsm, out base::Token*, SplitIndexVec*, SplitTabVisualData*) — creates
-// a 2-pane split (its size==1 branch adds the active tab).
+// AddToNewSplit(tsm, out base::Token*, SplitIndexVec*, SplitTabVisualData*,
+// source) — creates a 2-pane split (its size==1 branch adds the active tab).
+// `source` is split_tabs::SplitTabCreatedSource, on the stack: Edge only names a
+// metric after it, but CHECKs it is below 13, so leaving it out crashes on
+// whatever that stack slot held.
+inline constexpr int kSplitCreatedSource = 0;
 inline void AddToNewSplit(void* tsm, void* outSplitId, SplitIndexVec* indices,
                           void* visualData) {
-  using Fn = void*(__fastcall*)(void*, void*, void*, void*);
-  Callable<Fn>(edge155::rva::TabStripModel_AddToNewSplit)(tsm, outSplitId,
-                                                          indices, visualData);
+  using Fn = void*(__fastcall*)(void*, void*, void*, void*, int);
+  Callable<Fn>(edge155::rva::TabStripModel_AddToNewSplit)(
+      tsm, outSplitId, indices, visualData, kSplitCreatedSource);
 }
 // UpdateTabInSplit(tsm, anchor=last split member TabModel*, int newTabIndex, int flag)
 // — Edge's own "add a tab to the current split": runs the whole remove+move+add
