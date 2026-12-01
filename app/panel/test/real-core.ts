@@ -51,7 +51,13 @@ function findWindowPid(root: number) {
 }
 
 /** Builds nothing: run `cargo build` first. Resolves once the window shows its first switch. */
-export async function startRealCore({ theme = "system" }: { theme?: string } = {}) {
+export async function startRealCore({
+  theme = "system",
+  auditFile
+}: {
+  theme?: string;
+  auditFile?: string;
+} = {}) {
   const data = mkdtempSync(path.join(tmpdir(), "edgeplus-test-"));
   const child: ChildProcess = spawn(CORE_EXE, [], {
     stdio: "ignore",
@@ -60,7 +66,8 @@ export async function startRealCore({ theme = "system" }: { theme?: string } = {
       LOCALAPPDATA: data,
       EDGEPLUS_SIMULATE_EDGE_DIR: installedEdgeFolder(),
       EDGEPLUS_WINDOW_BACKGROUND: "1",
-      EDGEPLUS_WINDOW_THEME: theme
+      EDGEPLUS_WINDOW_THEME: theme,
+      ...(auditFile === undefined ? {} : { EDGEPLUS_AUDIT_FILE: auditFile })
     },
     windowsHide: true
   });

@@ -1,4 +1,7 @@
 import { strict as assert } from "node:assert";
+import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import path from "node:path";
 import { after, before, describe, it } from "node:test";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -157,5 +160,25 @@ describe("the panel window in each theme", () => {
     const light = await luminanceIn("light");
     const dark = await luminanceIn("dark");
     assert.ok(light - dark > LIGHT_LUMINANCE_GAP, `light ${light} against dark ${dark}`);
+  });
+});
+
+describe("the panel window's accessibility", () => {
+  it("passes winui-svelte's audit with no finding", async () => {
+    const folder = mkdtempSync(path.join(tmpdir(), "edgeplus-audit-"));
+    const auditFile = path.join(folder, "findings.json");
+    const core = await startRealCore({ auditFile });
+    try {
+      await until("the audit report")(() => existsSync(auditFile));
+      await sleep(POLL_MILLISECONDS);
+      const findings: unknown = JSON.parse(readFileSync(auditFile, "utf8"));
+      assert.deepEqual(findings, []);
+    } finally {
+      core.stop();
+      rmSync(folder, {
+        recursive: true,
+        force: true
+      });
+    }
   });
 });

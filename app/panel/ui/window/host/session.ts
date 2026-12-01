@@ -23,7 +23,7 @@ type SessionProtocol = Omit<EdgePlusProtocolMap, typeof CoreMessageType.view | t
  * is `channel.send`, and the core's other requests are handlers on the
  * channel's messaging. Call it on the UI thread, from `runWindow`'s onStart.
  */
-export function startSession(port: MessagePort) {
+export function startSession({ port, onPanel }: { port: MessagePort; onPanel?: (panel: Panel) => void }) {
   const transport = viewAsSnapshot(createMessagePortTransport({ port }));
   const channel = createHostChannel<Action, SessionProtocol>({ transport });
   const view = hostState<View>({
@@ -38,6 +38,7 @@ export function startSession(port: MessagePort) {
       return error instanceof Error ? error.message : String(error);
     }
   });
+  onPanel?.(panel);
   let placement: Bounds | null = null;
 
   function tell(delivery: Promise<void>) {
