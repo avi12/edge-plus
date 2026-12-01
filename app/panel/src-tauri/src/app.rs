@@ -15,6 +15,7 @@ use std::time::Duration;
 use tauri::RunEvent;
 
 use crate::dll::{dll_sync, payload};
+use crate::edge::version::edge_install::SIMULATED_DIRECTORY_VARIABLE;
 use crate::edge::legacy::{legacy_cleanup, legacy_install};
 use crate::platform::actions::panel_log;
 use crate::platform::identity::product;
@@ -29,8 +30,12 @@ use winui_svelte_launcher::Version;
 const TRIM_DELAY: Duration = Duration::from_secs(5);
 
 pub(crate) fn run(is_boot_launch: bool) -> tauri::Result<()> {
-    let app = tauri::Builder::default()
-        .plugin(tauri_plugin_single_instance::init(
+    // A sandboxed run (the window test) has a data folder of its own, so it
+    // must not hand over to the Edge+ the person has running.
+    let is_sandboxed = std::env::var_os(SIMULATED_DIRECTORY_VARIABLE).is_some();
+    let mut builder = tauri::Builder::default();
+    if !is_sandboxed {
+        builder = builder.plugin(tauri_plugin_single_instance::init(
             |_app, command_line, _folder| {
                 // A boot launch finding Edge+ already running has nothing to add,
                 // and handing it over would open the window.
@@ -38,7 +43,9 @@ pub(crate) fn run(is_boot_launch: bool) -> tauri::Result<()> {
                     window_host::show();
                 }
             },
-        ))
+        ));
+    }
+    let app = builder
         .setup(move |_app| {
             start_background();
             window_host::init(on_window_closed);
