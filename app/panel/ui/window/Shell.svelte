@@ -35,12 +35,12 @@
 </script>
 
 <Window
-  activate={!isBackground}
   appUserModelId={view.appUserModelId}
   backdrop={Backdrop.acrylic}
   height={WINDOW_HEIGHT}
   icon={view.icon}
   isMaximizable={false}
+  isParked={isBackground}
   maxWidth={WINDOW_WIDTH}
   minHeight={MINIMUM_HEIGHT}
   minWidth={WINDOW_WIDTH}
