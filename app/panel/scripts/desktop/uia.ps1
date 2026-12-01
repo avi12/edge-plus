@@ -220,7 +220,13 @@ function Invoke-Action {
   if ($Action -eq 'exists') {
     [System.Windows.Automation.PropertyCondition] $condition = New-Object System.Windows.Automation.PropertyCondition(
       $automation::AutomationIdProperty, $Id)
-    return $null -ne (Find-Window).FindFirst('Descendants', $condition)
+    # A process of the window's tree that has no window yet is not a hit.
+    try {
+      [System.Windows.Automation.AutomationElement] $window = Find-Window
+    } catch {
+      return $false
+    }
+    return $null -ne $window.FindFirst('Descendants', $condition)
   }
   [System.Windows.Automation.AutomationElement] $element = Find-Control $Id
   switch ($Action) {
