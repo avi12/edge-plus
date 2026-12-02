@@ -3,7 +3,7 @@ import path from "node:path";
 import { defineMenu, MenuItemKind } from "winui-svelte/tray/menu";
 import { defineTray, menuIcons } from "winui-svelte/tray/standalone";
 
-import { TrayMessageType } from "../protocol.g.ts";
+import { TrayMessageType } from "#src/protocol.g.ts";
 
 // The notification-area icon, a process of its own that the core starts and
 // ends (its stdin closes when the core goes): the same winui-svelte tray
@@ -32,7 +32,9 @@ function tell(type: string) {
   );
 }
 
-const open = () => tell(TrayMessageType.open);
+function open() {
+  tell(TrayMessageType.open);
+}
 
 export default defineTray({
   icon: "edgeplus.ico",

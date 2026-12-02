@@ -19,7 +19,7 @@
       "rules": { "house/positional-parameters": "off" }
     },
     {
-      "files": ["ui/svelte.d.ts"],
+      "files": ["ui/svelte.d.ts", "ui/tray/tray.ts"],
       "rules": { "no-restricted-exports": "off" }
     }
   ]
