@@ -97,6 +97,7 @@ pub(crate) fn feature_bit(feature: Feature) -> Option<u32> {
         Feature::CyberpunkSkin => Some(shared::FEATURE_BIT_CYBERPUNK_SKIN),
         Feature::ReadingTheme => Some(shared::FEATURE_BIT_READING_THEME),
         Feature::RemixTheme => Some(shared::FEATURE_BIT_REMIX_THEME),
+        Feature::RemoteDebugging => Some(shared::FEATURE_BIT_REMOTE_DEBUGGING),
         Feature::QuietDevMode => None,
     }
 }
@@ -214,7 +215,7 @@ mod tests {
     #[test]
     fn every_dll_feature_has_a_distinct_bit() {
         let bits: Vec<u32> = Feature::ALL.into_iter().filter_map(feature_bit).collect();
-        assert_eq!(9, bits.len());
+        assert_eq!(10, bits.len());
         for (i_bit, bit) in bits.iter().enumerate() {
             assert!(bit.is_power_of_two());
             assert!(!bits[..i_bit].contains(bit));

@@ -830,6 +830,17 @@ inline constexpr uintptr_t ProtocolHandler_CopyConstructor = 0x298bdac;
 // ProtocolHandler::~ProtocolHandler(this): frees its strings and GURL.
 inline constexpr uintptr_t ProtocolHandler_Destructor = 0x2b83d18;
 
+// --- remote debugging prompt (docs/re/remote-debugging-prompt.md) ---
+// void ChromeDevToolsManagerDelegate::AcceptDebugging(this,
+// OnceCallback<void(AcceptConnectionResult)> callback): shows "Allow remote
+// debugging?" and runs the callback with the button's answer. The callback
+// arrives as a pointer to its one BindState pointer.
+inline constexpr uintptr_t ChromeDevToolsManagerDelegate_AcceptDebugging =
+    0x10a53f80;
+// Releases the BindState a callback holds (its destructor), given a pointer to
+// that one pointer.
+inline constexpr uintptr_t CallbackHolder_Release = 0xfdca60;
+
 // --- the browser assistant's toolbar button ---
 // The button's vftables (one per base; EdgeCopilotToolbarLabelButton has
 // multiple inheritance). A view is a chat button when its object+0 vptr is any
@@ -1132,6 +1143,9 @@ inline constexpr uintptr_t ASKREQUEST_type = 0x18;
 inline constexpr uintptr_t ASKREQUEST_flag = 0x30;
 inline constexpr uintptr_t ASKREQUEST_text = 0x38;
 inline constexpr uintptr_t ASKREQUEST_trailing = 0xd8;
+// base::internal::BindStateBase: the function that runs a callback, called
+// with the BindState and the callback's arguments.
+inline constexpr uintptr_t BIND_STATE_invoke = 0x8;
 // --- MultiContentsView : public views::View, public views::LayoutManagerBase ---
 // The View base is at +0; the LayoutManagerBase subobject is embedded at +0x338
 // (verified: CalculateProposedLayout's `this` is that subobject, and it recovers

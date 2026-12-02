@@ -70,6 +70,7 @@ class FeatureRule {
     [FeatureRule]@{ Match = 'WebUI pages follow the theme'; Features = @('WebUiFollowsTheme', 'RemixTheme') }
     [FeatureRule]@{ Match = "Create a remix's Appearance script"; Features = @('RemixTheme') }
     [FeatureRule]@{ Match = 'web protocol handlers'; Features = @('ProtocolHandlers') }
+    [FeatureRule]@{ Match = 'remote debugging prompt'; Features = @('RemoteDebugging') }
     [FeatureRule]@{ Match = "the browser assistant's toolbar button"; Features = @('EnhancedFind') }
     [FeatureRule]@{ Match = 'running a script in a page, and reading a tab'; Features = @('EnhancedFind') }
     [FeatureRule]@{ Match = 'live tab hover preview'; Features = @('LivePreview') }
@@ -105,7 +106,8 @@ class FeatureRule {
     [FeatureRule]@{ Match = 'theme/skin/skin_tone.h'; Features = @('CyberpunkSkin') }
     [FeatureRule]@{ Match = 'theme/theme.h'; Features = @('Theming') }
     [FeatureRule]@{ Match = 'theme/theme_notice.h'; Features = @('Theming') }
-    [FeatureRule]@{ Match = 'permissions/'; Features = @('ProtocolHandlers') }
+    [FeatureRule]@{ Match = 'permissions/protocol_handlers.h'; Features = @('ProtocolHandlers') }
+    [FeatureRule]@{ Match = 'permissions/remote_debugging.h'; Features = @('RemoteDebugging') }
     [FeatureRule]@{ Match = 'theme/follow/theme_follow.h'; Features = @('WebUiFollowsTheme', 'RemixTheme') }
     [FeatureRule]@{ Match = 'theme/follow/followed_pages.h'; Features = @('WebUiFollowsTheme', 'RemixTheme') }
     [FeatureRule]@{ Match = 'theme/remix/'; Features = @('RemixTheme') }

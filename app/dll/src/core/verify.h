@@ -173,6 +173,7 @@ inline constexpr uint8_t kStockIndexCap = 2;
       edge155::rva::ThemeService_GetColorProviderKey,
       edge155::rva::RenderFrameHostImpl_ExecuteJavaScriptInIsolatedWorld,
       edge155::rva::RegisterProtocolHandlerPermissionRequest_PermissionDecided,
+      edge155::rva::ChromeDevToolsManagerDelegate_AcceptDebugging,
       // The vertical-tab colour hooks, read on every paint.
       edge155::rva::BrowserThemePack_GetColor,
       edge155::rva::ColorProvider_GetColor,

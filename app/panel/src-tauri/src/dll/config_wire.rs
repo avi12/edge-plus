@@ -22,6 +22,7 @@ pub(crate) struct DllConfig {
     pub is_cyberpunk_skin_active: bool,
     pub is_reading_theme_active: bool,
     pub is_remix_theme_active: bool,
+    pub is_remote_debugging_allowed: bool,
 }
 
 impl DllConfig {
@@ -42,6 +43,7 @@ impl DllConfig {
             is_cyberpunk_skin_active: features.is_cyberpunk_skin_enabled,
             is_reading_theme_active: features.is_reading_theme_enabled,
             is_remix_theme_active: features.is_remix_theme_enabled,
+            is_remote_debugging_allowed: features.is_remote_debugging_allowed,
         }
     }
 }
@@ -68,7 +70,8 @@ pub(crate) const HOLD_LENGTH_OFFSET: usize = READING_THEME_ACTIVE_OFFSET + FIELD
 pub(crate) const HOLD_ID_OFFSET: usize = HOLD_LENGTH_OFFSET + FIELD_BYTES;
 /// Appended after the hold, so a file written before it still loads as off.
 pub(crate) const REMIX_THEME_ACTIVE_OFFSET: usize = HOLD_ID_OFFSET + ID_CAPACITY;
-pub(crate) const SIZE: usize = REMIX_THEME_ACTIVE_OFFSET + FIELD_BYTES;
+pub(crate) const REMOTE_DEBUGGING_ALLOWED_OFFSET: usize = REMIX_THEME_ACTIVE_OFFSET + FIELD_BYTES;
+pub(crate) const SIZE: usize = REMOTE_DEBUGGING_ALLOWED_OFFSET + FIELD_BYTES;
 
 /// What config.h asserts at compile time, from its own counts.
 pub(crate) const SIZE_CONFIG_H_EXPECTS: usize =
@@ -138,6 +141,11 @@ pub(crate) fn encode(config: &DllConfig) -> [u8; SIZE] {
         REMIX_THEME_ACTIVE_OFFSET,
         config.is_remix_theme_active,
     );
+    write_flag(
+        &mut wire,
+        REMOTE_DEBUGGING_ALLOWED_OFFSET,
+        config.is_remote_debugging_allowed,
+    );
     wire
 }
 
@@ -196,12 +204,13 @@ mod tests {
             is_cyberpunk_skin_active: is_on,
             is_reading_theme_active: is_on,
             is_remix_theme_active: is_on,
+            is_remote_debugging_allowed: is_on,
         }
     }
 
     #[test]
-    fn the_wire_is_config_hs_244_bytes() {
-        assert_eq!(244, SIZE);
+    fn the_wire_is_config_hs_248_bytes() {
+        assert_eq!(248, SIZE);
         assert_eq!(
             SIZE_CONFIG_H_EXPECTS, SIZE,
             "the layout matches config.h's own counts"
@@ -254,7 +263,16 @@ mod tests {
     }
 
     #[test]
-    fn the_remix_switch_ends_the_wire() {
+    fn the_debugging_switch_ends_the_wire() {
+        let wire = encode(&config("abc", true));
+        assert_eq!(244, REMOTE_DEBUGGING_ALLOWED_OFFSET);
+        assert_eq!(1, u32_at(&wire, REMOTE_DEBUGGING_ALLOWED_OFFSET));
+        let defaults = encode(&from_settings(&Settings::default()));
+        assert_eq!(0, u32_at(&defaults, REMOTE_DEBUGGING_ALLOWED_OFFSET), "off");
+    }
+
+    #[test]
+    fn the_remix_switch_follows_the_hold() {
         let wire = encode(&config("abc", true));
         assert_eq!(240, REMIX_THEME_ACTIVE_OFFSET, "the remix switch at 240");
         assert_eq!(1, u32_at(&wire, REMIX_THEME_ACTIVE_OFFSET));

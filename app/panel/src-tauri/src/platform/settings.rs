@@ -5,6 +5,7 @@
 use std::fs;
 use std::io;
 use std::path::Path;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard};
 
 use serde::{Deserialize, Deserializer, Serialize};
@@ -17,6 +18,10 @@ const BYTE_ORDER_MARK: char = '\u{feff}';
 /// Held by every load-change-save-apply sequence, so the window's actions and
 /// the background watchers never interleave on the file or on the DLL.
 static GATE: Mutex<()> = Mutex::new(());
+
+/// `Feature::RemoteDebugging`'s switch: it lasts one Edge session, so it is
+/// kept here and never in the file.
+static IS_REMOTE_DEBUGGING_ALLOWED: AtomicBool = AtomicBool::new(false);
 
 /// Takes the gate; a panic that poisoned it left nothing half-written that the
 /// next load would not read past.
@@ -48,10 +53,13 @@ pub(crate) enum Feature {
     /// `remix_mode.h`: Create a remix's pages follow Edge's light or dark and
     /// the Edge+ theme.
     RemixTheme,
+    /// `remote_debugging.h`: apps that ask to debug Edge are let in without its
+    /// prompt, until Edge closes.
+    RemoteDebugging,
 }
 
 impl Feature {
-    pub(crate) const ALL: [Self; 10] = [
+    pub(crate) const ALL: [Self; 11] = [
         Self::NativeSplit,
         Self::Theming,
         Self::QuietDevMode,
@@ -62,6 +70,7 @@ impl Feature {
         Self::CyberpunkSkin,
         Self::ReadingTheme,
         Self::RemixTheme,
+        Self::RemoteDebugging,
     ];
 }
 
@@ -109,6 +118,8 @@ pub(crate) struct Features {
     pub is_reading_theme_enabled: bool,
     #[serde(rename = "remixTheme")]
     pub is_remix_theme_enabled: bool,
+    #[serde(skip)]
+    pub is_remote_debugging_allowed: bool,
 }
 
 impl Default for Features {
@@ -124,6 +135,7 @@ impl Default for Features {
             is_cyberpunk_skin_enabled: true,
             is_reading_theme_enabled: false,
             is_remix_theme_enabled: false,
+            is_remote_debugging_allowed: false,
         }
     }
 }
@@ -152,6 +164,7 @@ impl Features {
             Feature::CyberpunkSkin => self.is_cyberpunk_skin_enabled,
             Feature::ReadingTheme => self.is_reading_theme_enabled,
             Feature::RemixTheme => self.is_remix_theme_enabled,
+            Feature::RemoteDebugging => self.is_remote_debugging_allowed,
         }
     }
 
@@ -167,6 +180,7 @@ impl Features {
             Feature::CyberpunkSkin => &mut self.is_cyberpunk_skin_enabled,
             Feature::ReadingTheme => &mut self.is_reading_theme_enabled,
             Feature::RemixTheme => &mut self.is_remix_theme_enabled,
+            Feature::RemoteDebugging => &mut self.is_remote_debugging_allowed,
         };
         *switch = is_on;
     }
@@ -378,7 +392,10 @@ where
 impl Settings {
     #[must_use]
     pub(crate) fn load() -> Self {
-        Self::load_from(&paths::settings())
+        let mut settings = Self::load_from(&paths::settings());
+        settings.features.is_remote_debugging_allowed =
+            IS_REMOTE_DEBUGGING_ALLOWED.load(Ordering::Relaxed);
+        settings
     }
 
     /// A missing or unreadable file is the defaults.
@@ -402,7 +419,10 @@ impl Settings {
     }
 
     pub(crate) fn save(&self) -> io::Result<()> {
-        self.save_to(&paths::settings())
+        self.save_to(&paths::settings())?;
+        IS_REMOTE_DEBUGGING_ALLOWED
+            .store(self.features.is_remote_debugging_allowed, Ordering::Relaxed);
+        Ok(())
     }
 
     pub(crate) fn save_to(&self, path: &Path) -> io::Result<()> {

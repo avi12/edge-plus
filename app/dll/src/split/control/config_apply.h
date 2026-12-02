@@ -15,6 +15,7 @@
 #include "find/find.h"
 #include "layout/state.h"
 #include "permissions/protocol_handlers.h"
+#include "permissions/remote_debugging.h"
 #include "split/control/appearance.h"
 #include "split/control/browser_windows.h"
 #include "split/control/hotkeys.h"
@@ -61,6 +62,7 @@ inline void SetSplitHooksEnabled(bool isEnabled) {
     edge::EnableHookAt(
         edge155::rva::LocationBarView_EdgeCreateRoundRectBackground);
     protocol_handlers::EnableHooks();
+    remote_debugging::EnableHooks();
     find::EnableAll();
     theme_follow::EnableAll();
     remix_darkmode::EnableAll();

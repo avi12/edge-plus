@@ -32,7 +32,9 @@ inline constexpr uint16_t kFeatureBitCyberpunkSkin = 64;
 inline constexpr uint16_t kFeatureBitReadingTheme = 128;
 // @share FeatureBitRemixTheme
 inline constexpr uint16_t kFeatureBitRemixTheme = 256;
-inline constexpr uint16_t kEveryFeature = 511;
+// @share FeatureBitRemoteDebugging
+inline constexpr uint16_t kFeatureBitRemoteDebugging = 512;
+inline constexpr uint16_t kEveryFeature = 1023;
 
 enum class Feature : uint16_t {
   kSplit = kFeatureBitSplit,
@@ -44,6 +46,7 @@ enum class Feature : uint16_t {
   kCyberpunkSkin = kFeatureBitCyberpunkSkin,
   kReadingTheme = kFeatureBitReadingTheme,
   kRemixTheme = kFeatureBitRemixTheme,
+  kRemoteDebugging = kFeatureBitRemoteDebugging,
 };
 
 [[nodiscard]] constexpr uint16_t BitOf(Feature feature) noexcept {

@@ -40,7 +40,8 @@ pub(crate) fn depends_on_pinned_build(feature: Feature) -> bool {
         | Feature::LivePreview
         | Feature::CyberpunkSkin
         | Feature::ReadingTheme
-        | Feature::RemixTheme => true,
+        | Feature::RemixTheme
+        | Feature::RemoteDebugging => true,
         Feature::QuietDevMode => false,
     }
 }
@@ -63,7 +64,7 @@ mod tests {
     use crate::edge::version::edge_support;
     use crate::platform::settings::Features;
 
-    const DLL_FEATURES: [Feature; 9] = [
+    const DLL_FEATURES: [Feature; 10] = [
         Feature::NativeSplit,
         Feature::Theming,
         Feature::ProtocolHandlers,
@@ -73,6 +74,7 @@ mod tests {
         Feature::CyberpunkSkin,
         Feature::ReadingTheme,
         Feature::RemixTheme,
+        Feature::RemoteDebugging,
     ];
 
     fn version(text: &str) -> FileVersion {

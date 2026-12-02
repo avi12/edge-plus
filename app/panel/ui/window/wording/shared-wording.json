@@ -9,7 +9,8 @@
     "livePreview": "Live tab preview on hover",
     "cyberpunkSkin": "Cyberpunk skin",
     "readingTheme": "Reading mode follows Windows light and dark",
-    "remixTheme": "Create a remix follows the theme and light or dark"
+    "remixTheme": "Create a remix follows the theme and light or dark",
+    "remoteDebugging": "Allow remote debugging this session"
   },
   "edgeUpdated": "Edge updated to {edge}.",
   "edgeOnVersion": "Edge is on version {edge}.",

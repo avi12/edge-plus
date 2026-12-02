@@ -40,6 +40,7 @@ pub(crate) fn switch_key(slot: CardSlot) -> SwitchKey {
             Feature::CyberpunkSkin => SwitchKey::CyberpunkSkin,
             Feature::ReadingTheme => SwitchKey::ReadingTheme,
             Feature::RemixTheme => SwitchKey::RemixTheme,
+            Feature::RemoteDebugging => SwitchKey::RemoteDebugging,
         },
         CardSlot::Own(OwnCard::StartWithWindows) => SwitchKey::StartWithWindows,
         CardSlot::Own(OwnCard::AutoInject) => SwitchKey::AutoInject,

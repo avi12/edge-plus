@@ -26,6 +26,7 @@
 #include "find/find.h"
 #include "layout/collapse.h"
 #include "permissions/protocol_handlers.h"
+#include "permissions/remote_debugging.h"
 #include "split/control.h"
 #include "split/links.h"
 #include "split/offer.h"
@@ -76,6 +77,27 @@ inline void LiftActiveIndexCheck() {
                  previousBytes);
   Log("[patch] SetActiveIndex index check NOPed (was 0x%02x 0x%02x)",
       previousBytes[0], previousBytes[1]);
+}
+
+// What Edge asks the user: a site's link handler and an app's remote debugging.
+inline void InstallPermissionHooks() {
+  using edge155::signatures::Feature;
+  Install(Feature::kProtocolHandlers,
+          edge155::rva::ContentSettingRPHBubbleModel_CommitChanges,
+          reinterpret_cast<void*>(protocol_handlers::h_commit_changes),
+          &protocol_handlers::o_commit_changes,
+          "ContentSettingRPHBubbleModel::CommitChanges");
+  Install(
+      Feature::kProtocolHandlers,
+      edge155::rva::RegisterProtocolHandlerPermissionRequest_PermissionDecided,
+      reinterpret_cast<void*>(protocol_handlers::h_permission_decided),
+      &protocol_handlers::o_permission_decided,
+      "RegisterProtocolHandlerPermissionRequest::PermissionDecided");
+  Install(Feature::kRemoteDebugging,
+          edge155::rva::ChromeDevToolsManagerDelegate_AcceptDebugging,
+          reinterpret_cast<void*>(remote_debugging::h_accept_debugging),
+          &remote_debugging::o_accept_debugging,
+          "ChromeDevToolsManagerDelegate::AcceptDebugging");
 }
 
 [[nodiscard]] inline bool InstallAll() {
@@ -287,17 +309,7 @@ inline void LiftActiveIndexCheck() {
   Install(Feature::kTheming, edge155::rva::EdgeTab_UpdateForegroundColors,
           reinterpret_cast<void*>(h_update_foreground), &o_update_foreground,
           "EdgeTab::UpdateForegroundColors (selected-tab ink)");
-  Install(Feature::kProtocolHandlers,
-          edge155::rva::ContentSettingRPHBubbleModel_CommitChanges,
-          reinterpret_cast<void*>(protocol_handlers::h_commit_changes),
-          &protocol_handlers::o_commit_changes,
-          "ContentSettingRPHBubbleModel::CommitChanges");
-  Install(
-      Feature::kProtocolHandlers,
-      edge155::rva::RegisterProtocolHandlerPermissionRequest_PermissionDecided,
-      reinterpret_cast<void*>(protocol_handlers::h_permission_decided),
-      &protocol_handlers::o_permission_decided,
-      "RegisterProtocolHandlerPermissionRequest::PermissionDecided");
+  InstallPermissionHooks();
   // Safety patches on Edge's 2-pane CHECKs. Never restored on unload: they point
   // at nothing of ours, and a split still grown past two when this DLL unloads
   // would otherwise hit a CHECK as soon as Edge touches pane 3+.

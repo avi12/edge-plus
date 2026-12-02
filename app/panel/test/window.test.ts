@@ -35,6 +35,7 @@ const SWITCH_KEYS = [
   "remixTheme",
   "enhancedFind",
   "protocolHandlers",
+  "remoteDebugging",
   "quietDevMode",
   "startWithWindows",
   "autoInject",

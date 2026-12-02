@@ -76,6 +76,7 @@ pub(crate) enum SwitchKey {
     CyberpunkSkin,
     ReadingTheme,
     RemixTheme,
+    RemoteDebugging,
     StartWithWindows,
     AutoInject,
     AutoUpdate,

@@ -7,13 +7,13 @@
 // app/dll/src/core/config.h:15
 pub(crate) const WIRE_ID_CAPACITY: u32 = 64;
 
-// app/dll/src/core/config.h:47
-pub(crate) const WIRE_FIELD_COUNT: u32 = 13;
-
 // app/dll/src/core/config.h:49
+pub(crate) const WIRE_FIELD_COUNT: u32 = 14;
+
+// app/dll/src/core/config.h:51
 pub(crate) const WIRE_ID_COUNT: u32 = 3;
 
-// app/dll/src/core/config.h:72
+// app/dll/src/core/config.h:76
 pub(crate) const CONFIG_FILE_RELATIVE_PATH: &str = "\\EdgePlus\\edgeplus-config.bin";
 
 // app/dll/src/core/status.h:19
@@ -84,6 +84,9 @@ pub(crate) const FEATURE_BIT_READING_THEME: u32 = 128;
 
 // app/dll/src/edge/signature_table.h:34
 pub(crate) const FEATURE_BIT_REMIX_THEME: u32 = 256;
+
+// app/dll/src/edge/signature_table.h:36
+pub(crate) const FEATURE_BIT_REMOTE_DEBUGGING: u32 = 512;
 
 // app/dll/src/theme/theme_wear.h:22
 pub(crate) const WEAR_CAUSE_EDGE_PLUS: u32 = 0;

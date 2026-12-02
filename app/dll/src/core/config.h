@@ -39,12 +39,14 @@ struct Wire {
   uint32_t holdLength;  // 0 = none
   char holdId[kIdCapacity];
   uint32_t remixThemeActive;  // Create a remix's pages, remix_mode.h
+  // For this Edge session only, remote_debugging.h
+  uint32_t remoteDebuggingAllowed;
 };
 // ConfigWire.cs writes exactly this many bytes, so the struct must stay packed.
 // A panel that still writes the two reading themes after the switch (180 bytes)
 // is read for its first sizeof(Wire) bytes.
 // @share WireFieldCount
-inline constexpr size_t kWireFieldCount = 13;
+inline constexpr size_t kWireFieldCount = 14;
 // @share WireIdCount
 inline constexpr size_t kWireIdCount = 3;
 static_assert(sizeof(Wire) == kWireFieldCount * sizeof(uint32_t) +
@@ -65,6 +67,8 @@ inline constexpr DWORD kBeforeReadingThemeWireSize =
 inline constexpr DWORD kBeforeRemixThemeWireSize =
     offsetof(Wire, remixThemeActive);
 inline constexpr DWORD kBeforeHoldWireSize = offsetof(Wire, holdLength);
+inline constexpr DWORD kBeforeRemoteDebuggingWireSize =
+    offsetof(Wire, remoteDebuggingAllowed);
 
 // A DLL injected into an already-open Edge reads the current state here at
 // load; on a change the panel rewrites it and signals kConfigEvent.
@@ -102,8 +106,8 @@ inline constexpr char kLocalAppDataVariable[] = "LOCALAPPDATA";
       ReadFile(file.Get(), out, sizeof(Wire), &read, nullptr) != 0;
   const bool isKnownSize =
       isRead &&
-      (read == sizeof(Wire) || read == kBeforeHoldWireSize ||
-       read == kBeforeRemixThemeWireSize ||
+      (read == sizeof(Wire) || read == kBeforeRemoteDebuggingWireSize ||
+       read == kBeforeHoldWireSize || read == kBeforeRemixThemeWireSize ||
        read == kBeforeReadingThemeWireSize ||
        read == kBeforeCyberpunkSkinWireSize ||
        read == kBeforeLivePreviewWireSize || read == kBeforeWebUiWireSize ||
