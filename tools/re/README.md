@@ -66,13 +66,13 @@ What the PDB cannot port, and so must be checked by hand each time:
 ## The signature table: finding `offsets.h` in another build
 
 ```bash
-pwsh tools/re/New-SignatureTable.ps1          # -> app/dll/src/edge/signatures.g.h
+pwsh tools/re/New-SignatureTable.ps1          # -> app/dll/src/edge/resolve/signatures.g.h
 pwsh tools/re/New-SignatureTable.ps1 -Check   # exit 1 when the table lists other entries than offsets.h
 ```
 
 It signs the pinned build's `msedge.dll` (`kVersion*` of `offsets.h`; `-Dll`, `-Offsets`,
 `-KeyOffsets`, `-Version`, `-Out` override) and writes one row per `rva` entry in the
-shape of `app/dll/src/edge/signature_table.h`, whose `kFeatureBit*` it reads. A signature
+shape of `app/dll/src/edge/resolve/signature_table.h`, whose `kFeatureBit*` it reads. A signature
 is a function's opening bytes with only what a rebuild moves wildcarded (rel32 branch
 targets and RIP-relative displacements; the tolerant mask also every displacement and
 32/64-bit immediate), grown until nothing else in `.text` matches, never past the

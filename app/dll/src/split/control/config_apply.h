@@ -10,7 +10,7 @@
 #include "core/log.h"
 #include "edge/api/binding.h"
 #include "edge/api/browser.h"
-#include "edge/availability.h"
+#include "edge/resolve/availability.h"
 #include "edge/offsets.h"
 #include "find/find.h"
 #include "layout/state.h"

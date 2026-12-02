@@ -16,8 +16,8 @@
 #include <map>
 #include <span>
 #include <vector>
-#include "edge/build_relation.h"
-#include "edge/signature_table.h"
+#include "edge/resolve/build_relation.h"
+#include "edge/resolve/signature_table.h"
 
 namespace edgeplus::resolution {
 

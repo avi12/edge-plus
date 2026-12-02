@@ -5,8 +5,8 @@
 #pragma once
 #include <cstdint>
 #include "core/config.h"
-#include "edge/signature_table.h"
-#include "edge/signatures.g.h"
+#include "edge/resolve/signature_table.h"
+#include "edge/resolve/signatures.g.h"
 
 namespace edgeplus::availability {
 

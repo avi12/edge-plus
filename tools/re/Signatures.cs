@@ -8,7 +8,7 @@
 // RIP-relative), so the only bytes of a function that move from build to build are
 // the 32-bit displacements of calls, jumps and RIP-relative operands. A signature is
 // the function's opening bytes with exactly those wildcarded, grown until nothing
-// else in the image matches it. The DLL's scanner (src/edge/signature.h) matches
+// else in the image matches it. The DLL's scanner (src/edge/resolve/signature.h) matches
 // what this writes.
 using System;
 using System.Collections.Generic;

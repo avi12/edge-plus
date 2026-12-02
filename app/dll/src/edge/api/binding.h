@@ -10,7 +10,7 @@
 #include <type_traits>
 #include "MinHook.h"
 #include "core/log.h"
-#include "edge/translation.h"
+#include "edge/resolve/translation.h"
 
 namespace edgeplus::edge {
 

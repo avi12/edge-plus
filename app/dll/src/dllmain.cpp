@@ -3,15 +3,15 @@
 // is gated on count > 2, so a stock two-pane split is untouched.
 #include <windows.h>
 #include <optional>
-#include "edge/availability.h"
+#include "edge/resolve/availability.h"
 #include "edge/api/binding.h"
 #include "edge/api/scripts.h"
 #include "core/handles.h"
 #include "core/status.h"
 #include "core/verify.h"
-#include "edge/build_relation.h"
+#include "edge/resolve/build_relation.h"
 #include "edge/hooks.h"
-#include "edge/resolve.h"
+#include "edge/resolve/resolve.h"
 
 namespace edge = edgeplus::edge;
 namespace edge155 = edgeplus::edge155;

@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
-#include "edge/signature.h"
+#include "edge/resolve/signature.h"
 
 using namespace edgeplus::signature;
 

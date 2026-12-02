@@ -1,5 +1,5 @@
 # The signature table's rules, shared by New-SignatureTable.ps1 (which writes
-# app/dll/src/edge/signatures.g.h) and Measure-Signatures.ps1: which offsets.h entries
+# app/dll/src/edge/resolve/signatures.g.h) and Measure-Signatures.ps1: which offsets.h entries
 # there are, which features use each, and how an entry's probes are chosen. The byte
 # work (the image, masking, scanning, references) is Signatures.cs.
 

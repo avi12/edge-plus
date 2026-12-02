@@ -18,13 +18,13 @@
 #include <vector>
 #include "core/handles.h"
 #include "core/log.h"
-#include "edge/availability.h"
-#include "edge/body.h"
-#include "edge/build_relation.h"
-#include "edge/resolution.h"
-#include "edge/signature.h"
-#include "edge/signatures.g.h"
-#include "edge/translation.h"
+#include "edge/resolve/availability.h"
+#include "edge/resolve/body.h"
+#include "edge/resolve/build_relation.h"
+#include "edge/resolve/resolution.h"
+#include "edge/resolve/signature.h"
+#include "edge/resolve/signatures.g.h"
+#include "edge/resolve/translation.h"
 
 namespace edgeplus::resolve {
 

@@ -17,7 +17,7 @@
 #include "chrome/toolbar/omnibox_frame.h"
 #include "core/log.h"
 #include "edge/api/binding.h"
-#include "edge/availability.h"
+#include "edge/resolve/availability.h"
 #include "edge/detours/colour_detours.h"
 #include "edge/detours/pane_input_detours.h"
 #include "edge/detours/split_view_detours.h"

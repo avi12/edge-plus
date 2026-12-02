@@ -2,7 +2,7 @@
 #include <array>
 #include <cstdio>
 #include <vector>
-#include "edge/body.h"
+#include "edge/resolve/body.h"
 
 using namespace edgeplus;
 using edgeplus::edge155::signatures::Body;

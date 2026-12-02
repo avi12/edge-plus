@@ -58,34 +58,34 @@ pub(crate) const EDGE_VERSION_BUILD: u32 = 4370;
 // app/dll/src/edge/offsets.h:24
 pub(crate) const EDGE_VERSION_REVISION: u32 = 45;
 
-// app/dll/src/edge/signature_table.h:18
+// app/dll/src/edge/resolve/signature_table.h:18
 pub(crate) const FEATURE_BIT_SPLIT: u32 = 1;
 
-// app/dll/src/edge/signature_table.h:20
+// app/dll/src/edge/resolve/signature_table.h:20
 pub(crate) const FEATURE_BIT_THEMING: u32 = 2;
 
-// app/dll/src/edge/signature_table.h:22
+// app/dll/src/edge/resolve/signature_table.h:22
 pub(crate) const FEATURE_BIT_PROTOCOL_HANDLERS: u32 = 4;
 
-// app/dll/src/edge/signature_table.h:24
+// app/dll/src/edge/resolve/signature_table.h:24
 pub(crate) const FEATURE_BIT_ENHANCED_FIND: u32 = 8;
 
-// app/dll/src/edge/signature_table.h:26
+// app/dll/src/edge/resolve/signature_table.h:26
 pub(crate) const FEATURE_BIT_WEB_UI_FOLLOWS_THEME: u32 = 16;
 
-// app/dll/src/edge/signature_table.h:28
+// app/dll/src/edge/resolve/signature_table.h:28
 pub(crate) const FEATURE_BIT_LIVE_PREVIEW: u32 = 32;
 
-// app/dll/src/edge/signature_table.h:30
+// app/dll/src/edge/resolve/signature_table.h:30
 pub(crate) const FEATURE_BIT_CYBERPUNK_SKIN: u32 = 64;
 
-// app/dll/src/edge/signature_table.h:32
+// app/dll/src/edge/resolve/signature_table.h:32
 pub(crate) const FEATURE_BIT_READING_THEME: u32 = 128;
 
-// app/dll/src/edge/signature_table.h:34
+// app/dll/src/edge/resolve/signature_table.h:34
 pub(crate) const FEATURE_BIT_REMIX_THEME: u32 = 256;
 
-// app/dll/src/edge/signature_table.h:36
+// app/dll/src/edge/resolve/signature_table.h:36
 pub(crate) const FEATURE_BIT_REMOTE_DEBUGGING: u32 = 512;
 
 // app/dll/src/theme/theme_wear.h:22

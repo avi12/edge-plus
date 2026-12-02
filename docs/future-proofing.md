@@ -31,8 +31,8 @@ features the DLL could not run
 
 | piece | where |
 |---|---|
-| the table, one row per `rva` entry, with its features and body | `app/dll/src/edge/signatures.g.h`, made by `tools/re/New-SignatureTable.ps1` |
-| row types, feature bits | `app/dll/src/edge/signature_table.h` |
+| the table, one row per `rva` entry, with its features and body | `app/dll/src/edge/resolve/signatures.g.h`, made by `tools/re/New-SignatureTable.ps1` |
+| row types, feature bits | `app/dll/src/edge/resolve/signature_table.h` |
 | pattern scan; verdict on the hits | `signature.h`, `resolution.h` (tested) |
 | the body check | `body.h` (tested) |
 | scan the image, fill the translation and the availability | `resolve.h`, `translation.h`, `availability.h` |

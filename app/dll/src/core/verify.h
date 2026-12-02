@@ -6,8 +6,8 @@
 #include <optional>
 #include <span>
 #include <vector>
-#include "edge/availability.h"
-#include "edge/build_relation.h"
+#include "edge/resolve/availability.h"
+#include "edge/resolve/build_relation.h"
 #include "edge/api/binding.h"
 #include "edge/api/protocol_registry.h"
 

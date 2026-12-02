@@ -44,7 +44,10 @@ reverse-engineered ABI). Authorized personal customization of the user's own Edg
 | folder | concern |
 |---|---|
 | `core/` | config wire, log, handles, control channel, verification, focus |
-| `edge/` | calls into msedge.dll, RVAs and offsets, hooks, Edge geometry |
+| `edge/` | RVAs and offsets, hooks, Edge geometry |
+| `edge/api/` | the calls into msedge.dll and the Edge struct fields, one header per area |
+| `edge/detours/` | the detours the hooks install |
+| `edge/resolve/` | finding the offsets again in another Edge build: signatures, bodies, verdicts, feature availability |
 | `layout/` | pane tree, geometry, state, motion, docking, collapse, repaint |
 | `split/` | split data and operations, panes, tabs, control codes, links, offers |
 | `chrome/pane/` | a pane's dividers, grip, drag, drop overlay, menus and icons |
