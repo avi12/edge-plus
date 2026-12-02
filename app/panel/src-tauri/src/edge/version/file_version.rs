@@ -27,7 +27,7 @@ impl FileVersion {
 
     /// The four parts joined by dots, the form `parse` reads.
     #[must_use]
-    pub(crate) fn dotted(&self) -> String {
+    pub(crate) fn dotted(self) -> String {
         format!(
             "{}.{}.{}.{}",
             self.major, self.minor, self.build, self.revision
