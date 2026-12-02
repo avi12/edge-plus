@@ -68,7 +68,11 @@ pub(crate) fn read_varint(data: &[u8], offset: usize) -> ThemeFileResult<(u64, u
 pub(crate) fn read_fields(data: &[u8], start: usize, end: usize) -> ThemeFileResult<Vec<Field>> {
     let mut fields = Vec::new();
     let mut offset = start;
-    while offset < end {
+    loop {
+        let is_finished = offset >= end;
+        if is_finished {
+            break;
+        }
         let (tag, after_tag) = read_varint(data, offset)?;
         let is_length_delimited = tag & WIRE_TYPE_MASK == WireType::LengthDelimited as u64;
         if !is_length_delimited {
