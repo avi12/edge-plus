@@ -53,5 +53,5 @@ fn remember(build: FileVersion) {
             .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(build);
         return;
     }
-    let _ = paths::write_atomically(&paths::paused_toast_build(), build.to_string().as_bytes());
+    let _ = paths::write_atomically(&paths::paused_toast_build(), build.dotted().as_bytes());
 }

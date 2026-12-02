@@ -2,7 +2,6 @@
 //! DLL's self-check does (verify.h), so the panel and the DLL agree on what
 //! "the same build" means.
 
-use std::fmt;
 use std::path::Path;
 
 const PART_COUNT: usize = 4;
@@ -24,6 +23,15 @@ impl FileVersion {
             build,
             revision,
         }
+    }
+
+    /// The four parts joined by dots, the form `parse` reads.
+    #[must_use]
+    pub(crate) fn dotted(&self) -> String {
+        format!(
+            "{}.{}.{}.{}",
+            self.major, self.minor, self.build, self.revision
+        )
     }
 
     /// Exactly four dot-separated numbers that each fit a 16-bit part.
@@ -63,16 +71,6 @@ impl Default for FileVersion {
     }
 }
 
-impl fmt::Display for FileVersion {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(
-            formatter,
-            "{}.{}.{}.{}",
-            self.major, self.minor, self.build, self.revision
-        )
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use crate::edge::version::file_version::*;
@@ -84,7 +82,7 @@ mod tests {
     #[test]
     fn parses_four_part_versions_only() {
         assert_eq!(FileVersion::new(155, 0, 4283, 45), version("155.0.4283.45"));
-        assert_eq!("155.0.4283.45", version(" 155.0.4283.45 ").to_string());
+        assert_eq!("155.0.4283.45", version(" 155.0.4283.45 ").dotted());
         for text in [
             "",
             "155",

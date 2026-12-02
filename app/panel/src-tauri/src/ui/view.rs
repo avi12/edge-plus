@@ -20,7 +20,7 @@ impl EdgeBuild {
     #[must_use]
     pub(crate) fn of(edge: FileVersion, supported: FileVersion) -> Self {
         Self {
-            version: edge.to_string(),
+            version: edge.dotted(),
             is_updated: edge > supported,
         }
     }

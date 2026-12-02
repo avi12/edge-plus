@@ -109,7 +109,7 @@ pub(crate) fn reconcile() -> io::Result<Option<BuildChange>> {
         return Ok(None);
     }
     if !edge_install::is_simulated() {
-        settings.last_edge_build = Some(build.to_string());
+        settings.last_edge_build = Some(build.dotted());
         settings.save()?;
         // A new build only shows once Edge restarted, so nothing is loaded:
         // with auto-inject off the DLL waits for the Inject button.

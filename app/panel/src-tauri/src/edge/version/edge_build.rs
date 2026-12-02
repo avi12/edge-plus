@@ -96,7 +96,7 @@ mod tests {
             shared::EDGE_VERSION_BUILD,
             shared::EDGE_VERSION_REVISION
         );
-        assert_eq!(from_offsets_h, pinned().to_string());
+        assert_eq!(from_offsets_h, pinned().dotted());
         assert_eq!("msedge.dll", shared::EDGE_MODULE);
     }
 
