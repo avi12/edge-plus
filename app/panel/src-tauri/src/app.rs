@@ -15,8 +15,8 @@ use std::time::Duration;
 use tauri::RunEvent;
 
 use crate::dll::{dll_sync, payload};
-use crate::edge::version::edge_install::SIMULATED_DIRECTORY_VARIABLE;
 use crate::edge::legacy::{legacy_cleanup, legacy_install};
+use crate::edge::version::edge_install::SIMULATED_DIRECTORY_VARIABLE;
 use crate::platform::actions::panel_log;
 use crate::platform::identity::product;
 use crate::platform::identity::{app_identity, switches};
