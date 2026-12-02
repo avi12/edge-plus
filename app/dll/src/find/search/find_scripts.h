@@ -6,8 +6,8 @@
 #include <span>
 #include <string>
 #include "assistant/ask_text.h"
-#include "find/find_text.h"
-#include "find/web_text.h"
+#include "find/text/find_text.h"
+#include "find/text/web_text.h"
 
 namespace edgeplus::find_scripts {
 

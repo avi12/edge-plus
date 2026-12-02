@@ -5,7 +5,7 @@
 // selected mode's label. Pure: strings only.
 #pragma once
 #include <string>
-#include "find/web_text.h"
+#include "find/text/web_text.h"
 #include "theme/remix/remix_colors.h"
 
 namespace edgeplus::remix_selector_reset {

@@ -8,7 +8,7 @@
 #pragma once
 #include <string>
 #include "assistant/chat_target.h"
-#include "find/web_text.h"
+#include "find/text/web_text.h"
 
 namespace edgeplus::chat_scripts {
 

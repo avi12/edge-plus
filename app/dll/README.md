@@ -52,7 +52,7 @@ reverse-engineered ABI). Authorized personal customization of the user's own Edg
 | `split/` | split data and operations, panes, tabs, control codes, links, offers |
 | `chrome/pane/` | a pane's dividers, grip, drag, drop overlay, menus and icons |
 | `chrome/tabs/` | tab outline and edge, repaint, tab drags, the tab list's rows, live preview |
-| `find/` | find, its flags, scripts and text, tab list, web text |
+| `find/` | the enhanced find: its entry, session and detours; `bar/` the find bar, `search/` the page and assistant searches, `text/` pure text and flags |
 | `assistant/` | Ask / assistant chat, chat menu, scripts and target |
 | `theme/` | the light and dark theme pair: install, wear, hold, notice, tone |
 | `theme/follow/` | web UI pages (and Create a remix's) following the theme's light or dark |

@@ -3,7 +3,7 @@
 #pragma once
 #include <windows.h>
 #include <algorithm>
-#include "find/find_poll.h"
+#include "find/search/find_poll.h"
 #include "find/find_session.h"
 
 namespace edgeplus::find {

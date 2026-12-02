@@ -1,8 +1,8 @@
 // Unit tests for find_flags.h.
 #include <cstdio>
 #include <string>
-#include "find/find_flags.h"
-#include "find/find_text.h"
+#include "find/text/find_flags.h"
+#include "find/text/find_text.h"
 
 using namespace edgeplus::find_flags;
 

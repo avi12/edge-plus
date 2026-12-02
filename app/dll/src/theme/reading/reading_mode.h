@@ -17,7 +17,7 @@
 #include "theme/reading/reading_scripts.h"
 #include "theme/reading/reading_themes.h"
 #include "theme/theme.h"
-#include "find/web_text.h"
+#include "find/text/web_text.h"
 
 namespace edgeplus::reading_mode {
 

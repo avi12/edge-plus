@@ -11,13 +11,13 @@
 #include "edge/api/find_bar/find_bar.h"
 #include "edge/api/page/scripts.h"
 #include "edge/api/ui/views.h"
-#include "find/find_poll.h"
-#include "find/find_scripts.h"
-#include "find/find_search.h"
+#include "find/search/find_poll.h"
+#include "find/search/find_scripts.h"
+#include "find/search/find_search.h"
 #include "find/find_session.h"
-#include "find/find_status.h"
-#include "find/find_text.h"
-#include "find/tab_list.h"
+#include "find/bar/find_status.h"
+#include "find/text/find_text.h"
+#include "find/search/tab_list.h"
 
 namespace edgeplus::find {
 

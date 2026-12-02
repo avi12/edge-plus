@@ -7,7 +7,7 @@
 #pragma once
 #include <string>
 #include "theme/reading/reading_themes.h"
-#include "find/web_text.h"
+#include "find/text/web_text.h"
 
 namespace edgeplus::reading_scripts {
 

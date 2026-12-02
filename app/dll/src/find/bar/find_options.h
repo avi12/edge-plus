@@ -5,9 +5,9 @@
 #include <string>
 #include "edge/api/find_bar/find_bar_toggles.h"
 #include "edge/offsets.h"
-#include "find/find_flags.h"
+#include "find/text/find_flags.h"
 #include "find/find_session.h"
-#include "find/find_text.h"
+#include "find/text/find_text.h"
 
 namespace edgeplus::find {
 

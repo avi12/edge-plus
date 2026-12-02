@@ -6,11 +6,11 @@
 #include "core/channel.h"
 #include "core/log.h"
 #include "edge/api/window/browser.h"
-#include "find/find_ask.h"
-#include "find/find_poll.h"
-#include "find/find_search.h"
+#include "find/search/find_ask.h"
+#include "find/search/find_poll.h"
+#include "find/search/find_search.h"
 #include "find/find_session.h"
-#include "find/find_toggles.h"
+#include "find/bar/find_toggles.h"
 
 namespace edgeplus::find {
 

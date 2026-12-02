@@ -1,7 +1,7 @@
 // Unit tests for web_text.h.
 #include <cstdio>
 #include <string>
-#include "find/web_text.h"
+#include "find/text/web_text.h"
 
 using namespace edgeplus::web_text;
 

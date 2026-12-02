@@ -7,10 +7,10 @@
 #include "edge/api/find_bar/find_bar.h"
 #include "edge/api/strings.h"
 #include "edge/api/ui/views.h"
-#include "find/find_bar_text.h"
-#include "find/find_poll.h"
+#include "find/bar/find_bar_text.h"
+#include "find/search/find_poll.h"
 #include "find/find_session.h"
-#include "find/find_text.h"
+#include "find/text/find_text.h"
 #include "layout/anim.h"
 
 namespace edgeplus::find {

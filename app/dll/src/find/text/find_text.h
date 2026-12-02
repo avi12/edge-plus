@@ -7,8 +7,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include "find/find_flags.h"
-#include "find/web_text.h"
+#include "find/text/find_flags.h"
+#include "find/text/web_text.h"
 
 namespace edgeplus::find_text {
 

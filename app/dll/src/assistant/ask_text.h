@@ -10,8 +10,8 @@
 #include <string>
 #include <string_view>
 #include <vector>
-#include "find/find_text.h"
-#include "find/web_text.h"
+#include "find/text/find_text.h"
+#include "find/text/web_text.h"
 
 namespace edgeplus::ask_text {
 

@@ -15,15 +15,15 @@
 #include "core/log.h"
 #include "edge/api/binding.h"
 #include "edge/offsets.h"
-#include "find/find_bar_session.h"
-#include "find/find_bar_width.h"
+#include "find/bar/find_bar_session.h"
+#include "find/bar/find_bar_width.h"
 #include "find/find_detours.h"
-#include "find/find_options.h"
-#include "find/find_poll.h"
+#include "find/bar/find_options.h"
+#include "find/search/find_poll.h"
 #include "find/find_session.h"
-#include "find/find_status.h"
-#include "find/find_text.h"
-#include "find/find_toggles.h"
+#include "find/bar/find_status.h"
+#include "find/text/find_text.h"
+#include "find/bar/find_toggles.h"
 
 namespace edgeplus::find {
 
