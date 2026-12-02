@@ -133,7 +133,7 @@ function Get-UsageFeatures {
     # edge/api's helpers: name -> (entries it names, helpers it calls).
     $helperEntries = @{}
     $helperCalls = @{}
-    $bindingText = (Get-ChildItem (Join-Path $root 'edge\api') -Filter '*.h' | Sort-Object Name |
+    $bindingText = (Get-ChildItem (Join-Path $root 'edge\api') -Recurse -Filter '*.h' | Sort-Object Name |
         ForEach-Object { Read-SourceText $_.FullName }) -join "`n"
     foreach ($function in [regex]::Matches($bindingText, $script:TopLevelFunctionPattern)) {
         $name = $function.Groups[1].Value

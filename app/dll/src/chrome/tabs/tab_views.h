@@ -2,8 +2,8 @@
 // outline (tab_shape.h) shows at once. UI thread only.
 #pragma once
 #include "edge/api/binding.h"
-#include "edge/api/tab_objects.h"
-#include "edge/api/views.h"
+#include "edge/api/tabs/tab_objects.h"
+#include "edge/api/ui/views.h"
 
 namespace edgeplus::tab_views {
 

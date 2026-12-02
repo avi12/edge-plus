@@ -9,7 +9,7 @@
 #include "core/config.h"
 #include "core/log.h"
 #include "edge/api/binding.h"
-#include "edge/api/browser.h"
+#include "edge/api/window/browser.h"
 #include "edge/resolve/availability.h"
 #include "edge/offsets.h"
 #include "find/find.h"

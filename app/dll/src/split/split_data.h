@@ -10,8 +10,8 @@
 #include <span>
 #include <vector>
 #include "edge/api/binding.h"
-#include "edge/api/split_model.h"
-#include "edge/api/tab_strip.h"
+#include "edge/api/split/split_model.h"
+#include "edge/api/tabs/tab_strip.h"
 
 namespace edgeplus::split_data {
 

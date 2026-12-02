@@ -7,7 +7,7 @@
 #include <string>
 #include <vector>
 #include "assistant/ask_text.h"
-#include "edge/api/browser.h"
+#include "edge/api/window/browser.h"
 #include "find/find_text.h"
 
 namespace edgeplus::find {

@@ -4,8 +4,8 @@
 #include <vector>
 #include "assistant/chat_menu.h"
 #include "assistant/chat_target.h"
-#include "edge/api/assistant_button.h"
-#include "edge/api/views.h"
+#include "edge/api/window/assistant_button.h"
+#include "edge/api/ui/views.h"
 
 namespace edgeplus::assistant {
 

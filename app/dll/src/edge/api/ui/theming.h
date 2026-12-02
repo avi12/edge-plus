@@ -4,7 +4,7 @@
 #pragma once
 #include <cstdint>
 #include "edge/api/binding.h"
-#include "edge/api/browser.h"
+#include "edge/api/window/browser.h"
 #include "edge/offsets.h"
 #include "theme/theme_tone.h"
 

@@ -4,9 +4,9 @@
 #pragma once
 #include <cstdint>
 #include "edge/api/binding.h"
-#include "edge/api/browser.h"
-#include "edge/api/split_model.h"
-#include "edge/api/tab_strip.h"
+#include "edge/api/window/browser.h"
+#include "edge/api/split/split_model.h"
+#include "edge/api/tabs/tab_strip.h"
 #include "edge/offsets.h"
 
 namespace edgeplus::edge {

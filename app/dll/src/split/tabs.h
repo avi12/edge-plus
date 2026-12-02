@@ -1,10 +1,10 @@
 // tabs.h — attaching a tab's WebContents to a pane's ContentsWebView
 // (docs/re/tab-wiring.md). UI thread only.
 #pragma once
-#include "edge/api/browser.h"
-#include "edge/api/split_view.h"
-#include "edge/api/tab_strip.h"
-#include "edge/api/web_contents.h"
+#include "edge/api/window/browser.h"
+#include "edge/api/split/split_view.h"
+#include "edge/api/tabs/tab_strip.h"
+#include "edge/api/page/web_contents.h"
 
 namespace edgeplus::tabs {
 

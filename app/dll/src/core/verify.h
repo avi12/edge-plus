@@ -9,7 +9,7 @@
 #include "edge/resolve/availability.h"
 #include "edge/resolve/build_relation.h"
 #include "edge/api/binding.h"
-#include "edge/api/protocol_registry.h"
+#include "edge/api/window/protocol_registry.h"
 
 #pragma comment(lib, "version.lib")
 

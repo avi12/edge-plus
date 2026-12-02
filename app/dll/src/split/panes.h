@@ -4,9 +4,9 @@
 #include <utility>
 #include "edge/api/binding.h"
 #include "edge/api/memory.h"
-#include "edge/api/split_controls.h"
-#include "edge/api/split_view.h"
-#include "edge/api/views.h"
+#include "edge/api/split/split_controls.h"
+#include "edge/api/split/split_view.h"
+#include "edge/api/ui/views.h"
 
 namespace edgeplus::panes {
 

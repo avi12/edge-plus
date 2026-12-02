@@ -2,8 +2,8 @@
 // through its matches, and clearing the highlights from the tab it ran in.
 #pragma once
 #include "core/log.h"
-#include "edge/api/scripts.h"
-#include "edge/api/web_contents.h"
+#include "edge/api/page/scripts.h"
+#include "edge/api/page/web_contents.h"
 #include "find/find_scripts.h"
 #include "find/find_session.h"
 #include "find/find_status.h"

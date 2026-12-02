@@ -9,7 +9,7 @@
 #include "chrome/tabs/tab_shape.h"
 #include "core/focus.h"
 #include "edge/api/binding.h"
-#include "edge/api/tab_objects.h"
+#include "edge/api/tabs/tab_objects.h"
 #include "edge/offsets.h"
 #include "theme/skin/cyberpunk_palette.h"
 #include "theme/skin/cyberpunk_skin.h"

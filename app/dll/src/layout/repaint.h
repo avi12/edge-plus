@@ -6,10 +6,10 @@
 #pragma once
 #include <windows.h>
 #include "core/channel.h"
-#include "edge/api/browser.h"
-#include "edge/api/split_view.h"
-#include "edge/api/views.h"
-#include "edge/api/web_contents.h"
+#include "edge/api/window/browser.h"
+#include "edge/api/split/split_view.h"
+#include "edge/api/ui/views.h"
+#include "edge/api/page/web_contents.h"
 #include "layout/motion.h"
 
 namespace edgeplus::repaint {

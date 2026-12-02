@@ -6,9 +6,9 @@
 #include <windows.h>
 #include <string>
 #include <vector>
-#include "edge/api/events.h"
-#include "edge/api/find_bar.h"
-#include "edge/api/find_bar_toggles.h"
+#include "edge/api/ui/events.h"
+#include "edge/api/find_bar/find_bar.h"
+#include "edge/api/find_bar/find_bar_toggles.h"
 #include "edge/api/strings.h"
 #include "edge/offsets.h"
 #include "find/find_ask.h"

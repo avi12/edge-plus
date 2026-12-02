@@ -2,14 +2,14 @@
 // feed and relayout that adding, moving or closing a pane takes. UI thread only.
 #pragma once
 #include <optional>
-#include "edge/api/browser.h"
-#include "edge/api/split_controls.h"
-#include "edge/api/split_model.h"
-#include "edge/api/split_view.h"
-#include "edge/api/tab_drag.h"
-#include "edge/api/tab_strip.h"
-#include "edge/api/views.h"
-#include "edge/api/web_contents.h"
+#include "edge/api/window/browser.h"
+#include "edge/api/split/split_controls.h"
+#include "edge/api/split/split_model.h"
+#include "edge/api/split/split_view.h"
+#include "edge/api/tabs/tab_drag.h"
+#include "edge/api/tabs/tab_strip.h"
+#include "edge/api/ui/views.h"
+#include "edge/api/page/web_contents.h"
 #include "split/panes.h"
 #include "split/tabs.h"
 #include "layout/state.h"

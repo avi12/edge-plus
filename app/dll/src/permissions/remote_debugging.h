@@ -17,7 +17,7 @@
 #include "core/config.h"
 #include "core/log.h"
 #include "edge/api/binding.h"
-#include "edge/api/debugging_prompt.h"
+#include "edge/api/window/debugging_prompt.h"
 #include "permissions/debugging_button.h"
 #include "permissions/debugging_session.h"
 

@@ -1,8 +1,8 @@
 // chat_menu.h — the chevron (EdgeCopilotDropdownMenuButton) beside Edge's
 // toolbar chat button. UI thread only.
 #pragma once
-#include "edge/api/assistant_button.h"
-#include "edge/api/views.h"
+#include "edge/api/window/assistant_button.h"
+#include "edge/api/ui/views.h"
 
 namespace edgeplus::chat_menu {
 

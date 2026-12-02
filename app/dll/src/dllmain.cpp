@@ -5,7 +5,7 @@
 #include <optional>
 #include "edge/resolve/availability.h"
 #include "edge/api/binding.h"
-#include "edge/api/scripts.h"
+#include "edge/api/page/scripts.h"
 #include "core/handles.h"
 #include "core/status.h"
 #include "core/verify.h"

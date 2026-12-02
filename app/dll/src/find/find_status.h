@@ -4,9 +4,9 @@
 #include <windows.h>
 #include <string>
 #include "assistant/assistant.h"
-#include "edge/api/find_bar.h"
+#include "edge/api/find_bar/find_bar.h"
 #include "edge/api/strings.h"
-#include "edge/api/views.h"
+#include "edge/api/ui/views.h"
 #include "find/find_bar_text.h"
 #include "find/find_poll.h"
 #include "find/find_session.h"

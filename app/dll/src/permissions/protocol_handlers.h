@@ -16,7 +16,7 @@
 #include "MinHook.h"
 #include "core/config.h"
 #include "edge/api/binding.h"
-#include "edge/api/protocol_registry.h"
+#include "edge/api/window/protocol_registry.h"
 #include "core/log.h"
 
 namespace edgeplus::protocol_handlers {

@@ -5,7 +5,7 @@
 #pragma once
 #include <windows.h>
 #include "core/log.h"
-#include "edge/api/browser.h"
+#include "edge/api/window/browser.h"
 #include "split/control/browser_windows.h"
 
 namespace edgeplus::debugging_session {

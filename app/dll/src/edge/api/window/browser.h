@@ -2,8 +2,8 @@
 // TabStripModel, MultiContentsView and Profile.
 #pragma once
 #include "edge/api/binding.h"
-#include "edge/api/tab_strip.h"
-#include "edge/api/web_contents.h"
+#include "edge/api/tabs/tab_strip.h"
+#include "edge/api/page/web_contents.h"
 #include "edge/offsets.h"
 
 namespace edgeplus::edge {

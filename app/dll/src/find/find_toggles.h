@@ -4,8 +4,8 @@
 #pragma once
 #include <string>
 #include "assistant/assistant.h"
-#include "edge/api/find_bar_toggles.h"
-#include "edge/api/views.h"
+#include "edge/api/find_bar/find_bar_toggles.h"
+#include "edge/api/ui/views.h"
 #include "edge/offsets.h"
 #include "find/find_bar_text.h"
 #include "find/find_decorations.h"

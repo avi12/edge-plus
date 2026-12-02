@@ -45,7 +45,7 @@ reverse-engineered ABI). Authorized personal customization of the user's own Edg
 |---|---|
 | `core/` | config wire, log, handles, control channel, verification, focus |
 | `edge/` | RVAs and offsets, hooks, Edge geometry |
-| `edge/api/` | the calls into msedge.dll and the Edge struct fields, one header per area |
+| `edge/api/` | the calls into msedge.dll and the Edge struct fields, one header per area: `tabs/`, `split/`, `ui/`, `find_bar/`, `page/`, `window/` over `binding.h`, `memory.h`, `strings.h` |
 | `edge/detours/` | the detours the hooks install |
 | `edge/resolve/` | finding the offsets again in another Edge build: signatures, bodies, verdicts, feature availability |
 | `layout/` | pane tree, geometry, state, motion, docking, collapse, repaint |

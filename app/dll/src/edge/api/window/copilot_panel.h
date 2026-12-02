@@ -7,7 +7,7 @@
 #include <string>
 #include "edge/api/binding.h"
 #include "edge/api/strings.h"
-#include "edge/api/web_contents.h"
+#include "edge/api/page/web_contents.h"
 #include "edge/offsets.h"
 
 namespace edgeplus::edge {

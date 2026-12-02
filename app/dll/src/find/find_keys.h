@@ -4,7 +4,7 @@
 #include <windows.h>
 #include <string>
 #include "core/handles.h"
-#include "edge/api/events.h"
+#include "edge/api/ui/events.h"
 #include "edge/api/strings.h"
 #include "find/find_bar_text.h"
 #include "find/find_options.h"

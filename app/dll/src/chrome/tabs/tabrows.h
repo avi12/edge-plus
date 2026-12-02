@@ -14,9 +14,9 @@
 #include <algorithm>
 #include <vector>
 #include "edge/api/binding.h"
-#include "edge/api/tab_layout.h"
-#include "edge/api/tab_objects.h"
-#include "edge/api/views.h"
+#include "edge/api/tabs/tab_layout.h"
+#include "edge/api/tabs/tab_objects.h"
+#include "edge/api/ui/views.h"
 #include "core/log.h"
 #include "layout/pane_tree.h"
 #include "layout/tab_grid.h"

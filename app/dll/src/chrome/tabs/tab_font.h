@@ -10,8 +10,8 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include "edge/api/fonts.h"
-#include "edge/api/tab_objects.h"
+#include "edge/api/ui/fonts.h"
+#include "edge/api/tabs/tab_objects.h"
 #include "theme/skin/cyberpunk_skin.h"
 #include "chrome/tabs/tab_shape.h"
 

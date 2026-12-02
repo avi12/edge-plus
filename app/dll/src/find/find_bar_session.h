@@ -5,7 +5,7 @@
 #include "assistant/assistant_chat.h"
 #include "core/channel.h"
 #include "core/log.h"
-#include "edge/api/browser.h"
+#include "edge/api/window/browser.h"
 #include "find/find_ask.h"
 #include "find/find_poll.h"
 #include "find/find_search.h"

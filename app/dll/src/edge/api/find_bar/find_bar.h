@@ -5,7 +5,7 @@
 #include <cstring>
 #include "edge/api/binding.h"
 #include "edge/api/strings.h"
-#include "edge/api/views.h"
+#include "edge/api/ui/views.h"
 #include "edge/offsets.h"
 
 namespace edgeplus::edge {

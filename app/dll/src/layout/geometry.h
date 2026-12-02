@@ -5,8 +5,8 @@
 #include <cstring>
 #include <vector>
 #include "edge/api/binding.h"
-#include "edge/api/split_view.h"
-#include "edge/api/views.h"
+#include "edge/api/split/split_view.h"
+#include "edge/api/ui/views.h"
 #include "layout/pane_edits.h"
 #include "layout/pane_layout.h"
 #include "layout/pane_tree.h"

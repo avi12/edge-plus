@@ -9,7 +9,7 @@
 #include <vector>
 #include "chrome/colours/colour_ids.h"
 #include "core/log.h"
-#include "edge/api/views.h"
+#include "edge/api/ui/views.h"
 
 namespace edgeplus::colour_dump {
 

@@ -3,7 +3,7 @@
 // box's text.
 #pragma once
 #include <string>
-#include "edge/api/find_bar_toggles.h"
+#include "edge/api/find_bar/find_bar_toggles.h"
 #include "edge/offsets.h"
 #include "find/find_flags.h"
 #include "find/find_session.h"

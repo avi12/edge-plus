@@ -6,10 +6,10 @@
 #include <cstddef>
 #include <iterator>
 #include "edge/api/binding.h"
-#include "edge/api/menus.h"
-#include "edge/api/split_controls.h"
+#include "edge/api/ui/menus.h"
+#include "edge/api/split/split_controls.h"
 #include "edge/api/strings.h"
-#include "edge/api/views.h"
+#include "edge/api/ui/views.h"
 #include "chrome/pane/grip.h"
 #include "chrome/pane/icons.h"
 #include "split/offer.h"
