@@ -23,7 +23,13 @@ function iconOf(name: string) {
 }
 
 function tell(type: string) {
-  process.stdout.write(`${JSON.stringify({ id: OWN_REQUEST_IDENTIFIER, type, timestamp: Date.now() })}\n`);
+  process.stdout.write(
+    `${JSON.stringify({
+      id: OWN_REQUEST_IDENTIFIER,
+      type,
+      timestamp: Date.now()
+    })}\n`
+  );
 }
 
 const open = () => tell(TrayMessageType.open);
