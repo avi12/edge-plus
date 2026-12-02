@@ -240,6 +240,8 @@ inline constexpr Entry kEntries[] = {
     {"kColorTextfieldSelectionBackground", Role::kHover},
     {"kColorLabelSelectionBackground", Role::kHover},
     {"kColorEdgeOmniboxSwitchTabBackgroundHovered", Role::kHover},
+    // A dialog's ordinary button under the pointer; Edge's own is a flat grey.
+    {"kColorEdgeMDButtonHoverDefault", Role::kHover},
 
     // --- The omnibox: a text field in the kit's frame -----------------------
     {"kColorEdgeLocationBarBackgroundWhiteVariant", Role::kField},
