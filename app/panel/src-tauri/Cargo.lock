@@ -876,6 +876,7 @@ dependencies = [
  "tauri",
  "tauri-build",
  "tauri-plugin-single-instance",
+ "thiserror 2.0.21",
  "ts-rs",
  "ureq",
  "winui-svelte-launcher",

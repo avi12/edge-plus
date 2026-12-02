@@ -2,7 +2,6 @@
 //! broken edit must be caught here rather than hot-swapped in. Its messages are
 //! the user's.
 
-use std::fmt;
 use std::io::{self, Cursor, Read, Write};
 
 use serde_json::{Map, Value};
@@ -39,11 +38,13 @@ const JPEG_MAGIC: &[u8] = &[0xff, 0xd8, 0xff];
 const UTF8_BYTE_ORDER_MARK: &[u8] = &[0xef, 0xbb, 0xbf];
 
 /// Why a theme's files could not be used.
-#[derive(Debug)]
+#[derive(Debug, thiserror::Error)]
 pub(crate) enum ThemeFileError {
     /// What is wrong with the theme, worded for the user (wording.rs).
+    #[error("{0}")]
     Invalid(String),
     /// The files could not be read or written; for the log.
+    #[error("{0}")]
     Unreadable(io::Error),
 }
 
@@ -52,15 +53,6 @@ pub(crate) type ThemeFileResult<T> = Result<T, ThemeFileError>;
 impl From<io::Error> for ThemeFileError {
     fn from(error: io::Error) -> Self {
         Self::Unreadable(error)
-    }
-}
-
-impl fmt::Display for ThemeFileError {
-    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::Invalid(message) => formatter.write_str(message),
-            Self::Unreadable(error) => error.fmt(formatter),
-        }
     }
 }
 
