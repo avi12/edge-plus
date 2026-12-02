@@ -19,4 +19,5 @@ connects to its DevTools WebSocket.
 
 With the panel's switch on, the DLL puts "Allow this session" beside the
 dialog's buttons (`permissions/debugging_button.h`); after a click it answers
-`1` without opening the dialog (`permissions/remote_debugging.h`).
+`1` without opening the dialog (`permissions/remote_debugging.h`) until the last browser window
+closes (`permissions/debugging_session.h`).

@@ -1,7 +1,8 @@
 // remote_debugging.h — while the panel's switch is on, Edge's "Allow remote
 // debugging?" dialog carries "Allow this session" (debugging_button.h). Nothing
 // is allowed until it is clicked; from then on the apps that ask are let in
-// without a dialog, until this Edge closes or the switch goes off.
+// without a dialog, until the session ends (debugging_session.h) or the switch
+// goes off.
 //
 // Edge asks per connecting app (chrome://inspect#remote-debugging), through
 // ChromeDevToolsManagerDelegate::AcceptDebugging, whose callback the dialog's
@@ -18,6 +19,7 @@
 #include "edge/api/binding.h"
 #include "edge/api/debugging_prompt.h"
 #include "permissions/debugging_button.h"
+#include "permissions/debugging_session.h"
 
 namespace edgeplus::remote_debugging {
 
@@ -37,8 +39,6 @@ struct Prompt {
   static auto& prompts = *new std::vector<Prompt>();
   return prompts;
 }
-
-inline constinit bool g_isAllowedForSession = false;
 
 [[nodiscard]] inline bool IsOffered() {
   config::Wire wire{};
@@ -112,7 +112,7 @@ inline void AllowForSession(HWND dialog) {
   if (!canAllow) {
     return;
   }
-  g_isAllowedForSession = true;
+  debugging_session::Begin();
   Log("[debugging] allowed for this session");
   // Through the hooked entry, so h_answer forgets the dialog first.
   edge::AnswerPrompt(prompt->controller, edge::ConnectionResult::kAllow);
@@ -166,7 +166,7 @@ inline void* __fastcall h_prompt_constructor(void* controller, void* browser,
 using AcceptDebugging_t = void(__fastcall*)(void*, void**);
 inline constinit AcceptDebugging_t o_accept_debugging = nullptr;
 inline void __fastcall h_accept_debugging(void* delegate, void** callback) {
-  const bool isAllowed = g_isAllowedForSession && IsOffered();
+  const bool isAllowed = debugging_session::IsOpen() && IsOffered();
   if (!isAllowed) {
     o_accept_debugging(delegate, callback);
     return;
@@ -180,7 +180,7 @@ inline void __fastcall h_accept_debugging(void* delegate, void** callback) {
 inline void ApplyConfig(const config::Wire& wire) {
   const bool isActive = wire.remoteDebuggingActive != 0;
   if (!isActive) {
-    g_isAllowedForSession = false;
+    debugging_session::End();
   }
   for (Prompt& prompt : Prompts()) {
     if (isActive) {
@@ -196,7 +196,7 @@ inline void Remove() {
   while (!Prompts().empty()) {
     Forget(Prompts().begin());
   }
-  g_isAllowedForSession = false;
+  debugging_session::End();
   debugging_button::Unregister();
 }
 

@@ -117,7 +117,7 @@
       <CardTitle>{featureTitles.remoteDebugging}</CardTitle>
       <CardDescription>
         Adds "Allow this session" to Edge's "Allow remote debugging?" prompt. Clicking it lets apps in
-        without asking until Edge closes, with full control: saved data, cookies and any page. Off, Edge
+        without asking until every Edge window closes, with full control: saved data, cookies and any page. Off, Edge
         asks as usual.
       </CardDescription>
     </FeatureCard>

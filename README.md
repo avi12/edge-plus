@@ -91,8 +91,8 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   (Edge has no page for them) (`docs/re/protocol-handlers.md`).
 - **Allow remote debugging per session** — adds "Allow this session" to Edge's
   "Allow remote debugging?" prompt, open or yet to open. Once clicked, apps are
-  let in without asking, with full control of the browser, until Edge closes or
-  the switch goes off (`docs/re/remote-debugging-prompt.md`).
+  let in without asking, with full control of the browser, until every Edge
+  window has closed or the switch goes off (`docs/re/remote-debugging-prompt.md`).
 - **Hide the developer-mode prompt** — stops Edge asking to turn off
   developer-mode extensions at startup.
 
