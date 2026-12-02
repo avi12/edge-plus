@@ -48,7 +48,8 @@ reverse-engineered ABI). Authorized personal customization of the user's own Edg
 | `edge/api/` | the calls into msedge.dll and the Edge struct fields, one header per area: `tabs/`, `split/`, `ui/`, `find_bar/`, `page/`, `window/` over `binding.h`, `memory.h`, `strings.h` |
 | `edge/detours/` | the detours the hooks install |
 | `edge/resolve/` | finding the offsets again in another Edge build: signatures, bodies, verdicts, feature availability |
-| `layout/` | pane tree, geometry, state, motion, docking, collapse, repaint |
+| `layout/` | the panes on screen: geometry, live state, motion, collapse, repaint |
+| `layout/tree/` | the pure split tree: edits, moves, seams, neighbours, docking, the tab grid |
 | `split/` | split data and operations, panes, tabs, control codes, links, offers |
 | `chrome/pane/` | a pane's dividers, grip, drag, drop overlay, menus and icons |
 | `chrome/tabs/` | tab outline and edge, repaint, tab drags, the tab list's rows, live preview |

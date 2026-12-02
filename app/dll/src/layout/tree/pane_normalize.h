@@ -8,7 +8,7 @@
 #include <span>
 #include <utility>
 #include <vector>
-#include "layout/pane_tree.h"
+#include "layout/tree/pane_tree.h"
 
 namespace edgeplus {
 

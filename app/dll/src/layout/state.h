@@ -9,7 +9,7 @@
 #include "edge/api/split/split_model.h"
 #include "edge/api/split/split_view.h"
 #include "edge/api/tabs/tab_strip.h"
-#include "layout/pane_tree.h"
+#include "layout/tree/pane_tree.h"
 
 namespace edgeplus {
 

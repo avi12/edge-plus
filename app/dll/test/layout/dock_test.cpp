@@ -2,7 +2,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
-#include "layout/dock.h"
+#include "layout/tree/dock.h"
 
 using namespace edgeplus;
 using namespace edgeplus::dock;

@@ -20,7 +20,7 @@
 #include "edge/api/tabs/tab_strip.h"
 #include "edge/api/page/web_contents.h"
 #include "split/links.h"
-#include "layout/pane_tree.h"
+#include "layout/tree/pane_tree.h"
 #include "split/split_data.h"
 
 namespace edgeplus::pane_menu {

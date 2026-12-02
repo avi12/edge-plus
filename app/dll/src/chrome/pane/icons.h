@@ -10,7 +10,7 @@
 #include <vector>
 #include "edge/api/binding.h"
 #include "edge/api/memory.h"
-#include "layout/pane_tree.h"
+#include "layout/tree/pane_tree.h"
 
 namespace edgeplus::icons {
 

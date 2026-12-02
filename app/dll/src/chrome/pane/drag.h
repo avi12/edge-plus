@@ -7,7 +7,7 @@
 #include <cmath>
 #include <cstdlib>
 #include "core/channel.h"
-#include "layout/dock.h"
+#include "layout/tree/dock.h"
 #include "edge/api/split/split_view.h"
 #include "edge/api/tabs/tab_drag.h"
 #include "edge/api/tabs/tab_strip.h"

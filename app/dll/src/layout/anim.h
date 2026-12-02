@@ -12,7 +12,7 @@
 #include "edge/api/split/split_view.h"
 #include "edge/api/ui/views.h"
 #include "layout/motion.h"
-#include "layout/pane_tree.h"
+#include "layout/tree/pane_tree.h"
 
 namespace edgeplus::anim {
 

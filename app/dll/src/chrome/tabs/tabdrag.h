@@ -15,7 +15,7 @@
 #include <optional>
 #include <utility>
 #include "core/channel.h"
-#include "layout/dock.h"
+#include "layout/tree/dock.h"
 #include "chrome/pane/drag.h"
 #include "edge/api/window/browser.h"
 #include "edge/api/ui/events.h"

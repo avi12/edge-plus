@@ -3,8 +3,8 @@
 #pragma once
 #include <cstddef>
 #include <utility>
-#include "layout/pane_normalize.h"
-#include "layout/pane_tree.h"
+#include "layout/tree/pane_normalize.h"
+#include "layout/tree/pane_tree.h"
 
 namespace edgeplus {
 

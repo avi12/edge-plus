@@ -5,7 +5,7 @@
 #include <cmath>
 #include <span>
 #include "edge/geom.h"
-#include "layout/pane_tree.h"
+#include "layout/tree/pane_tree.h"
 
 namespace edgeplus {
 

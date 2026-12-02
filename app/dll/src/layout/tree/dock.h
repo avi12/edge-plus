@@ -6,10 +6,10 @@
 #include <algorithm>
 #include <vector>
 #include "edge/geom.h"
-#include "layout/pane_edits.h"
-#include "layout/pane_layout.h"
-#include "layout/pane_moves.h"
-#include "layout/pane_tree.h"
+#include "layout/tree/pane_edits.h"
+#include "layout/tree/pane_layout.h"
+#include "layout/tree/pane_moves.h"
+#include "layout/tree/pane_tree.h"
 
 namespace edgeplus::dock {
 

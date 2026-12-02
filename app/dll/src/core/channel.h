@@ -3,7 +3,7 @@
 // codes. control.h subclasses the window and runs them.
 #pragma once
 #include <windows.h>
-#include "layout/pane_tree.h"
+#include "layout/tree/pane_tree.h"
 
 namespace edgeplus::channel {
 

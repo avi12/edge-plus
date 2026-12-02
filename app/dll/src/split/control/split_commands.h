@@ -12,7 +12,7 @@
 #include "edge/api/split/split_view.h"
 #include "edge/api/tabs/tab_strip.h"
 #include "layout/geometry.h"
-#include "layout/pane_tree.h"
+#include "layout/tree/pane_tree.h"
 #include "layout/state.h"
 #include "split/control/browser_windows.h"
 #include "split/split_data.h"

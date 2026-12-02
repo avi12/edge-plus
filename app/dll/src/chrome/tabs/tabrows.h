@@ -4,7 +4,7 @@
 // second half's rect and they pile up there. Also a hit-test dump of the views
 // under a point (channel kDumpTabRows). UI thread only.
 //
-// A piled-up split is spread over rows that mirror its panes (layout/tab_grid.h):
+// A piled-up split is spread over rows that mirror its panes (layout/tree/tab_grid.h):
 // the rows and columns of its pane layout tree, so 3 panes side by side are one
 // row of 3 tabs and a 2x2 split two rows of 2, however narrow the list. A flat
 // split (no tree of its own) is one row, wrapped by width only when a tab would
@@ -18,8 +18,8 @@
 #include "edge/api/tabs/tab_objects.h"
 #include "edge/api/ui/views.h"
 #include "core/log.h"
-#include "layout/pane_tree.h"
-#include "layout/tab_grid.h"
+#include "layout/tree/pane_tree.h"
+#include "layout/tree/tab_grid.h"
 #include "split/split_data.h"
 #include "layout/state.h"
 

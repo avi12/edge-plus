@@ -1,8 +1,8 @@
 // Unit tests for tab_grid.h.
 #include <cstdio>
 #include <vector>
-#include "layout/pane_edits.h"
-#include "layout/tab_grid.h"
+#include "layout/tree/pane_edits.h"
+#include "layout/tree/tab_grid.h"
 
 using namespace edgeplus;
 using namespace edgeplus::tab_grid;

@@ -7,9 +7,9 @@
 #include "layout/anim.h"
 #include "edge/api/split/split_view.h"
 #include "edge/api/ui/views.h"
-#include "layout/pane_layout.h"
-#include "layout/pane_seams.h"
-#include "layout/pane_tree.h"
+#include "layout/tree/pane_layout.h"
+#include "layout/tree/pane_seams.h"
+#include "layout/tree/pane_tree.h"
 #include "split/split_data.h"
 #include "layout/state.h"
 
