@@ -37,6 +37,8 @@ inline void Mask(config::Wire* wire) {
       {&config::Wire::cyberpunkSkinActive, signatures::Feature::kCyberpunkSkin},
       {&config::Wire::readingThemeActive, signatures::Feature::kReadingTheme},
       {&config::Wire::remixThemeActive, signatures::Feature::kRemixTheme},
+      {&config::Wire::remoteDebuggingActive,
+       signatures::Feature::kRemoteDebugging},
   };
   for (const Switch& item : kSwitches) {
     if (!IsAvailable(item.feature)) {

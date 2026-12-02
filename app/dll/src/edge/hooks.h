@@ -98,6 +98,13 @@ inline void InstallPermissionHooks() {
           reinterpret_cast<void*>(remote_debugging::h_accept_debugging),
           &remote_debugging::o_accept_debugging,
           "ChromeDevToolsManagerDelegate::AcceptDebugging");
+  Install(Feature::kRemoteDebugging, edge155::rva::DebuggingPrompt_Constructor,
+          reinterpret_cast<void*>(remote_debugging::h_prompt_constructor),
+          &remote_debugging::o_prompt_constructor,
+          "remote debugging dialog (opened)");
+  Install(Feature::kRemoteDebugging, edge155::rva::DebuggingPrompt_Answer,
+          reinterpret_cast<void*>(remote_debugging::h_answer),
+          &remote_debugging::o_answer, "remote debugging dialog (answered)");
 }
 
 [[nodiscard]] inline bool InstallAll() {

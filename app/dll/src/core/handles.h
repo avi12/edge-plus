@@ -81,6 +81,8 @@ struct GdiObjectTraits {
 };
 using UniqueBitmap = Unique<GdiObjectTraits<HBITMAP>>;
 using UniqueBrush = Unique<GdiObjectTraits<HBRUSH>>;
+using UniquePen = Unique<GdiObjectTraits<HPEN>>;
+using UniqueFont = Unique<GdiObjectTraits<HFONT>>;
 
 struct MemoryDcTraits {
   using Handle = HDC;

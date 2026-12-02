@@ -10,7 +10,7 @@
     "cyberpunkSkin": "Cyberpunk skin",
     "readingTheme": "Reading mode follows Windows light and dark",
     "remixTheme": "Create a remix follows the theme and light or dark",
-    "remoteDebugging": "Allow remote debugging this session"
+    "remoteDebugging": "Allow remote debugging per session"
   },
   "edgeUpdated": "Edge updated to {edge}.",
   "edgeOnVersion": "Edge is on version {edge}.",

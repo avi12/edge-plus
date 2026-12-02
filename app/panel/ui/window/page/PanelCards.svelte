@@ -116,8 +116,9 @@
     <FeatureCard card={cardOf("remoteDebugging")} glyph="Warning">
       <CardTitle>{featureTitles.remoteDebugging}</CardTitle>
       <CardDescription>
-        Apps that ask to debug Edge are let in without the "Allow remote debugging?" prompt. They get full
-        control: your saved data, cookies and any page. Turns itself off when Edge closes. Open Edge first.
+        Adds "Allow this session" to Edge's "Allow remote debugging?" prompt. Clicking it lets apps in
+        without asking until Edge closes, with full control: saved data, cookies and any page. Off, Edge
+        asks as usual.
       </CardDescription>
     </FeatureCard>
     <FeatureCard card={cardOf("quietDevMode")} glyph="Warning">

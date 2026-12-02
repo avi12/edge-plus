@@ -177,6 +177,9 @@ inline void ApplyConfig(HWND hwnd, const config::Wire& wire) {
   if (availability::IsAvailable(Feature::kProtocolHandlers)) {
     ApplyHandlersConfig(wire);
   }
+  if (availability::IsAvailable(Feature::kRemoteDebugging)) {
+    remote_debugging::ApplyConfig(wire);
+  }
   if (availability::IsAvailable(Feature::kEnhancedFind)) {
     assistant::RemoveChevron(edge::McvForWindow(hwnd));
     const bool isFindActive = wire.enhancedFindActive != 0;

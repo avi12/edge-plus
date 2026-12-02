@@ -13,5 +13,10 @@ connects to its DevTools WebSocket.
 - A `OnceCallback` is one `BindState` pointer; `BindState+0x8` is the function
   that runs it, and `0xfdca60` releases it.
 
-The DLL answers `1` without opening the dialog while the panel's switch is on
-(`permissions/remote_debugging.h`).
+- `0x10f02bdc` is the dialog controller's constructor `(this, Browser*,
+  callback)`, which shows the dialog; `0x10f02c42` `(this, result)` is what each
+  button calls: it runs the callback, closes the dialog and frees the controller.
+
+With the panel's switch on, the DLL puts "Allow this session" beside the
+dialog's buttons (`permissions/debugging_button.h`); after a click it answers
+`1` without opening the dialog (`permissions/remote_debugging.h`).

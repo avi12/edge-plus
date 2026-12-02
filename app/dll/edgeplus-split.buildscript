@@ -25,7 +25,7 @@ std = 20
 defines = UNICODE, _UNICODE, WIN32_LEAN_AND_MEAN, NOMINMAX
 runtime_library = MultiThreaded
 cflags = /EHsc /GS-
-libs = version.lib
+libs = version.lib, comctl32.lib
 project_references = minhook
 
 # The LoadLibrary injector.

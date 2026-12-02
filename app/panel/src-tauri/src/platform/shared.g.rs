@@ -7,13 +7,13 @@
 // app/dll/src/core/config.h:15
 pub(crate) const WIRE_ID_CAPACITY: u32 = 64;
 
-// app/dll/src/core/config.h:49
+// app/dll/src/core/config.h:48
 pub(crate) const WIRE_FIELD_COUNT: u32 = 14;
 
-// app/dll/src/core/config.h:51
+// app/dll/src/core/config.h:50
 pub(crate) const WIRE_ID_COUNT: u32 = 3;
 
-// app/dll/src/core/config.h:76
+// app/dll/src/core/config.h:75
 pub(crate) const CONFIG_FILE_RELATIVE_PATH: &str = "\\EdgePlus\\edgeplus-config.bin";
 
 // app/dll/src/core/status.h:19

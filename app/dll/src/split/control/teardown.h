@@ -12,6 +12,7 @@
 #include "find/find.h"
 #include "layout/anim.h"
 #include "permissions/protocol_handlers.h"
+#include "permissions/remote_debugging.h"
 #include "split/control/appearance.h"
 #include "split/control/hotkeys.h"
 #include "split/control/split_commands.h"
@@ -33,6 +34,7 @@ inline void Teardown(HWND hwnd) {
   EnumWindows(BreakUpWindowSplits, 0);
   // On this thread, so no config apply can switch it back on behind us.
   protocol_handlers::Remove();
+  remote_debugging::Remove();
   if (reading_mode::g_isActive) {
     reading_mode::g_isActive = false;
     reading_mode::Stop(hwnd);

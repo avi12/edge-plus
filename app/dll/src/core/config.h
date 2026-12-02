@@ -38,9 +38,8 @@ struct Wire {
   // would make it the active one, theme_hold.h keeps it installed but off.
   uint32_t holdLength;  // 0 = none
   char holdId[kIdCapacity];
-  uint32_t remixThemeActive;  // Create a remix's pages, remix_mode.h
-  // For this Edge session only, remote_debugging.h
-  uint32_t remoteDebuggingAllowed;
+  uint32_t remixThemeActive;       // Create a remix's pages, remix_mode.h
+  uint32_t remoteDebuggingActive;  // "Allow this session", remote_debugging.h
 };
 // ConfigWire.cs writes exactly this many bytes, so the struct must stay packed.
 // A panel that still writes the two reading themes after the switch (180 bytes)
@@ -68,7 +67,7 @@ inline constexpr DWORD kBeforeRemixThemeWireSize =
     offsetof(Wire, remixThemeActive);
 inline constexpr DWORD kBeforeHoldWireSize = offsetof(Wire, holdLength);
 inline constexpr DWORD kBeforeRemoteDebuggingWireSize =
-    offsetof(Wire, remoteDebuggingAllowed);
+    offsetof(Wire, remoteDebuggingActive);
 
 // A DLL injected into an already-open Edge reads the current state here at
 // load; on a change the panel rewrites it and signals kConfigEvent.

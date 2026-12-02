@@ -30,4 +30,12 @@ inline void AnswerConnection(void** callback, ConnectionResult result) {
       &bindState);
 }
 
+// The dialog's own answer, which its buttons call: runs the callback, closes the
+// dialog and frees the controller.
+inline void AnswerPrompt(void* controller, ConnectionResult result) {
+  Callable<void(__fastcall*)(void*, int32_t)>(
+      edge155::rva::DebuggingPrompt_Answer)(controller,
+                                            static_cast<int32_t>(result));
+}
+
 }  // namespace edgeplus::edge

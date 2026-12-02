@@ -837,6 +837,11 @@ inline constexpr uintptr_t ProtocolHandler_Destructor = 0x2b83d18;
 // arrives as a pointer to its one BindState pointer.
 inline constexpr uintptr_t ChromeDevToolsManagerDelegate_AcceptDebugging =
     0x10a53f80;
+// The dialog's controller: its constructor(this, Browser*, callback) shows the
+// dialog, and void Answer(this, AcceptConnectionResult), behind each button,
+// runs the callback, closes the dialog and frees the controller.
+inline constexpr uintptr_t DebuggingPrompt_Constructor = 0x10f02bdc;
+inline constexpr uintptr_t DebuggingPrompt_Answer = 0x10f02c42;
 // Releases the BindState a callback holds (its destructor), given a pointer to
 // that one pointer.
 inline constexpr uintptr_t CallbackHolder_Release = 0xfdca60;

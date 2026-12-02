@@ -15,7 +15,7 @@ use crate::edge::version::edge_build::{self, BuildChange};
 use crate::edge::version::file_version::FileVersion;
 use crate::edge::version::{edge_install, edge_support};
 use crate::platform::service::poll_thread::PollThread;
-use crate::platform::settings::{self, Feature, Settings};
+use crate::platform::settings::{self, Settings};
 use crate::platform::shared;
 
 const THREAD_NAME: &str = "Edge watch";
@@ -220,15 +220,11 @@ impl Watcher {
             self.check();
             inject_into_new_processes();
         }
-        let is_edge_closed = current.is_empty();
         self.state
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
             .known_browser_pids = current;
         if has_changed {
-            if is_edge_closed {
-                end_debugging_allowance();
-            }
             (self.on_browsers_changed)();
         }
     }
@@ -240,21 +236,6 @@ impl Watcher {
             return;
         };
         (self.on_build_changed)(change);
-    }
-}
-
-/// Remote debugging was allowed for the Edge session that just ended.
-fn end_debugging_allowance() {
-    let _gate = settings::gate();
-    let mut settings = Settings::load();
-    if !settings.features.is_on(Feature::RemoteDebugging) {
-        return;
-    }
-    settings.features.set(Feature::RemoteDebugging, false);
-    // The switch is only forgotten with a save; one that fails is tried again
-    // when Edge next closes.
-    if settings.save().is_ok() {
-        dll_sync::apply(&settings);
     }
 }
 
