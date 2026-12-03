@@ -10,6 +10,7 @@
 #include "find/bar/find_options.h"
 #include "find/find_session.h"
 #include "find/text/find_text.h"
+#include "find/text/find_regex.h"
 
 namespace edgeplus::find {
 

@@ -8,6 +8,7 @@
 #include "find/find_session.h"
 #include "find/bar/find_status.h"
 #include "find/text/find_text.h"
+#include "find/text/find_regex.h"
 #include "find/search/tab_list.h"
 #include "find/text/web_text.h"
 
