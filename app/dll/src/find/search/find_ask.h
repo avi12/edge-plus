@@ -13,7 +13,7 @@
 #include "edge/api/page/scripts.h"
 #include "edge/api/ui/views.h"
 #include "find/search/find_poll.h"
-#include "find/search/find_scripts.h"
+#include "find/search/ask_scripts.h"
 #include "find/search/find_search.h"
 #include "find/find_session.h"
 #include "find/bar/find_status.h"
