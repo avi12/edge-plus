@@ -127,7 +127,7 @@ pub(crate) fn refresh_local(id: &str, origin: &str) -> ActionResult<()> {
 
 /// From the copy stored when it was added or last refreshed, so a theme whose
 /// source folder has moved is still registered.
-pub(super) fn register_local(id: &str) -> std::io::Result<()> {
+pub(crate) fn register_local(id: &str) -> std::io::Result<()> {
     let stored = stored_crx(id);
     let bytes = fs::read(&stored)?;
     let Ok(info) = crx::read(&bytes) else {
@@ -136,7 +136,7 @@ pub(super) fn register_local(id: &str) -> std::io::Result<()> {
     external_extensions::install_local(id, &stored, &info.version)
 }
 
-pub(super) fn stored_crx(id: &str) -> PathBuf {
+pub(crate) fn stored_crx(id: &str) -> PathBuf {
     paths::themes_root().join(format!("{id}.{CRX_EXTENSION}"))
 }
 
