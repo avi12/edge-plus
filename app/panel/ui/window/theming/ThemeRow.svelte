@@ -1,14 +1,15 @@
 <script lang="ts">
+  import { createThemePending } from "./theme-pending.svelte.ts";
+  import { createThemeReveal } from "./theme-reveal.svelte.ts";
   import { ColorModeName, ThemeBadgeName } from "./theme-vocabulary.ts";
+  import ThemeRemove from "./ThemeRemove.svelte";
   import type { ColorMode, ThemeBadge, ThemeRow } from "#src/protocol.g.ts";
-  import { onMount } from "svelte";
   import { cubicOut } from "svelte/easing";
   import { fade } from "svelte/transition";
   import {
     Border,
     Button,
     FluentGlyph,
-    Flyout,
     FontIcon,
     Grid,
     MenuFlyout,
@@ -66,25 +67,8 @@
   const BADGE_MILLISECONDS = 250;
   /** A badge's line: 18px of badge and its 2px margin. A node WinUI has not laid out yet measures 0. */
   const BADGE_LINE_HEIGHT = 20;
-  /** The longest the wait for Edge shows. */
-  const PENDING_MILLISECONDS = 4000;
-  /** A theme added to be used at once is downloaded, installed and switched to by Edge, which takes longer. */
-  const NEW_THEME_PENDING_MILLISECONDS = 30_000;
-  /** The shortest it shows, so a fast switch does not flash it. */
-  const PENDING_MINIMUM_MILLISECONDS = 600;
   const SHOWN = 1;
   const HIDDEN = 0;
-  let isHovered = $state(false);
-  let hasFocus = $state(false);
-  const isRevealed = $derived(isHovered || hasFocus);
-  const revealedOpacity = $derived.by(() => {
-    if (isRevealed) {
-      return SHOWN;
-    }
-
-    return HIDDEN;
-  });
-
   function isAssigned(mode: ColorMode) {
     return theme.badges.includes(mode);
   }
@@ -93,62 +77,17 @@
   // next row's button, which reveals that row.
   function assign(mode: ColorMode) {
     if (!isAssigned(mode)) {
-      pendingLimit = PENDING_MILLISECONDS;
-      isPending = true;
+      pending.start();
       onassign(mode);
     }
   }
 
-  // From the click until Edge wears the theme and the row says "In use": a ring stands where the badge
-  // will be; a switch for the other Windows mode never says it, so the wait is also cut short.
-  let isPending = $state(false);
-  let pendingLimit = $state(PENDING_MILLISECONDS);
-  let hasShownLongEnough = $state(false);
-  onMount(() => {
-    const isWaitingFromTheStart = isNew && isUsedNow && !isInUse;
-    if (isWaitingFromTheStart) {
-      pendingLimit = NEW_THEME_PENDING_MILLISECONDS;
-      isPending = true;
-    }
-  });
-  $effect(() => {
-    const isSettled = isPending && MODES.some(isAssigned) && isInUse && hasShownLongEnough;
-    if (isSettled) {
-      isPending = false;
-    }
-  });
-  $effect(() => {
-    if (!isPending) {
-      return;
-    }
-
-    hasShownLongEnough = false;
-    const shortest = setTimeout(() => (hasShownLongEnough = true), PENDING_MINIMUM_MILLISECONDS);
-    const longest = setTimeout(() => (isPending = false), pendingLimit);
-    return () => {
-      clearTimeout(shortest);
-      clearTimeout(longest);
-    };
+  const reveal = createThemeReveal(isAssigned);
+  const pending = createThemePending({
+    isWaitingFromTheStart: () => isNew && isUsedNow && !isInUse,
+    isSettled: () => MODES.some(isAssigned) && isInUse
   });
 
-  // A property, not `style:opacity`: with an opacity transition WinUI fades in a Style-set opacity but
-  // leaves it at 1 when the Style is swapped back, so the buttons would never hide again.
-  // The badge fades out of the row that loses it; the button of the row that gains it becomes the badge in place.
-  function badgeOpacity(mode: ColorMode) {
-    if (isAssigned(mode)) {
-      return SHOWN;
-    }
-
-    return HIDDEN;
-  }
-
-  function buttonOpacity(mode: ColorMode) {
-    if (isAssigned(mode)) {
-      return HIDDEN;
-    }
-
-    return revealedOpacity;
-  }
   const sideOpacity = $derived.by(() => {
     if (isFixed) {
       return HIDDEN;
@@ -161,10 +100,9 @@
       badge => badge !== ThemeBadgeName.light && badge !== ThemeBadgeName.dark && badge !== ThemeBadgeName.inUse
     )
   );
-  const isOwn = $derived(onremove !== null && !isFixed);
   const hasOrigin = $derived(theme.origin.length > 0);
   const isInUse = $derived(theme.badges.includes(ThemeBadgeName.inUse));
-  const isWaitingForInUse = $derived(isPending && (!isInUse || !hasShownLongEnough));
+  const isWaitingForInUse = $derived(pending.isPending && (!isInUse || !pending.hasShownLongEnough));
   // The badge that follows the ring waits for the ring to fade out, so the two never show together.
   let hasShownRing = false;
   $effect(() => {
@@ -221,28 +159,15 @@
 
     return null;
   }
-  const confirmDetail = $derived.by(() => {
-    if (isInUse) {
-      return "This uninstalls the theme from your Edge profile, and Edge goes back to its default theme.";
-    }
-
-    return "This uninstalls the theme from your Edge profile.";
-  });
-  let isConfirmOpen = $state(false);
-
-  function confirmRemove() {
-    isConfirmOpen = false;
-    onremove?.();
-  }
 </script>
 
 <Grid
   class="theme-row"
   automationName={theme.name}
-  ongotfocus={() => (hasFocus = true)}
-  onlostfocus={() => (hasFocus = false)}
-  onpointerentered={() => (isHovered = true)}
-  onpointerexited={() => (isHovered = false)}
+  ongotfocus={() => (reveal.setFocused(true))}
+  onlostfocus={() => (reveal.setFocused(false))}
+  onpointerentered={() => (reveal.setHovered(true))}
+  onpointerexited={() => (reveal.setHovered(false))}
 >
   {#if canReorder}
     <Border class="theme-row-grip">
@@ -314,7 +239,7 @@
   <StackPanel class="theme-row-modes">
     {#each MODES as mode (mode)}
       <Grid class="mode-slot">
-        <Border class="badge badge-in-use mode-badge" opacity={badgeOpacity(mode)}>
+        <Border class="badge badge-in-use mode-badge" opacity={reveal.badgeOpacity(mode)}>
           <StackPanel class="mode-content">
             <FontIcon class="mode-badge-icon" glyph={MODE_GLYPH[mode]} />
             <TextBlock class="badge-in-use-text">{MODE_TEXT[mode]}</TextBlock>
@@ -325,7 +250,7 @@
           automationId="assign-{mode}-{theme.id}"
           automationName="Use {theme.name} when Windows is {mode}"
           onclick={() => assign(mode)}
-          opacity={buttonOpacity(mode)}
+          opacity={reveal.buttonOpacity(mode)}
         >
           <StackPanel class="mode-content">
             <FontIcon class="mode-icon" glyph={MODE_GLYPH[mode]} />
@@ -335,40 +260,7 @@
       </Grid>
     {/each}
   </StackPanel>
-  {#if shouldConfirmRemove}
-    <Button
-      style:opacity={sideOpacity}
-      class="theme-row-remove"
-      automationId="remove-{theme.id}"
-      automationName="Remove {theme.name}"
-      isEnabled={isOwn}
-    >
-      <FontIcon class="theme-row-icon" glyph={FluentGlyph.Cancel} />
-      {#snippet flyout()}
-        <Flyout bind:open={isConfirmOpen}>
-          <StackPanel class="confirm">
-            <TextBlock class="confirm-title">Remove {theme.name} from Edge?</TextBlock>
-            <TextBlock class="confirm-detail">{confirmDetail}</TextBlock>
-            <StackPanel class="confirm-buttons">
-              <Button automationId="confirm-remove-{theme.id}" onclick={confirmRemove}>Remove</Button>
-              <Button automationId="cancel-remove-{theme.id}" onclick={() => (isConfirmOpen = false)}>Cancel</Button>
-            </StackPanel>
-          </StackPanel>
-        </Flyout>
-      {/snippet}
-    </Button>
-  {:else}
-    <Button
-      style:opacity={sideOpacity}
-      class="theme-row-remove"
-      automationId="remove-{theme.id}"
-      automationName="Remove {theme.name}"
-      isEnabled={isOwn}
-      onclick={() => onremove?.()}
-    >
-      <FontIcon class="theme-row-icon" glyph={FluentGlyph.Cancel} />
-    </Button>
-  {/if}
+  <ThemeRemove {isFixed} {isInUse} {onremove} opacity={sideOpacity} {shouldConfirmRemove} {theme} />
 </Grid>
 
 <style>
@@ -441,30 +333,6 @@
     gap: 4px;
     align-self: center;
     justify-self: center;
-  }
-
-  .theme-row-remove {
-    grid-column: 4;
-    margin-left: 8px;
-  }
-
-  .confirm {
-    gap: 8px;
-    max-width: 280px;
-  }
-
-  .confirm-title {
-    -winui-based-on: BodyStrongTextBlockStyle;
-  }
-
-  .confirm-detail {
-    color: var(--text-fill-color-secondary);
-    text-wrap: wrap;
-  }
-
-  .confirm-buttons {
-    flex-direction: row;
-    gap: 8px;
   }
 
   .badge {
