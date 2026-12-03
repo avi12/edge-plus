@@ -8,7 +8,7 @@
 #include "chrome/pane/grip.h"
 #include "chrome/pane/overlay.h"
 #include "chrome/tabs/live_preview.h"
-#include "chrome/tabs/tabdrag.h"
+#include "chrome/tabs/drag/tabdrag_dock.h"
 #include "find/find.h"
 #include "layout/anim.h"
 #include "permissions/protocol_handlers.h"

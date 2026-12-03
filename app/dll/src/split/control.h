@@ -8,6 +8,8 @@
 #include "chrome/pane/drag.h"
 #include "chrome/pane/menu.h"
 #include "chrome/tabs/tabdrag.h"
+#include "chrome/tabs/drag/tabdrag_state.h"
+#include "chrome/tabs/drag/tabdrag_simulate.h"
 #include "chrome/tabs/tabrows.h"
 #include "core/channel.h"
 #include "core/log.h"

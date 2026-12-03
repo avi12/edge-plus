@@ -7,7 +7,7 @@
 #include "chrome/pane/drag.h"
 #include "chrome/pane/grip.h"
 #include "chrome/pane/menu.h"
-#include "chrome/tabs/tabdrag.h"
+#include "chrome/tabs/drag/tabdrag_dock.h"
 #include "core/channel.h"
 #include "edge/api/ui/events.h"
 #include "edge/api/split/split_controls.h"

@@ -94,6 +94,7 @@ class FeatureRule {
     [FeatureRule]@{ Match = 'layout/'; Features = @('Split') }
     [FeatureRule]@{ Match = 'chrome/pane/'; Features = @('Split') }
     [FeatureRule]@{ Match = 'chrome/tabs/tabdrag.h'; Features = @('Split') }
+    [FeatureRule]@{ Match = 'chrome/tabs/drag/'; Features = @('Split') }
     [FeatureRule]@{ Match = 'chrome/tabs/tabrows.h'; Features = @('Split') }
     [FeatureRule]@{ Match = 'chrome/tabs/tab_views.h'; Features = @('Split') }
     [FeatureRule]@{ Match = 'chrome/tabs/tab_shape.h'; Features = @('CyberpunkSkin') }
