@@ -7,6 +7,7 @@
 #include "assistant/ask_text.h"
 #include "assistant/assistant.h"
 #include "assistant/assistant_chat.h"
+#include "assistant/chat_session.h"
 #include "edge/api/window/browser.h"
 #include "edge/api/find_bar/find_bar.h"
 #include "edge/api/page/scripts.h"
