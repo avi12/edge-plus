@@ -9,7 +9,7 @@
 #include "chrome/pane/grip.h"
 #include "chrome/tabs/drag/tabdrag_state.h"
 #include "chrome/tabs/drag/tabdrag_dock.h"
-#include "chrome/tabs/tabrows.h"
+#include "chrome/tabs/rows/tabrows_bounds.h"
 #include "core/log.h"
 #include "edge/api/binding.h"
 #include "edge/api/window/browser.h"

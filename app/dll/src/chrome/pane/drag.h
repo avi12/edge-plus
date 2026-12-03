@@ -16,7 +16,8 @@
 #include "chrome/pane/overlay.h"
 #include "layout/repaint.h"
 #include "split/split_ops.h"
-#include "chrome/tabs/tabrows.h"
+#include "chrome/tabs/rows/tabrows_bounds.h"
+#include "chrome/tabs/rows/tabrows_detach.h"
 #include "layout/state.h"
 
 namespace edgeplus::drag {

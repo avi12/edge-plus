@@ -14,6 +14,7 @@
 #include "chrome/tabs/tab_shape.h"
 #include "chrome/tabs/tabdrag.h"
 #include "chrome/tabs/tabrows.h"
+#include "chrome/tabs/rows/tabrows_detach.h"
 #include "chrome/toolbar/omnibox_frame.h"
 #include "core/log.h"
 #include "edge/api/binding.h"
