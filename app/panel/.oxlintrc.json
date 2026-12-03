@@ -15,7 +15,7 @@
   "ignorePatterns": ["node_modules/**", "src-tauri/**", ".winapp/**", "ui/protocol.g.ts"],
   "overrides": [
     {
-      "files": ["ui/window/theming/ThemingBody.svelte", "ui/window/theming/ThemeRow.svelte"],
+      "files": ["ui/window/theming/ThemingBody.svelte", "ui/window/theming/row/ThemeRow.svelte"],
       "rules": { "house/positional-parameters": "off" }
     },
     {

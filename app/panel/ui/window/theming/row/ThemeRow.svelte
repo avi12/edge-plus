@@ -1,7 +1,7 @@
 <script lang="ts">
   import { createThemePending } from "./theme-pending.svelte.ts";
   import { createThemeReveal } from "./theme-reveal.svelte.ts";
-  import { ColorModeName, ThemeBadgeName } from "./theme-vocabulary.ts";
+  import { ColorModeName, ThemeBadgeName } from "#src/window/theming/theme-vocabulary.ts";
   import ThemeRemove from "./ThemeRemove.svelte";
   import type { ColorMode, ThemeBadge, ThemeRow } from "#src/protocol.g.ts";
   import { cubicOut } from "svelte/easing";

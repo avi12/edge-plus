@@ -3,7 +3,7 @@
   import { movedIds } from "./reorder-math.ts";
   import { ThemeReorder } from "./theme-reorder.svelte.ts";
   import { ThemeBadgeName } from "./theme-vocabulary.ts";
-  import ThemeRow from "./ThemeRow.svelte";
+  import ThemeRow from "./row/ThemeRow.svelte";
   import type { ColorMode, ThemeRow as Row } from "#src/protocol.g.ts";
   import CardDescription from "#src/window/cards/CardDescription.svelte";
   import { CssVisibility } from "#src/window/style/css-visibility.ts";
