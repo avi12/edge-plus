@@ -4,6 +4,7 @@
 #include <span>
 #include <string>
 #include "assistant/ask_text.h"
+#include "assistant/ask_reply.h"
 #include "find/text/web_text.h"
 #include "find/search/find_scripts.h"
 

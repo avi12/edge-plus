@@ -6,7 +6,7 @@
 #include <map>
 #include <string>
 #include <utility>
-#include "assistant/ask_text.h"
+#include "assistant/ask_reply.h"
 #include "assistant/chat_scripts.h"
 #include "assistant/chat_target.h"
 #include "edge/api/window/browser.h"

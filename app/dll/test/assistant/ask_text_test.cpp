@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include "assistant/ask_reply.h"
 #include "assistant/ask_text.h"
 
 using namespace edgeplus::ask_text;

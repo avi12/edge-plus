@@ -5,6 +5,7 @@
 #include <string>
 #include <vector>
 #include "assistant/ask_text.h"
+#include "assistant/ask_reply.h"
 #include "assistant/assistant.h"
 #include "assistant/assistant_chat.h"
 #include "assistant/chat_session.h"

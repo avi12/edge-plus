@@ -2,7 +2,7 @@
 // waiting for the panel, waiting for the reply, stopping. UI thread only.
 #pragma once
 #include <windows.h>
-#include "assistant/ask_text.h"
+#include "assistant/ask_reply.h"
 #include "assistant/chat_scripts.h"
 #include "assistant/chat_target.h"
 #include "edge/api/window/copilot_panel.h"
