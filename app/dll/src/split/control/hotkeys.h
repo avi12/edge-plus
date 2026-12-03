@@ -7,7 +7,7 @@
 #include "edge/api/window/browser.h"
 #include "layout/tree/pane_tree.h"
 #include "layout/state.h"
-#include "split/split_data.h"
+#include "split/split_members.h"
 #include "split/split_ops.h"
 
 namespace edgeplus::control {

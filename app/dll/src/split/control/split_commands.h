@@ -16,6 +16,8 @@
 #include "layout/state.h"
 #include "split/control/browser_windows.h"
 #include "split/split_data.h"
+#include "split/split_create.h"
+#include "split/split_members.h"
 #include "split/split_ops.h"
 
 namespace edgeplus::control {

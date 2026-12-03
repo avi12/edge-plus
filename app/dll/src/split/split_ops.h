@@ -20,6 +20,8 @@
 #include "layout/tree/pane_tree.h"
 #include "layout/geometry.h"
 #include "split/split_data.h"
+#include "split/split_create.h"
+#include "split/split_members.h"
 #include "layout/anim.h"
 #include "layout/repaint.h"
 
