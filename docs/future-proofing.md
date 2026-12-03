@@ -60,7 +60,7 @@ hash, and every feature that uses the entry stands down.
 Every entry carries the features that use it, from three sources the
 generator adds up (it never takes one away):
 
-- the `offsets.h` banner it sits under (`EdgePlus.Signatures.psm1`);
+- the `offsets.h` banner it sits under (`tools/re/lib/signatures/Features.ps1`);
 - usage: each feature's own source files (the same module lists them) and
   every entry they reach, directly or through the `edge/api/` helpers;
 - `hooks.h`: every `Install(Feature::kX, ...)` names the feature its hook

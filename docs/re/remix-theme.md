@@ -20,7 +20,7 @@ msedge.dll 158 disassembly; **[unit]** `test/theme/follow/followed_pages_test.cp
 - `theme_follow.h`'s three detours (`EdgeComputePreferredColorScheme`,
   `WebContentsImpl_GetColorProvider`, `ThemeService_GetColorProviderKey`) are
   shared; no new RVA. They are installed when either feature is available. The
-  entries carry both feature bits (`EdgePlus.Signatures.psm1`), so the remix switch
+  entries carry both feature bits (`tools/re/lib/signatures/Features.ps1`), so the remix switch
   stands down alone when one is unplaced.
 - Wire: `remixThemeActive`, appended after the hold id (wire 244 bytes), so a config
   file written before it still loads, as off. Panel: `Feature::RemixTheme`, serde
