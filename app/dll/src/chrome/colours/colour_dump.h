@@ -1,6 +1,6 @@
 // colour_dump.h — what Edge's ColorProvider answers, and which colours a view
 // asks for, by name: tools for finding the id a piece of UI draws with (a
-// script's tools, the way tabrows.h's Dump is). UI thread for the commands; the
+// script's tools, the way tabrows_dump.h's Dump is). UI thread for the commands; the
 // counting runs wherever the provider is read.
 #pragma once
 #include <algorithm>

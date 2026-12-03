@@ -33,7 +33,7 @@ reasoned from disassembly, not run.
 | sentence labels, prompts that fit a chat, reading its reply | `ask_text.h` | [unit] |
 | each assistant's name, page and selectors (one table) | `chat_target.h` | [unit] |
 | the scripts that arm, type into and read the chat page | `chat_scripts.h` | [run] |
-| a question's steps: the hidden chat page (or the panel), arm, read the answer | `assistant_chat.h` | [run] |
+| a question's steps: the hidden chat page (or the panel), arm, read the answer | `assistant_chat.h`, `chat_session.h`, `chat_steps.h` | [run] |
 | scripts run in the searched tab (isolated world) | `find_scripts.h` | [run] |
 | the hooks on Edge's find bar and the flow | `find.h`, `find_detours.h` and the other `find_*.h` | [run] |
 | the bar's RVAs / offsets / wrappers | `offsets.h`, `edge/api/find_bar/find_bar.h`, `edge/api/find_bar/find_bar_toggles.h` | [run] |
@@ -121,7 +121,7 @@ read. So a question takes the same path as a person's:
    answers, plus one sentence. Only the named sentences are highlighted, so an
    answer inside a paragraph marks just that part, and an answer spread over
    several paragraphs marks each sentence.
-3. `assistant_chat.h` calls `edge_copilot::utils::SendPageContextualPromptToChat`
+3. `chat_session.h` calls `edge_copilot::utils::SendPageContextualPromptToChat`
    (`0x93dc691`: `browser`, the text, a context string, a title, a bool;
    `edge::SendPromptToSidePanel`). The context string must be a valid, empty
    string: in 155.0.4283.62 a null one is read on the non-iframeless path and
@@ -148,7 +148,7 @@ read. So a question takes the same path as a person's:
    `RunScriptInFrame` runs ours in the isolated world. [run]
 5. `chat_scripts.h` arms the frame (remembers how many answers it held and the
    prompt), then reads it every 0.7 s until the answer stops growing, and
-   `assistant_chat.h` hands it back. `ParseAnswer` reads labels **only if they
+   `chat_steps.h` hands it back. `ParseAnswer` reads labels **only if they
    were offered in that prompt**.
 6. **The panel never opens, the first question included (156.0.4314.42).** The
    side panel is only a host for the chat page, and Edge itself can create that

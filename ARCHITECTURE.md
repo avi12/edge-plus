@@ -259,10 +259,10 @@ and splits without clicks.
 | Build check | `verify.h` | Refuses any build the offsets were not reversed against. |
 | Split model | `pane_tree.h` and the other `pane_*.h`, `dock.h`, `geom.h` | Pure logic: the layout tree, drop zones, rectangles. No Edge, no Win32. |
 | Split state | `state.h` | The tree of each split, keyed by its id. |
-| Split data | `split_data.h`, `split_ops.h` | Grows, shrinks and rebuilds Edge's split through its own calls. |
+| Split data | `split_data.h`, `split_create.h`, `split_members.h`, `split_ops.h` | Grows, shrinks and rebuilds Edge's split through its own calls. |
 | Geometry | `geometry.h`, `dividers.h`, `grip.h` | Lays out panes and their dividers and grips. |
-| Tab list | `tabrows.h`, `tab_list.h`, `tab_views.h` | Shows a split's tabs in rows that follow the panes. |
-| Tab drags | `tabdrag.h`, `drag.h` | Drags a tab into a split, Alt drops, and pane drags. |
+| Tab list | `tabrows.h`, `chrome/tabs/rows/`, `tab_list.h`, `tab_views.h` | Shows a split's tabs in rows that follow the panes. |
+| Tab drags | `tabdrag.h`, `chrome/tabs/drag/`, `drag.h` | Drags a tab into a split, Alt drops, and pane drags. |
 | Tab look | `tab_shape.h`, `tab_edge.h`, `cyberpunk_skin.h`, `theme_tone.h` | The Cyberpunk skin: cut corners and the red selected tab. |
 | Find, links, handlers | `find.h` and the other `find/**/find_*.h`, `links.h`, `protocol_handlers.h` | The enhanced find bar, split links, handler prompts. |
 | Repaint and motion | `repaint.h`, `anim.h`, `motion.h` | Forces panes to paint after a move; eases pane changes. |
@@ -275,7 +275,7 @@ Edge's split view only ever holds two panes. The DLL grows it past two:
    column nodes with weights. It is pure, so `app/dll/test/` can test
    it without Edge.
 2. **Edge's data.** The split's member tabs are the source of truth Edge uses
-   to feed panes. `split_data.h` changes them through Edge's own
+   to feed panes. `split_members.h` changes them through Edge's own
    `AddToSplitImpl` and `RemoveSplitImpl`, creating a new split under a new id
    each time, since Edge gives a changed split a new id.
 3. **Geometry.** The `CalculateProposedLayout` detour (`geometry.h`) lays out
