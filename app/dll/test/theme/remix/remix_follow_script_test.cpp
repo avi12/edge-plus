@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <string>
 #include "theme/remix/remix_follow_script.h"
+#include "theme/remix/remix_helper_script.h"
 
 using edgeplus::remix_follow_script::FollowModeScript;
 using edgeplus::remix_page_helper::kHelperScript;

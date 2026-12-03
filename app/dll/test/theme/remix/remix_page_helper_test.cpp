@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <string>
 #include "theme/remix/remix_page_helper.h"
+#include "theme/remix/remix_helper_script.h"
 
 using edgeplus::remix_page_helper::kHelperScript;
 using edgeplus::remix_page_helper::PairLiteral;

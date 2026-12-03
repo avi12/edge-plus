@@ -2,6 +2,7 @@
 #include <cstdio>
 #include <string>
 #include "theme/remix/remix_arguments.h"
+#include "theme/remix/remix_helper_script.h"
 
 using edgeplus::remix_arguments::Outcome;
 using edgeplus::remix_arguments::WithColour;
