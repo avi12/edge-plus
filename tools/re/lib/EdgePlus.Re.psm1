@@ -88,7 +88,7 @@ function Initialize-Iced {
     if ('Iced.Intel.Decoder' -as [type]) {
         return
     }
-    $folder = Join-Path $PSScriptRoot "..\..\out\re\iced-$script:IcedVersion"
+    $folder = Join-Path $PSScriptRoot "..\..\..\out\re\iced-$script:IcedVersion"
     $library = Join-Path $folder 'Iced.dll'
     if (-not (Test-Path $library)) {
         New-Item -ItemType Directory -Force $folder | Out-Null

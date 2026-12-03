@@ -9,7 +9,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot 'EdgePlus.Re.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'lib/EdgePlus.Re.psm1') -Force
 
 if (-not $Dll) {
     $Dll = Get-EdgeDll

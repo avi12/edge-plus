@@ -23,7 +23,7 @@ curl -sL -A "Microsoft-Symbol-Server/10.0" -o "$CACHE/msedge.dll.pdb" \
 
 ```bash
 pwsh tools/re/Get-Symbols.ps1 "$CACHE" "*SplitTab*" "*MultiContents*"
-# -> "<rva>\t<undecorated name>"  (dbghelp through tools/re/Dbghelp.cs)
+# -> "<rva>\t<undecorated name>"  (dbghelp through tools/re/lib/Dbghelp.cs)
 ```
 
 ## Disassemble a named function, resolving call/lea targets to symbols
@@ -81,7 +81,7 @@ opening and a window further in) and is a `kFunction`, `kSite`, `kCallee` (found
 a caller's `call`), `kInside` (a fixed distance into a signed function) or `kData` (the
 RIP displacement of a signed function that addresses it, or a neighbour `dataDelta`
 away). Which banner or name of `offsets.h` belongs to which feature is
-`EdgePlus.Signatures.psm1`'s; the byte work is `Signatures.cs`, on the Iced decoder.
+`lib/EdgePlus.Signatures.psm1`'s; the byte work is `lib/Signatures.cs`, on the Iced decoder.
 About 15 s per run.
 
 `Measure-Signatures.ps1 -Out report.json -Build 'a=<dll>,<offsets.h>', 'b=...'` measures

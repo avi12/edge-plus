@@ -1,6 +1,6 @@
 // body.h — whether the code an entry stands on is still the code it was
 // reversed from: its body (signature_table.h) hashed the way the generator
-// hashed it (tools/re/Signatures.cs, BodyHash), every moving 4-byte field taken
+// hashed it (tools/re/lib/Signatures.cs, BodyHash), every moving 4-byte field taken
 // as zero. Pure: the bytes come in, a yes or no goes out.
 #pragma once
 #include <cstdint>

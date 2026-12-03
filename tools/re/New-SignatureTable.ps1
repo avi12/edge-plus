@@ -53,7 +53,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-Import-Module (Join-Path $PSScriptRoot 'EdgePlus.Signatures.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'lib/EdgePlus.Signatures.psm1') -Force
 
 [string] $applicationFolder = 'C:\Program Files (x86)\Microsoft\Edge\Application'
 [string] $signatureTableHeader = Join-Path $PSScriptRoot '..\..\app\dll\src\edge\resolve\signature_table.h'

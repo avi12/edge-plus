@@ -19,7 +19,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-Import-Module (Join-Path $PSScriptRoot 'EdgePlus.Re.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'lib/EdgePlus.Re.psm1') -Force
 
 $isPdb = $Source.EndsWith('.pdb', [StringComparison]::OrdinalIgnoreCase)
 $symbols = if ($isPdb) { Open-Symbols $Source } else { Open-Symbols (Get-EdgeDll) $Source }

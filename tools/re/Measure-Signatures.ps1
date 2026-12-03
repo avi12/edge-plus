@@ -36,7 +36,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-Import-Module (Join-Path $PSScriptRoot 'EdgePlus.Signatures.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'lib/EdgePlus.Signatures.psm1') -Force
 Initialize-Signatures
 
 [int] $sizeTolerancePercent = 25

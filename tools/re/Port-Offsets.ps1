@@ -57,7 +57,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
-Import-Module (Join-Path $PSScriptRoot 'EdgePlus.Re.psm1') -Force
+Import-Module (Join-Path $PSScriptRoot 'lib/EdgePlus.Re.psm1') -Force
 Initialize-Dbghelp
 
 [uint64] $shapeBytes = 96
