@@ -172,7 +172,6 @@ inline constexpr uint8_t kStockIndexCap = 2;
       edge155::rva::WebContentsImpl_GetColorProvider,
       edge155::rva::ThemeService_GetColorProviderKey,
       edge155::rva::RenderFrameHostImpl_ExecuteJavaScriptInIsolatedWorld,
-      edge155::rva::RegisterProtocolHandlerPermissionRequest_PermissionDecided,
       edge155::rva::ChromeDevToolsManagerDelegate_AcceptDebugging,
       edge155::rva::DebuggingPrompt_Constructor,
       edge155::rva::DebuggingPrompt_Answer,

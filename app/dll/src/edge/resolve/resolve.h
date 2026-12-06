@@ -214,7 +214,8 @@ enum class RunMode {
   }
 
   outcome.availableFeatures =
-      static_cast<uint16_t>(signatures::kEveryFeature & ~unresolvedFeatures);
+      static_cast<uint16_t>(signatures::kEveryFeature & ~unresolvedFeatures &
+                            ~edge155::kFeaturesAwaitingPort);
   outcome.resolvedEntries = placed.size();
   if (isApplying) {
     // An entry stays usable while at least one feature that calls it is
