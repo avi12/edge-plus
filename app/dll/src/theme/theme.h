@@ -88,9 +88,10 @@ inline void Repaint(void* hwnd) {
   PostMessageW(window, WM_THEMECHANGED, 0, 0);
 }
 
-// A reinstall lands asynchronously, so the apply is retried a few times.
+// A reinstall lands asynchronously, so the apply is retried for about a
+// minute: a Store theme's download alone was seen to outlast 9 seconds on 159.
 inline constexpr UINT kInstallRetryDelayMs = 1500;
-inline constexpr int kMaxInstallRetries = 6;
+inline constexpr int kMaxInstallRetries = 40;
 inline constinit int g_installRetries = 0;
 
 // A thread timer, not a window one: a fresh launch was seen to lose the window
