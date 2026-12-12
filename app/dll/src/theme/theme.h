@@ -146,6 +146,13 @@ inline void Apply(void* hwnd, bool isDark) {
   if (isDisabled) {
     edge::EnableDisabledExtension(profile, wanted.value);
   }
+  if (isDisabled) {
+    edge::ExtensionState stateAfter = edge::ExtensionState::kAbsent;
+    edge::ExtensionById(profile, wanted.value, &stateAfter);
+    Log("[theme] after enabling, %.*s is %s", static_cast<int>(wanted.length),
+        wanted.value,
+        stateAfter == edge::ExtensionState::kEnabled ? "enabled" : "still off");
+  }
   g_ownSwitch.Started(std::string_view(wanted.value, wanted.length),
                       GetTickCount64());
   edge::ThemeSetFromExtension(themeService, extension);
