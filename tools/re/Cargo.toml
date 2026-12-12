@@ -1,0 +1,86 @@
+[package]
+name = "edge-re"
+version = "0.1.0"
+edition = "2021"
+description = "msedge.dll analysis for Edge+: disassembly, cross-build function matching, the offsets.h port and the signature table"
+license = "Apache-2.0"
+publish = false
+
+[[bin]]
+name = "edge-re"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "=4.6.10", features = ["derive"] }
+iced-x86 = { version = "=1.21.0", default-features = false, features = ["std", "decoder", "intel", "instr_info"] }
+memchr = "=2.8.4"
+rayon = "=1.12.0"
+regex = "=1.13.2"
+windows = { version = "=0.62.2", features = ["Win32_Foundation", "Win32_System_Diagnostics_Debug", "Win32_System_Threading"] }
+
+[profile.release]
+debug = false
+codegen-units = 1
+lto = "thin"
+
+# avi12-lint:begin rust-config (generated from rust-config-avi12; edit avi12-rust.local.toml)
+[lints.rust]
+# dbghelp (the PDB commands) is reached through FFI in src/pdb/dbghelp.rs; each block has a SAFETY comment
+unsafe_code = "allow"
+unsafe_op_in_unsafe_fn = "deny"
+unused_qualifications = "warn"
+unused_mut = "deny"
+unused_imports = "deny"
+unused_variables = "deny"
+unused_must_use = "deny"
+dead_code = "deny"
+non_camel_case_types = "deny"
+non_snake_case = "deny"
+non_upper_case_globals = "deny"
+# narrowest-visibility
+unreachable_pub = "deny"
+# public-api-docs
+missing_docs = "deny"
+[lints.clippy]
+all = { level = "warn", priority = -1 }
+pedantic = { level = "warn", priority = -1 }
+# Documentation of Result and panics is public-API prose; missing_docs covers the rest
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+module_name_repetitions = "allow"
+# A pedantic hint that every pure function carry #[must_use]; rustc unused_must_use covers real results
+must_use_candidate = "allow"
+# no-unchecked-unwrap
+unwrap_used = "deny"
+expect_used = "deny"
+panic = "deny"
+indexing_slicing = "deny"
+# no-unchecked-cast
+as_conversions = "deny"
+cast_possible_truncation = "deny"
+undocumented_unsafe_blocks = "deny"
+# no-suppression
+allow_attributes = "deny"
+allow_attributes_without_reason = "deny"
+# todo-needs-owner
+todo = "deny"
+unimplemented = "deny"
+dbg_macro = "deny"
+# identifier-length (the idioms are in clippy.toml)
+min_ident_chars = "deny"
+# early-return
+needless_return = "deny"
+redundant_else = "deny"
+collapsible_else_if = "deny"
+# size-limits, max-nesting (thresholds in clippy.toml)
+cognitive_complexity = "deny"
+too_many_lines = "deny"
+too_many_arguments = "deny"
+# no-floating-result
+let_underscore_future = "deny"
+# banned-apis (the list is in clippy.toml)
+disallowed_methods = "deny"
+disallowed_types = "deny"
+disallowed_macros = "deny"
+
+# avi12-lint:end

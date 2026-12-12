@@ -20,3 +20,6 @@ dist-app/
 # Editor settings
 .idea/
 .vscode/
+
+# The edge-re crate (tools/re)
+tools/re/target/

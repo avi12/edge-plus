@@ -1,0 +1,5 @@
+# Exemptions of this crate from the house lint levels (rust-config-avi12), each with its reason
+
+[rust]
+# dbghelp (the PDB commands) is reached through FFI in src/pdb/dbghelp.rs; each block has a SAFETY comment
+unsafe_code = "allow"
