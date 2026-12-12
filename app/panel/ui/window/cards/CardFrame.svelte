@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { CssVisibility } from "#src/window/style/css-visibility.ts";
+  import "../style/visibility.css";
+  import { invisibleWhen } from "#src/window/style/visibility.ts";
   import { type CardLabel, provideCardLabel } from "./card-label.ts";
   import type { Snippet } from "svelte";
   import { elementRef } from "winui-svelte";
@@ -33,8 +34,7 @@
     <StackPanel class="card-words">
       {@render children()}
       <TextBlock
-        style:visibility={hasNote ? CssVisibility.VISIBLE : CssVisibility.HIDDEN}
-        class="note"
+        class="note {invisibleWhen(!hasNote)}"
       >{note}</TextBlock>
     </StackPanel>
     <Border class="card-end">

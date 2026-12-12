@@ -1,0 +1,8 @@
+/* Hidden but still taking its room, so the layout around it stays put. */
+.invisible {
+  visibility: hidden;
+}
+
+.transparent {
+  opacity: 0;
+}

@@ -6,7 +6,8 @@
   import ThemeRow from "./row/ThemeRow.svelte";
   import type { ColorMode, ThemeRow as Row } from "#src/protocol.g.ts";
   import CardDescription from "#src/window/cards/CardDescription.svelte";
-  import { CssVisibility } from "#src/window/style/css-visibility.ts";
+  import "../style/visibility.css";
+  import { invisibleWhen } from "#src/window/style/visibility.ts";
   import { untrack } from "svelte";
   import { flip } from "svelte/animate";
   import { SvelteSet } from "svelte/reactivity";
@@ -138,8 +139,7 @@
     theme={defaultTheme}
   />
   <StackPanel
-    style:visibility={hasThemes ? CssVisibility.VISIBLE : CssVisibility.HIDDEN}
-    class="themes"
+    class="themes {invisibleWhen(!hasThemes)}"
     automationHelpText="Drag a theme, or press Alt+Up or Alt+Down, to move it in this list."
     automationName="Themes"
   >

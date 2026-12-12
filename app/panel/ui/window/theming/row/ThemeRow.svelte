@@ -1,4 +1,6 @@
 <script lang="ts">
+  import "../../style/visibility.css";
+  import { transparentWhen } from "#src/window/style/visibility.ts";
   import { createThemePending } from "./theme-pending.svelte.ts";
   import { createThemeReveal } from "./modes/theme-reveal.svelte.ts";
   import { MODES } from "./theme-row-vocabulary.ts";
@@ -34,8 +36,6 @@
     isUsedNow = false
   }: Props = $props();
 
-  const SHOWN = 1;
-  const HIDDEN = 0;
   function isAssigned(mode: ColorMode) {
     return theme.badges.includes(mode);
   }
@@ -55,13 +55,6 @@
     isSettled: () => MODES.some(isAssigned) && isInUse
   });
 
-  const sideOpacity = $derived.by(() => {
-    if (isFixed) {
-      return HIDDEN;
-    }
-
-    return SHOWN;
-  });
   const isInUse = $derived(theme.badges.includes(ThemeBadgeName.inUse));
   const isWaitingForInUse = $derived(pending.isPending && (!isInUse || !pending.hasShownLongEnough));
 </script>
@@ -76,7 +69,7 @@
 >
   {#if canReorder}
     <Border class="theme-row-grip">
-      <FontIcon style:opacity={sideOpacity} class="theme-row-icon" glyph={FluentGlyph.GripperBarHorizontal} />
+      <FontIcon class="theme-row-icon {transparentWhen(isFixed)}" glyph={FluentGlyph.GripperBarHorizontal} />
     </Border>
   {/if}
   <StackPanel class="theme-row-main">
@@ -86,7 +79,7 @@
     <ThemeBadges {isInUse} {isWaitingForInUse} {theme} />
   </StackPanel>
   <ThemeModeButtons onassign={assign} {reveal} {theme} />
-  <ThemeRemove {isFixed} {isInUse} {onremove} opacity={sideOpacity} {shouldConfirmRemove} {theme} />
+  <ThemeRemove {isFixed} {isInUse} {onremove} {shouldConfirmRemove} {theme} />
 </Grid>
 
 <style>

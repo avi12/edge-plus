@@ -1,7 +1,8 @@
 <script lang="ts">
   import type { View } from "#src/protocol.g.ts";
   import { usePanel } from "#src/window/host/panel.svelte.ts";
-  import { CssVisibility } from "#src/window/style/css-visibility.ts";
+  import "../style/visibility.css";
+  import { invisibleWhen } from "#src/window/style/visibility.ts";
   import { pausedNotice } from "#src/window/wording/shared-wording.ts";
   import { InfoBar, TextBlock } from "winui-svelte/components";
   import { InfoBarSeverity } from "winui-svelte/enums";
@@ -16,7 +17,7 @@
   const buildNotice = $derived(pausedNotice(view));
 </script>
 
-<TextBlock style:visibility={view.isEdgeRunning ? CssVisibility.HIDDEN : CssVisibility.VISIBLE} class="open-edge-hint">
+<TextBlock class="open-edge-hint {invisibleWhen(view.isEdgeRunning)}">
   Open Edge to apply changes.
 </TextBlock>
 <InfoBar isClosable={false} isOpen={buildNotice.length > 0} message={buildNotice} severity={InfoBarSeverity.Warning} />
