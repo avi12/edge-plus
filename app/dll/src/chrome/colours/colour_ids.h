@@ -15,6 +15,7 @@
 #include <cstring>
 #include <string_view>
 #include <vector>
+#include "chrome/colours/colour_ids_stripped.g.h"
 #include "chrome/colours/colour_roles.h"
 #include "core/log.h"
 #include "edge/offsets.h"
@@ -182,6 +183,14 @@ inline void Resolve() {
   }
   Log("[colours] reading Edge's colour name tables");
   std::vector<NamedId> table = ReadNameTables(base);
+  // A build that dropped the name strings (159) gets the ids derived from the
+  // 158 tables instead.
+  const bool isStripped = table.empty();
+  if (isStripped) {
+    for (const StrippedId& stripped : kStrippedBuildIds) {
+      table.push_back({stripped.name, stripped.id});
+    }
+  }
   Log("[colours] read %zu names", table.size());
   std::sort(table.begin(), table.end(),
             [](const NamedId& first, const NamedId& second) {

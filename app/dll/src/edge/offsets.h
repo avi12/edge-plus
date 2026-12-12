@@ -1179,16 +1179,16 @@ inline constexpr int VTABCOLOR_tab_background_text = 0x2b;  // (+1 incognito)
 // EdgeTabStyle::GetTabBackgroundColor (rva 0x2921c40) reads 0xaca + 2 * !focused
 // for the active tab (an inactive tab reads 0xacd / 0xace). A vertical tab
 // reads the theme pack's VTABCOLOR ids instead.
-inline constexpr int UICOLOR_active_tab_background_focused = 0xaca;
-inline constexpr int UICOLOR_active_tab_background_unfocused = 0xacc;
-inline constexpr int UICOLOR_tab_foreground_first = 0xadb;
-inline constexpr int UICOLOR_tab_foreground_last = 0xade;
+inline constexpr int UICOLOR_active_tab_background_focused = 0xadb;
+inline constexpr int UICOLOR_active_tab_background_unfocused = 0xadd;
+inline constexpr int UICOLOR_tab_foreground_first = 0xaec;
+inline constexpr int UICOLOR_tab_foreground_last = 0xaef;
 // The audio/alert icon of the ACTIVE tab: tabs::GetAlertIndicatorColor (rva
 // 0x2aaf228) indexes [alert kind][active][window focus] tables (rva 0x12c0bea0,
 // 0x12c0bee0); these are their active-tab entries. Seen live (155): a playing
 // tab's speaker was the last one.
-inline constexpr int UICOLOR_active_tab_alert[] = {
-    0xabf, 0xac0, 0xac3, 0xac4, 0xabb, 0xabc, 0xc06, 0xc08, 0xc04};
+inline constexpr int UICOLOR_active_tab_alert[] = {0xad0, 0xad1, 0xad4, 0xad5,
+                                                   0xc26, 0xc28, 0xc24};
 // WebContentsImpl::GetController is a bare `lea rax, [this + 0x280]`.
 inline constexpr uintptr_t WEBCONTENTS_controller = 0x280;
 // content::ReloadType::NORMAL.
