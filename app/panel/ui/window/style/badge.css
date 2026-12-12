@@ -18,3 +18,10 @@
   color: var(--text-fill-color-secondary);
   -winui-based-on: CaptionTextBlockStyle;
 }
+
+/* The badge line of a theme row: its height and opacity animate in the component. */
+.theme-row-badges {
+  flex-direction: row;
+  gap: 4px;
+  margin-top: 2px;
+}

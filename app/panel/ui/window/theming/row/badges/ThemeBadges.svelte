@@ -1,11 +1,9 @@
 <script lang="ts">
   import "../../../style/badge.css";
-  import { BADGE_MILLISECONDS, slideLine } from "./badge-motion.ts";
   import ThemeBadge from "./ThemeBadge.svelte";
   import { BADGE_TEXT } from "#src/window/theming/row/theme-row-vocabulary.ts";
   import type { ThemeRow } from "#src/protocol.g.ts";
   import { ThemeBadgeName } from "#src/window/theming/theme-vocabulary.ts";
-  import { fade } from "svelte/transition";
   import { Grid, ProgressRing, StackPanel, TextBlock } from "winui-svelte/components";
 
   interface Props {
@@ -26,7 +24,10 @@
   const hasBadges = $derived(listedBadges.length > 0 || isInUseShown || isWaitingForInUse);
 
   // The badge that follows the ring waits for the ring to fade out, so the two never show together.
-  let hasShownRing = false;
+  let hasShownRing = $state(false);
+  // Whether each part has ever been shown: before that it rests hidden, after it fades out.
+  let hasShownLine = $state(false);
+  let hasShownBadge = $state(false);
   $effect(() => {
     if (isWaitingForInUse) {
       hasShownRing = true;
@@ -34,56 +35,177 @@
       hasShownRing = false;
     }
   });
-  function inUseDelay() {
-    if (hasShownRing) {
-      return BADGE_MILLISECONDS;
+  $effect(() => {
+    if (hasBadges) {
+      hasShownLine = true;
     }
+  });
+  $effect(() => {
+    if (isInUseShown) {
+      hasShownBadge = true;
+    }
+  });
 
-    return 0;
-  }
+  // One state per part: resting hidden, open, or closed after having been open. The classes are
+  // written out whole, since the stylesheet check reads them at build time.
+  const lineClass = $derived(
+    hasBadges ? "theme-row-badges badge-line badge-line-open" : hasShownLine ? "theme-row-badges badge-line badge-line-closed" : "theme-row-badges badge-line"
+  );
+  const ringClass = $derived(
+    isWaitingForInUse ? "in-use-ring in-use-ring-open" : hasShownRing ? "in-use-ring in-use-ring-closed" : "in-use-ring"
+  );
+  const isFollowingRing = $derived(hasShownRing && isInUseShown);
+  const badgeClass = $derived(
+    isInUseShown
+      ? isFollowingRing
+        ? "badge badge-in-use badge-in-use-open badge-in-use-after-ring"
+        : "badge badge-in-use badge-in-use-open"
+      : hasShownBadge
+        ? "badge badge-in-use badge-in-use-closed"
+        : "badge badge-in-use"
+  );
+  const isSlotOpen = $derived(isInUseShown || isWaitingForInUse);
+  const slotClass = $derived(
+    isSlotOpen ? "in-use-slot in-use-slot-open" : hasShownBadge || hasShownRing ? "in-use-slot in-use-slot-closed" : "in-use-slot"
+  );
 </script>
 
-<!-- The default theme's only badge is "In use": its line slides open and shut, so the rows below glide. -->
-{#if hasBadges}
-  <border transition:slideLine={{ duration: BADGE_MILLISECONDS }}>
-    <StackPanel class="theme-row-badges">
-      {#each listedBadges as badge (badge)}
-        <ThemeBadge {badge} {theme} />
-      {/each}
-      <!-- One cell for the ring and the badge, so the ring fades out where "In use" fades in. Each has its
-           own block, so the fade plays when it comes or goes, and not when the row is made. -->
-      {#if isInUseShown || isWaitingForInUse}
-        <Grid class="in-use-slot">
-          {#if isWaitingForInUse}
-            <border class="in-use-ring" transition:fade|global={{ duration: BADGE_MILLISECONDS }}>
-              <ProgressRing class="in-use-spinner" isActive />
-            </border>
-          {/if}
-          {#if isInUseShown}
-            <border
-              class="badge badge-in-use" in:fade|global={{
-                duration: BADGE_MILLISECONDS,
-                delay: inUseDelay()
-              }} out:fade|global={{ duration: BADGE_MILLISECONDS }}>
-              <TextBlock class="badge-in-use-text">{BADGE_TEXT.inUse}</TextBlock>
-            </border>
-          {/if}
-        </Grid>
-      {/if}
-    </StackPanel>
-  </border>
-{/if}
+<!-- The default theme's only badge is "In use": its line slides open and shut, so the rows below glide.
+     Everything stays mounted and a class switches state, so the exits play in CSS alone. -->
+  <StackPanel class={lineClass}>
+    {#each listedBadges as badge (badge)}
+      <ThemeBadge {badge} {theme} />
+    {/each}
+    <!-- One cell for the ring and the badge, so the ring fades out where "In use" fades in. -->
+    <Grid class={slotClass}>
+      <border class={ringClass}>
+        <ProgressRing class="in-use-spinner" isActive={isWaitingForInUse} />
+      </border>
+      <border class={badgeClass}>
+        <TextBlock class="badge-in-use-text">{BADGE_TEXT.inUse}</TextBlock>
+      </border>
+    </Grid>
+  </StackPanel>
 
 <style>
-  .theme-row-badges {
-    flex-direction: row;
-    gap: 4px;
-    margin-top: 2px;
+  /* Waiting for a first badge: no room taken. */
+  .badge-line {
+    overflow: hidden;
+    height: 0;
+    opacity: 0;
+  }
+
+  .badge-line-open {
+    height: auto;
+    opacity: 1;
+    animation: badge-line-in 250ms ease-out backwards;
+  }
+
+  .badge-line-closed {
+    animation: badge-line-out 250ms ease-in forwards;
+  }
+
+  /* A badge's line: 18px of badge and its 2px margin. */
+  @keyframes badge-line-in {
+    from {
+      height: 0;
+      opacity: 0;
+    }
+
+    to {
+      height: 20px;
+      opacity: 1;
+    }
+  }
+
+  @keyframes badge-line-out {
+    from {
+      height: 20px;
+      opacity: 1;
+    }
+
+    to {
+      height: 0;
+      opacity: 0;
+    }
   }
 
   .in-use-slot {
-    min-width: 44px;
+    width: 0;
     height: 20px;
+  }
+
+  .in-use-slot-open {
+    width: 44px;
+  }
+
+  .in-use-slot-closed {
+    animation: in-use-slot-out 250ms ease-in forwards;
+  }
+
+  @keyframes in-use-slot-out {
+    from {
+      width: 44px;
+    }
+
+    to {
+      width: 0;
+    }
+  }
+
+  .in-use-ring,
+  .badge-in-use {
+    opacity: 0;
+  }
+
+  .in-use-ring-open,
+  .badge-in-use-open {
+    opacity: 1;
+    animation: part-in 250ms ease-out backwards;
+  }
+
+  .in-use-ring-closed,
+  .badge-in-use-closed {
+    animation: part-out 250ms ease-in forwards;
+  }
+
+  /* The badge that follows the ring waits for the ring to fade out. */
+  .badge-in-use-after-ring {
+    animation-delay: 250ms;
+  }
+
+  @keyframes part-in {
+    from {
+      opacity: 0;
+    }
+
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes part-out {
+    from {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0;
+    }
+  }
+
+  /* Windows' "Animation effects" switch is off. */
+  @media (prefers-reduced-motion: reduce) {
+    .badge-line-open,
+    .badge-line-closed,
+    .in-use-slot-closed,
+    .in-use-ring-open,
+    .in-use-ring-closed,
+    .badge-in-use-open,
+    .badge-in-use-closed {
+      animation-duration: 0ms;
+      animation-delay: 0ms;
+    }
   }
 
   .in-use-spinner {
