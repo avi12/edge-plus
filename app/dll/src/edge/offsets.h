@@ -26,7 +26,7 @@ inline constexpr int kVersionRevision = 55;
 // this build yet: they keep 158.0.4370.45's addresses, so the DLL stands them
 // down (resolve.h) instead of hooking code they do not point at. Protocol
 // handlers, enhanced find and Ask Copilot, and the tab live preview.
-inline constexpr uint16_t kFeaturesAwaitingPort = 0x3fe;
+inline constexpr uint16_t kFeaturesAwaitingPort = 0x7e;
 // The preferred load address the PDB and the disassembly are written against.
 inline constexpr uintptr_t kImageBase = 0x180000000;
 
@@ -263,7 +263,7 @@ inline constexpr uintptr_t View_ctor = 0x1124a0a;
 // EdgeTabStyleViews_GetPath_setRectXY_return, so the tab's shape is decided there.
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath = 0x1149240;
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_setRectXY_return =
-    0x2665396;
+    0x1149970;
 // SkPath& SkPath::arcTo(this, SkPoint radii, float rotation, ArcSize, Direction,
 // SkPoint end): how GetPath rounds each corner of a horizontal tab's outline. It
 // makes four arcs, in order: the left foot (a concave tail from the bottom, one
@@ -271,35 +271,35 @@ inline constexpr uintptr_t EdgeTabStyleViews_GetPath_setRectXY_return =
 // the right foot. Their return addresses are below.
 inline constexpr uintptr_t SkPath_arcTo = 0x114ad70;
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_leftFoot_return =
-    0x2665145;
+    0x1149769;
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_topLeftArc_return =
-    0x26651aa;
+    0x11497cc;
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_topRightArc_return =
-    0x2665223;
+    0x1149847;
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_rightFoot_return =
-    0x266529f;
+    0x11498c1;
 // A vertical tab's outline (pathTypes 0 and 1) is built by the same four arcs,
 // except that its fourth, the bottom-right corner, is a call at its own return
 // address: it ends one radius in from the right side, at the tab's bottom.
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_bottomRightArc_return =
-    0xa31e5c1;
+    0xa1e4121;
 // A vertical tab's outline: GetPath builds an SkRRect (setRectXY, above) and adds
 // it to the path with SkPath::addRRect(this, const SkRRect&, direction,
 // startIndex), whose call returns to EdgeTabStyleViews_GetPath_addRRect_return.
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_addRRect_return =
-    0x26653af;
-inline constexpr uintptr_t SkPath_addRRect = 0x2665620;
+    0x1149989;
+inline constexpr uintptr_t SkPath_addRRect = 0x2503850;
 // SkPath& SkPath::moveTo(this, SkPoint).
-inline constexpr uintptr_t SkPath_moveTo = 0x12a7a40;
+inline constexpr uintptr_t SkPath_moveTo = 0x114ab00;
 // SkPath& SkPath::lineTo(this, SkPoint): the call in GetPath, returning to
 // EdgeTabStyleViews_GetPath_topEdge_return, draws the top edge from the top-left
 // corner to where the top-right arc begins.
-inline constexpr uintptr_t SkPath_lineTo = 0x12a9da0;
-inline constexpr uintptr_t EdgeTabStyleViews_GetPath_topEdge_return = 0x26651e9;
+inline constexpr uintptr_t SkPath_lineTo = 0x1103eb0;
+inline constexpr uintptr_t EdgeTabStyleViews_GetPath_topEdge_return = 0x114980d;
 // The lineTo after the top-right arc draws the right side down to where the
 // right foot (or a vertical tab's bottom-right arc) begins.
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_rightEdge_return =
-    0x266525a;
+    0x114987d;
 // EdgeTabStrip::UpdateDropShadow (rva 0x2a55440) shadows the horizontal strip's
 // active tab, outlined by GetPath (pathType 1) through the call returning to
 // EdgeTabStrip_UpdateDropShadow_activeTabPath_return. When that tab is in a
@@ -340,7 +340,7 @@ inline constexpr uintptr_t Canvas_DrawRoundRect = 0xe8202ca;
 inline constexpr uintptr_t Canvas_DrawRect = 0x25034a4;
 // SkRRect::setRectRadii(this, const SkRect*, const SkVector radii[4]): the
 // radii run upper-left, upper-right, lower-right, lower-left.
-inline constexpr uintptr_t SkRRect_setRectRadii = 0x34bf80;
+inline constexpr uintptr_t SkRRect_setRectRadii = 0x2d1c40;
 // (view, const std::optional<gfx::Size>*): {int width, int height, bool}.
 inline constexpr uintptr_t View_SetPreferredSize = 0x292c0d4;
 // (view, const gfx::Rect&)
@@ -571,7 +571,7 @@ inline constexpr uintptr_t
 // notifies, which repaints the browser in place — Edge's own path, live, no
 // restart. (RevertToExtensionTheme only re-enables an already-enabled theme
 // extension, so it does not switch the active theme.)
-inline constexpr uintptr_t ThemeService_DoSetTheme = 0xf80c810;
+inline constexpr uintptr_t ThemeService_DoSetTheme = 0xf59dd78;
 // void ThemeService::OnThemeBuiltFromExtension(this, const std::string& id,
 // scoped_refptr<BrowserThemePack>, bool suppress_infobar): where DoSetTheme's
 // asynchronous pack build lands, and the one place every route that makes a
@@ -596,7 +596,7 @@ inline constexpr uintptr_t ExtensionRegistrar_Get = 0x28a4fa8;
 // void ExtensionRegistrar::EnableExtension(this, const std::string& id): moves
 // the extension from the disabled set to the enabled one. It CHECKs that the
 // extension is in the disabled set, so only call it for one found there.
-inline constexpr uintptr_t ExtensionRegistrar_EnableExtension = 0xf5ce880;
+inline constexpr uintptr_t ExtensionRegistrar_EnableExtension = 0xf8cdf10;
 // A theme once removed from Edge's extensions page is recorded in the profile's
 // "external uninstalls" and the external-extension loader never installs it
 // again, however often its registry entry is read. ExtensionPrefs::Get takes the
@@ -607,7 +607,7 @@ inline constexpr uintptr_t ExtensionRegistrar_EnableExtension = 0xf5ce880;
 inline constexpr uintptr_t ExtensionPrefs_Get = 0x2539ac6;
 inline constexpr uintptr_t ExtensionPrefs_ClearExternalExtensionUninstalled =
     0xf3d33e0;
-inline constexpr uintptr_t ExternalProviderManager_Get = 0x2c2f710;
+inline constexpr uintptr_t ExternalProviderManager_Get = 0x28ae64e;
 inline constexpr uintptr_t ExternalProviderManager_CheckForExternalUpdates =
     0x28a4102;
 // void ThemeService::UseDefaultTheme(this): drop any extension theme. Used when
@@ -653,12 +653,12 @@ inline constexpr uintptr_t DistilledPagePrefs_SetTheme = 0x1068a9d0;
 // ChromeContentBrowserClient::OverrideWebPreferences (and its after-navigation
 // and need-update siblings); out->+0 is the preferred color scheme as blink
 // stores it (0 = dark, 1 = light), out->+4 the root scrollbar scheme (1 = dark).
-inline constexpr uintptr_t EdgeComputePreferredColorScheme = 0xe9a9c7a;
+inline constexpr uintptr_t EdgeComputePreferredColorScheme = 0xe8616f8;
 // void WebContentsImpl::OnColorProviderChanged(this): `this` is the contents'
 // ColorProviderSourceObserver subobject (off::WEBCONTENTS_color_observer). It
 // tells the contents' observers, which makes a WebUI page fetch its colors.css
 // again, then recomputes the web preferences (prefers-color-scheme).
-inline constexpr uintptr_t WebContentsImpl_OnColorProviderChanged = 0x2e190d0;
+inline constexpr uintptr_t WebContentsImpl_OnColorProviderChanged = 0x2c81360;
 // void NavigationControllerImpl::Reload(this, ReloadType, bool
 // check_for_repost): the controller is embedded in the WebContentsImpl at
 // off::WEBCONTENTS_controller.
@@ -680,7 +680,7 @@ inline constexpr uintptr_t WebContentsImpl_GetColorProvider = 0x11b3320;
 // out, const ColorProviderKey& nativeKey, Profile*): fills the key the browser's
 // color provider is built from and returns `out`. Its mode starts as the OS's
 // and is replaced only when the Appearance setting says Light or Dark.
-inline constexpr uintptr_t ThemeService_GetColorProviderKey = 0x10a76c0;
+inline constexpr uintptr_t ThemeService_GetColorProviderKey = 0x103a25a;
 // bool BrowserThemePack::GetColor(this, int id, SkColor* out): a theme
 // extension's color for `id`, false when the theme did not set it. Its colors
 // are a table of 8-byte {int id, SkColor} entries.
@@ -707,14 +707,14 @@ inline constexpr uintptr_t
 // return addresses of its two EdgeGetTabBackgroundColor calls (the active and
 // the inactive fill), which it blends into a tab's hover target.
 inline constexpr uintptr_t
-    EdgeTabStyleViews_CalculateTargetColors_active_return = 0x27353fd;
+    EdgeTabStyleViews_CalculateTargetColors_active_return = 0x26137ad;
 inline constexpr uintptr_t
-    EdgeTabStyleViews_CalculateTargetColors_inactive_return = 0x273540f;
+    EdgeTabStyleViews_CalculateTargetColors_inactive_return = 0x26137bf;
 // EdgeTabStyleViews::PaintTab's cold part: after a SaveLayerAlpha at the tab's
 // hover (throb) value it paints the tab as active (PaintTabBackground, active =
 // true); this is that call's return address.
 inline constexpr uintptr_t EdgeTabStyleViews_PaintTab_hover_layer_return =
-    0xa31f45a;
+    0xa1e4e9d;
 // void EdgeTabStyleViews::PaintBackgroundStroke(this, gfx::Canvas*, SkColor):
 // PaintTabBackground calls it after the fill with ColorProvider::GetColor(
 // 0xb12, 0xb13 when the widget is not active; 156 ids, not re-checked). It
@@ -743,7 +743,7 @@ inline constexpr uintptr_t Font_ctor_name_size = 0x23cd40e;
 inline constexpr uintptr_t FontList_ctor_font = 0x2e4626c;
 inline constexpr uintptr_t FontList_copy_ctor = 0x10388e4;
 // int gfx::FontList::GetFontSize(this): the primary font's pixel size.
-inline constexpr uintptr_t FontList_GetFontSize = 0x10e02de;
+inline constexpr uintptr_t FontList_GetFontSize = 0x1071b5e;
 // unique_ptr<views::Background>* LocationBarView::EdgeCreateRoundRectBackground(
 // this, out, SkColor background, SkColor stroke, SkBlendMode (3, src-over),
 // bool antialias, bool shouldBorderScale): Chromium's
@@ -758,7 +758,7 @@ inline constexpr uintptr_t FontList_GetFontSize = 0x10e02de;
 inline constexpr uintptr_t LocationBarView_EdgeCreateRoundRectBackground =
     0x255910e;
 inline constexpr uintptr_t LocationBarView_RefreshBackground_background_return =
-    0x26aa4c8;
+    0x2558bfe;
 // void* views::BubbleBorder::GetInsets(this, gfx::Insets* out) const: returns
 // `out`, filled {top, left, bottom, right}. Reached through the border's
 // vtable slot 2 (vtable 0x11a6f9e0, the menu's plain BubbleBorder; two
@@ -801,9 +801,9 @@ inline constexpr uintptr_t ContentSettingRPHBubbleModel_CommitChanges =
 // (a `vcall'{56}` thunk); for this model that slot holds the base class's empty
 // virtual below, so it is the one place that sees Done as distinct from every
 // other way the bubble closes.
-inline constexpr uintptr_t ContentSettingRPHBubbleModel_vftable = 0x11713520;
+inline constexpr uintptr_t ContentSettingRPHBubbleModel_vftable = 0x11f5bd30;
 // The shared empty virtual (`ret`) the slot holds before we point it at ours.
-inline constexpr uintptr_t ContentSettingBubbleModel_EmptyVirtual = 0xe99e270;
+inline constexpr uintptr_t ContentSettingBubbleModel_EmptyVirtual = 0xe856cb0;
 // void RegisterProtocolHandlerPermissionRequest::PermissionDecided(this,
 // const Decision* decision): Edge's permission prompt (the user-gesture path).
 // With a decision, 0 (Allow) accepts and EVERY other value ignores - including
@@ -811,14 +811,14 @@ inline constexpr uintptr_t ContentSettingBubbleModel_EmptyVirtual = 0xe99e270;
 // No decision (the prompt dismissed) does nothing. Decision layout:
 // off::PERMISSION_DECISION_*.
 inline constexpr uintptr_t
-    RegisterProtocolHandlerPermissionRequest_PermissionDecided = 0xc660410;
+    RegisterProtocolHandlerPermissionRequest_PermissionDecided = 0x1079d9e0;
 // Lifting the blocks: once a handler is ignored, Edge drops every later request
 // from it, so the icon never returns. While the feature turns on, the DLL
 // lifts each one with Edge's own call (the bubble's Allow path makes it too).
 // ProtocolHandlerRegistry* ProtocolHandlerRegistryFactory::GetForBrowserContext(
 // BrowserContext*): the profile's registry (GetServiceForBrowserContext, create).
 inline constexpr uintptr_t ProtocolHandlerRegistryFactory_GetForBrowserContext =
-    0x29b81a6;
+    0x26d1528;
 // void ProtocolHandlerRegistry::RemoveIgnoredHandler(this, const
 // ProtocolHandler& handler, bool save): erases the handler from the user's
 // ignored list and, unless policy also ignores it, from the live ignored list
@@ -827,7 +827,7 @@ inline constexpr uintptr_t ProtocolHandlerRegistryFactory_GetForBrowserContext =
 // `handler` while shifting the very vector it erases from, so `handler` must
 // be a copy, never an element of that list.
 inline constexpr uintptr_t ProtocolHandlerRegistry_RemoveIgnoredHandler =
-    0xc662b6e;
+    0x1079e424;
 // ProtocolHandler::ProtocolHandler(this, const ProtocolHandler& other): the
 // copy constructor (what vector<ProtocolHandler>'s copy, used by
 // GetIgnoredHandlers, calls per element), not the by-field one.
@@ -846,19 +846,19 @@ inline constexpr uintptr_t ChromeDevToolsManagerDelegate_AcceptDebugging =
 // dialog, and void Answer(this, AcceptConnectionResult), behind each button,
 // runs the callback, closes the dialog and frees the controller.
 inline constexpr uintptr_t DebuggingPrompt_Constructor = 0x10d39e82;
-inline constexpr uintptr_t DebuggingPrompt_Answer = 0x10ee8212;
+inline constexpr uintptr_t DebuggingPrompt_Answer = 0x10d39ee8;
 // Releases the BindState a callback holds (its destructor), given a pointer to
 // that one pointer.
-inline constexpr uintptr_t CallbackHolder_Release = 0x109fea0;
+inline constexpr uintptr_t CallbackHolder_Release = 0x1031d00;
 
 // --- the browser assistant's toolbar button ---
 // The button's vftables (one per base; EdgeCopilotToolbarLabelButton has
 // multiple inheritance). A view is a chat button when its object+0 vptr is any
 // of these, so the recognition does not depend on which base is primary.
 inline constexpr uintptr_t CopilotButton_vftables[] = {
-    0x12283910, 0x12283930, 0x12283950, 0x12283970, 0x122839b0, 0x12283a00,
-    0x12283a18, 0x12283a30, 0x12283a60, 0x12283b10, 0x12283b30, 0x12283b70,
-    0x12283b88, 0x12283ba0, 0x12283bd0, 0x12283be8, 0x11a52478, 0x11bf1a88};
+    0x12059170, 0x12059190, 0x120591b0, 0x120591d0, 0x12059210, 0x12059260,
+    0x12059278, 0x12059290, 0x120592c0, 0x12059370, 0x12059390, 0x120593d0,
+    0x120593e8, 0x12059400, 0x12059430, 0x12059448, 0x11a52478, 0x11bf1a88};
 
 // The vftable of an EdgeTab's view. One class serves both layouts: a row of the
 // vertical tab list and a tab of the horizontal strip share it (found by
@@ -870,38 +870,38 @@ inline constexpr uintptr_t EdgeTab_vftable = 0x123b7d28;
 // and its accessible name from the formatted string "$1 menu"; the vftables
 // are matched like the chat button's.
 inline constexpr uintptr_t CopilotDropdownButton_vftables[] = {
-    0x11873530, 0x11873550, 0x11873570, 0x11873590, 0x118735d0,
-    0x11873620, 0x11873638, 0x11873650, 0x11873680, 0x11873730,
-    0x11873750, 0x11873790, 0x118737a8, 0x11c1e868};
+    0x12058c80, 0x12058ca0, 0x12058cc0, 0x12058ce0, 0x12058d20,
+    0x12058d70, 0x12058d88, 0x12058da0, 0x12058dd0, 0x12058e80,
+    0x12058ea0, 0x12058ee0, 0x12058ef8, 0x11c1e868};
 // bool IsConsumerCopilotLabelButtonWithDropdownEnabled(bool): the one question
 // EdgeToolbarView::CreateDiscoverButtonIfNecessary asks (through
 // IsCopilotLabeledButtonWithDropdownEnabled) before building the chevron's
 // split-button container for a personal profile; false builds the bare chat
 // button. See docs/re/removed-gemini-integration.md section 12.
 inline constexpr uintptr_t Copilot_IsConsumerLabelButtonWithDropdownEnabled =
-    0x30974ab;
+    0x2a22759;
 // void EdgeToolbarView::CreateDiscoverButtonIfNecessary(this = the toolbar's
 // secondary base, EDGETOOLBAR_discoverBase into the toolbar): builds the chat
 // button, inside a split-button container with its chevron when
 // IsConsumerCopilotLabelButtonWithDropdownEnabled says so. It does not check
 // for a button already built, and stores the new one in EDGETOOLBAR_chatButton.
 inline constexpr uintptr_t EdgeToolbarView_CreateDiscoverButtonIfNecessary =
-    0x30972d0;
+    0x2a224d0;
 // --- running a script in a page, and reading a tab ---
 // RenderFrameHost* WebContentsImpl::GetPrimaryMainFrame(this): `mov rax,
 // [rcx+0x968]; ret`, the one-line getter in the block that also holds
 // GetController (158: it sat at +0x980 in 157, in the same block).
-inline constexpr uintptr_t WebContentsImpl_GetPrimaryMainFrame = 0x1210980;
+inline constexpr uintptr_t WebContentsImpl_GetPrimaryMainFrame = 0x11ba2b0;
 // WebContentsImpl::ForEachRenderFrameHost(this, FunctionRef<void(RenderFrameHost*)>*):
 // every frame of a page, main frame first. A FunctionRef is {object, invoker}:
 // the invoker is called (object, frame). RenderFrameHostImpl::GetLastCommittedURL
 // (frame) is the frame's GURL.
-inline constexpr uintptr_t WebContentsImpl_ForEachRenderFrameHost = 0x261e2e0;
-inline constexpr uintptr_t RenderFrameHostImpl_GetLastCommittedURL = 0x1208c80;
+inline constexpr uintptr_t WebContentsImpl_ForEachRenderFrameHost = 0x24f31a0;
+inline constexpr uintptr_t RenderFrameHostImpl_GetLastCommittedURL = 0x11b9d20;
 // const std::string& GURL::spec(this).
 inline constexpr uintptr_t GURL_spec = 0x1034bb0;
 // bool RenderFrameHostImpl::IsRenderFrameLive(this): false for a discarded tab.
-inline constexpr uintptr_t RenderFrameHostImpl_IsRenderFrameLive = 0x1208d20;
+inline constexpr uintptr_t RenderFrameHostImpl_IsRenderFrameLive = 0x1038d20;
 // void RenderFrameHostImpl::ExecuteJavaScriptInIsolatedWorld(this,
 // const std::u16string*, JavaScriptResultCallback* (a OnceCallback<void(Value)>,
 // moved from), int worldId). The main-world ExecuteJavaScript CHECKs
@@ -921,23 +921,23 @@ inline constexpr uintptr_t RenderFrameHostImpl_CanExecuteJavaScript = 0xf226356;
 // BindStateBase::BindStateBase(this, polymorphic_invoke, destructor): refcount 1
 // at +0, invoke at +8, destructor at +0x10, the default cancellation query at
 // +0x18; a BindState's bound state starts at BINDSTATE_first_bound_argument.
-inline constexpr uintptr_t BindStateBase_ctor = 0x10a0420;
+inline constexpr uintptr_t BindStateBase_ctor = 0x1032520;
 // The native find bar (docs/re/find-bar.md). FindBarView is the bar's content
 // view; its text field's edits end in Find(this, const u16string_view*), and
 // Enter and the arrow buttons in FindNext(this, bool reverse), which reads the
 // text field itself. Both go on to FindTabHelper::StartFinding.
-inline constexpr uintptr_t FindBarView_Find = 0xa087080;
-inline constexpr uintptr_t FindBarView_FindNext = 0xa085a20;
+inline constexpr uintptr_t FindBarView_Find = 0xfd792ae;
+inline constexpr uintptr_t FindBarView_FindNext = 0xfd790f0;
 // bool HandleKeyEvent(this = the FindBarView's TextfieldController subobject,
 // Textfield*, const ui::KeyEvent&): Enter starts the search itself (FindNext is
 // inlined into it), so Enter needs its own hook.
-inline constexpr uintptr_t FindBarView_HandleKeyEvent = 0xa086b90;
+inline constexpr uintptr_t FindBarView_HandleKeyEvent = 0xfd79780;
 // void UpdateForResult(this, const FindNotificationDetails&, const
 // std::u16string& findText): the "n/m" label and the buttons' enabled state.
-inline constexpr uintptr_t FindBarView_UpdateForResult = 0xa085dd4;
+inline constexpr uintptr_t FindBarView_UpdateForResult = 0xfd792f6;
 // void EndFindSession(this, ?, bool): the bar is closing (Esc, the X, a click
 // into the page); FindBarView::EndFindSession ends in it.
-inline constexpr uintptr_t FindBarController_EndFindSession = 0xb208166;
+inline constexpr uintptr_t FindBarController_EndFindSession = 0x101d64ec;
 // Copilot's side panel, the path the page's "Ask Copilot" menu uses.
 // edge_copilot::utils::SendPageContextualPromptToChatImpl(
 // BrowserWindowInterface* browser, const std::string& pageText, <unused>,
@@ -948,14 +948,14 @@ inline constexpr uintptr_t FindBarController_EndFindSession = 0xb208166;
 // public SendPageContextualPromptToChat: since 156 it empties a prompt that is
 // not a short run of letters and digits (Edge's own menu passes a code there).
 inline constexpr uintptr_t CopilotUtils_SendPageContextualPromptToChatImpl =
-    0x95eb2a4;
+    0xf9c60d6;
 // bool edge_copilot::utils::IsUndersideChatVisible(BrowserWindowInterface*):
 // whether Copilot's side panel is open in that window.
 inline constexpr uintptr_t CopilotUtils_IsUndersideChatVisible = 0x24f876d;
 // void edge_copilot::utils::CloseUndersideChat(BrowserWindowInterface*, bool):
 // closes the side panel, as the panel page's own close message does (it passes
 // true: OnPostMessageClosePane).
-inline constexpr uintptr_t CopilotUtils_CloseUndersideChat = 0x95e78f7;
+inline constexpr uintptr_t CopilotUtils_CloseUndersideChat = 0xf9c5854;
 // void edge_copilot::utils::FrontLoadSidePaneImmediate(
 // base::WeakPtr<BrowserWindowInterface>): Edge's own preload of the side
 // panel's chat. For the iframeless panel (no host manager) it asks the window's
@@ -965,11 +965,11 @@ inline constexpr uintptr_t CopilotUtils_CloseUndersideChat = 0x95e78f7;
 // (16 bytes) is passed by address and destroyed by the callee. Its caller
 // FrontLoadUndersideChatForImmediateUse first asks IsFrontLoadPossible (memory,
 // efficiency mode, prefs), which we skip. [infer from its disassembly; run]
-inline constexpr uintptr_t CopilotUtils_FrontLoadSidePaneImmediate = 0x95e7f6d;
+inline constexpr uintptr_t CopilotUtils_FrontLoadSidePaneImmediate = 0xf9c5a17;
 // base::WeakPtr<BrowserWindowInterface> GetWeakPtr(this = the browser BrowserOf
 // returns, WeakPtr* out): what IframelessPromptDispatcher binds the browser
 // with (the PDB names it Browser::GetWeakPtr).
-inline constexpr uintptr_t Browser_GetWeakPtr = 0x2d5f560;
+inline constexpr uintptr_t Browser_GetWeakPtr = 0x2bfbed0;
 // The request the side panel's chat page is sent, and the function that delivers
 // it with no panel UI: IframelessPromptDispatcher::DispatchAskCopilotToDocument(
 // RenderFrameHost* chatFrame, const AskCopilotRequest&) checks the frame is
@@ -977,57 +977,57 @@ inline constexpr uintptr_t Browser_GetWeakPtr = 0x2d5f560;
 // extension event OnAskCopilot in that document. SendPageContextualPromptToChat
 // builds the request with exactly these calls. [infer from its disassembly; run]
 // AskCopilotRequest::AskCopilotRequest(this) / ~AskCopilotRequest(this)
-inline constexpr uintptr_t AskCopilotRequest_ctor = 0xc6017c4;
-inline constexpr uintptr_t AskCopilotRequest_dtor = 0xc601840;
+inline constexpr uintptr_t AskCopilotRequest_ctor = 0x10783de2;
+inline constexpr uintptr_t AskCopilotRequest_dtor = 0x10783e6a;
 // std::string::operator=(std::string& dest, const std::string& source)
-inline constexpr uintptr_t StdString_assign = 0x11111da;
+inline constexpr uintptr_t StdString_assign = 0x1041376;
 // std::optional<std::string>::operator=(optional&, const std::string&)
-inline constexpr uintptr_t OptionalString_assignString = 0x274b0d2;
+inline constexpr uintptr_t OptionalString_assignString = 0x25fe8f2;
 // std::optional<std::string>::operator=(optional&, const char (&)[1])
-inline constexpr uintptr_t OptionalString_assignEmpty = 0x6346e68;
+inline constexpr uintptr_t OptionalString_assignEmpty = 0xec100e4;
 inline constexpr uintptr_t
-    IframelessPromptDispatcher_DispatchAskCopilotToDocument = 0x95f31a0;
+    IframelessPromptDispatcher_DispatchAskCopilotToDocument = 0xf9c7b6a;
 // static content::WebContentsImpl::GetAllWebContents(out): hidden return pointer
 // in rcx. What it fills is not a begin/end vector: its first word points at the
 // WebContents pointers and its second is their count. The panel is the one whose
 // URL is edge://discover-chat-v2/ (the "iframeless" panel has no host manager:
 // CopilotSidePanelController::GetHostManagerForBrowser answers null for it).
-inline constexpr uintptr_t WebContentsImpl_GetAllWebContents = 0x26a3756;
+inline constexpr uintptr_t WebContentsImpl_GetAllWebContents = 0x2543176;
 // views::Textfield::GetText(this, std::u16string_view* out): fills `out`.
-inline constexpr uintptr_t Textfield_GetText = 0x10bed0e;
+inline constexpr uintptr_t Textfield_GetText = 0x1057806;
 // The bar's options (the "..." button): an inline FindOptionsControlView, a
 // column of FindInPageOptionToggleViews (Match case, Whole word, Match
 // diacritics), each a title label and an EdgeToggleButton. See
 // docs/re/find-bar.md.
 // void EdgeMaybeAddFindOptionsView(this = FindBarView, bool): builds the options
 // view the first time the bar needs it.
-inline constexpr uintptr_t FindBarView_EdgeMaybeAddFindOptionsView = 0xa088a9e;
+inline constexpr uintptr_t FindBarView_EdgeMaybeAddFindOptionsView = 0xfd79ed4;
 // void EdgeToggleFindOptions(this = FindBarView, ...): shows or hides the view.
-inline constexpr uintptr_t FindBarView_EdgeToggleFindOptions = 0xa0887ee;
+inline constexpr uintptr_t FindBarView_EdgeToggleFindOptions = 0xfd79dec;
 // void PreferredSizeChanged(this = FindBarView): the bar re-measures itself.
-inline constexpr uintptr_t FindBarView_PreferredSizeChanged = 0xa087d60;
+inline constexpr uintptr_t FindBarView_PreferredSizeChanged = 0xfd79a70;
 // void AddFindInPageOptionChildView(this = FindOptionsControlView, int id, int
 // width, FindBarHost*): builds toggle `id` at the end of the column (one per
 // id; Edge builds 0..2 and its title text for any other id is empty).
 inline constexpr uintptr_t FindOptionsControlView_AddFindInPageOptionChildView =
-    0xcd1d4fa;
+    0x10959d7a;
 // void OnButtonToggled(this = FindInPageOptionToggleView): the toggle button's
 // click callback; it flips Edge's own state for the id and re-runs the search.
 inline constexpr uintptr_t FindInPageOptionToggleView_OnButtonToggled =
-    0xcd1e030;
+    0x1095a170;
 // void EdgeOnActiveWebContentsChanged(this = FindInPageOptionToggleView): run
 // for each switch when the bar is shown again (and on a tab change); it sets the
 // switch from edge::GetFindInPageOptionToggleValue(the tab's find helper, id),
 // which is false for any id but Edge's own, with no OnButtonToggled callback.
 inline constexpr uintptr_t
-    FindInPageOptionToggleView_EdgeOnActiveWebContentsChanged = 0xcd1e610;
+    FindInPageOptionToggleView_EdgeOnActiveWebContentsChanged = 0x1095a460;
 // bool views::EdgeToggleButton::GetIsOn(this) and void SetIsOn(this, bool).
-inline constexpr uintptr_t EdgeToggleButton_GetIsOn = 0xb5e82f6;
-inline constexpr uintptr_t EdgeToggleButton_SetIsOn = 0xb5e8324;
+inline constexpr uintptr_t EdgeToggleButton_GetIsOn = 0x103456da;
+inline constexpr uintptr_t EdgeToggleButton_SetIsOn = 0x103456f6;
 // void views::View::SetEnabled(this, bool).
 inline constexpr uintptr_t View_SetEnabled = 0x115798c;
 // void views::Label::SetText(this, const std::u16string_view*).
-inline constexpr uintptr_t Label_SetText = 0x1188320;
+inline constexpr uintptr_t Label_SetText = 0x1121e50;
 // views::Label::Label(this, const std::u16string_view* text, int text_context,
 // int text_style, gfx::DirectionalityMode (5th, on the stack)): the overload
 // FindBarMatchCountLabel's constructor calls (context 5, its own style, mode 0).
@@ -1039,11 +1039,11 @@ inline constexpr uintptr_t Label_vftable = 0x12417f28;
 // void views::Label::SetEnabledColor(this, ui::ColorVariant): the variant is 8
 // bytes passed by value (a colour or a colour id, its index byte at +4); it
 // lands in LABEL_requested_enabled_color.
-inline constexpr uintptr_t Label_SetEnabledColor = 0x10c9930;
+inline constexpr uintptr_t Label_SetEnabledColor = 0x10684d0;
 // void views::Label::SetFontList(this, const gfx::FontList&) and
 // const gfx::FontList& views::Textfield::GetFontList(this) (its RenderText's).
 inline constexpr uintptr_t Label_SetFontList = 0x2a885b0;
-inline constexpr uintptr_t Textfield_GetFontList = 0x10f968e;
+inline constexpr uintptr_t Textfield_GetFontList = 0x107faee;
 
 // --- live tab hover preview (docs/re/live-preview.md) ---
 // A hovered tab's card already shows a frame from Edge's own continuous tab
@@ -1076,15 +1076,15 @@ inline constexpr uintptr_t ThumbnailCaptureDriver_OnCooldownEnded_stop_return =
 // void TabHoverCardThumbnailObserver::Observe(this, ThumbnailImage*): a hover
 // card's thumbnail subscription begins (once per hover / tab retarget) — the
 // moment a preview is on screen and frames are wanted.
-inline constexpr uintptr_t TabHoverCardThumbnailObserver_Observe = 0x9140f94;
+inline constexpr uintptr_t TabHoverCardThumbnailObserver_Observe = 0xf6bfc9e;
 // void TabHoverCardController::OnCardClosing(this): the hover card's definitive
 // teardown (once per close).
-inline constexpr uintptr_t TabHoverCardController_OnCardClosing = 0xa551f00;
+inline constexpr uintptr_t TabHoverCardController_OnCardClosing = 0xfec9468;
 // bool base::i18n::IsRTL(): Edge's UI runs right to left (its locale, or the
 // --force-ui-direction switch). Since 157 this is ICUIsRTL itself (156 had a
 // bare `jmp` to it), which asks GetForcedTextDirection and then the default ICU
 // locale; Views mirrors every tab by it.
-inline constexpr uintptr_t kBaseI18nIsRtl = 0x10a3f20;
+inline constexpr uintptr_t kBaseI18nIsRtl = 0x104a5b0;
 }  // namespace rva
 
 // --- entries the port to 159.0.4402.55 has not placed yet (docs/re/port-4402-55.md) ---
@@ -1093,107 +1093,9 @@ inline constexpr uintptr_t kBaseI18nIsRtl = 0x10a3f20;
 // and edge::At gives null for it. Delete a name from here once it is found.
 namespace unplaced {
 inline constexpr uintptr_t kRvas[] = {
-    rva::EdgeTabStyleViews_GetPath_setRectXY_return,
-    rva::EdgeTabStyleViews_GetPath_leftFoot_return,
-    rva::EdgeTabStyleViews_GetPath_topLeftArc_return,
-    rva::EdgeTabStyleViews_GetPath_topRightArc_return,
-    rva::EdgeTabStyleViews_GetPath_rightFoot_return,
-    rva::EdgeTabStyleViews_GetPath_bottomRightArc_return,
-    rva::EdgeTabStyleViews_GetPath_addRRect_return,
-    rva::SkPath_addRRect,
-    rva::SkPath_moveTo,
-    rva::SkPath_lineTo,
-    rva::EdgeTabStyleViews_GetPath_topEdge_return,
-    rva::EdgeTabStyleViews_GetPath_rightEdge_return,
-    rva::SkRRect_setRectRadii,
-    rva::ThemeService_DoSetTheme,
-    rva::ExtensionRegistrar_EnableExtension,
-    rva::ExternalProviderManager_Get,
-    rva::EdgeComputePreferredColorScheme,
-    rva::WebContentsImpl_OnColorProviderChanged,
-    rva::ThemeService_GetColorProviderKey,
-    rva::EdgeTabStyleViews_CalculateTargetColors_active_return,
-    rva::EdgeTabStyleViews_CalculateTargetColors_inactive_return,
-    rva::EdgeTabStyleViews_PaintTab_hover_layer_return,
-    rva::FontList_GetFontSize,
-    rva::LocationBarView_RefreshBackground_background_return,
-    rva::ContentSettingRPHBubbleModel_vftable,
-    rva::ContentSettingBubbleModel_EmptyVirtual,
-    rva::RegisterProtocolHandlerPermissionRequest_PermissionDecided,
-    rva::ProtocolHandlerRegistryFactory_GetForBrowserContext,
-    rva::ProtocolHandlerRegistry_RemoveIgnoredHandler,
-    rva::DebuggingPrompt_Answer,
-    rva::CallbackHolder_Release,
-    rva::CopilotButton_vftables[0],
-    rva::CopilotButton_vftables[1],
-    rva::CopilotButton_vftables[2],
-    rva::CopilotButton_vftables[3],
-    rva::CopilotButton_vftables[4],
-    rva::CopilotButton_vftables[5],
-    rva::CopilotButton_vftables[6],
-    rva::CopilotButton_vftables[7],
-    rva::CopilotButton_vftables[8],
-    rva::CopilotButton_vftables[9],
-    rva::CopilotButton_vftables[10],
-    rva::CopilotButton_vftables[11],
-    rva::CopilotButton_vftables[12],
-    rva::CopilotButton_vftables[13],
-    rva::CopilotButton_vftables[14],
-    rva::CopilotButton_vftables[15],
     rva::CopilotButton_vftables[16],
     rva::CopilotButton_vftables[17],
-    rva::CopilotDropdownButton_vftables[0],
-    rva::CopilotDropdownButton_vftables[1],
-    rva::CopilotDropdownButton_vftables[2],
-    rva::CopilotDropdownButton_vftables[3],
-    rva::CopilotDropdownButton_vftables[4],
-    rva::CopilotDropdownButton_vftables[5],
-    rva::CopilotDropdownButton_vftables[6],
-    rva::CopilotDropdownButton_vftables[7],
-    rva::CopilotDropdownButton_vftables[8],
-    rva::CopilotDropdownButton_vftables[9],
-    rva::CopilotDropdownButton_vftables[10],
-    rva::CopilotDropdownButton_vftables[11],
-    rva::CopilotDropdownButton_vftables[12],
     rva::CopilotDropdownButton_vftables[13],
-    rva::Copilot_IsConsumerLabelButtonWithDropdownEnabled,
-    rva::EdgeToolbarView_CreateDiscoverButtonIfNecessary,
-    rva::WebContentsImpl_GetPrimaryMainFrame,
-    rva::WebContentsImpl_ForEachRenderFrameHost,
-    rva::RenderFrameHostImpl_GetLastCommittedURL,
-    rva::RenderFrameHostImpl_IsRenderFrameLive,
-    rva::BindStateBase_ctor,
-    rva::FindBarView_Find,
-    rva::FindBarView_FindNext,
-    rva::FindBarView_HandleKeyEvent,
-    rva::FindBarView_UpdateForResult,
-    rva::FindBarController_EndFindSession,
-    rva::CopilotUtils_SendPageContextualPromptToChatImpl,
-    rva::CopilotUtils_CloseUndersideChat,
-    rva::CopilotUtils_FrontLoadSidePaneImmediate,
-    rva::Browser_GetWeakPtr,
-    rva::AskCopilotRequest_ctor,
-    rva::AskCopilotRequest_dtor,
-    rva::StdString_assign,
-    rva::OptionalString_assignString,
-    rva::OptionalString_assignEmpty,
-    rva::IframelessPromptDispatcher_DispatchAskCopilotToDocument,
-    rva::WebContentsImpl_GetAllWebContents,
-    rva::Textfield_GetText,
-    rva::FindBarView_EdgeMaybeAddFindOptionsView,
-    rva::FindBarView_EdgeToggleFindOptions,
-    rva::FindBarView_PreferredSizeChanged,
-    rva::FindOptionsControlView_AddFindInPageOptionChildView,
-    rva::FindInPageOptionToggleView_OnButtonToggled,
-    rva::FindInPageOptionToggleView_EdgeOnActiveWebContentsChanged,
-    rva::EdgeToggleButton_GetIsOn,
-    rva::EdgeToggleButton_SetIsOn,
-    rva::Label_SetText,
-    rva::Label_SetEnabledColor,
-    rva::Textfield_GetFontList,
-    rva::TabHoverCardThumbnailObserver_Observe,
-    rva::TabHoverCardController_OnCardClosing,
-    rva::kBaseI18nIsRtl,
 };
 }  // namespace unplaced
 
@@ -1355,7 +1257,7 @@ inline constexpr uintptr_t ECCV_buttons_iface = 0x340;
 // ControlButtons* (iface + 0x200)
 inline constexpr uintptr_t ECCV_control_buttons = 0x540;
 inline constexpr uintptr_t ECCV_vtbl_SetControlButtons = 0x10;
-inline constexpr size_t ControlButtons_size = 0x378;
+inline constexpr size_t ControlButtons_size = 0x360;
 inline constexpr size_t ControlButtons_button_size = 0x630;
 // sizeof(views::View): its subclasses' own fields start here (ControlButtons
 // @+0x330 its BrowserView, EdgeMultiContentsResizeArea @+0x330 its press point).
@@ -1410,11 +1312,11 @@ inline constexpr uintptr_t MENUITEM_icon_view = 0x410;
 inline constexpr size_t MENUITEM_layout_delegate = View_size;
 inline constexpr size_t EdgeResizeArea_size = 0x350;
 // a valid id (⋯'s); grip overrides the tooltip
-inline constexpr int ControlButtons_more_string_id = 0x4884;
+inline constexpr int ControlButtons_more_string_id = 0x41e2;
 // ui::MenuSeparatorType NORMAL_SEPARATOR.
 inline constexpr int MENU_normal_separator = 0;
 // The bar's buttons (InitButtons): ⋯ @+0x338, X @+0x348.
-inline constexpr uintptr_t ControlButtons_close_button = 0x348;
+inline constexpr uintptr_t ControlButtons_close_button = 0x340;
 // The ⋯ menu's items (SplitWindowControlMenu). BuildMenuModel adds them in
 // this order: 2, 3, 5, then 0 or 1 (the switch to the other orientation), 6
 // (with the link-mode feature), 4.
@@ -1521,7 +1423,7 @@ inline constexpr uintptr_t DRAGCONTEXT_vtbl_GetTabStripModel = 0x3c8;
 // the strip's OnMouseReleased (reason complete) and OnMouseCaptureLost
 // (capture lost) call.
 inline constexpr uintptr_t DRAGCONTEXT_vtbl_GetDragController = 0x3d0;
-inline constexpr uintptr_t DRAGCONTEXT_vtbl_EndDrag = 0x428;
+inline constexpr uintptr_t DRAGCONTEXT_vtbl_EndDrag = 0x430;
 
 // --- a press on a tab, as Tab::OnMousePressed makes it (docs/re/tab-drag.md) ---
 // A tab view's TabSlotController* (its TabStrip, seen through that base).
@@ -1656,8 +1558,8 @@ inline constexpr uintptr_t RECT_h = 0xc;
 // EdgeToolbarView: the base CreateDiscoverButtonIfNecessary is called on, and
 // the raw_ptr to the chat button (the bare button, or the one inside the
 // split-button container).
-inline constexpr uintptr_t EDGETOOLBAR_discoverBase = 0x5a0;
-inline constexpr uintptr_t EDGETOOLBAR_chatButton = 0x5c8;
+inline constexpr uintptr_t EDGETOOLBAR_discoverBase = 0x5b0;
+inline constexpr uintptr_t EDGETOOLBAR_chatButton = 0x5d8;
 // libc++ std::u16string: a short string keeps its length in the last byte,
 // and its top bit marks the long form {data, size, capacity}.
 inline constexpr uintptr_t U16STRING_short_size = 0x17;
@@ -1696,7 +1598,7 @@ inline constexpr uintptr_t RENDERTEXT_font_list = 0x48;
 inline constexpr uintptr_t LABEL_vtbl_SetFontList = 0x390;
 // A Tab's title_ (a TabTitle, a views::Label), as Tab::Tab stores it and
 // Tab::UpdateForegroundColors inks it.
-inline constexpr uintptr_t TAB_title = 0x958;
+inline constexpr uintptr_t TAB_title = 0x950;
 // LocationBarView: its views::View base, which RefreshBackground hands
 // View::GetColorProvider and View::GetNativeTheme.
 inline constexpr uintptr_t LOCATIONBAR_view = 0x100;
