@@ -1,5 +1,5 @@
 <script lang="ts">
-  import "#src/window/style/badge.css";
+  import "../../../style/badge.css";
   import { BADGE_MILLISECONDS, slideLine } from "./badge-motion.ts";
   import ThemeBadge from "./ThemeBadge.svelte";
   import { BADGE_TEXT } from "#src/window/theming/row/theme-row-vocabulary.ts";
