@@ -15,38 +15,38 @@ namespace edgeplus::edge155 {
 // @share EdgeModule
 inline constexpr wchar_t kModule[] = L"msedge.dll";
 // @share EdgeVersionMajor
-inline constexpr int kVersionMajor = 158;
+inline constexpr int kVersionMajor = 159;
 // @share EdgeVersionMinor
 inline constexpr int kVersionMinor = 0;
 // @share EdgeVersionBuild
-inline constexpr int kVersionBuild = 4370;
+inline constexpr int kVersionBuild = 4402;
 // @share EdgeVersionRevision
-inline constexpr int kVersionRevision = 61;
+inline constexpr int kVersionRevision = 55;
 // The feature bits (signatures::Feature) whose entries below were not ported to
 // this build yet: they keep 158.0.4370.45's addresses, so the DLL stands them
 // down (resolve.h) instead of hooking code they do not point at. Protocol
 // handlers, enhanced find and Ask Copilot, and the tab live preview.
-inline constexpr uint16_t kFeaturesAwaitingPort = 0x2c;
+inline constexpr uint16_t kFeaturesAwaitingPort = 0x3fe;
 // The preferred load address the PDB and the disassembly are written against.
 inline constexpr uintptr_t kImageBase = 0x180000000;
 
 // --- function RVAs (add to the msedge.dll base at runtime) ---
 namespace rva {
 // cap: index < 2
-inline constexpr uintptr_t MultiContentsView_SetWebContentsAtIndex = 0xff1dfac;
+inline constexpr uintptr_t MultiContentsView_SetWebContentsAtIndex = 0xfd8c912;
 // the `2` in cmp index,2
-inline constexpr uintptr_t SetWebContentsAtIndex_guard_imm = 0xff1dfb6;
+inline constexpr uintptr_t SetWebContentsAtIndex_guard_imm = 0xfd8c91c;
 // CHECK(index < 2)
-inline constexpr uintptr_t MultiContentsView_SetActiveIndex = 0xff1e04e;
+inline constexpr uintptr_t MultiContentsView_SetActiveIndex = 0xfd8c9b2;
 // void CloseSplitView(this): the view leaves split mode (BrowserView::
 // MaybeUpdateSplitView, once the active tab is in no split). Returns at once
 // unless the resize area (+0x3e8) is visible; else swaps the active pane's
 // page into pane 0, empties pane 1 (ContentsWebView::SetWebContents(null)) and
 // hides it and the resize area. Panes 2+ it never touches.
-inline constexpr uintptr_t MultiContentsView_CloseSplitView = 0xff1e000;
+inline constexpr uintptr_t MultiContentsView_CloseSplitView = 0xfd8c960;
 // loops the vector
 inline constexpr uintptr_t MultiContentsView_UpdateContentsBorderAndOverlay =
-    0x2cf8c8a;
+    0x2cf7c0a;
 // 2 entries + 1 sep
 inline constexpr uintptr_t MultiContentsView_CalculateProposedLayout =
     0x324cf50;
@@ -56,9 +56,9 @@ inline constexpr uintptr_t MultiContentsView_CalculateProposedLayout =
 // BrowserView::MaybeUpdateStoredFocusForWebContents (every tab switch),
 // dereferences it.
 inline constexpr uintptr_t MultiContentsView_GetFocusableViewsMapFor =
-    0x28d1952;
-inline constexpr uintptr_t EdgeMultiContentsResizeArea_ctor = 0x2acea9c;
-inline constexpr uintptr_t EdgeContentsContainerView_ctor = 0x2aced16;
+    0x2815a2c;
+inline constexpr uintptr_t EdgeMultiContentsResizeArea_ctor = 0x2c0e2f0;
+inline constexpr uintptr_t EdgeContentsContainerView_ctor = 0x2c0e944;
 // The one append primitive the geometry uses. EmplaceBack grows the real
 // absl::InlinedVector<ChildLayout, 8> (onto the heap past 8 entries) with the
 // real allocator, so calling it is the only safe way to add pane/separator
@@ -70,12 +70,12 @@ inline constexpr uintptr_t ChildLayouts_emplace_back = 0x271e3cc;
 
 // --- pane construction (ctor.md) — all must run on the UI thread ---
 // (size)->void*  View allocator
-inline constexpr uintptr_t CheckedOperatorNew3 = 0x1117e20;
+inline constexpr uintptr_t CheckedOperatorNew3 = 0x1122020;
 // (parent, child, index)
-inline constexpr uintptr_t AddChildViewAtImpl = 0x1113a80;
+inline constexpr uintptr_t AddChildViewAtImpl = 0x111d81c;
 // (this, bool)  vtable+0x98
-inline constexpr uintptr_t View_SetVisible = 0x1157770;
-inline constexpr uintptr_t View_GetVisible = 0x10a2018;  // bool (this)
+inline constexpr uintptr_t View_SetVisible = 0x10ecce0;
+inline constexpr uintptr_t View_GetVisible = 0x1032bd8;  // bool (this)
 // vector<raw_ptr<ContentsContainerView,1>>::emplace_back<raw_ptr<...>>
 // (&vec@+0x360, raw_ptr*): it MOVES the raw_ptr in, taking no BackupRefPtr
 // reference, so the entry must hold one already (edge::AcquireRawPointerReference);
@@ -83,32 +83,32 @@ inline constexpr uintptr_t View_GetVisible = 0x10a2018;  // bool (this)
 // raw_ptr left the count one short: closing the window freed our pane while
 // its cached ChildLayout still pointed at it, and ReleaseInternal CHECKed
 // (seen: a window with a grown split closed or torn off crashed Edge).
-inline constexpr uintptr_t Containers_emplace_back = 0x2acddc8;
+inline constexpr uintptr_t Containers_emplace_back = 0x28d2076;
 // MultiContentsView::~MultiContentsView(this), the complete destructor (the
 // deleting one, 0x3314560, calls it): the window closing, a torn-off tab's
 // window included.
-inline constexpr uintptr_t MultiContentsView_dtor = 0x30e2358;
+inline constexpr uintptr_t MultiContentsView_dtor = 0x2f40758;
 // base::internal::RawPtrBackupRefImpl<0>::AcquireInternal(uintptr_t), and the
 // test raw_ptr's constructor makes before calling it: the address masked by
 // BRP_pool_mask equals the BRP pool's base, a uint64 global at
 // BRP_pool_base_global (read at the call in ChildLayouts_emplace_back).
 inline constexpr uintptr_t RawPtrBackupRef_AcquireInternal = 0x10a2580;
-inline constexpr uintptr_t BRP_pool_base_global = 0x15941088;
+inline constexpr uintptr_t BRP_pool_base_global = 0x1571bc08;
 inline constexpr uint64_t BRP_pool_mask = 0xfffffffc00000000;
 // (this) mark layout dirty
-inline constexpr uintptr_t View_InvalidateLayout = 0x10bad70;
+inline constexpr uintptr_t View_InvalidateLayout = 0x1055f80;
 // (view): queue a repaint of the whole view.
-inline constexpr uintptr_t View_SchedulePaint = 0x10c9dc0;
+inline constexpr uintptr_t View_SchedulePaint = 0x1068a20;
 // (this) relayout now
-inline constexpr uintptr_t View_LayoutImmediately = 0x10f1b60;
+inline constexpr uintptr_t View_LayoutImmediately = 0x107e20e;
 
 // --- tab wiring (docs/re/tab-wiring.md): give a grown pane real web content ---
 // (cwv, WebContents*)
-inline constexpr uintptr_t ContentsWebView_SetWebContents = 0x28d0ba0;
+inline constexpr uintptr_t ContentsWebView_SetWebContents = 0x2814ce0;
 // (WebContents*) force-paint a bg tab
-inline constexpr uintptr_t WebContents_WasShown = 0x29e6980;
+inline constexpr uintptr_t WebContents_WasShown = 0x2878af0;
 // (tsm, int index) bounds-checked
-inline constexpr uintptr_t TabStripModel_GetWebContentsAt = 0x1166e6a;
+inline constexpr uintptr_t TabStripModel_GetWebContentsAt = 0x10f3c1e;
 
 // --- the feed pipeline (controller.md) ---
 // void BrowserView::MaybeUpdateSplitView(this, WebContents* forContents): with
@@ -116,103 +116,103 @@ inline constexpr uintptr_t TabStripModel_GetWebContentsAt = 0x1166e6a;
 // (clears pane 1, hides the resize area, moves content to container 0). The
 // relayout a tab leaving a split would trigger, so a window is full-width right
 // after a split is dissolved rather than on the user's next interaction.
-inline constexpr uintptr_t BrowserView_MaybeUpdateSplitView = 0x2c80460;
+inline constexpr uintptr_t BrowserView_MaybeUpdateSplitView = 0x2ad0420;
 
 // --- native split data-model grow (docs/re/split-insert.md, split-grow-impl.md) ---
 // (size)->void*  (non-View new)
-inline constexpr uintptr_t EdgeOperatorNew = 0x34a19c0;
+inline constexpr uintptr_t EdgeOperatorNew = 0x32ad330;
 // operator delete(void*): jumps to Edge's free (the allocator shim).
-inline constexpr uintptr_t EdgeOperatorDelete = 0x34a1a90;
+inline constexpr uintptr_t EdgeOperatorDelete = 0x32ad390;
 // split_tabs::LogSplitView{Created,Updated}UKM(TabStripModel*, const
 // SplitTabId&): split metrics, each CHECK(ListTabs().size() == 2). Created runs
 // from AddToSplitImpl, Updated from UpdateTabInSplitImpl and when a split
 // member's page becomes primary (it navigates).
-inline constexpr uintptr_t SplitTabs_LogSplitViewCreatedUKM = 0xfff7336;
-inline constexpr uintptr_t SplitTabs_LogSplitViewUpdatedUKM = 0xfff7396;
+inline constexpr uintptr_t SplitTabs_LogSplitViewCreatedUKM = 0xfe6b136;
+inline constexpr uintptr_t SplitTabs_LogSplitViewUpdatedUKM = 0xfe6b136;
 // (out base::Token*) random 16B id
-inline constexpr uintptr_t TokenCreateRandom = 0x1ec0760;
+inline constexpr uintptr_t TokenCreateRandom = 0x1d84ae0;
 // create 2-pane (caps at 2)
-inline constexpr uintptr_t TabStripModel_AddToNewSplit = 0x1000ed24;
+inline constexpr uintptr_t TabStripModel_AddToNewSplit = 0xfe83bda;
 // N-generic add worker
-inline constexpr uintptr_t TabStripModel_AddToSplitImpl = 0x1000ed7c;
+inline constexpr uintptr_t TabStripModel_AddToSplitImpl = 0xfe83c32;
 // (tsm, anchorMember, newIdx, 0) add-to-split
-inline constexpr uintptr_t TabStripModel_UpdateTabInSplit = 0x1000ebe4;
-inline constexpr uintptr_t TabStripModel_RemoveSplitImpl = 0x1000debc;
-inline constexpr uintptr_t GetTabsAndIndicesInSplit = 0x1000d43a;
+inline constexpr uintptr_t TabStripModel_UpdateTabInSplit = 0x158041c;
+inline constexpr uintptr_t TabStripModel_RemoveSplitImpl = 0xfe82dae;
+inline constexpr uintptr_t GetTabsAndIndicesInSplit = 0xfe82328;
 // (tsm, &id)->SplitTabData*
-inline constexpr uintptr_t GetSplitData = 0x1000d5b8;
+inline constexpr uintptr_t GetSplitData = 0xfe824a8;
 // (rootColl, int)->TabModel*
-inline constexpr uintptr_t GetTabAtIndexRecursive = 0x10be992;
+inline constexpr uintptr_t GetTabAtIndexRecursive = 0x1056e82;
 // (rootColl, TabModel*)->int
-inline constexpr uintptr_t GetIndexOfTabRecursive = 0x10be3f8;
+inline constexpr uintptr_t GetIndexOfTabRecursive = 0x1055e48;
 // (aura::Window*)->BrowserView*
-inline constexpr uintptr_t BrowserView_ForNativeWindow = 0x10bb826;
+inline constexpr uintptr_t BrowserView_ForNativeWindow = 0x110fd18;
 // (HWND)->aura::Window*
-inline constexpr uintptr_t GetContentWindowForHWND = 0x25f7c26;
+inline constexpr uintptr_t GetContentWindowForHWND = 0x23f7426;
 
 // --- the split's 3-dot menu (extension point for directional "add pane") ---
-inline constexpr uintptr_t SplitTabMenuModel_ctor = 0x1000bef0;
-inline constexpr uintptr_t SplitTabMenuModel_ExecuteCommand = 0x1000c090;
+inline constexpr uintptr_t SplitTabMenuModel_ctor = 0xfe80e70;
+inline constexpr uintptr_t SplitTabMenuModel_ExecuteCommand = 0xfe81040;
 // (model, cmd_id, &u16string)
-inline constexpr uintptr_t SimpleMenuModel_AddItem = 0x11184de;
+inline constexpr uintptr_t SimpleMenuModel_AddItem = 0x1122252;
 // diag: the ⋯ split menu
-inline constexpr uintptr_t WebUISplitTabsControl_HandleContextMenu = 0x10023274;
-inline constexpr uintptr_t UTF8ToUTF16 = 0x11190b0;  // (&out_u16, &string_view)
+inline constexpr uintptr_t WebUISplitTabsControl_HandleContextMenu = 0xfc76618;
+inline constexpr uintptr_t UTF8ToUTF16 = 0x10c9830;  // (&out_u16, &string_view)
 
 // --- collapse (docs/re/collapse.md): split button while split = keep active ---
 // SplitWindowControllerImplV2::DoActionToSplitWindow(controller, WebContents*,
 // int action), `action` one of off::SplitAction.
-inline constexpr uintptr_t SplitWindowController_DoAction = 0xfe63690;
+inline constexpr uintptr_t SplitWindowController_DoAction = 0xfce2c90;
 
 // --- per-pane hover controls (the X / ⋯ bar, old-toolbar mode) ---
 // EnsureControlButtons builds a ControlButtons bar for containers 0 and 1 only,
 // and ShowSplitView registers hover on the FIRST and LAST member's WebContents
 // only, so a middle pane has a bar but no hover and pane 3+ has hover but no bar.
 // (this, BrowserView*, bool not_first)
-inline constexpr uintptr_t ControlButtons_ctor = 0xfe5e9aa;
+inline constexpr uintptr_t ControlButtons_ctor = 0xfcde210;
 // ControlButtons::Button(this, const gfx::VectorIcon&): one round icon button
 // of the bar (AddButton allocates it with ControlButtons_button_size bytes).
-inline constexpr uintptr_t ControlButtons_Button_ctor = 0xfe5ec72;
+inline constexpr uintptr_t ControlButtons_Button_ctor = 0xfcde49e;
 // Static: (WebContents* a, WebContents* b) -> CreateOrGet + StartObserving each
 // (idempotent; a no-op under the new toolbar).
-inline constexpr uintptr_t SplitWindow_ListenWebContentsInputEvent = 0xfe632a2;
+inline constexpr uintptr_t SplitWindow_ListenWebContentsInputEvent = 0xfce28a2;
 // What a pane's hover runs: show the bar of the container showing the given
 // WebContents, hide the rest. (controller, WebContents*) -> bool. Controller
 // from the Browser.
-inline constexpr uintptr_t SplitWindowController_ShowControlButton = 0xfe63600;
+inline constexpr uintptr_t SplitWindowController_ShowControlButton = 0xfce2c00;
 // (Browser*)
-inline constexpr uintptr_t SplitWindowController_FromBrowser = 0x2d3a67a;
+inline constexpr uintptr_t SplitWindowController_FromBrowser = 0x2b9f07a;
 
 // --- the drag grip in the hover bar (docs/re/drag-dock.md) ---
 // AddButton(bar, int tooltip_string_id, const gfx::VectorIcon*, bool clickable)
 // -> ControlButtons::Button*; clickable=false wires no click handler.
-inline constexpr uintptr_t ControlButtons_AddButton = 0xfe5f1c2;
+inline constexpr uintptr_t ControlButtons_AddButton = 0xfcde9e2;
 // InitLayout(bar): BoxLayout + preferred size {32 * visible children, 32}.
-inline constexpr uintptr_t ControlButtons_InitLayout = 0xfe5ea7e;
+inline constexpr uintptr_t ControlButtons_InitLayout = 0xfcde2e4;
 // (parent, child, size_t index)
-inline constexpr uintptr_t View_ReorderChildView = 0x25927ae;
+inline constexpr uintptr_t View_ReorderChildView = 0x24b275c;
 // (parent, child) non-deleting
-inline constexpr uintptr_t View_RemoveChildView = 0x259540a;
+inline constexpr uintptr_t View_RemoveChildView = 0x24b4f2e;
 // static (src, dst, gfx::Point*) in place
-inline constexpr uintptr_t View_ConvertPointToTarget = 0x10e1c16;
+inline constexpr uintptr_t View_ConvertPointToTarget = 0x1074246;
 // (view, const std::u16string&)
-inline constexpr uintptr_t View_SetTooltipText = 0x11c3202;
+inline constexpr uintptr_t View_SetTooltipText = 0x1164474;
 // views::Button's mouse handlers (vtable +0x118..+0x130 of every button,
 // ControlButtons::Button included). A real press on a pane bar never reaches
 // the window procedure as WM_LBUTTONDOWN, so the grip is driven from here.
 // bool (button, const ui::MouseEvent&)
-inline constexpr uintptr_t Button_OnMousePressed = 0x105775e0;
+inline constexpr uintptr_t Button_OnMousePressed = 0x1037d740;
 // bool (button, const ui::MouseEvent&)
-inline constexpr uintptr_t Button_OnMouseDragged = 0x10577620;
+inline constexpr uintptr_t Button_OnMouseDragged = 0x1037d760;
 // void (button, const ui::MouseEvent&)
-inline constexpr uintptr_t Button_OnMouseReleased = 0x10577650;
+inline constexpr uintptr_t Button_OnMouseReleased = 0x1037d790;
 // void (button)
-inline constexpr uintptr_t Button_OnMouseCaptureLost = 0x10577670;
+inline constexpr uintptr_t Button_OnMouseCaptureLost = 0x1037d7b0;
 // int ui::MouseEvent::GetClickCount(this): 2 on the second click of a double
 // click (EdgeTwoDimensionalResizeArea resets its panes on that release).
-inline constexpr uintptr_t MouseEvent_GetClickCount = 0x1066c5bc;
+inline constexpr uintptr_t MouseEvent_GetClickCount = 0x104779b0;
 // bool views::View::IsMouseHovered(this): the cursor is over the view now.
-inline constexpr uintptr_t View_IsMouseHovered = 0x2721e54;
+inline constexpr uintptr_t View_IsMouseHovered = 0x25f38c4;
 
 // --- closing one pane of a grown split (docs/re/close-pane.md) ---
 // Edge's X: ControlButtons::HandleButtonClick(bar, Button*). For pane 2+ it
@@ -222,46 +222,46 @@ inline constexpr uintptr_t ControlButtons_HandleButtonClick = 0xfe5f270;
 // ControlButtons::ToggleContextMenu(bar, ...): the ⋯ of a pane's hover bar. It
 // builds a SplitTabMenuModel that only knows "first pane or not", so the pane
 // whose ⋯ was clicked is remembered here.
-inline constexpr uintptr_t ControlButtons_ToggleContextMenu = 0xfe5f2b0;
+inline constexpr uintptr_t ControlButtons_ToggleContextMenu = 0xfcdeac0;
 // The bar's ⋯ menu: SplitWindowControlMenu. BuildMenuModel(this) builds a
 // ui::SimpleMenuModel (kept at this+0x10, delegate this+8) and RETURNS it, and
 // Run passes the return value to PopulateMenu(this, MenuItemView* root, model),
 // which creates one item view per model item, so an item removed from the
 // model first never shows. ExecuteCommand(this, int id, int flags) switches on
 // off::ControlMenuCommand; IsCommandIdEnabled returns true above 5.
-inline constexpr uintptr_t SplitWindowControlMenu_BuildMenuModel = 0xfe61780;
-inline constexpr uintptr_t SplitWindowControlMenu_PopulateMenu = 0xfe6174e;
-inline constexpr uintptr_t SplitWindowControlMenu_ExecuteCommand = 0xfe61840;
+inline constexpr uintptr_t SplitWindowControlMenu_BuildMenuModel = 0xfce0dd0;
+inline constexpr uintptr_t SplitWindowControlMenu_PopulateMenu = 0xfce0d9e;
+inline constexpr uintptr_t SplitWindowControlMenu_ExecuteCommand = 0xfce0e90;
 // ShouldExecuteCommandWithoutClosingMenu(this, int id, const ui::Event&) ->
 // bool, `return id == 6`. Identical-code-folded: the SAME function serves
 // other menus (e.g. EdgeDownloadsBtrItemContextMenu::IsItemForCommandIdDynamic),
 // so a detour must pass every id but its own straight through.
 inline constexpr uintptr_t SplitWindowControlMenu_ShouldExecuteWithoutClosing =
-    0xfe61880;
+    0xfce0ed0;
 // gfx::VectorIcon data the ⋯ row's arrows reuse (Edge's own arrow icons).
-inline constexpr uintptr_t Icon_ArrowUp = 0x13062d30;    // kArrowUpIcon
-inline constexpr uintptr_t Icon_ArrowDown = 0x13064558;  // kArrowDownIcon
+inline constexpr uintptr_t Icon_ArrowUp = 0x12e373f8;    // kArrowUpIcon
+inline constexpr uintptr_t Icon_ArrowDown = 0x12e38ce0;  // kArrowDownIcon
 // ← and → are kArrowUpIcon turned (icons.h); these are the fallback.
-inline constexpr uintptr_t Icon_ArrowBack = 0x13a483e8;     // kArrowBackIcon
-inline constexpr uintptr_t Icon_ArrowForward = 0x13a484b0;  // kArrowForwardIcon
+inline constexpr uintptr_t Icon_ArrowBack = 0x138626b0;     // kArrowBackIcon
+inline constexpr uintptr_t Icon_ArrowForward = 0x138627b8;  // kArrowForwardIcon
 // The ⋯ row's own leading icon (Chromium's split-view icon).
-inline constexpr uintptr_t Icon_SplitScene = 0x13062dc8;  // kSplitSceneIcon
+inline constexpr uintptr_t Icon_SplitScene = 0x12e37490;  // kSplitSceneIcon
 // static ui::ImageModel FromVectorIcon(out, const VectorIcon&, ColorVariant
 // (by value, 8 bytes), int size (0 = default), const VectorIcon* badge)
-inline constexpr uintptr_t ImageModel_FromVectorIcon = 0x10c816a;
-inline constexpr uintptr_t ImageModel_dtor = 0x10c80b0;
+inline constexpr uintptr_t ImageModel_FromVectorIcon = 0x106b272;
+inline constexpr uintptr_t ImageModel_dtor = 0x106b19e;
 // ui::ColorVariant::ColorVariant(this, ui::ColorId)
-inline constexpr uintptr_t ColorVariant_ctor = 0x11619b6;
+inline constexpr uintptr_t ColorVariant_ctor = 0x111857a;
 // (model, int id, const std::u16string& label, const ui::ImageModel& icon)
-inline constexpr uintptr_t SimpleMenuModel_AddItemWithIcon = 0x2c85c00;
+inline constexpr uintptr_t SimpleMenuModel_AddItemWithIcon = 0x2ad59ae;
 // views::View::View(this): a plain view (no layout manager).
-inline constexpr uintptr_t View_ctor = 0x111a8b8;
+inline constexpr uintptr_t View_ctor = 0x1124a0a;
 // The outline of every tab, vertical ones included, in which it draws its fill,
 // hover and press: SkPath EdgeTabStyleViews::GetPath(this, SkPath* out, int
 // pathType, float scale, const int* isUnscaled). A vertical tab's is one rounded
 // rectangle, built by the SkRRect::setRectXY call whose return address is
 // EdgeTabStyleViews_GetPath_setRectXY_return, so the tab's shape is decided there.
-inline constexpr uintptr_t EdgeTabStyleViews_GetPath = 0x2664ce0;
+inline constexpr uintptr_t EdgeTabStyleViews_GetPath = 0x1149240;
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_setRectXY_return =
     0x2665396;
 // SkPath& SkPath::arcTo(this, SkPoint radii, float rotation, ArcSize, Direction,
@@ -269,7 +269,7 @@ inline constexpr uintptr_t EdgeTabStyleViews_GetPath_setRectXY_return =
 // makes four arcs, in order: the left foot (a concave tail from the bottom, one
 // radius out from the left side), the top-left corner, the top-right corner and
 // the right foot. Their return addresses are below.
-inline constexpr uintptr_t SkPath_arcTo = 0x11a89b0;
+inline constexpr uintptr_t SkPath_arcTo = 0x114ad70;
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_leftFoot_return =
     0x2665145;
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_topLeftArc_return =
@@ -308,9 +308,9 @@ inline constexpr uintptr_t EdgeTabStyleViews_GetPath_rightEdge_return =
 // EdgeTabStrip_UpdateDropShadow_splitMemberPath_return; with none, it closes
 // the outline.
 inline constexpr uintptr_t EdgeTabStrip_UpdateDropShadow_activeTabPath_return =
-    0x27d2c17;
+    0x26cbd57;
 inline constexpr uintptr_t
-    EdgeTabStrip_UpdateDropShadow_splitMemberPath_return = 0xa321a1f;
+    EdgeTabStrip_UpdateDropShadow_splitMemberPath_return = 0xa1e742a;
 // bool EdgeTabStyleViews::IsLeftSplitTab / IsRightSplitTab(Tab*): the tab is
 // the first of its TabStrip::GetTabsInSplit / the last. GetPath asks after the
 // top-left arc and again after the top-right one; for a first member it draws
@@ -319,12 +319,12 @@ inline constexpr uintptr_t
 // left foot and top-left arc. Edge pairs a split's tabs two by two, so in a
 // grown split the first member alone came out square.
 inline constexpr uintptr_t EdgeTabStyleViews_IsLeftSplitTab = 0x11a804c;
-inline constexpr uintptr_t EdgeTabStyleViews_IsRightSplitTab = 0x11a8090;
+inline constexpr uintptr_t EdgeTabStyleViews_IsRightSplitTab = 0x1149ba0;
 // SkPath::SkPath(this, SkPathFillType): an empty path.
-inline constexpr uintptr_t SkPath_ctor = 0x10e2620;
+inline constexpr uintptr_t SkPath_ctor = 0x1076400;
 // SkRRect::setRectXY(this, const SkRect*, float rx, float ry): zeroes the rest
 // of `this` itself when the rect is valid; one radius on every corner.
-inline constexpr uintptr_t SkRRect_setRectXY = 0x10e3310;
+inline constexpr uintptr_t SkRRect_setRectXY = 0x1077660;
 // The vftable (offset 0) of SplitTabView, the view that holds a split's member
 // tabs side by side in one row of the vertical list and paints their shared
 // rounded group fill in its OnPaint.
@@ -335,61 +335,61 @@ inline constexpr uintptr_t SplitTabView_OnPaint_DrawRoundRect_return =
     0x7c04119;
 // void gfx::Canvas::DrawRoundRect(this, const gfx::Rect*, int radius,
 // const cc::PaintFlags*), a rounded rectangle of one radius on every corner.
-inline constexpr uintptr_t Canvas_DrawRoundRect = 0xe94acda;
+inline constexpr uintptr_t Canvas_DrawRoundRect = 0xe8202ca;
 // void gfx::Canvas::DrawRect(this, const gfx::Rect*, const cc::PaintFlags*).
-inline constexpr uintptr_t Canvas_DrawRect = 0x2664930;
+inline constexpr uintptr_t Canvas_DrawRect = 0x25034a4;
 // SkRRect::setRectRadii(this, const SkRect*, const SkVector radii[4]): the
 // radii run upper-left, upper-right, lower-right, lower-left.
 inline constexpr uintptr_t SkRRect_setRectRadii = 0x34bf80;
 // (view, const std::optional<gfx::Size>*): {int width, int height, bool}.
-inline constexpr uintptr_t View_SetPreferredSize = 0x2b1e13a;
+inline constexpr uintptr_t View_SetPreferredSize = 0x292c0d4;
 // (view, const gfx::Rect&)
-inline constexpr uintptr_t View_SetBoundsRect = 0x10e2d58;
+inline constexpr uintptr_t View_SetBoundsRect = 0x10770d8;
 // gfx::Rect View::GetBoundsInScreen(this) (through the hidden out pointer),
 // in screen DIPs.
-inline constexpr uintptr_t View_GetBoundsInScreen = 0x273b9d0;
+inline constexpr uintptr_t View_GetBoundsInScreen = 0x2587320;
 // static View::ConvertPointFromScreen(const View* to, gfx::Point* in out):
 // screen DIPs -> `to`'s coordinates.
-inline constexpr uintptr_t View_ConvertPointFromScreen = 0x2721fc0;
+inline constexpr uintptr_t View_ConvertPointFromScreen = 0x25f3a3e;
 // static View::ConvertPointToScreen(const View* from, gfx::Point* in out):
 // `from`'s coordinates -> screen DIPs.
-inline constexpr uintptr_t View_ConvertPointToScreen = 0x273bab6;
+inline constexpr uintptr_t View_ConvertPointToScreen = 0x2587406;
 // gfx::Size View::GetPreferredSize(this, const SizeBounds&) (returned through
 // the hidden out pointer); zeroed SizeBounds = unbounded.
-inline constexpr uintptr_t View_GetPreferredSize = 0x10b7f5c;
+inline constexpr uintptr_t View_GetPreferredSize = 0x1052de0;
 // ProposedLayout* MenuItemView::CalculateProposedLayout(LayoutDelegate* this,
 // ProposedLayout* out, const SizeBounds&): every child's bounds in the row.
 // `this` is the item's LayoutDelegate base (MENUITEM_layout_delegate). Since
 // 157 Edge centres the children in the row less an optional top/bottom inset.
-inline constexpr uintptr_t MenuItemView_CalculateProposedLayout = 0x105691e0;
+inline constexpr uintptr_t MenuItemView_CalculateProposedLayout = 0x1036e5e0;
 // MenuController* MenuController::GetActiveInstance(): the open menu's, or null.
-inline constexpr uintptr_t MenuController_GetActiveInstance = 0x10569f2a;
+inline constexpr uintptr_t MenuController_GetActiveInstance = 0x1036f6ba;
 // MenuController::Cancel(this, ExitType, int): as MenuRunnerImpl::Cancel calls
 // it, with (MENU_exit_all, 0).
-inline constexpr uintptr_t MenuController_Cancel = 0x10569f60;
+inline constexpr uintptr_t MenuController_Cancel = 0x1036f6f0;
 // MenuItemView::ChildPreferredSizeChanged(this, View* child): drops the
 // item's cached dimensions so it is measured again.
-inline constexpr uintptr_t MenuItemView_ChildPreferredSizeChanged = 0x105687d0;
+inline constexpr uintptr_t MenuItemView_ChildPreferredSizeChanged = 0x1036dc30;
 // MenuItemView* MenuItemView::GetMenuItemByID(this, int id)
-inline constexpr uintptr_t MenuItemView_GetMenuItemByID = 0x10568e38;
-inline constexpr uintptr_t SimpleMenuModel_AddSeparator = 0x2fd3d4c;
+inline constexpr uintptr_t MenuItemView_GetMenuItemByID = 0x1036e2a0;
+inline constexpr uintptr_t SimpleMenuModel_AddSeparator = 0x24bcc2c;
 // size_t GetItemCount(model)
-inline constexpr uintptr_t SimpleMenuModel_GetItemCount = 0x274a4e0;
+inline constexpr uintptr_t SimpleMenuModel_GetItemCount = 0x25fdd40;
 // int GetCommandIdAt(model, size_t index)
-inline constexpr uintptr_t SimpleMenuModel_GetCommandIdAt = 0x3254d60;
+inline constexpr uintptr_t SimpleMenuModel_GetCommandIdAt = 0x30b9ab0;
 // void RemoveItemAt(model, size_t index)
-inline constexpr uintptr_t SimpleMenuModel_RemoveItemAt = 0x1067b8b0;
+inline constexpr uintptr_t SimpleMenuModel_RemoveItemAt = 0x104882ca;
 // void SetLabel(model, size_t index, const std::u16string& label)
-inline constexpr uintptr_t SimpleMenuModel_SetLabel = 0x1067b952;
+inline constexpr uintptr_t SimpleMenuModel_SetLabel = 0x10488320;
 // (tsm, int index, uint32 closeTypes); HideSplitView passes 1
-inline constexpr uintptr_t TabStripModel_CloseWebContentsAt = 0x1000e2a4;
+inline constexpr uintptr_t TabStripModel_CloseWebContentsAt = 0xfe83174;
 // (tsm, int index, const TabStripUserGestureDetails*)
-inline constexpr uintptr_t TabStripModel_ActivateTabAt = 0x1000db3a;
+inline constexpr uintptr_t TabStripModel_ActivateTabAt = 0xfe82a2a;
 // int TabStripModel::GetIndexOfWebContents(this, WebContents*): -1 if absent.
-inline constexpr uintptr_t TabStripModel_GetIndexOfWebContents = 0x119e9b2;
+inline constexpr uintptr_t TabStripModel_GetIndexOfWebContents = 0x1147baa;
 // int TabStripModel::MoveWebContentsAt(this, int index, int to_position,
 // bool select_after_move): `to_position` is the tab's index after the move.
-inline constexpr uintptr_t TabStripModel_MoveWebContentsAt = 0x1000dbae;
+inline constexpr uintptr_t TabStripModel_MoveWebContentsAt = 0xfe82a9e;
 // A split pane's links (docs/re/split-links.md):
 // bool BrowserWebContentsDelegate::ShouldOverrideNewWindowCreation(this,
 // WebContents* source, RenderFrameHost* opener, WindowOpenDisposition, bool,
@@ -397,7 +397,7 @@ inline constexpr uintptr_t TabStripModel_MoveWebContentsAt = 0x1000dbae;
 // WebContentsImpl::EdgeShouldCreateNewWindowAsync) once a page's new window is
 // allowed and before it is made; true = handled, make no window.
 inline constexpr uintptr_t
-    BrowserWebContentsDelegate_ShouldOverrideNewWindowCreation = 0xfd7a770;
+    BrowserWebContentsDelegate_ShouldOverrideNewWindowCreation = 0xfb5f7f0;
 // WebContents* BrowserWebContentsDelegate::AddNewContents(this, WebContents*
 // source, unique_ptr<WebContents>* new_contents, const GURL& target_url,
 // WindowOpenDisposition, const WindowFeatures&, bool user_gesture, bool*
@@ -407,115 +407,115 @@ inline constexpr uintptr_t BrowserWebContentsDelegate_AddNewContents =
 // unique_ptr<NavigationThrottle> SplitWindowLinkModeNavigationThrottle::
 // MaybeCreateThrottleFor(out, ...): Edge's own use of the "open left links to
 // the right" toggle (the first pane's same-tab links load in the last pane).
-inline constexpr uintptr_t SplitWindowLinkModeThrottle_MaybeCreate = 0x28420ee;
+inline constexpr uintptr_t SplitWindowLinkModeThrottle_MaybeCreate = 0x270baea;
 // void SplitWindowControllerImplV2::UpdateLinkedModeState(this, bool on): after
 // the toggle's bool is stored (SetLinkedModeStateForTab), tells the
 // split's observers, which wire Edge's two-pane link mode (readying a target
 // pane: it navigated pane 1 of three to a new tab page).
 inline constexpr uintptr_t SplitWindowControllerV2_UpdateLinkedModeState =
-    0xfe6330e;
+    0xfce290e;
 // NavigationController::LoadURLParams(this, const GURL&) and its dtor.
-inline constexpr uintptr_t LoadURLParams_ctor = 0x2bbf19e;
-inline constexpr uintptr_t LoadURLParams_dtor = 0x2bbefa2;
+inline constexpr uintptr_t LoadURLParams_ctor = 0x2b32bde;
+inline constexpr uintptr_t LoadURLParams_dtor = 0x2b329e2;
 // NavigationController::LoadURLWithParams(this, WeakPtr<NavigationHandle>*
 // out, const LoadURLParams&): since 156 a wrapper around the Impl's
 // LoadURLWithParamsForResult, which writes a base::expected instead.
 inline constexpr uintptr_t NavigationControllerImpl_LoadURLWithParams =
-    0x2bbecd8;
+    0x2a16bc6;
 // NavigationControllerImpl* WebContentsImpl::GetController(this).
-inline constexpr uintptr_t WebContentsImpl_GetController = 0x1210960;
+inline constexpr uintptr_t WebContentsImpl_GetController = 0x11ba290;
 // bool WebContentsImpl::HasOpener(this).
-inline constexpr uintptr_t WebContentsImpl_HasOpener = 0x3243060;
+inline constexpr uintptr_t WebContentsImpl_HasOpener = 0x30ad610;
 // const GURL& WebContentsImpl::GetLastCommittedURL(this) (WebContents vtable
 // +0x80).
-inline constexpr uintptr_t WebContentsImpl_GetLastCommittedURL = 0x1207a70;
+inline constexpr uintptr_t WebContentsImpl_GetLastCommittedURL = 0x11b08b0;
 // base::internal::WeakReference::~WeakReference(this): a WeakPtr's first field.
-inline constexpr uintptr_t WeakReference_dtor = 0x10a6890;
+inline constexpr uintptr_t WeakReference_dtor = 0x1043f70;
 
 // A new pane's tab offer (docs/re/split-offer.md):
 // WebContents* chrome::AddAndReturnTabAt(BrowserWindowInterface*, const GURL&,
 // uint32 extra transition flags, int index, bool foreground,
 // optional<TabGroupId>*, bool pinned, optional<int>): a new tab at `index`,
 // loading the URL; returns its contents.
-inline constexpr uintptr_t Chrome_AddAndReturnTabAt = 0x104234bb;
+inline constexpr uintptr_t Chrome_AddAndReturnTabAt = 0x1021edeb;
 // GURL::GURL(this, const std::string_view*) and its dtor.
-inline constexpr uintptr_t GURL_ctor_string = 0x10d6102;
-inline constexpr uintptr_t GURL_dtor = 0x109feba;
+inline constexpr uintptr_t GURL_ctor_string = 0x1078f42;
+inline constexpr uintptr_t GURL_dtor = 0x1035144;
 // chrome::kEdgeUISplitWindowStartingPageURL ("edge://split-window-starting-page"):
 // the page Edge's split button shows in the new pane, offering the window's
 // other tabs.
-inline constexpr uintptr_t EdgeUISplitWindowStartingPageURL = 0x130316b0;
+inline constexpr uintptr_t EdgeUISplitWindowStartingPageURL = 0x12e1c4c8;
 // bool SplitWindowController::IsStartingPage(WebContents*, bool by_url).
-inline constexpr uintptr_t SplitWindowController_IsStartingPage = 0xfe63d10;
+inline constexpr uintptr_t SplitWindowController_IsStartingPage = 0xfce3320;
 // void SplitWindowControllerImplV2::OpenTabInCurrentSplitWindow(this,
 // WebContents* chosen): the starting page's pick. It puts the chosen tab in
 // place of the active split's LAST member (UpdateTabInSplit), where a
 // two-pane split always has its starting page.
 inline constexpr uintptr_t SplitWindowControllerV2_OpenTabInCurrentSplitWindow =
-    0xfe636e0;
+    0xfce2f66;
 // void SplitWindowStartingUIHandler::GetTabs(this, GetTabsCallback*): the
 // page's tab list, every tab of its window but those
 // SplitWindowController::IsSplitWindowWebContents(WebContents*) claims (the
 // contents of Edge's older split, marked by their user data).
-inline constexpr uintptr_t SplitWindowStartingUIHandler_GetTabs = 0xfddecf0;
+inline constexpr uintptr_t SplitWindowStartingUIHandler_GetTabs = 0xfcbe0c0;
 inline constexpr uintptr_t SplitWindowController_IsSplitWindowWebContents =
-    0x2844902;
+    0x270e8f6;
 // void base::internal::Invoker<lambda at split_window_controller_impl_v2.cc:1331,
 // WeakPtr<WebContents>>::RunOnce(BindStateBase*): the task OnSplitTabRemoved
 // posts when the removed split's last member is a starting page;
 // it loads chrome::kChromeUINewTabURL there, replacing the entry.
-inline constexpr uintptr_t StartingPageLeftSplitTask_RunOnce = 0xfe63c60;
+inline constexpr uintptr_t StartingPageLeftSplitTask_RunOnce = 0xfce3270;
 // void StartingPageNotifierImpl::OnTabClosing(this, WebContents*): tells every
 // registered starting page that the tab is gone (Page::OnTabRemoved(tab id)).
-inline constexpr uintptr_t StartingPageNotifierImpl_OnTabClosing = 0xfe6605c;
+inline constexpr uintptr_t StartingPageNotifierImpl_OnTabClosing = 0xfce4f4a;
 // void SplitWindowStartingUIHandler::CloseSplitWindow(this): the starting
 // page's X. Edge then closes the split's LAST member too
 // (SplitWindowControllerImplV2::HideSplitView(true)).
 inline constexpr uintptr_t SplitWindowStartingUIHandler_CloseSplitWindow =
-    0xfddf000;
+    0xfcbe3d0;
 
 // A tab drag (docs/re/tab-drag.md):
 // int TabDragController::ContinueDragging(this, const gfx::Point* screen DIPs):
 // every pointer move of a started drag; it reorders the SELECTED tabs, or tears
 // them off into a new window ~15 DIP below the strip. 0 = the drag lives on.
-inline constexpr uintptr_t TabDragController_ContinueDragging = 0xff55f9a;
+inline constexpr uintptr_t TabDragController_ContinueDragging = 0xfdc79aa;
 // void TabDragController::EndDrag(this, EndDragReason); frees the controller.
-inline constexpr uintptr_t TabDragController_EndDrag = 0xff55a90;
+inline constexpr uintptr_t TabDragController_EndDrag = 0xfdc74a0;
 // void EventTracker::OnEvent(this, const ui::Event&): the drag's key watcher.
 // Escape cancels the drag; ANY other key press or release ends it in place.
-inline constexpr uintptr_t EventTracker_OnEvent = 0xff56f30;
+inline constexpr uintptr_t EventTracker_OnEvent = 0xfdc8930;
 // int TabDragController::Drag(this, const gfx::Point* screen DIPs): what the
 // strip's OnMouseDragged reaches (TabDragContextImpl::ContinueDrag converts the
 // event to screen DIPs and calls it); starts the drag past the drag threshold,
 // then runs ContinueDragging.
-inline constexpr uintptr_t TabDragController_Drag = 0xff55bdc;
+inline constexpr uintptr_t TabDragController_Drag = 0xfdc75ec;
 // bool TabDragController::SetCapture(this, TabDragContext*): hands the mouse
 // capture to that strip (its widget's Widget::SetCapture(context)), as the
 // attach of a tab dragged in from another window does. From then on views
 // sends the strip the drags and the release.
-inline constexpr uintptr_t TabDragController_SetCapture = 0xff55ad2;
+inline constexpr uintptr_t TabDragController_SetCapture = 0xfdc74e2;
 // TabStrip* BrowserView::tabstrip(this): the strip the window's tab list
 // draws, vertical tabs included.
-inline constexpr uintptr_t BrowserView_tabstrip = 0x27a07d4;
+inline constexpr uintptr_t BrowserView_tabstrip = 0x2678d04;
 // TabDragContext* TabStrip::GetDragContext(this).
-inline constexpr uintptr_t TabStrip_GetDragContext = 0x2f82ebe;
+inline constexpr uintptr_t TabStrip_GetDragContext = 0x2c1405e;
 // void TabStrip::StopAnimating(this): its TabContainerImpl's
 // CompleteAnimationAndLayout. TabStrip::MaybeStartDrag starts nothing while the
 // strip animates (TabStrip::IsAnimatingInTabStrip), as it does right after a
 // tab moved or was activated.
-inline constexpr uintptr_t TabStrip_StopAnimating = 0x2abf462;
+inline constexpr uintptr_t TabStrip_StopAnimating = 0x2bfea62;
 // ui::MouseEvent::MouseEvent(this, EventType, const gfx::Point* location,
 // const gfx::Point* root_location, base::TimeTicks, int flags,
 // int changed_button_flags, const PointerDetails*).
-inline constexpr uintptr_t MouseEvent_ctor = 0x2adfe92;
+inline constexpr uintptr_t MouseEvent_ctor = 0x289b5d2;
 // ui::PointerDetails::PointerDetails(this): a mouse's.
-inline constexpr uintptr_t PointerDetails_ctor = 0x1066672a;
+inline constexpr uintptr_t PointerDetails_ctor = 0x10470e76;
 // ui::Event::~Event(this): all a MouseEvent needs (Tab::OnMousePressed ends
 // its own synthesized one so).
-inline constexpr uintptr_t Event_dtor = 0x1177974;
+inline constexpr uintptr_t Event_dtor = 0x1105958;
 // static base::TimeTicks base::TimeTicks::Now() (through the hidden out
 // pointer).
-inline constexpr uintptr_t TimeTicks_Now = 0x10a29a0;
+inline constexpr uintptr_t TimeTicks_Now = 0x1038470;
 
 // --- the dividers between panes (docs/re/close-pane.md) ---
 // EdgeMultiContentsResizeArea(this, MultiContentsView*): the 2-pane split's
@@ -524,17 +524,17 @@ inline constexpr uintptr_t TimeTicks_Now = 0x10a29a0;
 // views::EdgeTwoDimensionalResizeArea's own mouse handlers (overriding
 // views::ResizeArea's): bool (view, const ui::MouseEvent&) for press / drag,
 // void (view, const ui::MouseEvent&) for release, void (view) for capture lost.
-inline constexpr uintptr_t ResizeArea2D_OnMousePressed = 0x10543360;
-inline constexpr uintptr_t ResizeArea2D_OnMouseDragged = 0x10543390;
-inline constexpr uintptr_t ResizeArea2D_OnMouseReleased = 0x105433b0;
-inline constexpr uintptr_t ResizeArea2D_OnMouseCaptureLost = 0x105433e0;
+inline constexpr uintptr_t ResizeArea2D_OnMousePressed = 0x10344f40;
+inline constexpr uintptr_t ResizeArea2D_OnMouseDragged = 0x10344f70;
+inline constexpr uintptr_t ResizeArea2D_OnMouseReleased = 0x10344f90;
+inline constexpr uintptr_t ResizeArea2D_OnMouseCaptureLost = 0x10344fc0;
 
 // --- 2-pane-only CHECK sites that int3 when a split grows past 2 members ---
 // Accessible-label builder: maps a split tab's pane index to a string id
 // (0x3ec4 pane0 / 0x3ec5 pane1) and `cmp eax,1; jne <int3>` crashes at index>=2.
 // `jne 0x43e23e3` (0F 85 rel32, 6 bytes); NOP it so index>=2 falls through to
 // the pane-1 label instead of crashing. a11y text for pane 3+ is cosmetic.
-inline constexpr uintptr_t SplitA11yLabel_paneidx_jne = 0x7a2b4e0;
+inline constexpr uintptr_t SplitA11yLabel_paneidx_jne = 0x77871d8;
 // MultiContentsView::SetActiveIndex's `cmp edx,2; jae <int3>` (0F 83 rel32, 6
 // bytes). The detour replaces the function while loaded; NOPing the CHECK too
 // means a click on pane 3+ after unload only mis-flags the primary pane.
@@ -550,7 +550,7 @@ inline constexpr uintptr_t SetActiveIndex_index_jae = 0xff1e051;
 // count} at the start of the result. UpdateIdealBounds stores it and
 // EdgeTabStripLayoutHelper::CalculatePreferredHeight sizes the container from it.
 inline constexpr uintptr_t TabStripLayoutHelper_CalculateIdealBounds =
-    0x1172156;
+    0x1101986;
 // std::vector<gfx::Rect> EdgeTabDragContextImpl::CalculateBoundsForDraggedViews(
 //     this, out vector, base::span<TabSlotView* const> views): where the tabs
 // being dragged are drawn, one rect per view. It too draws a split as a pair,
@@ -580,19 +580,19 @@ inline constexpr uintptr_t ThemeService_DoSetTheme = 0xf80c810;
 // (ThemeInstalledInfoBarDelegate::CreateForLastActiveTab, or
 // ThemeService::ShowThemeInstalledInfoBar once infobars are migrated) unless the
 // 4th argument (r9) is set. docs/re/theming.md.
-inline constexpr uintptr_t ThemeService_OnThemeBuiltFromExtension = 0xf80c8f0;
+inline constexpr uintptr_t ThemeService_OnThemeBuiltFromExtension = 0xf59de50;
 // extensions::ExtensionRegistry* ExtensionRegistry::Get(BrowserContext*) and
 // the Extension* lookup on either of its sets (off::REGISTRY_*_set):
 // const Extension* ExtensionSet::GetByID(this, const std::string& id).
-inline constexpr uintptr_t ExtensionRegistry_Get = 0x111f526;
-inline constexpr uintptr_t ExtensionSet_GetByID = 0x11b977a;
+inline constexpr uintptr_t ExtensionRegistry_Get = 0x10db7f4;
+inline constexpr uintptr_t ExtensionSet_GetByID = 0x11171ec;
 // A theme the panel installs through the external-extension loader arrives
 // DISABLED (disable reason "external extension") until the user accepts Edge's
 // "extension added" prompt, and Edge also switches a theme off when another
 // becomes active; a disabled theme never paints. Before a theme is applied the
 // DLL turns it on with the call the prompt's Enable button makes.
 // ExtensionRegistrar* ExtensionRegistrar::Get(BrowserContext*)
-inline constexpr uintptr_t ExtensionRegistrar_Get = 0x2888136;
+inline constexpr uintptr_t ExtensionRegistrar_Get = 0x28a4fa8;
 // void ExtensionRegistrar::EnableExtension(this, const std::string& id): moves
 // the extension from the disabled set to the enabled one. It CHECKs that the
 // extension is in the disabled set, so only call it for one found there.
@@ -604,15 +604,15 @@ inline constexpr uintptr_t ExtensionRegistrar_EnableExtension = 0xf5ce880;
 // drops the record. ExternalProviderManager::Get(BrowserContext*) reaches the
 // manager whose CheckForExternalUpdates(this) revisits every registered external
 // extension, now past the cleared record, and installs it.
-inline constexpr uintptr_t ExtensionPrefs_Get = 0x26a7036;
+inline constexpr uintptr_t ExtensionPrefs_Get = 0x2539ac6;
 inline constexpr uintptr_t ExtensionPrefs_ClearExternalExtensionUninstalled =
-    0xf5cd404;
+    0xf3d33e0;
 inline constexpr uintptr_t ExternalProviderManager_Get = 0x2c2f710;
 inline constexpr uintptr_t ExternalProviderManager_CheckForExternalUpdates =
-    0x322ae7c;
+    0x28a4102;
 // void ThemeService::UseDefaultTheme(this): drop any extension theme. Used when
 // a mode has no theme assigned.
-inline constexpr uintptr_t ThemeService_UseDefaultTheme = 0x2e5fa60;
+inline constexpr uintptr_t ThemeService_UseDefaultTheme = 0x2cbd050;
 // void ThemeService::RemoveUnusedThemes(this): Chromium keeps only the one
 // active theme extension and unloads every other theme from the profile, so the
 // two themes a user assigns to light and dark modes cannot both stay installed —
@@ -620,26 +620,26 @@ inline constexpr uintptr_t ThemeService_UseDefaultTheme = 0x2e5fa60;
 // finds it gone. The detour no-ops it while theming is active (theme_detours.h),
 // so both assigned themes stay installed and either mode's flip is instant.
 // Takes the primary `this` (rcx), reads large member offsets (+0x728, +0x6b8).
-inline constexpr uintptr_t ThemeService_RemoveUnusedThemes = 0x3137510;
+inline constexpr uintptr_t ThemeService_RemoveUnusedThemes = 0x2fd2560;
 // ThemeService* ThemeServiceFactory::GetForProfile(Profile*): the per-profile
 // ThemeService (creates it if needed). Profile is a content::BrowserContext.
-inline constexpr uintptr_t ThemeServiceFactory_GetForProfile = 0x10a75de;
+inline constexpr uintptr_t ThemeServiceFactory_GetForProfile = 0x10ee2c8;
 // content::BrowserContext* WebContentsImpl::GetBrowserContext(this): the Profile
 // behind any WebContents, our bridge from a pane to its ThemeService.
-inline constexpr uintptr_t WebContentsImpl_GetBrowserContext = 0x1210970;
+inline constexpr uintptr_t WebContentsImpl_GetBrowserContext = 0x11ba2a0;
 
 // --- reading mode's page theme (docs/re/reading-mode-theme.md) ---
 // DomDistillerContextKeyedService* DomDistillerServiceFactory::
 // GetForBrowserContext(content::BrowserContext*): the profile's distiller
 // service (its DomDistillerService base at DOMDISTILLERKEYED_service).
 inline constexpr uintptr_t DomDistillerServiceFactory_GetForBrowserContext =
-    0x2ce74a0;
+    0x2b3f1a0;
 // void DistilledPagePrefs::SetTheme(this, dom_distiller::Theme, std::string
 // source): writes the reading_view.theme pref and posts NotifyOnChangeTheme, so
 // every open reading view runs readingViewController.setPreferences({theme}).
 // `source` (the viewer that asked, which is skipped) is passed by value and the
 // callee frees it; an empty one notifies every viewer.
-inline constexpr uintptr_t DistilledPagePrefs_SetTheme = 0x1087a880;
+inline constexpr uintptr_t DistilledPagePrefs_SetTheme = 0x1068a9d0;
 
 // --- WebUI pages follow the theme (docs/re/webui-color-scheme.md) ---
 // Two pieces make a page light or dark, and Edge feeds neither from the theme:
@@ -662,20 +662,20 @@ inline constexpr uintptr_t WebContentsImpl_OnColorProviderChanged = 0x2e190d0;
 // void NavigationControllerImpl::Reload(this, ReloadType, bool
 // check_for_repost): the controller is embedded in the WebContentsImpl at
 // off::WEBCONTENTS_controller.
-inline constexpr uintptr_t NavigationControllerImpl_Reload = 0xf40fb70;
+inline constexpr uintptr_t NavigationControllerImpl_Reload = 0xf21f880;
 // void chrome::(anonymous)::ReloadInternal(Browser*, WindowOpenDisposition, bool
 // bypass_cache): the one body behind chrome::Reload and ReloadBypassingCache
 // (the reload button, F5, Ctrl+R). It reloads every SELECTED tab when more are
 // selected than the active tab's split needs, and a split of three or more has
 // all its members selected, so one pane's reload reloaded them all
 // (docs/re/pane-reload.md).
-inline constexpr uintptr_t kChromeReloadInternal = 0xffe9550;
+inline constexpr uintptr_t kChromeReloadInternal = 0xfe5afd0;
 // ColorProvider* WebContentsImpl::GetColorProvider(this): the provider the
 // WebUI's colors.css is generated from (ThemeSource::SendColorsCss reads it
 // through the contents' vtable). It asks the contents' color provider source,
 // the browser window, which builds its key through ThemeService below on every
 // call, so a detour on that key decides the mode for the one call.
-inline constexpr uintptr_t WebContentsImpl_GetColorProvider = 0x12096c0;
+inline constexpr uintptr_t WebContentsImpl_GetColorProvider = 0x11b3320;
 // ColorProviderKey* ThemeService::GetColorProviderKey(this, ColorProviderKey*
 // out, const ColorProviderKey& nativeKey, Profile*): fills the key the browser's
 // color provider is built from and returns `out`. Its mode starts as the OS's
@@ -684,25 +684,25 @@ inline constexpr uintptr_t ThemeService_GetColorProviderKey = 0x10a76c0;
 // bool BrowserThemePack::GetColor(this, int id, SkColor* out): a theme
 // extension's color for `id`, false when the theme did not set it. Its colors
 // are a table of 8-byte {int id, SkColor} entries.
-inline constexpr uintptr_t BrowserThemePack_GetColor = 0xf80d9d0;
+inline constexpr uintptr_t BrowserThemePack_GetColor = 0xf59f020;
 // SkColor ui::ColorProvider::GetColor(this, ui::ColorId id): the browser-wide
 // colour read every view resolves an id through. Signature:
 // SkColor __fastcall(void* this, int id).
-inline constexpr uintptr_t ColorProvider_GetColor = 0x10c97ee;
+inline constexpr uintptr_t ColorProvider_GetColor = 0x107f67e;
 // void EdgeTab::UpdateForegroundColors(this): recomputes a tab's title, close
 // and icon colours (through EdgeTabStyleViews::CalculateTargetColors and
 // TabStyle::GetTabForegroundColor) whenever its state, hover, theme or window
 // focus changes, and hands them to its views.
-inline constexpr uintptr_t EdgeTab_UpdateForegroundColors = 0x28cee50;
+inline constexpr uintptr_t EdgeTab_UpdateForegroundColors = 0x274d310;
 // bool Tab::IsActive(this): the tab is the strip's active one. EdgeTab's Tab
 // base is at +0, so an EdgeTab* passes as is.
-inline constexpr uintptr_t Tab_IsActive = 0x1108e70;
+inline constexpr uintptr_t Tab_IsActive = 0x10a3b30;
 // EdgeTabStyleViews::PaintInactiveTabBackground (rva 0x28290b8) +0x75: the return
 // address of its call to PaintTabBackground, on the stack whenever a tab other
 // than the active one paints its fill (a hovered one).
 inline constexpr uintptr_t
     EdgeTabStyleViews_PaintInactiveTabBackground_PaintTabBackground_return =
-        0x2663ae1;
+        0x2502391;
 // EdgeTabStyleViews::CalculateTargetColors (rva 0x2958430) +0xbd / +0xcf: the
 // return addresses of its two EdgeGetTabBackgroundColor calls (the active and
 // the inactive fill), which it blends into a tab's hover target.
@@ -724,24 +724,24 @@ inline constexpr uintptr_t EdgeTabStyleViews_PaintTab_hover_layer_return =
 // colour, kStroke_Style, at the thickness times the canvas scale (in its cold
 // part). Every tab passes through it, vertical rows included
 // (docs/re/cyberpunk-skin.md).
-inline constexpr uintptr_t EdgeTabStyleViews_PaintBackgroundStroke = 0x2663e34;
+inline constexpr uintptr_t EdgeTabStyleViews_PaintBackgroundStroke = 0x25026e4;
 // int TabStrip::GetStrokeThickness(this): BrowserView::ShouldDrawTabStrokes,
 // which is false whenever the vertical tab strip shows. EdgeTabStrip's
 // TabSlotController vtable keeps TabStrip's at +0x270.
-inline constexpr uintptr_t TabStrip_GetStrokeThickness = 0x25f5540;
+inline constexpr uintptr_t TabStrip_GetStrokeThickness = 0x24f5b20;
 // ColorProvider* views::View::GetColorProvider(this): through the view's
 // widget; null for a view in none.
-inline constexpr uintptr_t View_GetColorProvider = 0x10c97b0;
+inline constexpr uintptr_t View_GetColorProvider = 0x107f640;
 // void EdgeTabStyleViews::PaintTab(this, gfx::Canvas*): every tab's paint, the
 // vertical list's rows included (Tab::OnPaint).
 inline constexpr uintptr_t EdgeTabStyleViews_PaintTab = 0x2663760;
 // gfx::Font::Font(this, const std::string& name, int pixelSize): a
 // scoped_refptr<PlatformFont> (PlatformFont::CreateFromNameAndSize).
-inline constexpr uintptr_t Font_ctor_name_size = 0x256d84e;
+inline constexpr uintptr_t Font_ctor_name_size = 0x23cd40e;
 // gfx::FontList::FontList(this, const gfx::Font&) and (this, const FontList&):
 // a FontList is one scoped_refptr<FontListImpl>; both take a reference.
-inline constexpr uintptr_t FontList_ctor_font = 0x2ad12a4;
-inline constexpr uintptr_t FontList_copy_ctor = 0x10a2d0e;
+inline constexpr uintptr_t FontList_ctor_font = 0x2e4626c;
+inline constexpr uintptr_t FontList_copy_ctor = 0x10388e4;
 // int gfx::FontList::GetFontSize(this): the primary font's pixel size.
 inline constexpr uintptr_t FontList_GetFontSize = 0x10e02de;
 // unique_ptr<views::Background>* LocationBarView::EdgeCreateRoundRectBackground(
@@ -756,7 +756,7 @@ inline constexpr uintptr_t FontList_GetFontSize = 0x10e02de;
 // _return address; the other caller is the omnibox popup's
 // TopBackgroundView::OnThemeChanged.
 inline constexpr uintptr_t LocationBarView_EdgeCreateRoundRectBackground =
-    0x26aa98a;
+    0x255910e;
 inline constexpr uintptr_t LocationBarView_RefreshBackground_background_return =
     0x26aa4c8;
 // void* views::BubbleBorder::GetInsets(this, gfx::Insets* out) const: returns
@@ -765,7 +765,7 @@ inline constexpr uintptr_t LocationBarView_RefreshBackground_background_return =
 // subclasses call this one and adjust its answer). Either the explicit insets
 // at +0x50 (when [+0x60] is set), or the shadow's margins less the 1px line.
 // A menu's top comes out 0. See docs/re/cyberpunk-skin.md, "Menu border".
-inline constexpr uintptr_t BubbleBorder_GetInsets = 0x30c53d0;
+inline constexpr uintptr_t BubbleBorder_GetInsets = 0x3071840;
 // The OS light/dark signal does NOT come through Edge. ui::NativeThemeObserver
 // is a base::CheckedObserver (the observer list uses CheckedObserverAdapter), so
 // a hand-rolled observer object would have to fake a weak-ptr factory. Instead
@@ -777,7 +777,7 @@ inline constexpr uintptr_t BubbleBorder_GetInsets = 0x30c53d0;
 // The libc++ std::string a theme id is built in (edge::ThemeIdString) is emptied in
 // place, then append(const char* s). The *string* overload reads a source
 // string's own fields, not a raw pointer, so this char-pointer one is used.
-inline constexpr uintptr_t BasicStringChar_append = 0x26c7cfe;
+inline constexpr uintptr_t BasicStringChar_append = 0x247781c;
 
 // --- Create a remix's Appearance script (docs/re/remix-theme.md) ---
 // The remix executor (0xb7d7074) builds an editor apply with RemixAction_BuildScript
@@ -795,7 +795,7 @@ inline constexpr uintptr_t BasicStringChar_append = 0x26c7cfe;
 // list. void ContentSettingRPHBubbleModel::CommitChanges(this): performs the
 // selected radio's action, then clears the pending handler (hides the icon).
 inline constexpr uintptr_t ContentSettingRPHBubbleModel_CommitChanges =
-    0x101cc7e0;
+    0xffdb860;
 // The bubble model's vftable. Its Done button is the dialog's accept callback,
 // bound to the model's virtual at off::BubbleModel_OnDoneButtonClicked_slot
 // (a `vcall'{56}` thunk); for this model that slot holds the base class's empty
@@ -831,9 +831,9 @@ inline constexpr uintptr_t ProtocolHandlerRegistry_RemoveIgnoredHandler =
 // ProtocolHandler::ProtocolHandler(this, const ProtocolHandler& other): the
 // copy constructor (what vector<ProtocolHandler>'s copy, used by
 // GetIgnoredHandlers, calls per element), not the by-field one.
-inline constexpr uintptr_t ProtocolHandler_CopyConstructor = 0x2a441dc;
+inline constexpr uintptr_t ProtocolHandler_CopyConstructor = 0x29ab586;
 // ProtocolHandler::~ProtocolHandler(this): frees its strings and GURL.
-inline constexpr uintptr_t ProtocolHandler_Destructor = 0x2c151b8;
+inline constexpr uintptr_t ProtocolHandler_Destructor = 0x2a64648;
 
 // --- remote debugging prompt (docs/re/remote-debugging-prompt.md) ---
 // void ChromeDevToolsManagerDelegate::AcceptDebugging(this,
@@ -841,11 +841,11 @@ inline constexpr uintptr_t ProtocolHandler_Destructor = 0x2c151b8;
 // debugging?" and runs the callback with the button's answer. The callback
 // arrives as a pointer to its one BindState pointer.
 inline constexpr uintptr_t ChromeDevToolsManagerDelegate_AcceptDebugging =
-    0x10a37a20;
+    0x10887310;
 // The dialog's controller: its constructor(this, Browser*, callback) shows the
 // dialog, and void Answer(this, AcceptConnectionResult), behind each button,
 // runs the callback, closes the dialog and frees the controller.
-inline constexpr uintptr_t DebuggingPrompt_Constructor = 0x10ee81ac;
+inline constexpr uintptr_t DebuggingPrompt_Constructor = 0x10d39e82;
 inline constexpr uintptr_t DebuggingPrompt_Answer = 0x10ee8212;
 // Releases the BindState a callback holds (its destructor), given a pointer to
 // that one pointer.
@@ -864,7 +864,7 @@ inline constexpr uintptr_t CopilotButton_vftables[] = {
 // vertical tab list and a tab of the horizontal strip share it (found by
 // tabrows::Dump), so only the tab's layout mode (EDGETAB_layout_controller)
 // tells them apart.
-inline constexpr uintptr_t EdgeTab_vftable = 0x125e8018;
+inline constexpr uintptr_t EdgeTab_vftable = 0x123b7d28;
 // EdgeCopilotDropdownMenuButton: the chevron beside the chat pill (a sibling in
 // EdgeCopilotToolbarSplitButtonContainer). Its constructor sets both its tooltip
 // and its accessible name from the formatted string "$1 menu"; the vftables
@@ -899,7 +899,7 @@ inline constexpr uintptr_t WebContentsImpl_GetPrimaryMainFrame = 0x1210980;
 inline constexpr uintptr_t WebContentsImpl_ForEachRenderFrameHost = 0x261e2e0;
 inline constexpr uintptr_t RenderFrameHostImpl_GetLastCommittedURL = 0x1208c80;
 // const std::string& GURL::spec(this).
-inline constexpr uintptr_t GURL_spec = 0x10aab14;
+inline constexpr uintptr_t GURL_spec = 0x1034bb0;
 // bool RenderFrameHostImpl::IsRenderFrameLive(this): false for a discarded tab.
 inline constexpr uintptr_t RenderFrameHostImpl_IsRenderFrameLive = 0x1208d20;
 // void RenderFrameHostImpl::ExecuteJavaScriptInIsolatedWorld(this,
@@ -909,15 +909,15 @@ inline constexpr uintptr_t RenderFrameHostImpl_IsRenderFrameLive = 0x1208d20;
 // 158's entry is a hot stub (the world-id and null-callback test) that jumps
 // into the cold body at 0x5bc5e9a, as 157's single function did.
 inline constexpr uintptr_t
-    RenderFrameHostImpl_ExecuteJavaScriptInIsolatedWorld = 0xf4162e0;
+    RenderFrameHostImpl_ExecuteJavaScriptInIsolatedWorld = 0xf2263e0;
 // void RenderFrameHostImpl::ExecuteJavaScript(this, const std::u16string*,
 // JavaScriptResultCallback*): the page's own (main) world, the vtable slot just
 // before the isolated one (0x123b7b38 - 8). It CHECKs CanExecuteJavaScript
 // first (a failure is int3 / ud2 at 0x5bc5e93), so it is only ever called
 // after bool RenderFrameHostImpl::CanExecuteJavaScript(this) said yes, which
 // it does for a WebUI page such as edge://blueprint.
-inline constexpr uintptr_t RenderFrameHostImpl_ExecuteJavaScript = 0xf416290;
-inline constexpr uintptr_t RenderFrameHostImpl_CanExecuteJavaScript = 0xf416256;
+inline constexpr uintptr_t RenderFrameHostImpl_ExecuteJavaScript = 0xf226390;
+inline constexpr uintptr_t RenderFrameHostImpl_CanExecuteJavaScript = 0xf226356;
 // BindStateBase::BindStateBase(this, polymorphic_invoke, destructor): refcount 1
 // at +0, invoke at +8, destructor at +0x10, the default cancellation query at
 // +0x18; a BindState's bound state starts at BINDSTATE_first_bound_argument.
@@ -951,7 +951,7 @@ inline constexpr uintptr_t CopilotUtils_SendPageContextualPromptToChatImpl =
     0x95eb2a4;
 // bool edge_copilot::utils::IsUndersideChatVisible(BrowserWindowInterface*):
 // whether Copilot's side panel is open in that window.
-inline constexpr uintptr_t CopilotUtils_IsUndersideChatVisible = 0x264ff0d;
+inline constexpr uintptr_t CopilotUtils_IsUndersideChatVisible = 0x24f876d;
 // void edge_copilot::utils::CloseUndersideChat(BrowserWindowInterface*, bool):
 // closes the side panel, as the panel page's own close message does (it passes
 // true: OnPostMessageClosePane).
@@ -1025,24 +1025,24 @@ inline constexpr uintptr_t
 inline constexpr uintptr_t EdgeToggleButton_GetIsOn = 0xb5e82f6;
 inline constexpr uintptr_t EdgeToggleButton_SetIsOn = 0xb5e8324;
 // void views::View::SetEnabled(this, bool).
-inline constexpr uintptr_t View_SetEnabled = 0x11aeb84;
+inline constexpr uintptr_t View_SetEnabled = 0x115798c;
 // void views::Label::SetText(this, const std::u16string_view*).
 inline constexpr uintptr_t Label_SetText = 0x1188320;
 // views::Label::Label(this, const std::u16string_view* text, int text_context,
 // int text_style, gfx::DirectionalityMode (5th, on the stack)): the overload
 // FindBarMatchCountLabel's constructor calls (context 5, its own style, mode 0).
-inline constexpr uintptr_t Label_ctor = 0x25930ac;
+inline constexpr uintptr_t Label_ctor = 0x24b29c8;
 // The vtable a plain views::Label has at +0 once constructed (read live off one
 // Label_ctor built; the PDB names several Label vftables); a subclass such as
 // FindBarMatchCountLabel has its own, so this names a bare Label.
-inline constexpr uintptr_t Label_vftable = 0x1264f118;
+inline constexpr uintptr_t Label_vftable = 0x12417f28;
 // void views::Label::SetEnabledColor(this, ui::ColorVariant): the variant is 8
 // bytes passed by value (a colour or a colour id, its index byte at +4); it
 // lands in LABEL_requested_enabled_color.
 inline constexpr uintptr_t Label_SetEnabledColor = 0x10c9930;
 // void views::Label::SetFontList(this, const gfx::FontList&) and
 // const gfx::FontList& views::Textfield::GetFontList(this) (its RenderText's).
-inline constexpr uintptr_t Label_SetFontList = 0x2c34040;
+inline constexpr uintptr_t Label_SetFontList = 0x2a885b0;
 inline constexpr uintptr_t Textfield_GetFontList = 0x10f968e;
 
 // --- live tab hover preview (docs/re/live-preview.md) ---
@@ -1057,22 +1057,22 @@ inline constexpr uintptr_t Textfield_GetFontList = 0x10f968e;
 // Since 157 the driver only reaches it through its vtable slot: its own two
 // callers carry a copy of its body (the four sites below).
 inline constexpr uintptr_t ThumbnailTabHelper_TabStateTracker_StopCapture =
-    0xf8e3300;
+    0xf6c0710;
 // void BackgroundThumbnailVideoCapturer::Stop(this). Also called by
 // destructors, which must always reach it.
-inline constexpr uintptr_t BackgroundThumbnailVideoCapturer_Stop = 0x29de3da;
+inline constexpr uintptr_t BackgroundThumbnailVideoCapturer_Stop = 0x28653ea;
 // Where Stop returns to inside the driver's inlined copies of StopCapture
 // (ThumbnailCaptureDriver::UpdateCaptureState, twice in its cold part, and
 // OnCooldownEnded). Each is followed by the rest of that copy,
 // off::INLINEDSTOP_tail.
 inline constexpr uintptr_t
-    ThumbnailCaptureDriver_UpdateCaptureState_stop_return = 0x29de3ae;
+    ThumbnailCaptureDriver_UpdateCaptureState_stop_return = 0x28653be;
 inline constexpr uintptr_t
-    ThumbnailCaptureDriver_UpdateCaptureState_coldStop_return = 0x69c9289;
+    ThumbnailCaptureDriver_UpdateCaptureState_coldStop_return = 0x6737bf3;
 inline constexpr uintptr_t
-    ThumbnailCaptureDriver_UpdateCaptureState_coldStop2_return = 0x69c9320;
+    ThumbnailCaptureDriver_UpdateCaptureState_coldStop2_return = 0x6737c8a;
 inline constexpr uintptr_t ThumbnailCaptureDriver_OnCooldownEnded_stop_return =
-    0x69c9562;
+    0x6737ecc;
 // void TabHoverCardThumbnailObserver::Observe(this, ThumbnailImage*): a hover
 // card's thumbnail subscription begins (once per hover / tab retarget) — the
 // moment a preview is on screen and frames are wanted.
@@ -1087,17 +1087,70 @@ inline constexpr uintptr_t TabHoverCardController_OnCardClosing = 0xa551f00;
 inline constexpr uintptr_t kBaseI18nIsRtl = 0x10a3f20;
 }  // namespace rva
 
-// --- entries the port to 158.0.4370.33 could not place (docs/re/port-4370-33.md) ---
+// --- entries the port to 159.0.4402.55 has not placed yet (docs/re/port-4402-55.md) ---
 // Their values above are still 157.0.4341.60's, so the build is not trusted with
 // them: signatures.g.h marks each unplaced, the features that call one stand down,
 // and edge::At gives null for it. Delete a name from here once it is found.
 namespace unplaced {
 inline constexpr uintptr_t kRvas[] = {
-    rva::AskCopilotRequest_ctor,
-    rva::AskCopilotRequest_dtor,
-    rva::BindStateBase_ctor,
-    rva::Browser_GetWeakPtr,
+    rva::MultiContentsView_CalculateProposedLayout,
+    rva::ChildLayouts_emplace_back,
+    rva::RawPtrBackupRef_AcquireInternal,
+    rva::ControlButtons_HandleButtonClick,
+    rva::EdgeTabStyleViews_GetPath_setRectXY_return,
+    rva::EdgeTabStyleViews_GetPath_leftFoot_return,
+    rva::EdgeTabStyleViews_GetPath_topLeftArc_return,
+    rva::EdgeTabStyleViews_GetPath_topRightArc_return,
+    rva::EdgeTabStyleViews_GetPath_rightFoot_return,
+    rva::EdgeTabStyleViews_GetPath_bottomRightArc_return,
+    rva::EdgeTabStyleViews_GetPath_addRRect_return,
+    rva::SkPath_addRRect,
+    rva::SkPath_moveTo,
+    rva::SkPath_lineTo,
+    rva::EdgeTabStyleViews_GetPath_topEdge_return,
+    rva::EdgeTabStyleViews_GetPath_rightEdge_return,
+    rva::EdgeTabStyleViews_IsLeftSplitTab,
+    rva::SplitTabView_vftable,
+    rva::SplitTabView_OnPaint_DrawRoundRect_return,
+    rva::SkRRect_setRectRadii,
+    rva::BrowserWebContentsDelegate_AddNewContents,
+    rva::SetActiveIndex_index_jae,
+    rva::EdgeTabDragContextImpl_CalculateBoundsForDraggedViews,
+    rva::ThemeService_DoSetTheme,
+    rva::ExtensionRegistrar_EnableExtension,
+    rva::ExternalProviderManager_Get,
+    rva::EdgeComputePreferredColorScheme,
+    rva::WebContentsImpl_OnColorProviderChanged,
+    rva::ThemeService_GetColorProviderKey,
+    rva::EdgeTabStyleViews_CalculateTargetColors_active_return,
+    rva::EdgeTabStyleViews_CalculateTargetColors_inactive_return,
+    rva::EdgeTabStyleViews_PaintTab_hover_layer_return,
+    rva::EdgeTabStyleViews_PaintTab,
+    rva::FontList_GetFontSize,
+    rva::LocationBarView_RefreshBackground_background_return,
     rva::ContentSettingRPHBubbleModel_vftable,
+    rva::ContentSettingBubbleModel_EmptyVirtual,
+    rva::RegisterProtocolHandlerPermissionRequest_PermissionDecided,
+    rva::ProtocolHandlerRegistryFactory_GetForBrowserContext,
+    rva::ProtocolHandlerRegistry_RemoveIgnoredHandler,
+    rva::DebuggingPrompt_Answer,
+    rva::CallbackHolder_Release,
+    rva::CopilotButton_vftables[0],
+    rva::CopilotButton_vftables[1],
+    rva::CopilotButton_vftables[2],
+    rva::CopilotButton_vftables[3],
+    rva::CopilotButton_vftables[4],
+    rva::CopilotButton_vftables[5],
+    rva::CopilotButton_vftables[6],
+    rva::CopilotButton_vftables[7],
+    rva::CopilotButton_vftables[8],
+    rva::CopilotButton_vftables[9],
+    rva::CopilotButton_vftables[10],
+    rva::CopilotButton_vftables[11],
+    rva::CopilotButton_vftables[12],
+    rva::CopilotButton_vftables[13],
+    rva::CopilotButton_vftables[14],
+    rva::CopilotButton_vftables[15],
     rva::CopilotButton_vftables[16],
     rva::CopilotButton_vftables[17],
     rva::CopilotDropdownButton_vftables[0],
@@ -1114,31 +1167,44 @@ inline constexpr uintptr_t kRvas[] = {
     rva::CopilotDropdownButton_vftables[11],
     rva::CopilotDropdownButton_vftables[12],
     rva::CopilotDropdownButton_vftables[13],
-    rva::CopilotUtils_CloseUndersideChat,
-    rva::CopilotUtils_FrontLoadSidePaneImmediate,
-    rva::CopilotUtils_SendPageContextualPromptToChatImpl,
-    rva::EdgeToggleButton_GetIsOn,
-    rva::EdgeToggleButton_SetIsOn,
-    rva::FindBarController_EndFindSession,
-    rva::FindBarView_EdgeMaybeAddFindOptionsView,
-    rva::FindBarView_EdgeToggleFindOptions,
+    rva::Copilot_IsConsumerLabelButtonWithDropdownEnabled,
+    rva::EdgeToolbarView_CreateDiscoverButtonIfNecessary,
+    rva::WebContentsImpl_GetPrimaryMainFrame,
+    rva::WebContentsImpl_ForEachRenderFrameHost,
+    rva::RenderFrameHostImpl_GetLastCommittedURL,
+    rva::RenderFrameHostImpl_IsRenderFrameLive,
+    rva::BindStateBase_ctor,
     rva::FindBarView_Find,
     rva::FindBarView_FindNext,
     rva::FindBarView_HandleKeyEvent,
-    rva::FindBarView_PreferredSizeChanged,
     rva::FindBarView_UpdateForResult,
-    rva::FindInPageOptionToggleView_EdgeOnActiveWebContentsChanged,
-    rva::FindInPageOptionToggleView_OnButtonToggled,
-    rva::FindOptionsControlView_AddFindInPageOptionChildView,
-    rva::IframelessPromptDispatcher_DispatchAskCopilotToDocument,
-    rva::Label_SetText,
+    rva::FindBarController_EndFindSession,
+    rva::CopilotUtils_SendPageContextualPromptToChatImpl,
+    rva::CopilotUtils_CloseUndersideChat,
+    rva::CopilotUtils_FrontLoadSidePaneImmediate,
+    rva::Browser_GetWeakPtr,
+    rva::AskCopilotRequest_ctor,
+    rva::AskCopilotRequest_dtor,
+    rva::StdString_assign,
+    rva::OptionalString_assignString,
     rva::OptionalString_assignEmpty,
-    rva::ProtocolHandlerRegistryFactory_GetForBrowserContext,
-    rva::ProtocolHandlerRegistry_RemoveIgnoredHandler,
-    rva::RegisterProtocolHandlerPermissionRequest_PermissionDecided,
-    rva::RenderFrameHostImpl_GetLastCommittedURL,
-    rva::TabHoverCardController_OnCardClosing,
+    rva::IframelessPromptDispatcher_DispatchAskCopilotToDocument,
+    rva::WebContentsImpl_GetAllWebContents,
+    rva::Textfield_GetText,
+    rva::FindBarView_EdgeMaybeAddFindOptionsView,
+    rva::FindBarView_EdgeToggleFindOptions,
+    rva::FindBarView_PreferredSizeChanged,
+    rva::FindOptionsControlView_AddFindInPageOptionChildView,
+    rva::FindInPageOptionToggleView_OnButtonToggled,
+    rva::FindInPageOptionToggleView_EdgeOnActiveWebContentsChanged,
+    rva::EdgeToggleButton_GetIsOn,
+    rva::EdgeToggleButton_SetIsOn,
+    rva::Label_SetText,
+    rva::Label_SetEnabledColor,
+    rva::Textfield_GetFontList,
     rva::TabHoverCardThumbnailObserver_Observe,
+    rva::TabHoverCardController_OnCardClosing,
+    rva::kBaseI18nIsRtl,
 };
 }  // namespace unplaced
 
@@ -1301,7 +1367,7 @@ inline constexpr uintptr_t ECCV_buttons_iface = 0x340;
 inline constexpr uintptr_t ECCV_control_buttons = 0x540;
 inline constexpr uintptr_t ECCV_vtbl_SetControlButtons = 0x10;
 inline constexpr size_t ControlButtons_size = 0x378;
-inline constexpr size_t ControlButtons_button_size = 0x638;
+inline constexpr size_t ControlButtons_button_size = 0x630;
 // sizeof(views::View): its subclasses' own fields start here (ControlButtons
 // @+0x330 its BrowserView, EdgeMultiContentsResizeArea @+0x330 its press point).
 inline constexpr size_t View_size = 0x330;
