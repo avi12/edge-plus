@@ -26,7 +26,7 @@ inline constexpr int kVersionRevision = 55;
 // this build yet: they keep 158.0.4370.45's addresses, so the DLL stands them
 // down (resolve.h) instead of hooking code they do not point at. Protocol
 // handlers, enhanced find and Ask Copilot, and the tab live preview.
-inline constexpr uint16_t kFeaturesAwaitingPort = 0x0c;
+inline constexpr uint16_t kFeaturesAwaitingPort = 0;
 // The preferred load address the PDB and the disassembly are written against.
 inline constexpr uintptr_t kImageBase = 0x180000000;
 
@@ -607,7 +607,7 @@ inline constexpr uintptr_t ExtensionRegistrar_EnableExtension = 0xf8cdf10;
 inline constexpr uintptr_t ExtensionPrefs_Get = 0x2539ac6;
 inline constexpr uintptr_t ExtensionPrefs_ClearExternalExtensionUninstalled =
     0xf3d33e0;
-inline constexpr uintptr_t ExternalProviderManager_Get = 0x28ae64e;
+inline constexpr uintptr_t ExternalProviderManager_Get = 0x28ae6c8;
 inline constexpr uintptr_t ExternalProviderManager_CheckForExternalUpdates =
     0x28a4102;
 // void ThemeService::UseDefaultTheme(this): drop any extension theme. Used when
@@ -1619,7 +1619,7 @@ inline constexpr uintptr_t FINDBARVIEW_textfield_controller = 0x330;
 // FindBarView: the FindBarHost* (the bar's widget) and the raw_ptr to the
 // FindOptionsControlView (null until the options were first needed).
 inline constexpr uintptr_t FINDBARVIEW_host = 0x368;
-inline constexpr uintptr_t FINDBARVIEW_options_view = 0x410;
+inline constexpr uintptr_t FINDBARVIEW_options_view = 0x428;
 // FindOptionsControlView: a std::map<int, raw_ptr<FindInPageOptionToggleView>>
 // (libc++): its header node's left child, the tree's root, sits at +0x338; a
 // node is {left +0, right +8, parent +0x10, color +0x18, key +0x20, value +0x28}.

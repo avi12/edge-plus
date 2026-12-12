@@ -4,6 +4,7 @@
 #pragma once
 #include <windows.h>
 #include "MinHook.h"
+#include "core/guard.h"
 #include "assistant/assistant.h"
 #include "chrome/tabs/live_preview.h"
 #include "core/config.h"
@@ -142,8 +143,12 @@ inline void ApplyHandlersConfig(const config::Wire& wire) {
 // and undoing would call into code it could not place.
 inline void ApplyConfig(HWND hwnd, const config::Wire& wire) {
   using edge155::signatures::Feature;
+  // Each feature runs guarded (core/guard.h): a fault inside Edge switches only
+  // that feature off instead of crashing the browser.
   if (availability::IsAvailable(Feature::kSplit)) {
-    ApplySplitConfig(hwnd, wire);
+    guard::Run(Feature::kSplit, "split", [&] {
+      ApplySplitConfig(hwnd, wire);
+    });
   }
   const bool isSkinAvailable =
       availability::IsAvailable(Feature::kCyberpunkSkin) &&
@@ -154,36 +159,54 @@ inline void ApplyConfig(HWND hwnd, const config::Wire& wire) {
     // theme's re-apply below rebuilds the tab colours with the skin on or off.
     const bool isSkinOn =
         wire.themingActive != 0 && wire.cyberpunkSkinActive != 0;
-    ApplyCyberpunkSkin(isSkinOn);
+    guard::Run(Feature::kCyberpunkSkin, "cyberpunk skin", [&] {
+      ApplyCyberpunkSkin(isSkinOn);
+    });
   }
   if (availability::IsAvailable(Feature::kTheming)) {
-    theme::ApplyConfig(hwnd, wire);
+    guard::Run(Feature::kTheming, "theming", [&] {
+      theme::ApplyConfig(hwnd, wire);
+    });
   }
   if (availability::IsAvailable(Feature::kWebUiFollowsTheme)) {
-    const bool isFollowChanged = theme_follow::ApplyConfig(wire);
-    if (isFollowChanged) {
-      RefreshThemeColors();
-    }
+    guard::Run(Feature::kWebUiFollowsTheme, "web UI theme", [&] {
+      const bool isFollowChanged = theme_follow::ApplyConfig(wire);
+      if (isFollowChanged) {
+        RefreshThemeColors();
+      }
+    });
   }
   if (availability::IsAvailable(Feature::kRemixTheme)) {
-    ApplyRemixConfig(hwnd, wire);
+    guard::Run(Feature::kRemixTheme, "remix theme", [&] {
+      ApplyRemixConfig(hwnd, wire);
+    });
   }
   if (availability::IsAvailable(Feature::kLivePreview)) {
-    live_preview::ApplyConfig(wire);
+    guard::Run(Feature::kLivePreview, "live preview", [&] {
+      live_preview::ApplyConfig(wire);
+    });
   }
   if (availability::IsAvailable(Feature::kReadingTheme)) {
-    ApplyReadingConfig(hwnd, wire);
+    guard::Run(Feature::kReadingTheme, "reading theme", [&] {
+      ApplyReadingConfig(hwnd, wire);
+    });
   }
   if (availability::IsAvailable(Feature::kProtocolHandlers)) {
-    ApplyHandlersConfig(wire);
+    guard::Run(Feature::kProtocolHandlers, "protocol handlers", [&] {
+      ApplyHandlersConfig(wire);
+    });
   }
   if (availability::IsAvailable(Feature::kRemoteDebugging)) {
-    remote_debugging::ApplyConfig(wire);
+    guard::Run(Feature::kRemoteDebugging, "remote debugging", [&] {
+      remote_debugging::ApplyConfig(wire);
+    });
   }
   if (availability::IsAvailable(Feature::kEnhancedFind)) {
-    assistant::RemoveChevron(edge::McvForWindow(hwnd));
-    const bool isFindActive = wire.enhancedFindActive != 0;
-    find::Apply(isFindActive);
+    guard::Run(Feature::kEnhancedFind, "enhanced find", [&] {
+      assistant::RemoveChevron(edge::McvForWindow(hwnd));
+      const bool isFindActive = wire.enhancedFindActive != 0;
+      find::Apply(isFindActive);
+    });
   }
 }
 
