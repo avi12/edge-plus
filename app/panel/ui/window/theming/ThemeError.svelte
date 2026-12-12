@@ -1,5 +1,12 @@
 <script lang="ts">
+  import { Presence, presenceOf } from "#src/window/style/presence.ts";
   import { TextBlock } from "winui-svelte/components";
+
+  const LINE_CLASSES = {
+    [Presence.IDLE]: "error-line",
+    [Presence.OPEN]: "error-line error-line-open",
+    [Presence.CLOSED]: "error-line error-line-closed"
+  };
 
   interface Props {
     /** The refusal to show; empty when there is none. */
@@ -18,7 +25,10 @@
   const isOpen = $derived(message.length > 0);
   const hasShown = $derived(shownMessage.length > 0);
   const lineClass = $derived(
-    isOpen ? "error-line error-line-open" : hasShown ? "error-line error-line-closed" : "error-line"
+    LINE_CLASSES[presenceOf({
+      isOpen,
+      hasBeenOpen: hasShown 
+    })]
   );
 </script>
 

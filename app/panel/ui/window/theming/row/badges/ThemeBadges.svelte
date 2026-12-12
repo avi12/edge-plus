@@ -3,8 +3,32 @@
   import ThemeBadge from "./ThemeBadge.svelte";
   import { BADGE_TEXT } from "#src/window/theming/row/theme-row-vocabulary.ts";
   import type { ThemeRow } from "#src/protocol.g.ts";
+  import { Presence, presenceOf } from "#src/window/style/presence.ts";
   import { ThemeBadgeName } from "#src/window/theming/theme-vocabulary.ts";
   import { Grid, ProgressRing, StackPanel, TextBlock } from "winui-svelte/components";
+
+  // The classes are written out whole, since the stylesheet check reads them at build time.
+  const LINE_CLASSES = {
+    [Presence.IDLE]: "theme-row-badges badge-line",
+    [Presence.OPEN]: "theme-row-badges badge-line badge-line-open",
+    [Presence.CLOSED]: "theme-row-badges badge-line badge-line-closed"
+  };
+  const RING_CLASSES = {
+    [Presence.IDLE]: "in-use-ring",
+    [Presence.OPEN]: "in-use-ring in-use-ring-open",
+    [Presence.CLOSED]: "in-use-ring in-use-ring-closed"
+  };
+  const BADGE_CLASSES = {
+    [Presence.IDLE]: "badge badge-in-use",
+    [Presence.OPEN]: "badge badge-in-use badge-in-use-open",
+    [Presence.CLOSED]: "badge badge-in-use badge-in-use-closed"
+  };
+  const BADGE_AFTER_RING_CLASS = "badge badge-in-use badge-in-use-open badge-in-use-after-ring";
+  const SLOT_CLASSES = {
+    [Presence.IDLE]: "in-use-slot",
+    [Presence.OPEN]: "in-use-slot in-use-slot-open",
+    [Presence.CLOSED]: "in-use-slot in-use-slot-closed"
+  };
 
   interface Props {
     theme: ThemeRow;
@@ -49,43 +73,50 @@
   // One state per part: resting hidden, open, or closed after having been open. The classes are
   // written out whole, since the stylesheet check reads them at build time.
   const lineClass = $derived(
-    hasBadges ? "theme-row-badges badge-line badge-line-open" : hasShownLine ? "theme-row-badges badge-line badge-line-closed" : "theme-row-badges badge-line"
+    LINE_CLASSES[presenceOf({
+      isOpen: hasBadges,
+      hasBeenOpen: hasShownLine 
+    })]
   );
   const ringClass = $derived(
-    isWaitingForInUse ? "in-use-ring in-use-ring-open" : hasShownRing ? "in-use-ring in-use-ring-closed" : "in-use-ring"
+    RING_CLASSES[presenceOf({
+      isOpen: isWaitingForInUse,
+      hasBeenOpen: hasShownRing 
+    })]
   );
   const isFollowingRing = $derived(hasShownRing && isInUseShown);
   const badgeClass = $derived(
-    isInUseShown
-      ? isFollowingRing
-        ? "badge badge-in-use badge-in-use-open badge-in-use-after-ring"
-        : "badge badge-in-use badge-in-use-open"
-      : hasShownBadge
-        ? "badge badge-in-use badge-in-use-closed"
-        : "badge badge-in-use"
+    isFollowingRing ? BADGE_AFTER_RING_CLASS : BADGE_CLASSES[presenceOf({
+      isOpen: isInUseShown,
+      hasBeenOpen: hasShownBadge 
+    })]
   );
   const isSlotOpen = $derived(isInUseShown || isWaitingForInUse);
+  const hasShownSlot = $derived(hasShownBadge || hasShownRing);
   const slotClass = $derived(
-    isSlotOpen ? "in-use-slot in-use-slot-open" : hasShownBadge || hasShownRing ? "in-use-slot in-use-slot-closed" : "in-use-slot"
+    SLOT_CLASSES[presenceOf({
+      isOpen: isSlotOpen,
+      hasBeenOpen: hasShownSlot 
+    })]
   );
 </script>
 
 <!-- The default theme's only badge is "In use": its line slides open and shut, so the rows below glide.
      Everything stays mounted and a class switches state, so the exits play in CSS alone. -->
-  <StackPanel class={lineClass}>
-    {#each listedBadges as badge (badge)}
-      <ThemeBadge {badge} {theme} />
-    {/each}
-    <!-- One cell for the ring and the badge, so the ring fades out where "In use" fades in. -->
-    <Grid class={slotClass}>
-      <border class={ringClass}>
-        <ProgressRing class="in-use-spinner" isActive={isWaitingForInUse} />
-      </border>
-      <border class={badgeClass}>
-        <TextBlock class="badge-in-use-text">{BADGE_TEXT.inUse}</TextBlock>
-      </border>
-    </Grid>
-  </StackPanel>
+<StackPanel class={lineClass}>
+  {#each listedBadges as badge (badge)}
+    <ThemeBadge {badge} {theme} />
+  {/each}
+  <!-- One cell for the ring and the badge, so the ring fades out where "In use" fades in. -->
+  <Grid class={slotClass}>
+    <border class={ringClass}>
+      <ProgressRing class="in-use-spinner" isActive={isWaitingForInUse} />
+    </border>
+    <border class={badgeClass}>
+      <TextBlock class="badge-in-use-text">{BADGE_TEXT.inUse}</TextBlock>
+    </border>
+  </Grid>
+</StackPanel>
 
 <style>
   /* Waiting for a first badge: no room taken. */

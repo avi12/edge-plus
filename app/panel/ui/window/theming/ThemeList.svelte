@@ -7,6 +7,7 @@
   import type { ColorMode, ThemeRow as Row } from "#src/protocol.g.ts";
   import CardDescription from "#src/window/cards/CardDescription.svelte";
   import "../style/visibility.css";
+  import { Presence, presenceOf } from "#src/window/style/presence.ts";
   import { invisibleWhen } from "#src/window/style/visibility.ts";
   import { untrack } from "svelte";
   import { flip } from "svelte/animate";
@@ -31,6 +32,11 @@
   }
 
   const { rows, defaultTheme, isUsingNewTheme, onremove, onremoveedge, onreorder, onassign }: Props = $props();
+  const EMPTY_LINE_CLASSES = {
+    [Presence.IDLE]: "empty-line",
+    [Presence.OPEN]: "empty-line empty-line-open",
+    [Presence.CLOSED]: "empty-line empty-line-closed"
+  };
   const MIN_REORDERABLE_THEMES = 2;
   /** The glide of a row to its new place when a key moved it. */
   const KEY_MOVE_MILLISECONDS = 200;
@@ -44,7 +50,10 @@
     }
   });
   const emptyLineClass = $derived(
-    hasThemes ? (hasBeenEmpty ? "empty-line empty-line-closed" : "empty-line") : "empty-line empty-line-open"
+    EMPTY_LINE_CLASSES[presenceOf({
+      isOpen: !hasThemes,
+      hasBeenOpen: hasBeenEmpty 
+    })]
   );
   // The order the user just made, shown until the core's view agrees: the
   // rows stand in it at once instead of snapping back for the round trip.

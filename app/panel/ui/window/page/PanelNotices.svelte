@@ -2,6 +2,7 @@
   import type { View } from "#src/protocol.g.ts";
   import { usePanel } from "#src/window/host/panel.svelte.ts";
   import "../style/visibility.css";
+  import { Presence, presenceOf } from "#src/window/style/presence.ts";
   import { invisibleWhen } from "#src/window/style/visibility.ts";
   import { pausedNotice } from "#src/window/wording/shared-wording.ts";
   import { InfoBar, TextBlock } from "winui-svelte/components";
@@ -9,6 +10,12 @@
   interface Props {
     view: View;
   }
+
+  const NOTICE_CLASSES = {
+    [Presence.IDLE]: "action-notice",
+    [Presence.OPEN]: "action-notice action-notice-open",
+    [Presence.CLOSED]: "action-notice action-notice-closed"
+  };
 
   const { view }: Props = $props();
   const panel = usePanel();
@@ -25,7 +32,10 @@
   const isNoticeOpen = $derived(panel.actionNotice.length > 0);
   const hasNoticeShown = $derived(shownNotice.length > 0);
   const noticeClass = $derived(
-    isNoticeOpen ? "action-notice action-notice-open" : hasNoticeShown ? "action-notice action-notice-closed" : "action-notice"
+    NOTICE_CLASSES[presenceOf({
+      isOpen: isNoticeOpen,
+      hasBeenOpen: hasNoticeShown 
+    })]
   );
 </script>
 
