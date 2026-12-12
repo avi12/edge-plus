@@ -2,10 +2,10 @@
   import "../style/accent-button.css";
   import { type KeyEventArguments, keyEventOf, type KeyHandlerSender } from "./reorder/key-arguments.ts";
   import { THEME_FILE_TYPES } from "./theme-files.ts";
+  import ThemeError from "./ThemeError.svelte";
   import ThemeList from "./ThemeList.svelte";
   import type { Action, ColorMode, ThemingView } from "#src/protocol.g.ts";
   import { usePanel } from "#src/window/host/panel.svelte.ts";
-  import { fade } from "svelte/transition";
   import {
     Button,
     Grid,
@@ -32,9 +32,6 @@
 
   const { isOn, theming }: Props = $props();
   const panel = usePanel();
-
-  /** WinUI's normal motion duration. */
-  const ERROR_FADE_MILLISECONDS = 250;
   const storeLinkSchema = z.object({ storeLink: z.string().trim() });
 
   let storeLink = $state("");
@@ -171,11 +168,7 @@
   </TextBlock>
   <!-- Added and removed, not shown and hidden: a collapsed line that opens is a move for the panel's reposition
        transition, which drew it flying in from the top of the card. -->
-  {#if panel.themeError.length > 0}
-    <border transition:fade={{ duration: ERROR_FADE_MILLISECONDS }}>
-      <TextBlock class="error">{panel.themeError}</TextBlock>
-    </border>
-  {/if}
+  <ThemeError message={panel.themeError} />
   <ThemeList
     defaultTheme={theming.defaultTheme}
     isUsingNewTheme={panel.isUsingNewTheme}
@@ -224,12 +217,6 @@
   .local-add-label {
     align-self: center;
     color: var(--text-fill-color-secondary);
-    -winui-based-on: CaptionTextBlockStyle;
-  }
-
-  .error {
-    color: var(--system-fill-color-critical);
-    text-wrap: wrap;
     -winui-based-on: CaptionTextBlockStyle;
   }
 </style>
