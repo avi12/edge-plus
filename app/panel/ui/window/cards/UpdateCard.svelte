@@ -15,7 +15,6 @@
   const panel = usePanel();
 
   let isRestarting = $state(false);
-  const buttonLabel = $derived(isRestarting ? "Restarting" : "Restart to update");
 
   async function restart() {
     isRestarting = true;
@@ -34,6 +33,12 @@
     Restart Edge+ to finish updating. Edge keeps running, and your splits and themes stay as they are.
   </CardDescription>
   {#snippet end()}
-    <Button class="accent-button" automationId="restart-to-update" isEnabled={!isRestarting} onclick={restart}>{buttonLabel}</Button>
+    <Button class="accent-button" automationId="restart-to-update" isEnabled={!isRestarting} onclick={restart}>
+      {#if isRestarting}
+        Restarting
+      {:else}
+        Restart to update
+      {/if}
+    </Button>
   {/snippet}
 </CardFrame>

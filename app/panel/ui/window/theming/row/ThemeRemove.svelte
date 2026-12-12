@@ -15,13 +15,6 @@
   const { theme, onremove, shouldConfirmRemove, isFixed, isInUse, opacity }: Props = $props();
 
   const isOwn = $derived(onremove !== null && !isFixed);
-  const confirmDetail = $derived.by(() => {
-    if (isInUse) {
-      return "This uninstalls the theme from your Edge profile, and Edge goes back to its default theme.";
-    }
-
-    return "This uninstalls the theme from your Edge profile.";
-  });
   let isConfirmOpen = $state(false);
 
   function confirmRemove() {
@@ -43,7 +36,13 @@
       <Flyout bind:open={isConfirmOpen}>
         <StackPanel class="confirm">
           <TextBlock class="confirm-title">Remove {theme.name} from Edge?</TextBlock>
-          <TextBlock class="confirm-detail">{confirmDetail}</TextBlock>
+          <TextBlock class="confirm-detail">
+            {#if isInUse}
+              This uninstalls the theme from your Edge profile, and Edge goes back to its default theme.
+            {:else}
+              This uninstalls the theme from your Edge profile.
+            {/if}
+          </TextBlock>
           <StackPanel class="confirm-buttons">
             <Button automationId="confirm-remove-{theme.id}" onclick={confirmRemove}>Remove</Button>
             <Button automationId="cancel-remove-{theme.id}" onclick={() => (isConfirmOpen = false)}>Cancel</Button>
