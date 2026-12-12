@@ -5,6 +5,7 @@
   import { BADGE_TEXT } from "#src/window/theming/row/theme-row-vocabulary.ts";
   import type { ThemeRow } from "#src/protocol.g.ts";
   import { ThemeBadgeName } from "#src/window/theming/theme-vocabulary.ts";
+  import { motionDuration } from "#src/window/style/motion.ts";
   import { fade } from "svelte/transition";
   import { Grid, ProgressRing, StackPanel, TextBlock } from "winui-svelte/components";
 
@@ -45,7 +46,7 @@
 
 <!-- The default theme's only badge is "In use": its line slides open and shut, so the rows below glide. -->
 {#if hasBadges}
-  <border transition:slideLine={{ duration: BADGE_MILLISECONDS }}>
+  <border transition:slideLine={{ duration: motionDuration(BADGE_MILLISECONDS) }}>
     <StackPanel class="theme-row-badges">
       {#each listedBadges as badge (badge)}
         <ThemeBadge {badge} {theme} />
@@ -55,7 +56,7 @@
       {#if isInUseShown || isWaitingForInUse}
         <Grid class="in-use-slot">
           {#if isWaitingForInUse}
-            <border class="in-use-ring" transition:fade|global={{ duration: BADGE_MILLISECONDS }}>
+            <border class="in-use-ring" transition:fade|global={{ duration: motionDuration(BADGE_MILLISECONDS) }}>
               <ProgressRing class="in-use-spinner" isActive />
             </border>
           {/if}
