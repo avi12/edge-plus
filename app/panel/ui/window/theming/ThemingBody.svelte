@@ -1,6 +1,6 @@
 <script lang="ts">
   import "#src/window/style/accent-button.css";
-  import { type KeyEventArguments, keyEventOf, type KeyHandlerSender } from "./key-arguments.ts";
+  import { type KeyEventArguments, keyEventOf, type KeyHandlerSender } from "./reorder/key-arguments.ts";
   import { THEME_FILE_TYPES } from "./theme-files.ts";
   import ThemeList from "./ThemeList.svelte";
   import type { Action, ColorMode, ThemingView } from "#src/protocol.g.ts";

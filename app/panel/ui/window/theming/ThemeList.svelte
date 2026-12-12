@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { type KeyEventArguments, keyEventOf, type KeyHandlerSender } from "./key-arguments.ts";
-  import { movedIds } from "./reorder-math.ts";
-  import { ThemeReorder } from "./theme-reorder.svelte.ts";
+  import { type KeyEventArguments, keyEventOf, type KeyHandlerSender } from "./reorder/key-arguments.ts";
+  import { movedIds } from "./reorder/reorder-math.ts";
+  import { ThemeReorder } from "./reorder/theme-reorder.svelte.ts";
   import { ThemeBadgeName } from "./theme-vocabulary.ts";
   import ThemeRow from "./row/ThemeRow.svelte";
   import type { ColorMode, ThemeRow as Row } from "#src/protocol.g.ts";
