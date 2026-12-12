@@ -26,7 +26,7 @@ inline constexpr int kVersionRevision = 55;
 // this build yet: they keep 158.0.4370.45's addresses, so the DLL stands them
 // down (resolve.h) instead of hooking code they do not point at. Protocol
 // handlers, enhanced find and Ask Copilot, and the tab live preview.
-inline constexpr uint16_t kFeaturesAwaitingPort = 0x7e;
+inline constexpr uint16_t kFeaturesAwaitingPort = 0x0c;
 // The preferred load address the PDB and the disassembly are written against.
 inline constexpr uintptr_t kImageBase = 0x180000000;
 
@@ -858,7 +858,7 @@ inline constexpr uintptr_t CallbackHolder_Release = 0x1031d00;
 inline constexpr uintptr_t CopilotButton_vftables[] = {
     0x12059170, 0x12059190, 0x120591b0, 0x120591d0, 0x12059210, 0x12059260,
     0x12059278, 0x12059290, 0x120592c0, 0x12059370, 0x12059390, 0x120593d0,
-    0x120593e8, 0x12059400, 0x12059430, 0x12059448, 0x11a52478, 0x11bf1a88};
+    0x120593e8, 0x12059400, 0x12059430, 0x12059448};
 
 // The vftable of an EdgeTab's view. One class serves both layouts: a row of the
 // vertical tab list and a tab of the horizontal strip share it (found by
@@ -872,7 +872,7 @@ inline constexpr uintptr_t EdgeTab_vftable = 0x123b7d28;
 inline constexpr uintptr_t CopilotDropdownButton_vftables[] = {
     0x12058c80, 0x12058ca0, 0x12058cc0, 0x12058ce0, 0x12058d20,
     0x12058d70, 0x12058d88, 0x12058da0, 0x12058dd0, 0x12058e80,
-    0x12058ea0, 0x12058ee0, 0x12058ef8, 0x11c1e868};
+    0x12058ea0, 0x12058ee0, 0x12058ef8};
 // bool IsConsumerCopilotLabelButtonWithDropdownEnabled(bool): the one question
 // EdgeToolbarView::CreateDiscoverButtonIfNecessary asks (through
 // IsCopilotLabeledButtonWithDropdownEnabled) before building the chevron's
@@ -1093,9 +1093,7 @@ inline constexpr uintptr_t kBaseI18nIsRtl = 0x104a5b0;
 // and edge::At gives null for it. Delete a name from here once it is found.
 namespace unplaced {
 inline constexpr uintptr_t kRvas[] = {
-    rva::CopilotButton_vftables[16],
-    rva::CopilotButton_vftables[17],
-    rva::CopilotDropdownButton_vftables[13],
+    0  // sentinel: no entry is unplaced, and an empty array does not compile
 };
 }  // namespace unplaced
 
