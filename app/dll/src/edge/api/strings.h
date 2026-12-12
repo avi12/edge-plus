@@ -17,14 +17,53 @@ struct U8View {
   uint64_t len = 0;
 };
 static_assert(sizeof(U8View) == 16, "a std::string_view is {data, size}");
+// A libc++ std::u16string keeps up to 11 characters inline (23 bytes and the
+// terminator).
+inline constexpr size_t kU16InlineCapacity = 11;
 struct U16String {
   uint64_t _[3] = {};
 };
 static_assert(sizeof(U16String) == 24, "a libc++ std::u16string is 24 bytes");
-// base::UTF8ToUTF16(out /*rcx*/, string_view{ptr,len} /*rdx*/) -> fills `out`.
+// Fills `out` with `view` as a libc++ std::u16string, converted here rather
+// than by Edge's base::UTF8ToUTF16: its copies are byte-identical wrappers over
+// different directions (UTF8ToUTF16 and UTF16ToUTF8), so a port that matches by
+// body can land on the wrong one, which turns every title into mojibake. A text
+// of 11 characters or fewer sits inline, a longer one on Edge's heap so that
+// FreeU16String (or Edge) can release it.
 inline void Utf8ToUtf16(U16String* out, const U8View* view) {
-  using Fn = void*(__fastcall*)(void*, const void*);
-  Callable<Fn>(edge155::rva::UTF8ToUTF16)(out, view);
+  *out = U16String{};
+  const bool isEmptyText = view->len == 0;
+  if (isEmptyText) {
+    return;
+  }
+  const int sourceLength = static_cast<int>(view->len);
+  const int length =
+      MultiByteToWideChar(CP_UTF8, 0, view->data, sourceLength, nullptr, 0);
+  if (length <= 0) {
+    return;
+  }
+  auto* bytes = reinterpret_cast<uint8_t*>(out);
+  const auto characterCount = static_cast<size_t>(length);
+  const bool isInline = characterCount <= kU16InlineCapacity;
+  if (isInline) {
+    MultiByteToWideChar(CP_UTF8, 0, view->data, sourceLength,
+                        reinterpret_cast<wchar_t*>(bytes), length);
+    bytes[edge155::off::U16STRING_short_size] = static_cast<uint8_t>(length);
+    return;
+  }
+  const size_t capacity = characterCount + 1;
+  auto* heap = static_cast<char16_t*>(EdgeNew(capacity * sizeof(char16_t)));
+  MultiByteToWideChar(CP_UTF8, 0, view->data, sourceLength,
+                      reinterpret_cast<wchar_t*>(heap), length);
+  heap[characterCount] = u'\0';
+  const uint64_t flag = uint64_t{edge155::off::U16STRING_long_flag}
+                        << (8 * (sizeof(uint64_t) - 1));
+  const uint64_t capacityAndFlag = capacity | flag;
+  std::memcpy(bytes, &heap, sizeof(heap));
+  std::memcpy(bytes + edge155::off::U16STRING_long_size, &characterCount,
+              sizeof(characterCount));
+  std::memcpy(bytes + 2 * sizeof(uint64_t), &capacityAndFlag,
+              sizeof(capacityAndFlag));
 }
 inline void Utf8ToUtf16(U16String* out, const char* utf8) {
   const U8View view{utf8, strlen(utf8)};

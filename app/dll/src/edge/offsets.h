@@ -157,7 +157,6 @@ inline constexpr uintptr_t SplitTabMenuModel_ExecuteCommand = 0xfe81040;
 inline constexpr uintptr_t SimpleMenuModel_AddItem = 0x1122252;
 // diag: the ⋯ split menu
 inline constexpr uintptr_t WebUISplitTabsControl_HandleContextMenu = 0xfc76618;
-inline constexpr uintptr_t UTF8ToUTF16 = 0x10c9830;  // (&out_u16, &string_view)
 
 // --- collapse (docs/re/collapse.md): split button while split = keep active ---
 // SplitWindowControllerImplV2::DoActionToSplitWindow(controller, WebContents*,
@@ -1027,7 +1026,7 @@ inline constexpr uintptr_t EdgeToggleButton_SetIsOn = 0x103456f6;
 // void views::View::SetEnabled(this, bool).
 inline constexpr uintptr_t View_SetEnabled = 0x115798c;
 // void views::Label::SetText(this, const std::u16string_view*).
-inline constexpr uintptr_t Label_SetText = 0x1121e50;
+inline constexpr uintptr_t Label_SetText = 0x24b1eb0;
 // views::Label::Label(this, const std::u16string_view* text, int text_context,
 // int text_style, gfx::DirectionalityMode (5th, on the stack)): the overload
 // FindBarMatchCountLabel's constructor calls (context 5, its own style, mode 0).
