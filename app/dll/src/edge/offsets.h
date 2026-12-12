@@ -1135,8 +1135,10 @@ inline constexpr uintptr_t MCV_drop_target_view = 0x0b0;
 // The active theme's supplier, a scoped_refptr to a BrowserThemePack for an
 // extension or colored theme and null for the default theme. SwapThemeSupplier
 // (primary `this`) is what writes it; ThemeService::GetThemeSupplier reads the
-// same field as +0x760 because it is a method of the base at +8.
-inline constexpr uintptr_t THEMESERVICE_supplier = 0x768;
+// same field as +0x748 because it is a method of the base at +8. Moved from
+// 0x768 in 159: its one-line getter (158 rva 0xf451420) placed by callers at
+// 0xf260c82, which reads +0x750.
+inline constexpr uintptr_t THEMESERVICE_supplier = 0x750;
 // ThemeService::UseDefaultTheme takes its secondary base at +0x10 (it adjusts
 // this - 0x10 itself); the primary `this` there faults.
 inline constexpr uintptr_t THEMESERVICE_use_default_this = 0x10;
