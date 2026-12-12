@@ -47,16 +47,16 @@ pub(crate) const CONFIG_EVENT: &str = "Local\\edgeplus-config-changed";
 pub(crate) const EDGE_MODULE: &str = "msedge.dll";
 
 // app/dll/src/edge/offsets.h:18
-pub(crate) const EDGE_VERSION_MAJOR: u32 = 158;
+pub(crate) const EDGE_VERSION_MAJOR: u32 = 159;
 
 // app/dll/src/edge/offsets.h:20
 pub(crate) const EDGE_VERSION_MINOR: u32 = 0;
 
 // app/dll/src/edge/offsets.h:22
-pub(crate) const EDGE_VERSION_BUILD: u32 = 4370;
+pub(crate) const EDGE_VERSION_BUILD: u32 = 4402;
 
 // app/dll/src/edge/offsets.h:24
-pub(crate) const EDGE_VERSION_REVISION: u32 = 61;
+pub(crate) const EDGE_VERSION_REVISION: u32 = 55;
 
 // app/dll/src/edge/resolve/signature_table.h:18
 pub(crate) const FEATURE_BIT_SPLIT: u32 = 1;
