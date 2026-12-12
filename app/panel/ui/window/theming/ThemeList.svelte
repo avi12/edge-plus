@@ -11,7 +11,6 @@
   import { untrack } from "svelte";
   import { flip } from "svelte/animate";
   import { SvelteSet } from "svelte/reactivity";
-  import { slide } from "svelte/transition";
   import { StackPanel } from "winui-svelte/components";
   import { VirtualKey } from "winui-svelte/enums";
   import { modifierKeysHeld } from "winui-svelte/input";
@@ -33,12 +32,20 @@
 
   const { rows, defaultTheme, isUsingNewTheme, onremove, onremoveedge, onreorder, onassign }: Props = $props();
   const MIN_REORDERABLE_THEMES = 2;
-  /** WinUI's fast motion duration. */
-  const EMPTY_LINE_MILLISECONDS = 167;
   /** The glide of a row to its new place when a key moved it. */
   const KEY_MOVE_MILLISECONDS = 200;
   const canReorder = $derived(rows.length >= MIN_REORDERABLE_THEMES);
   const hasThemes = $derived(rows.length > 0);
+  // Resting hidden before the list has been empty, then open or closed.
+  let hasBeenEmpty = $state(false);
+  $effect(() => {
+    if (!hasThemes) {
+      hasBeenEmpty = true;
+    }
+  });
+  const emptyLineClass = $derived(
+    hasThemes ? (hasBeenEmpty ? "empty-line empty-line-closed" : "empty-line") : "empty-line empty-line-open"
+  );
   // The order the user just made, shown until the core's view agrees: the
   // rows stand in it at once instead of snapping back for the round trip.
   let madeOrder = $state<string[] | null>(null);
@@ -175,13 +182,11 @@
       </border>
     {/each}
   </StackPanel>
-  <!-- Outside the rows' panel: WinUI holds an added child back until its deletes and moves
-       finish, so the line showed up late; Svelte's slide starts at once. -->
-  {#if !hasThemes}
-    <border transition:slide={{ duration: EMPTY_LINE_MILLISECONDS }}>
-      <CardDescription>No themes yet - paste a store link or add a local theme (.crx, .zip or folder).</CardDescription>
-    </border>
-  {/if}
+  <!-- Outside the rows' panel and always mounted: WinUI holds an added child back until its deletes and moves
+       finish, so a line added late showed up late; a class slides this one open and shut. -->
+  <border class={emptyLineClass}>
+    <CardDescription>No themes yet - paste a store link or add a local theme (.crx, .zip or folder).</CardDescription>
+  </border>
 </StackPanel>
 
 <style>
@@ -196,5 +201,55 @@
     z-index: 1;
     background: var(--card-background-fill-color-default);
     -winui-elevation: 24px;
+  }
+
+  /* Waiting for the list to be empty: no room taken. WinUI's fast motion duration. */
+  .empty-line {
+    overflow: hidden;
+    height: 0;
+    opacity: 0;
+  }
+
+  .empty-line-open {
+    height: auto;
+    opacity: 1;
+    animation: empty-line-in 167ms ease-out backwards;
+  }
+
+  .empty-line-closed {
+    animation: empty-line-out 167ms ease-in forwards;
+  }
+
+  /* The line wraps to two lines in the card. */
+  @keyframes empty-line-in {
+    from {
+      height: 0;
+      opacity: 0;
+    }
+
+    to {
+      height: 36px;
+      opacity: 1;
+    }
+  }
+
+  @keyframes empty-line-out {
+    from {
+      height: 36px;
+      opacity: 1;
+    }
+
+    to {
+      height: 0;
+      opacity: 0;
+    }
+  }
+
+  /* Windows' "Animation effects" switch is off. */
+  @media (prefers-reduced-motion: reduce) {
+    .empty-line-open,
+    .empty-line-closed {
+      animation-duration: 0ms;
+    }
   }
 </style>
