@@ -16,3 +16,7 @@ dist/
 dist-app/
 .verify
 .svelte-check/
+
+# Editor settings
+.idea/
+.vscode/
