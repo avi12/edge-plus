@@ -9,7 +9,7 @@
   import ThemeModeButtons from "./modes/ThemeModeButtons.svelte";
   import ThemeRemove from "./ThemeRemove.svelte";
   import type { ColorMode, ThemeRow } from "#src/protocol.g.ts";
-  import { Border, FluentGlyph, FontIcon, Grid, StackPanel, TextBlock } from "winui-svelte/components";
+  import { Border, FontIcon, Grid, StackPanel, TextBlock } from "winui-svelte/components";
 
   interface Props {
     theme: ThemeRow;
@@ -69,7 +69,7 @@
 >
   {#if canReorder}
     <Border class="theme-row-grip">
-      <FontIcon class="theme-row-icon {transparentWhen(isFixed)}" glyph={FluentGlyph.GripperBarHorizontal} />
+      <FontIcon class="theme-row-icon {transparentWhen(isFixed)}" glyph="GripperBarHorizontal" />
     </Border>
   {/if}
   <StackPanel class="theme-row-main">

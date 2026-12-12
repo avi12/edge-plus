@@ -3,7 +3,7 @@
   import { transparentWhen } from "#src/window/style/visibility.ts";
   import RemoveConfirm from "./RemoveConfirm.svelte";
   import type { ThemeRow } from "#src/protocol.g.ts";
-  import { Button, FluentGlyph, Flyout, FontIcon } from "winui-svelte/components";
+  import { Button, Flyout, FontIcon } from "winui-svelte/components";
 
   interface Props {
     theme: ThemeRow;
@@ -32,7 +32,7 @@
     automationName="Remove {theme.name}"
     isEnabled={isOwn}
   >
-    <FontIcon class="theme-row-icon" glyph={FluentGlyph.Cancel} />
+    <FontIcon class="theme-row-icon" glyph="Cancel" />
     {#snippet flyout()}
       <Flyout bind:open={isConfirmOpen}>
         <RemoveConfirm {isInUse} oncancel={() => (isConfirmOpen = false)} onconfirm={confirmRemove} {theme} />
@@ -47,7 +47,7 @@
     isEnabled={isOwn}
     onclick={() => onremove?.()}
   >
-    <FontIcon class="theme-row-icon" glyph={FluentGlyph.Cancel} />
+    <FontIcon class="theme-row-icon" glyph="Cancel" />
   </Button>
 {/if}
 

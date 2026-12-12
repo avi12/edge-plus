@@ -4,7 +4,6 @@
   import type { Bounds, View } from "#src/protocol.g.ts";
   import { pathToFileURL } from "node:url";
   import { Grid, Image, TextBlock, Window } from "winui-svelte/components";
-  import { Backdrop } from "winui-svelte/enums";
   import type { WindowTheme } from "winui-svelte/enums";
 
   interface Props {
@@ -36,7 +35,7 @@
 
 <Window
   appUserModelId={view.appUserModelId}
-  backdrop={Backdrop.acrylic}
+  backdrop="acrylic"
   height={WINDOW_HEIGHT}
   icon={view.icon}
   isMaximizable={false}

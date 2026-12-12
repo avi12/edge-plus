@@ -5,8 +5,7 @@
   import { invisibleWhen } from "#src/window/style/visibility.ts";
   import { pausedNotice } from "#src/window/wording/shared-wording.ts";
   import { InfoBar, TextBlock } from "winui-svelte/components";
-  import { InfoBarSeverity } from "winui-svelte/enums";
-
+  
   interface Props {
     view: View;
   }
@@ -20,7 +19,7 @@
 <TextBlock class="open-edge-hint {invisibleWhen(view.isEdgeRunning)}">
   Open Edge to apply changes.
 </TextBlock>
-<InfoBar isClosable={false} isOpen={buildNotice.length > 0} message={buildNotice} severity={InfoBarSeverity.Warning} />
+<InfoBar isClosable={false} isOpen={buildNotice.length > 0} message={buildNotice} severity="Warning" />
 <InfoBar
   isClosable
   isOpen={panel.actionNotice.length > 0}
@@ -28,7 +27,7 @@
   onclosed={() => {
     panel.actionNotice = "";
   }}
-  severity={InfoBarSeverity.Error}
+  severity="Error"
 />
 
 <style>

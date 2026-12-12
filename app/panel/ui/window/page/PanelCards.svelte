@@ -9,7 +9,7 @@
   import ThemeDropArea from "#src/window/theming/ThemeDropArea.svelte";
   import ThemingBody from "#src/window/theming/ThemingBody.svelte";
   import { featureTitles } from "#src/window/wording/shared-wording.ts";
-  import { AddDeleteThemeTransition, RepositionThemeTransition, StackPanel } from "winui-svelte/components";
+  import { AddDeleteThemeTransition, FluentGlyph, RepositionThemeTransition, StackPanel } from "winui-svelte/components";
 
   interface Props {
     view: View;
@@ -34,7 +34,7 @@
   {/snippet}
   <PanelSection>
     <SectionHeader>Tabs and windows</SectionHeader>
-    <FeatureCard card={cardOf("nativeSplit")} glyph="GridView">
+    <FeatureCard card={cardOf("nativeSplit")} glyph={FluentGlyph.GridView}>
       <CardTitle>{featureTitles.nativeSplit}</CardTitle>
       <CardDescription>
         Grows Edge's own split past two panes: add panes on any side, drag the dividers, move with

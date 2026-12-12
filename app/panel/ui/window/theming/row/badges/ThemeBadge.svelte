@@ -3,7 +3,7 @@
   import { BADGE_TEXT } from "#src/window/theming/row/theme-row-vocabulary.ts";
   import { launchOf } from "./theme-launch.ts";
   import type { ThemeBadge, ThemeRow } from "#src/protocol.g.ts";
-  import { Border, Button, FluentGlyph, FontIcon, MenuFlyout, MenuFlyoutItem, StackPanel, TextBlock } from "winui-svelte/components";
+  import { Border, Button, FontIcon, MenuFlyout, MenuFlyoutItem, StackPanel, TextBlock } from "winui-svelte/components";
   import { clipboard } from "winui-svelte/data-transfer";
 
   interface Props {
@@ -33,14 +33,14 @@
         <MenuFlyoutItem onclick={() => clipboard.writeText(theme.origin)}>
           {launch.copyText}
           {#snippet icon()}
-            <FontIcon glyph={FluentGlyph.Copy} />
+            <FontIcon glyph="Copy" />
           {/snippet}
         </MenuFlyoutItem>
       </MenuFlyout>
     {/snippet}
     <StackPanel class="badge-launch">
       <TextBlock class="badge-text">{BADGE_TEXT[badge]}</TextBlock>
-      <FontIcon class="badge-launch-icon" glyph={FluentGlyph.OpenInNewWindow} />
+      <FontIcon class="badge-launch-icon" glyph="OpenInNewWindow" />
     </StackPanel>
   </Button>
 {:else}

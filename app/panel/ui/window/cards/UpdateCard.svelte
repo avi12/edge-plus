@@ -5,7 +5,7 @@
   import CardTitle from "./CardTitle.svelte";
   import type { UpdateView } from "#src/protocol.g.ts";
   import { usePanel } from "#src/window/host/panel.svelte.ts";
-  import { Button } from "winui-svelte/components";
+  import { Button, FluentGlyph } from "winui-svelte/components";
 
   interface Props {
     update: UpdateView;
@@ -27,7 +27,7 @@
   }
 </script>
 
-<CardFrame glyph="UpdateRestore">
+<CardFrame glyph={FluentGlyph.Accept}>
   <CardTitle>Edge+ {update.version} is ready</CardTitle>
   <CardDescription>
     Restart Edge+ to finish updating. Edge keeps running, and your splits and themes stay as they are.
