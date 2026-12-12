@@ -149,9 +149,9 @@ inline void Apply(void* hwnd, bool isDark) {
   if (isDisabled) {
     edge::ExtensionState stateAfter = edge::ExtensionState::kAbsent;
     edge::ExtensionById(profile, wanted.value, &stateAfter);
+    const bool isEnabledNow = stateAfter == edge::ExtensionState::kEnabled;
     Log("[theme] after enabling, %.*s is %s", static_cast<int>(wanted.length),
-        wanted.value,
-        stateAfter == edge::ExtensionState::kEnabled ? "enabled" : "still off");
+        wanted.value, isEnabledNow ? "enabled" : "still off");
   }
   g_ownSwitch.Started(std::string_view(wanted.value, wanted.length),
                       GetTickCount64());

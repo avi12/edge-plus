@@ -595,7 +595,7 @@ inline constexpr uintptr_t ExtensionRegistrar_Get = 0x28a4fa8;
 // void ExtensionRegistrar::EnableExtension(this, const std::string& id): moves
 // the extension from the disabled set to the enabled one. It CHECKs that the
 // extension is in the disabled set, so only call it for one found there.
-inline constexpr uintptr_t ExtensionRegistrar_EnableExtension = 0xf8cdf10;
+inline constexpr uintptr_t ExtensionRegistrar_EnableExtension = 0xf3d4860;
 // A theme once removed from Edge's extensions page is recorded in the profile's
 // "external uninstalls" and the external-extension loader never installs it
 // again, however often its registry entry is read. ExtensionPrefs::Get takes the
@@ -606,6 +606,12 @@ inline constexpr uintptr_t ExtensionRegistrar_EnableExtension = 0xf8cdf10;
 inline constexpr uintptr_t ExtensionPrefs_Get = 0x2539ac6;
 inline constexpr uintptr_t ExtensionPrefs_ClearExternalExtensionUninstalled =
     0xf3d33e0;
+// void ExtensionPrefs::AcknowledgeExternalExtension(this, const std::string& id):
+// sets the extension's "ack_external" flag, the user accepting an extension added
+// from outside. Without it Edge keeps such an extension off, and EnableExtension
+// does nothing.
+inline constexpr uintptr_t ExtensionPrefs_AcknowledgeExternalExtension =
+    0xf3d2404;
 inline constexpr uintptr_t ExternalProviderManager_Get = 0x28ae6c8;
 inline constexpr uintptr_t ExternalProviderManager_CheckForExternalUpdates =
     0x28a4102;

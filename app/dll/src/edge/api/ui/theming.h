@@ -121,6 +121,16 @@ inline void EnableDisabledExtension(void* profile, const char* themeId) {
   if (!registrar) {
     return;
   }
+  // An extension added from outside stays off until accepted.
+  using GetPrefsFn = void*(__fastcall*)(void*);
+  const void* const prefs =
+      Callable<GetPrefsFn>(edge155::rva::ExtensionPrefs_Get)(profile);
+  if (prefs) {
+    using AcknowledgeFn = void(__fastcall*)(const void*, const void*);
+    Callable<AcknowledgeFn>(
+        edge155::rva::ExtensionPrefs_AcknowledgeExternalExtension)(
+        prefs, ThemeIdString(themeId));
+  }
   using EnableFn = void(__fastcall*)(const void*, const void*);
   Callable<EnableFn>(edge155::rva::ExtensionRegistrar_EnableExtension)(
       registrar, ThemeIdString(themeId));
