@@ -1,0 +1,20 @@
+.badge {
+  align-self: center;
+  padding: 1px 6px;
+  border-radius: var(--control-corner-radius);
+  background: var(--subtle-fill-color-secondary);
+}
+
+.badge-in-use {
+  background: var(--accent-fill-color-default);
+}
+
+.badge-in-use-text {
+  color: var(--text-on-accent-fill-color-primary);
+  -winui-based-on: CaptionTextBlockStyle;
+}
+
+.badge-text {
+  color: var(--text-fill-color-secondary);
+  -winui-based-on: CaptionTextBlockStyle;
+}

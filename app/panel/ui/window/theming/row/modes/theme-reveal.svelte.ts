@@ -39,3 +39,6 @@ export function createThemeReveal(isAssigned: (mode: ColorMode) => boolean) {
     }
   };
 }
+
+/** What `createThemeReveal` returns, for a component that shows the row's mode buttons. */
+export type ThemeReveal = ReturnType<typeof createThemeReveal>;

@@ -15,7 +15,11 @@
   "ignorePatterns": ["node_modules/**", "src-tauri/**", ".winapp/**", "ui/protocol.g.ts"],
   "overrides": [
     {
-      "files": ["ui/window/theming/ThemingBody.svelte", "ui/window/theming/row/ThemeRow.svelte"],
+      "files": [
+        "ui/window/theming/ThemingBody.svelte",
+        "ui/window/theming/row/ThemeRow.svelte",
+        "ui/window/theming/row/badges/badge-motion.ts"
+      ],
       "rules": { "house/positional-parameters": "off" }
     },
     {
