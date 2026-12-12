@@ -49,7 +49,7 @@ inline constexpr uintptr_t MultiContentsView_UpdateContentsBorderAndOverlay =
     0x2cf7c0a;
 // 2 entries + 1 sep
 inline constexpr uintptr_t MultiContentsView_CalculateProposedLayout =
-    0x324cf50;
+    0x28948b0;
 // FocusableViewsMap* GetFocusableViewsMapFor(this, ContentsContainerView*):
 // a lookup in MCV+0x4c0, a flat_map with an entry per container Edge itself
 // built (two), so null for ours. Its one caller,
@@ -66,7 +66,7 @@ inline constexpr uintptr_t EdgeContentsContainerView_ctor = 0x2c0e944;
 // absl::inlined_vector_internal::Storage<ChildLayout, 8>::EmplaceBack<View*,
 // bool, const gfx::Rect&>
 //   (rcx = &vector, rdx = View**, r8 = bool*, r9 = gfx::Rect*)
-inline constexpr uintptr_t ChildLayouts_emplace_back = 0x271e3cc;
+inline constexpr uintptr_t ChildLayouts_emplace_back = 0x2894d34;
 
 // --- pane construction (ctor.md) — all must run on the UI thread ---
 // (size)->void*  View allocator
@@ -92,7 +92,7 @@ inline constexpr uintptr_t MultiContentsView_dtor = 0x2f40758;
 // test raw_ptr's constructor makes before calling it: the address masked by
 // BRP_pool_mask equals the BRP pool's base, a uint64 global at
 // BRP_pool_base_global (read at the call in ChildLayouts_emplace_back).
-inline constexpr uintptr_t RawPtrBackupRef_AcquireInternal = 0x10a2580;
+inline constexpr uintptr_t RawPtrBackupRef_AcquireInternal = 0x1038ba0;
 inline constexpr uintptr_t BRP_pool_base_global = 0x1571bc08;
 inline constexpr uint64_t BRP_pool_mask = 0xfffffffc00000000;
 // (this) mark layout dirty
@@ -128,7 +128,7 @@ inline constexpr uintptr_t EdgeOperatorDelete = 0x32ad390;
 // from AddToSplitImpl, Updated from UpdateTabInSplitImpl and when a split
 // member's page becomes primary (it navigates).
 inline constexpr uintptr_t SplitTabs_LogSplitViewCreatedUKM = 0xfe6b136;
-inline constexpr uintptr_t SplitTabs_LogSplitViewUpdatedUKM = 0xfe6b136;
+inline constexpr uintptr_t SplitTabs_LogSplitViewUpdatedUKM = 0xfe6b196;
 // (out base::Token*) random 16B id
 inline constexpr uintptr_t TokenCreateRandom = 0x1d84ae0;
 // create 2-pane (caps at 2)
@@ -218,7 +218,7 @@ inline constexpr uintptr_t View_IsMouseHovered = 0x25f38c4;
 // Edge's X: ControlButtons::HandleButtonClick(bar, Button*). For pane 2+ it
 // calls SplitWindowController::HideSplitView(true), which closes the split's
 // LAST tab (not the clicked one), and closing any member dissolves the split.
-inline constexpr uintptr_t ControlButtons_HandleButtonClick = 0xfe5f270;
+inline constexpr uintptr_t ControlButtons_HandleButtonClick = 0xfcdea90;
 // ControlButtons::ToggleContextMenu(bar, ...): the ⋯ of a pane's hover bar. It
 // builds a SplitTabMenuModel that only knows "first pane or not", so the pane
 // whose ⋯ was clicked is remembered here.
@@ -318,7 +318,7 @@ inline constexpr uintptr_t
 // the top edge and top-right arc above, and leaves a later one without its
 // left foot and top-left arc. Edge pairs a split's tabs two by two, so in a
 // grown split the first member alone came out square.
-inline constexpr uintptr_t EdgeTabStyleViews_IsLeftSplitTab = 0x11a804c;
+inline constexpr uintptr_t EdgeTabStyleViews_IsLeftSplitTab = 0x1149b5c;
 inline constexpr uintptr_t EdgeTabStyleViews_IsRightSplitTab = 0x1149ba0;
 // SkPath::SkPath(this, SkPathFillType): an empty path.
 inline constexpr uintptr_t SkPath_ctor = 0x1076400;
@@ -328,11 +328,11 @@ inline constexpr uintptr_t SkRRect_setRectXY = 0x1077660;
 // The vftable (offset 0) of SplitTabView, the view that holds a split's member
 // tabs side by side in one row of the vertical list and paints their shared
 // rounded group fill in its OnPaint.
-inline constexpr uintptr_t SplitTabView_vftable = 0x125a5dd8;
+inline constexpr uintptr_t SplitTabView_vftable = 0x123738a8;
 // The return address of SplitTabView::OnPaint's call to Canvas::DrawRoundRect
 // (rva 0x9fc3b30 +0x1cf): the call that paints the group's rounded fill.
 inline constexpr uintptr_t SplitTabView_OnPaint_DrawRoundRect_return =
-    0x7c04119;
+    0x7bb83a6;
 // void gfx::Canvas::DrawRoundRect(this, const gfx::Rect*, int radius,
 // const cc::PaintFlags*), a rounded rectangle of one radius on every corner.
 inline constexpr uintptr_t Canvas_DrawRoundRect = 0xe8202ca;
@@ -403,7 +403,7 @@ inline constexpr uintptr_t
 // WindowOpenDisposition, const WindowFeatures&, bool user_gesture, bool*
 // was_blocked): puts a page's new tab or window into the browser.
 inline constexpr uintptr_t BrowserWebContentsDelegate_AddNewContents =
-    0xfd79e00;
+    0xfb5ee80;
 // unique_ptr<NavigationThrottle> SplitWindowLinkModeNavigationThrottle::
 // MaybeCreateThrottleFor(out, ...): Edge's own use of the "open left links to
 // the right" toggle (the first pane's same-tab links load in the last pane).
@@ -538,7 +538,7 @@ inline constexpr uintptr_t SplitA11yLabel_paneidx_jne = 0x77871d8;
 // MultiContentsView::SetActiveIndex's `cmp edx,2; jae <int3>` (0F 83 rel32, 6
 // bytes). The detour replaces the function while loaded; NOPing the CHECK too
 // means a click on pane 3+ after unload only mis-flags the primary pane.
-inline constexpr uintptr_t SetActiveIndex_index_jae = 0xff1e051;
+inline constexpr uintptr_t SetActiveIndex_index_jae = 0xfd8c9bc;
 
 // --- a split's tabs in the tab list (tabrows.h) ---
 // The horizontal strip and the vertical list lay tabs out through
@@ -557,7 +557,7 @@ inline constexpr uintptr_t TabStripLayoutHelper_CalculateIdealBounds =
 // and a grown split's later members each on a row of their own (seen while
 // dragging a 4-pane split's tab in the vertical list).
 inline constexpr uintptr_t
-    EdgeTabDragContextImpl_CalculateBoundsForDraggedViews = 0x10069800;
+    EdgeTabDragContextImpl_CalculateBoundsForDraggedViews = 0xfec2770;
 
 // --- theming (docs/re/theming.md) ---
 // The whole feature rides one Edge entry point. ThemeService applies a theme
@@ -734,7 +734,7 @@ inline constexpr uintptr_t TabStrip_GetStrokeThickness = 0x24f5b20;
 inline constexpr uintptr_t View_GetColorProvider = 0x107f640;
 // void EdgeTabStyleViews::PaintTab(this, gfx::Canvas*): every tab's paint, the
 // vertical list's rows included (Tab::OnPaint).
-inline constexpr uintptr_t EdgeTabStyleViews_PaintTab = 0x2663760;
+inline constexpr uintptr_t EdgeTabStyleViews_PaintTab = 0x2501f70;
 // gfx::Font::Font(this, const std::string& name, int pixelSize): a
 // scoped_refptr<PlatformFont> (PlatformFont::CreateFromNameAndSize).
 inline constexpr uintptr_t Font_ctor_name_size = 0x23cd40e;
@@ -1093,10 +1093,6 @@ inline constexpr uintptr_t kBaseI18nIsRtl = 0x10a3f20;
 // and edge::At gives null for it. Delete a name from here once it is found.
 namespace unplaced {
 inline constexpr uintptr_t kRvas[] = {
-    rva::MultiContentsView_CalculateProposedLayout,
-    rva::ChildLayouts_emplace_back,
-    rva::RawPtrBackupRef_AcquireInternal,
-    rva::ControlButtons_HandleButtonClick,
     rva::EdgeTabStyleViews_GetPath_setRectXY_return,
     rva::EdgeTabStyleViews_GetPath_leftFoot_return,
     rva::EdgeTabStyleViews_GetPath_topLeftArc_return,
@@ -1109,13 +1105,7 @@ inline constexpr uintptr_t kRvas[] = {
     rva::SkPath_lineTo,
     rva::EdgeTabStyleViews_GetPath_topEdge_return,
     rva::EdgeTabStyleViews_GetPath_rightEdge_return,
-    rva::EdgeTabStyleViews_IsLeftSplitTab,
-    rva::SplitTabView_vftable,
-    rva::SplitTabView_OnPaint_DrawRoundRect_return,
     rva::SkRRect_setRectRadii,
-    rva::BrowserWebContentsDelegate_AddNewContents,
-    rva::SetActiveIndex_index_jae,
-    rva::EdgeTabDragContextImpl_CalculateBoundsForDraggedViews,
     rva::ThemeService_DoSetTheme,
     rva::ExtensionRegistrar_EnableExtension,
     rva::ExternalProviderManager_Get,
@@ -1125,7 +1115,6 @@ inline constexpr uintptr_t kRvas[] = {
     rva::EdgeTabStyleViews_CalculateTargetColors_active_return,
     rva::EdgeTabStyleViews_CalculateTargetColors_inactive_return,
     rva::EdgeTabStyleViews_PaintTab_hover_layer_return,
-    rva::EdgeTabStyleViews_PaintTab,
     rva::FontList_GetFontSize,
     rva::LocationBarView_RefreshBackground_background_return,
     rva::ContentSettingRPHBubbleModel_vftable,
