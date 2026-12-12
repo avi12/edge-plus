@@ -31,7 +31,7 @@ features the DLL could not run
 
 | piece | where |
 |---|---|
-| the table, one row per `rva` entry, with its features and body | `app/dll/src/edge/resolve/signatures.g.h`, made by `tools/re/New-SignatureTable.ps1` |
+| the table, one row per `rva` entry, with its features and body | `app/dll/src/edge/resolve/signatures.g.h`, made by `tools/re`'s `new-signature-table` |
 | row types, feature bits | `app/dll/src/edge/resolve/signature_table.h` |
 | pattern scan; verdict on the hits | `signature.h`, `resolution.h` (tested) |
 | the body check | `body.h` (tested) |
@@ -80,9 +80,9 @@ it was found, which became the port's work list (`docs/re/port-4341-42.md`).
 
 ## The manual fix
 
-Port `offsets.h` to the new build (`tools/re/README.md`: `Port-Offsets.ps1`
-with both PDBs, or by hand with `Show-Disassembly.ps1` where there is no PDB
-yet), verify live, then re-sign the table (`New-SignatureTable.ps1`). The new
+Port `offsets.h` to the new build (`tools/re/README.md`: `port-offsets`
+with both PDBs, or by hand with `show-disassembly` where there is no PDB
+yet), verify live, then re-sign the table (`new-signature-table`). The new
 pinned build is trusted as it is; the old one becomes "another build".
 
 ## What it does not catch

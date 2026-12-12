@@ -136,10 +136,10 @@ if (-not $Staged) {
 
 # A signature table that lists other entries than offsets.h leaves an address
 # the DLL cannot place on another Edge build, and the feature that uses it
-# would look available (tools/re/New-SignatureTable.ps1).
+# would look available (tools/re: edge-re new-signature-table).
 [bool] $signaturesOk = $true
 if (-not $Staged) {
-    & pwsh -NoProfile -File (Join-Path $PSScriptRoot 're\New-SignatureTable.ps1') -Check
+    & cargo run --quiet --release --manifest-path (Join-Path $PSScriptRoot 're\Cargo.toml') -- new-signature-table --check
     $signaturesOk = $LASTEXITCODE -eq 0
 }
 
