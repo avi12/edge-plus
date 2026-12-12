@@ -7,7 +7,6 @@
   import type { Panel } from "#src/window/host/panel.svelte.ts";
   import { providePanel } from "#src/window/host/panel.svelte.ts";
   import { Grid, ScrollViewer, StackPanel } from "winui-svelte/components";
-  import { ScrollBarVisibility } from "winui-svelte/enums";
 
   interface Props {
     view: View;
@@ -20,7 +19,7 @@
 </script>
 
 <Grid>
-  <ScrollViewer verticalScrollBarVisibility={ScrollBarVisibility.Auto}>
+  <ScrollViewer class="page-scroll">
     <StackPanel class="page">
       {#if view.update !== null}
         {#key JSON.stringify(view.update)}
@@ -35,6 +34,10 @@
 </Grid>
 
 <style>
+  .page-scroll {
+    overflow-y: auto;
+  }
+
   .page {
     gap: 4px;
     padding: 16px;
