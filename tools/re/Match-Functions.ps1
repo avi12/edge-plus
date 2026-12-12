@@ -19,7 +19,8 @@ param(
     [string] $Out,
     [string] $OldDll = 'C:\Program Files (x86)\Microsoft\Edge\Application\158.0.4370.61\msedge.dll',
     [string] $NewDll = 'C:\Program Files (x86)\Microsoft\Edge\Application\159.0.4402.55\msedge.dll',
-    [int] $Top = 5
+    [int] $Top = 5,
+    [string] $Anchors
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,6 +32,13 @@ $old = [EdgePlus.Re.PeImage]::new((Resolve-Path $OldDll).Path)
 $new = [EdgePlus.Re.PeImage]::new((Resolve-Path $NewDll).Path)
 $index = [EdgePlus.Re.FunctionMatcher]::IndexAll($new, $minimumIndexedSize)
 "indexed $($index.Count) functions of the new build"
+$pairs = @()
+if ($Anchors) {
+    $pairs = @(foreach ($row in Get-Content $Anchors) {
+        $cells = $row.Trim() -split "`t"
+        [pscustomobject]@{ Old = [Convert]::ToUInt32(($cells[0] -replace '^0x', ''), 16); New = [Convert]::ToUInt32(($cells[1] -replace '^0x', ''), 16) }
+    }) | Sort-Object Old
+}
 $lines = foreach ($row in Get-Content $Queries) {
     $parts = $row -split "`t"
     if ($parts.Count -lt 2) {
@@ -44,7 +52,13 @@ $lines = foreach ($row in Get-Content $Queries) {
         $end = $old.FunctionEnd($start)
     }
     $fingerprint = [EdgePlus.Re.FunctionFingerprint]::new($old, $start, $end)
-    $nearest = [EdgePlus.Re.FunctionMatcher]::Nearest($index, $fingerprint, $Top)
+    [uint32] $low = 0
+    [uint32] $high = [uint32]::MaxValue
+    foreach ($pair in $pairs) {
+        if ($pair.Old -le $start) { $low = $pair.New }
+        if ($pair.Old -gt $start -and $high -eq [uint32]::MaxValue) { $high = $pair.New }
+    }
+    $nearest = [EdgePlus.Re.FunctionMatcher]::Nearest($index, $fingerprint, $Top, $low, $high)
     $shown = ($nearest | ForEach-Object { '{0:x}:{1:N2}' -f $_.Rva, $_.Score }) -join "`t"
     "{0}`t{1:x}`t{2}b/{3}i`t{4}" -f $parts[0], $start, $fingerprint.Size, $fingerprint.Instructions, $shown
 }

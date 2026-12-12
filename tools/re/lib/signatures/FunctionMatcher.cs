@@ -129,10 +129,13 @@ namespace EdgePlus.Re {
     }
 
     // The `count` functions of `index` most like `query`, among those of similar size.
-    public static List<FunctionCandidate> Nearest(Dictionary<uint, FunctionFingerprint> index, FunctionFingerprint query, int count) {
+    public static List<FunctionCandidate> Nearest(Dictionary<uint, FunctionFingerprint> index, FunctionFingerprint query, int count, uint low, uint high) {
       var best = new List<FunctionCandidate>();
       double floor = 0;
       foreach (var pair in index) {
+        if (pair.Key < low || pair.Key > high) {
+          continue;
+        }
         FunctionFingerprint other = pair.Value;
         bool isSimilarSize = other.Size * 10 >= query.Size * 5 && other.Size * 5 <= query.Size * 10 * 2;
         if (!isSimilarSize) {
