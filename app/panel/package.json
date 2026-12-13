@@ -16,12 +16,12 @@
     "restore": "winapp restore",
     "bindings": "winapp node generate-bindings",
     "app": "cargo run --manifest-path src-tauri/Cargo.toml",
-    "dev": "node --disable-warning=ExperimentalWarning ui/dev/dev-server.ts",
-    "dev:sandbox": "node --disable-warning=ExperimentalWarning ui/dev/dev-server.ts --sandbox",
-    "build:window": "node --disable-warning=ExperimentalWarning scripts/build-window.ts",
+    "dev": "winui dev",
+    "dev:sandbox": "winui dev --sandbox",
+    "build:window": "winui build && node --disable-warning=ExperimentalWarning scripts/finish-window-kit.ts",
     "create-release": "node --disable-warning=ExperimentalWarning scripts/create-release.ts",
     "build": "bun run build:window && cargo build --release --manifest-path src-tauri/Cargo.toml",
-    "check": "tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
+    "check": "winui check && tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",
     "lint:js": "avi12-lint --fix",
     "lint:rust": "cargo clippy --manifest-path src-tauri/Cargo.toml --workspace --all-targets -- -D warnings && cargo fmt --manifest-path src-tauri/Cargo.toml --all",
     "lint": "bun run lint:js && bun run lint:rust && bun run check && bun run fallow",
@@ -35,7 +35,7 @@
   "dependencies": {
     "@microsoft/dynwinrt": "0.1.0-preview.23",
     "svelte": "5.56.7",
-    "winui-svelte": "^0.0.19",
+    "winui-svelte": "link:../../../winui-svelte",
     "zod": "^4.6.7"
   },
   "devDependencies": {

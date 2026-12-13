@@ -9,9 +9,9 @@ import { createWindowSupervisor, pipeNameOf, servePipe, spawnWindowProcess } fro
 // The panel's dev server: the window stays up and the side that drives it
 // reloads under it, so an edit shows without a restart.
 //
-//   bun run dev          the real Rust core, built and started by this process, on
+//   winui dev            the real Rust core, built and started by this process, on
 //                     the machine itself.
-//   bun run dev:sandbox  the same core in a sandbox: its data folder is
+//   winui dev --sandbox  the same core in a sandbox: its data folder is
 //                     .verify/dev-data (not yours) and Edge is the installed
 //                     folder read for its version only, so it never injects
 //                     into or changes the Edge you use. It still writes the
@@ -214,18 +214,21 @@ async function startCoreServer() {
   return runner;
 }
 
-let runningCore: Awaited<ReturnType<typeof startCoreServer>> | null = null;
-try {
-  runningCore = await startCoreServer();
-} catch (error) {
-  log(error instanceof Error ? error.message : String(error));
-  process.exit(1);
-}
+/** Starts the supervisor, the pipe and the core runner, then stays up until Ctrl+C; `winui dev` calls it through `entrypoints/background.ts`. */
+export async function startDevServer() {
+  let runningCore: Awaited<ReturnType<typeof startCoreServer>> | null = null;
+  try {
+    runningCore = await startCoreServer();
+  } catch (error) {
+    log(error instanceof Error ? error.message : String(error));
+    process.exit(1);
+  }
 
-log("ready; the window hot reloads, Rust saves rebuild the core");
-process.once("SIGINT", () => {
-  Promise.resolve(runningCore?.stop()).finally(() => {
-    supervisor.stop();
-    process.exit(0);
+  log("ready; the window hot reloads, Rust saves rebuild the core");
+  process.once("SIGINT", () => {
+    Promise.resolve(runningCore?.stop()).finally(() => {
+      supervisor.stop();
+      process.exit(0);
+    });
   });
-});
+}
