@@ -238,7 +238,7 @@ inline constexpr uintptr_t SplitWindowControlMenu_ExecuteCommand = 0xfce0e90;
 inline constexpr uintptr_t SplitWindowControlMenu_ShouldExecuteWithoutClosing =
     0xfce0ed0;
 // gfx::VectorIcon data the ⋯ row's arrows reuse (Edge's own arrow icons).
-inline constexpr uintptr_t Icon_ArrowUp = 0x12e373f8;    // kArrowUpIcon
+inline constexpr uintptr_t Icon_ArrowUp = 0x12e38d18;    // kArrowUpIcon
 inline constexpr uintptr_t Icon_ArrowDown = 0x12e38ce0;  // kArrowDownIcon
 // ← and → are kArrowUpIcon turned (icons.h); these are the fallback.
 inline constexpr uintptr_t Icon_ArrowBack = 0x138626b0;     // kArrowBackIcon
