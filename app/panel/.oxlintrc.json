@@ -15,6 +15,11 @@
   "ignorePatterns": ["node_modules/**", "src-tauri/**", ".winapp/**", "ui/protocol.g.ts"],
   "overrides": [
     {
+      // The WXT-style layout: winui-svelte's CLI reads the default export of winui.config.ts and of each file in entrypoints/
+      "files": ["entrypoints/**", "winui.config.ts"],
+      "rules": { "no-restricted-exports": "off" }
+    },
+    {
       "files": [
         "ui/window/theming/ThemingBody.svelte",
         "ui/window/theming/row/ThemeRow.svelte",
