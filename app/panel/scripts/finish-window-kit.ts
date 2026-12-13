@@ -1,15 +1,14 @@
-import { cpSync, existsSync, mkdirSync, readFileSync, renameSync, rmSync } from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, renameSync } from "node:fs";
 import path from "node:path";
 
-import { buildApp } from "winui-svelte/vite";
 import { z } from "zod";
 
-// Builds dist/window, the window kit a published edgeplus.exe carries and
-// unpacks: winui-svelte's buildApp writes the two bundles with dynwinrt, the
-// C++ runtime it links, the Windows App SDK bootstrapper (bin/<arch>) and the
-// theme resources beside them; this adds Node itself, names the bundles .mjs
-// and adds the Windows App SDK runtime's packages, which the core installs for
-// the user when they are missing.
+// Finishes dist/window, the window kit a published edgeplus.exe carries and
+// unpacks: `winui build` (winui.config.ts) writes the bundles with dynwinrt,
+// the C++ runtime it links, the Windows App SDK bootstrapper (bin/<arch>) and
+// the theme resources beside them; this adds Node itself, names the bundles
+// .mjs and adds the Windows App SDK runtime's packages, which the core
+// installs for the user when they are missing.
 //
 //   bun run build:window
 
@@ -57,20 +56,6 @@ function copyRuntimePackage(name: string) {
   cpSync(from, to);
 }
 
-rmSync(KIT, {
-  recursive: true,
-  force: true
-});
-await buildApp({
-  root: ROOT,
-  entries: {
-    main: path.join(ROOT, "ui", "main.ts"),
-    tray: path.join(ROOT, "ui", "tray", "tray.ts"),
-    "window/worker": path.join(ROOT, "ui", "window", "worker.ts")
-  },
-  outDirectory: KIT,
-  isMinified: true
-});
 for (const name of BUNDLES) {
   renameSync(path.join(KIT, `${name}.js`), path.join(KIT, `${name}.mjs`));
 }
