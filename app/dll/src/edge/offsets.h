@@ -379,7 +379,7 @@ inline constexpr uintptr_t SimpleMenuModel_GetCommandIdAt = 0x30b9ab0;
 // void RemoveItemAt(model, size_t index)
 inline constexpr uintptr_t SimpleMenuModel_RemoveItemAt = 0x104882ca;
 // void SetLabel(model, size_t index, const std::u16string& label)
-inline constexpr uintptr_t SimpleMenuModel_SetLabel = 0x10488320;
+inline constexpr uintptr_t SimpleMenuModel_SetLabel = 0x1048836c;
 // (tsm, int index, uint32 closeTypes); HideSplitView passes 1
 inline constexpr uintptr_t TabStripModel_CloseWebContentsAt = 0xfe83174;
 // (tsm, int index, const TabStripUserGestureDetails*)
