@@ -21,13 +21,59 @@ pub(crate) fn parse_hex_rva(text: &str) -> Result<u32> {
     Ok(u32::try_from(parse_hex(text)?)?)
 }
 
-/// A source file as Python's text mode reads it: CRLF folded to LF, so positions and
-/// `$` match the same way on either checkout.
-pub(crate) fn read_source_text(path: &Path) -> Result<String> {
+/// The umbrella `offsets.h` and the folder of parts it includes, beside it.
+const OFFSETS_UMBRELLA: &str = "offsets.h";
+pub(crate) const OFFSETS_PARTS_FOLDER: &str = "offsets";
+const OFFSETS_PARTS_INCLUDE: &str = "#include \"edge/offsets/";
+
+/// The parts `offsets.h` includes, in include order: `rva_*` ones carry `rva` entries,
+/// and are the only ones a port rewrites.
+pub(crate) fn offsets_parts(umbrella: &Path) -> Result<Vec<std::path::PathBuf>> {
+    let folder = umbrella
+        .parent()
+        .map(|parent| parent.join(OFFSETS_PARTS_FOLDER))
+        .ok_or_else(|| Error::new(format!("{}: no folder", umbrella.display())))?;
+    let umbrella_text = read_plain_text(umbrella)?;
+    Ok(umbrella_text
+        .lines()
+        .filter_map(|line| line.strip_prefix(OFFSETS_PARTS_INCLUDE))
+        .filter_map(|rest| rest.strip_suffix('"'))
+        .map(|name| folder.join(name))
+        .collect())
+}
+
+fn read_plain_text(path: &Path) -> Result<String> {
     let text = fs::read_to_string(path)
         .map_err(|error| Error::new(format!("{}: {error}", path.display())))?;
     let text = text.strip_prefix(BYTE_ORDER_MARK).unwrap_or(&text);
     Ok(text.replace("\r\n", "\n"))
+}
+
+/// A source file as Python's text mode reads it: CRLF folded to LF, so positions and
+/// `$` match the same way on either checkout. `offsets.h` reads as one text with its
+/// parts in place of the lines that include them, which is how the tool has always
+/// seen it.
+pub(crate) fn read_source_text(path: &Path) -> Result<String> {
+    let text = read_plain_text(path)?;
+    let is_umbrella = path
+        .file_name()
+        .is_some_and(|name| name.to_string_lossy() == OFFSETS_UMBRELLA);
+    if !is_umbrella {
+        return Ok(text);
+    }
+    let parts = offsets_parts(path)?;
+    let mut joined = String::with_capacity(text.len());
+    for line in text.lines() {
+        let is_part_include = line.starts_with(OFFSETS_PARTS_INCLUDE);
+        if !is_part_include {
+            joined.push_str(line);
+            joined.push('\n');
+        }
+    }
+    for part in parts {
+        joined.push_str(&read_plain_text(&part)?);
+    }
+    Ok(joined)
 }
 
 /// The lines of a text file, without their line ends.

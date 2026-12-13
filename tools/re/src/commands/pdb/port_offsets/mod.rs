@@ -21,7 +21,6 @@ mod offsets_file;
 mod resolve;
 
 use std::collections::HashMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use crate::binary::image::PeImage;
@@ -111,7 +110,7 @@ pub(crate) fn run(options: &PortOptions) -> Result<String> {
             ));
         }
         final_text = source.rewritten(&rows)?;
-        fs::write(&source.path, &final_text)?;
+        source.write_applied(&rows)?;
         report.push_str(
             "offsets.h rewritten (clang-format it; bump kVersion* and the panel pin by hand)\n",
         );

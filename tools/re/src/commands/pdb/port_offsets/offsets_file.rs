@@ -11,13 +11,15 @@ use crate::commands::pdb::port_offsets::resolve::{format_rva, Method, Placed};
 use crate::error::{Error, Result};
 use crate::pdb::dbghelp::undecorate;
 use crate::pdb::symbol_table::SymbolTable;
-use crate::text::{limit_text, write_lines};
+use crate::text::{limit_text, offsets_parts, read_source_text, write_lines};
 
 const SCALAR_PATTERN: &str = r"(?s)(inline constexpr uintptr_t\s+)(\w+)(\s*(?:\[\])?\s*=\s*)((?:kImageBase\s*\+\s*)?)(0x[0-9a-fA-F]+)(;)";
 const ARRAY_PATTERN: &str = r"(?s)(inline constexpr uintptr_t\s+)(\w+)\[\]\s*=\s*\{([^}]*)\};";
 const HEX_PATTERN: &str = "0x[0-9a-fA-F]+";
-const RVA_SECTION_MARKER: &str = "namespace rva {";
-const RVA_SECTION_END_MARKER: &str = "namespace off {";
+/// The parts of offsets.h that hold `rva` entries (the file-name prefix).
+const RVA_PART_PREFIX: &str = "rva_";
+const RVA_SECTION_MARKER: &str = "::rva {";
+const RVA_SECTION_END_MARKER: &str = "::off {";
 const SYMBOL_LABEL_LIMIT: usize = 60;
 const TABLE_LABEL_LIMIT: usize = 90;
 const MINIMUM_COMMENT_RVA: u64 = 0x10000;
@@ -51,12 +53,7 @@ fn parse_literal(literal: &str) -> u64 {
 
 impl OffsetsSource {
     pub(crate) fn read(path: &Path) -> Result<Self> {
-        let text = fs::read_to_string(path)
-            .map_err(|error| Error::new(format!("{}: {error}", path.display())))?;
-        let text = text
-            .strip_prefix('\u{feff}')
-            .map(str::to_owned)
-            .unwrap_or(text);
+        let text = read_source_text(path)?;
         let section_start = text
             .find(RVA_SECTION_MARKER)
             .ok_or_else(|| Error::new("no `namespace rva {`"))?;
@@ -107,41 +104,63 @@ impl OffsetsSource {
     /// The whole file with every placed RVA rewritten in the `rva` and `addr`
     /// namespaces.
     pub(crate) fn rewritten(&self, rows: &[Row]) -> Result<String> {
-        let mapping: HashMap<u64, u64> = rows
-            .iter()
-            .filter_map(|row| Some((row.old_rva, row.placed.rva?)))
-            .collect();
-        let hex = Regex::new(HEX_PATTERN)?;
-        let arrays =
-            Regex::new(ARRAY_PATTERN)?.replace_all(self.section(), |array: &Captures<'_>| {
-                let group = |index| array.get(index).map_or("", |found| found.as_str());
-                let inner = hex.replace_all(group(3), |literal: &Captures<'_>| {
-                    let text = literal.get(0).map_or("", |found| found.as_str());
-                    mapping
-                        .get(&parse_literal(text))
-                        .map_or_else(|| text.to_owned(), |&rva| format_rva(rva))
-                });
-                format!("{}{}[] = {{{inner}}};", group(1), group(2))
-            });
-        let scalars = Regex::new(SCALAR_PATTERN)?.replace_all(&arrays, |scalar: &Captures<'_>| {
-            let group = |index| scalar.get(index).map_or("", |found| found.as_str());
-            let Some(&rva) = mapping.get(&parse_literal(group(5))) else {
-                return group(0).to_owned();
-            };
-            let digits = group(5).len().saturating_sub(2);
-            format!(
-                "{}{}{}{}0x{rva:0digits$x}{}",
-                group(1),
-                group(2),
-                group(3),
-                group(4),
-                group(6)
-            )
-        });
+        let scalars = rewrite_values(self.section(), rows)?;
         let before = self.text.get(..self.section_start).unwrap_or_default();
         let after = self.text.get(self.section_end..).unwrap_or_default();
         Ok(format!("{before}{scalars}{after}"))
     }
+
+    /// Writes the placed RVAs back to the files they came from: each `rva_*` part of
+    /// the umbrella (the `off` parts hold struct offsets, which a port does not move).
+    pub(crate) fn write_applied(&self, rows: &[Row]) -> Result<()> {
+        for part in offsets_parts(&self.path)? {
+            let is_rva_part = part
+                .file_name()
+                .is_some_and(|name| name.to_string_lossy().starts_with(RVA_PART_PREFIX));
+            if !is_rva_part {
+                continue;
+            }
+            let rewritten = rewrite_values(&read_source_text(&part)?, rows)?;
+            fs::write(&part, rewritten)
+                .map_err(|error| Error::new(format!("{}: {error}", part.display())))?;
+        }
+        Ok(())
+    }
+}
+
+/// `text` with every RVA a placed row moved, in the arrays and scalars it holds.
+fn rewrite_values(text: &str, rows: &[Row]) -> Result<String> {
+    let mapping: HashMap<u64, u64> = rows
+        .iter()
+        .filter_map(|row| Some((row.old_rva, row.placed.rva?)))
+        .collect();
+    let hex = Regex::new(HEX_PATTERN)?;
+    let arrays = Regex::new(ARRAY_PATTERN)?.replace_all(text, |array: &Captures<'_>| {
+        let group = |index| array.get(index).map_or("", |found| found.as_str());
+        let inner = hex.replace_all(group(3), |literal: &Captures<'_>| {
+            let text = literal.get(0).map_or("", |found| found.as_str());
+            mapping
+                .get(&parse_literal(text))
+                .map_or_else(|| text.to_owned(), |&rva| format_rva(rva))
+        });
+        format!("{}{}[] = {{{inner}}};", group(1), group(2))
+    });
+    let scalars = Regex::new(SCALAR_PATTERN)?.replace_all(&arrays, |scalar: &Captures<'_>| {
+        let group = |index| scalar.get(index).map_or("", |found| found.as_str());
+        let Some(&rva) = mapping.get(&parse_literal(group(5))) else {
+            return group(0).to_owned();
+        };
+        let digits = group(5).len().saturating_sub(2);
+        format!(
+            "{}{}{}{}0x{rva:0digits$x}{}",
+            group(1),
+            group(2),
+            group(3),
+            group(4),
+            group(6)
+        )
+    });
+    Ok(scalars.into_owned())
 }
 
 fn summary_group(row: &Row) -> String {

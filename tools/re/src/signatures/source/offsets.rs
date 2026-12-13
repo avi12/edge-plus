@@ -12,12 +12,13 @@ const HEX_PATTERN: &str = "0x[0-9a-fA-F]+";
 /// The `// --- title` banner of offsets.h: the title stops at a parenthesis or the
 /// closing dashes.
 const BANNER_PATTERN: &str = r"(?m)^// --- (.*?)(?: \(.*)?(?: ---)?$";
-const RVA_NAMESPACE_START: &str = "namespace rva {";
-const RVA_NAMESPACE_END: &str = "namespace off {";
+/// The parts open `namespace edgeplus::edge155::rva {` (clang-tidy folds the nesting).
+const RVA_NAMESPACE_START: &str = "::rva {";
+const RVA_NAMESPACE_END: &str = "::off {";
 const VERSION_PATTERN: &str =
     r"inline constexpr int kVersion(Major|Minor|Build|Revision)\s*=\s*(\d+);";
 const VERSION_PARTS: [&str; 4] = ["Major", "Minor", "Build", "Revision"];
-const UNPLACED_BLOCK_PATTERN: &str = r"(?s)namespace unplaced \{(.*?)\};";
+const UNPLACED_BLOCK_PATTERN: &str = r"(?s)::unplaced \{(.*?)\};";
 const UNPLACED_REFERENCE_PATTERN: &str = r"rva::(\w+(?:\[\d+\])?)";
 const ARRAY_INDEX_SUFFIX: &str = r"\[\d+\]$";
 

@@ -10,7 +10,7 @@ use regex::Regex;
 
 use crate::error::Result;
 use crate::signatures::source::features::{FeatureBits, FILE_FEATURES};
-use crate::text::read_source_text;
+use crate::text::{read_source_text, OFFSETS_PARTS_FOLDER};
 
 const RVA_USE_PATTERN: &str = r"rva::(\w+)";
 const CALL_PATTERN: &str = r"\b([A-Z]\w+)\(";
@@ -171,7 +171,11 @@ fn source_files(root: &Path) -> Result<Vec<PathBuf>> {
         let name = path
             .file_name()
             .map_or_default(|name| name.to_string_lossy().to_lowercase());
-        !SKIPPED_FILES.contains(&name.as_str())
+        let is_offsets_part = path
+            .parent()
+            .and_then(Path::file_name)
+            .is_some_and(|folder| folder == OFFSETS_PARTS_FOLDER);
+        !SKIPPED_FILES.contains(&name.as_str()) && !is_offsets_part
     });
     Ok(found)
 }
