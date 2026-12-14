@@ -18,7 +18,7 @@
     "app": "cargo run --manifest-path src-tauri/Cargo.toml",
     "dev": "winui dev",
     "dev:sandbox": "winui dev --sandbox",
-    "build:window": "winui build && node --disable-warning=ExperimentalWarning scripts/finish-window-kit.ts",
+    "build:window": "winui build",
     "create-release": "node --disable-warning=ExperimentalWarning scripts/create-release.ts",
     "build": "bun run build:window && cargo build --release --manifest-path src-tauri/Cargo.toml",
     "check": "winui check && tsc --noEmit && svelte-check --tsconfig ./tsconfig.json --fail-on-warnings",

@@ -8,7 +8,10 @@
     "naming/convention": [
       "error",
       {
-        "allowedNames": [{ "reason": "The key winapp writes into its lock file", "names": ["nuget_cache_dir"] }]
+        "allowedNames": [
+          { "reason": "The key winapp writes into its lock file", "names": ["nuget_cache_dir"] },
+          { "reason": "The hook name winui-svelte's defineConfig defines", "names": ["build:done"] }
+        ]
       }
     ]
   },
