@@ -3,7 +3,7 @@
 Live feature switches for Microsoft Edge. A desktop panel turns each feature on
 or off, and Edge picks the change up the moment it is made — no restart, ever.
 
-![One Edge tab split into four panes, its tabs in the vertical list cut at the corner](https://github.com/user-attachments/assets/20801c50-e3d8-4bbd-9983-b39fb0e00302)
+![One dark Edge tab split into four panes: a personal site, a GitHub profile and two repository pages, with the tabs in the vertical list](docs/images/split.png)
 
 *One tab split into a 2 × 2 grid. In the tab list on the left, its four tabs sit
 in two rows, just like the panes, and the focused pane's tab is the one filled
