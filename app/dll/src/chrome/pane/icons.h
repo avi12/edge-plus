@@ -164,10 +164,12 @@ inline const VectorIcon* QuarterTurn(const VectorIcon* source,
     out.push_back(ArgumentElement(isLeft ? y : canvas - y));
     out.push_back(ArgumentElement(isLeft ? canvas - x : x));
   };
-  auto turnedDelta = [&](float deltaX, float deltaY, float* turnedX,
-                         float* turnedY) {
-    *turnedX = isLeft ? deltaY : -deltaY;
-    *turnedY = isLeft ? -deltaX : deltaX;
+  // A relative move's end, turned; the pen moves by the unturned delta.
+  auto appendTurnedDelta = [&](float deltaX, float deltaY) {
+    currentX += deltaX;
+    currentY += deltaY;
+    out.push_back(ArgumentElement(isLeft ? deltaY : -deltaY));
+    out.push_back(ArgumentElement(isLeft ? -deltaX : deltaX));
   };
   size_t i = 0;
   while (i < representation.pathSize) {
@@ -202,35 +204,17 @@ inline const VectorIcon* QuarterTurn(const VectorIcon* source,
         currentY = ArgumentOf(arguments[0]);
         appendPoint(edge155::off::ICON_LINE_TO, currentX, currentY);
         break;
-      case edge155::off::ICON_R_LINE_TO: {
-        const float deltaX = ArgumentOf(arguments[0]);
-        const float deltaY = ArgumentOf(arguments[1]);
-        currentX += deltaX;
-        currentY += deltaY;
-        float turnedX = 0.f;
-        float turnedY = 0.f;
-        turnedDelta(deltaX, deltaY, &turnedX, &turnedY);
+      case edge155::off::ICON_R_LINE_TO:
         out.push_back(elements[i]);
-        out.push_back(ArgumentElement(turnedX));
-        out.push_back(ArgumentElement(turnedY));
+        appendTurnedDelta(ArgumentOf(arguments[0]), ArgumentOf(arguments[1]));
         break;
-      }
-      case edge155::off::ICON_R_ARC_TO: {
-        const float deltaX =
-            ArgumentOf(arguments[ArcArgumentIndex(ArcArgument::kDeltaX)]);
-        const float deltaY =
-            ArgumentOf(arguments[ArcArgumentIndex(ArcArgument::kDeltaY)]);
-        currentX += deltaX;
-        currentY += deltaY;
-        float turnedX = 0.f;
-        float turnedY = 0.f;
-        turnedDelta(deltaX, deltaY, &turnedX, &turnedY);
+      case edge155::off::ICON_R_ARC_TO:
         out.push_back(elements[i]);
         out.insert(out.end(), arguments, arguments + kArcLeadingArguments);
-        out.push_back(ArgumentElement(turnedX));
-        out.push_back(ArgumentElement(turnedY));
+        appendTurnedDelta(
+            ArgumentOf(arguments[ArcArgumentIndex(ArcArgument::kDeltaX)]),
+            ArgumentOf(arguments[ArcArgumentIndex(ArcArgument::kDeltaY)]));
         break;
-      }
       case edge155::off::ICON_CLOSE:
         currentX = startX;
         currentY = startY;

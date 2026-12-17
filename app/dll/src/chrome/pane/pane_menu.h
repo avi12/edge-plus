@@ -32,12 +32,6 @@ inline constexpr edge155::off::ControlMenuCommand kGrownSplitRepeats[] = {
     edge155::off::ControlMenuCommand::kSwitchToHorizontal,
 };
 
-// `mcv` is null when unknown.
-inline bool IsGrownSplit(void* mcv) {
-  return (mcv != nullptr) &&
-         edge::McvActiveSplitPanes(mcv) > split_data::kMinSplitMembers;
-}
-
 inline bool IsLeftOut(int command, bool isGrownSplit) {
   const bool isFeedback =
       command ==
@@ -71,7 +65,7 @@ inline const edge::U16String* LinkModeLabel() {
 // Before PopulateMenu makes the item views. `mcv` is null for a split that
 // never grew.
 inline void FitItems(void* model, void* mcv) {
-  const bool isGrownSplit = IsGrownSplit(mcv);
+  const bool isGrownSplit = split_data::IsGrownSplit(mcv);
   // From the last item, so a removal never shifts an index still to be read.
   for (size_t i = edge::MenuItemCount(model); i > 0; i--) {
     const size_t index = i - 1;

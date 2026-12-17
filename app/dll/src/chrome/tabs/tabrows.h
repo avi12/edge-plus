@@ -17,6 +17,7 @@
 #include "layout/tree/pane_tree.h"
 #include "layout/tree/tab_grid.h"
 #include "layout/state.h"
+#include "split/split_data.h"
 #include "chrome/tabs/rows/tabrows_bounds.h"
 #include "chrome/tabs/rows/tabrows_detach.h"
 
@@ -75,19 +76,14 @@ inline void SpreadPiledSplits(void* helper, void* result) {
       list.RectAt(iIndex).y += pushedDown;
     }
     const size_t length = SplitRunLength(list, iIndex);
-    const bool isPiledSplit = length > static_cast<size_t>(kPairedMembers) &&
-                              IsPiledUp(list, iIndex, length);
+    const bool isPiledSplit =
+        length > static_cast<size_t>(split_data::kMinSplitMembers) &&
+        IsPiledUp(list, iIndex, length);
     if (!isPiledSplit) {
       iIndex += length;
       continue;
     }
-    int rowLeft = list.RectAt(iIndex).x;
-    int rowRight = rowLeft;
-    for (size_t i = iIndex; i < iIndex + length; i++) {
-      const Rect& rect = list.RectAt(i);
-      rowLeft = std::min(rowLeft, rect.x);
-      rowRight = std::max(rowRight, rect.x + rect.width);
-    }
+    const RowSpan row = SpanOf(list, iIndex, iIndex + length);
     const int rowHeight = list.RectAt(iIndex).height;
     const bool hasFollowingTab = iIndex + length < list.count;
     const int gap = hasFollowingTab
@@ -96,9 +92,9 @@ inline void SpreadPiledSplits(void* helper, void* result) {
                         : kDefaultRowGap;
     const int rowPitch = rowHeight + std::max(gap, 0);
     const tab_grid::TabGrid grid =
-        GridOfSplit(list.TabAt(iIndex), length, rowRight - rowLeft);
+        GridOfSplit(list.TabAt(iIndex), length, row.right - row.left);
     const int rows = static_cast<int>(grid.rowSizes.size());
-    SpreadRun(list, iIndex, grid, rowLeft, rowRight, rowPitch);
+    SpreadRun(list, iIndex, grid, row.left, row.right, rowPitch);
     pushedDown += (rows - 1) * rowPitch;
     Log("[tabrows] spread a %zu-pane split over %d row(s), %d on the first",
         length, rows, grid.rowSizes.front());
@@ -116,7 +112,8 @@ inline void SpreadDraggedSplit(void* views, void* bounds) {
   const size_t count = edge::DraggedViewCount(views);
   const bool isOneRectPerView = edge::RectVectorCount(bounds) == count;
   const bool isUnpaired =
-      !isOneRectPerView || count <= static_cast<size_t>(kPairedMembers);
+      !isOneRectPerView ||
+      count <= static_cast<size_t>(split_data::kMinSplitMembers);
   if (isUnpaired) {
     return;
   }
@@ -134,15 +131,11 @@ inline void SpreadDraggedSplit(void* views, void* bounds) {
     }
   }
   const BoundsList list{nullptr, edge::RectVectorBegin(bounds), count};
-  int rowLeft = list.RectAt(0).x;
-  int rowRight = rowLeft;
+  const RowSpan row = SpanOf(list, 0, count);
   int top = list.RectAt(0).y;
   int rowPitch = 0;
   for (size_t i = 0; i < count; i++) {
-    const Rect& rect = list.RectAt(i);
-    rowLeft = std::min(rowLeft, rect.x);
-    rowRight = std::max(rowRight, rect.x + rect.width);
-    top = std::min(top, rect.y);
+    top = std::min(top, list.RectAt(i).y);
   }
   for (size_t i = 0; i < count; i++) {
     const int below = list.RectAt(i).y - top;
@@ -157,8 +150,8 @@ inline void SpreadDraggedSplit(void* views, void* bounds) {
     rowPitch = rowHeight + kDefaultRowGap;
   }
   list.RectAt(0).y = top;
-  SpreadRun(list, 0, GridOfSplit(tabViews[0], count, rowRight - rowLeft),
-            rowLeft, rowRight, rowPitch);
+  SpreadRun(list, 0, GridOfSplit(tabViews[0], count, row.right - row.left),
+            row.left, row.right, rowPitch);
 }
 
 using DraggedBounds_t = void*(__fastcall*)(void*, void*, void*);

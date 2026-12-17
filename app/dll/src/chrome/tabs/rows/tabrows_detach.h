@@ -129,8 +129,7 @@ inline int ReachOf(const Rect& rect, bool isVertical) {
 
 struct RunRects {
   std::vector<Rect> before;
-  int left = 0;
-  int right = 0;
+  RowSpan span;
   int reach = 0;  // the furthest ReachOf any of them has
 };
 
@@ -138,12 +137,9 @@ inline RunRects MeasureRun(const BoundsList& list, const DetachLayout& detach,
                            bool isVertical) {
   RunRects run;
   run.before.assign(list.rects + detach.runStart, list.rects + detach.runEnd);
-  run.left = run.before.front().x;
-  run.right = run.left;
+  run.span = SpanOf(list, detach.runStart, detach.runEnd);
   run.reach = ReachOf(run.before.front(), isVertical);
   for (const Rect& rect : run.before) {
-    run.left = std::min(run.left, rect.x);
-    run.right = std::max(run.right, rect.x + rect.width);
     run.reach = std::max(run.reach, ReachOf(rect, isVertical));
   }
   return run;
@@ -189,8 +185,8 @@ inline int PlaceDetachedVertical(const BoundsList& list,
                          ? list.RectAt(detach.runEnd).y - (last.y + last.height)
                          : kDefaultRowGap;
   const int pitch = last.height + std::max(rowGap, 0);
-  detached.x = run.left;
-  detached.width = run.right - run.left;
+  detached.x = run.span.left;
+  detached.width = run.span.right - run.span.left;
   if (!isLast) {
     return ShiftRemaining(list, detach, pitch, true, first.y);
   }
@@ -265,7 +261,8 @@ inline void ApplyDetachPreview(void* helper, void* result) {
   }
   const size_t length = SplitRunLength(list, detach.runStart);
   detach.runEnd = detach.runStart + length;
-  const bool isGrownSplit = length > static_cast<size_t>(kPairedMembers);
+  const bool isGrownSplit =
+      length > static_cast<size_t>(split_data::kMinSplitMembers);
   if (!isGrownSplit) {
     return;
   }

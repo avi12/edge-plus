@@ -1,6 +1,7 @@
 // tabrows_bounds.h — one tab list layout pass's rects, and the run of slots a
 // split holds in them.
 #pragma once
+#include <algorithm>
 #include <cstddef>
 #include "edge/api/tabs/tab_layout.h"
 #include "edge/api/tabs/tab_objects.h"
@@ -35,6 +36,21 @@ inline bool Overlaps(const Rect& first, const Rect& second) {
          second.x < first.x + first.width &&
          first.y < second.y + second.height &&
          second.y < first.y + first.height;
+}
+
+// The left and right edges that slots [start, end) span between them.
+struct RowSpan {
+  int left = 0;
+  int right = 0;
+};
+inline RowSpan SpanOf(const BoundsList& list, size_t start, size_t end) {
+  RowSpan span{list.RectAt(start).x, list.RectAt(start).x};
+  for (size_t i = start; i < end; i++) {
+    const Rect& rect = list.RectAt(i);
+    span.left = std::min(span.left, rect.x);
+    span.right = std::max(span.right, rect.x + rect.width);
+  }
+  return span;
 }
 
 inline size_t SplitRunLength(const BoundsList& list, size_t start) {

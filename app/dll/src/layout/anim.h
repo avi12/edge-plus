@@ -133,6 +133,13 @@ inline void Remember(const std::vector<const void*>& contents,
   }
 }
 
+// The flight (if any) is over: each pane is where it was placed.
+inline void Land(void* mcv, const std::vector<const void*>& contents,
+                 const std::vector<LeafRect>& placed) {
+  Flights().erase(mcv);
+  Remember(contents, placed);
+}
+
 // Rewrites `placed` (each visible leaf's target rect) to this frame's rects.
 // Each pane starts where its tab was last drawn, else, in a container new to
 // the screen, grows in from the pane it was carved out of, else appears in
@@ -144,10 +151,7 @@ inline void Apply(void* mcv, std::vector<LeafRect>& placed, bool shouldSnap) {
   const bool shouldAnimate =
       g_isEnabled && !shouldSnap && (LiveSplits().count(mcv) == 0u);
   if (!shouldAnimate) {
-    if (hasFlight) {
-      Flights().erase(flight);
-    }
-    Remember(contents, placed);
+    Land(mcv, contents, placed);
     return;
   }
   const bool isFlyingToTargets = hasFlight &&
@@ -188,10 +192,7 @@ inline void Apply(void* mcv, std::vector<LeafRect>& placed, bool shouldSnap) {
     }
     g_isNextEntryInPlace = false;
     if (!isMoving) {
-      if (hasFlight) {
-        Flights().erase(flight);
-      }
-      Remember(contents, placed);
+      Land(mcv, contents, placed);
       return;
     }
     flight = Flights().insert_or_assign(mcv, std::move(newFlight)).first;
@@ -203,8 +204,7 @@ inline void Apply(void* mcv, std::vector<LeafRect>& placed, bool shouldSnap) {
       motion::kDurationMs;
   const bool hasLanded = progress >= 1.0;
   if (hasLanded) {
-    Flights().erase(flight);
-    Remember(contents, placed);
+    Land(mcv, contents, placed);
     return;
   }
   const double eased = motion::Ease(progress);

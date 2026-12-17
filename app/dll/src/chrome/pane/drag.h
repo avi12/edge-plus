@@ -15,6 +15,7 @@
 #include "layout/geometry.h"
 #include "chrome/pane/overlay.h"
 #include "layout/repaint.h"
+#include "split/split_data.h"
 #include "split/split_ops.h"
 #include "chrome/tabs/rows/tabrows_bounds.h"
 #include "chrome/tabs/rows/tabrows_detach.h"
@@ -95,11 +96,9 @@ inline constexpr overlay::Style StyleOf(dock::Zone zone) noexcept {
 // While the pane is held outside its split, the tab list shows it as a tab of
 // its own and the rest of the split closed up.
 inline void ShowDetachInTabList(void* mcv, int pane, dock::Zone zone) {
-  const bool isGrownSplit =
-      edge::McvActiveSplitPanes(mcv) > tabrows::kPairedMembers;
   int tabIndex = -1;
   const bool isDetachingGrownSplit =
-      zone == dock::Zone::kDetach && isGrownSplit;
+      zone == dock::Zone::kDetach && split_data::IsGrownSplit(mcv);
   if (isDetachingGrownSplit) {
     void* contents =
         edge::ContainerWebContents(edge::McvContainerAt(mcv, pane));
@@ -153,8 +152,7 @@ inline Point RootToScreen(void* mcv, Point point) {
 // take apart, so only a grown split's pane goes there.
 inline bool IsReadyForTabList(Point rootLocation) {
   const bool isGrownSplitDrag =
-      g_session.isDragging &&
-      edge::McvActiveSplitPanes(g_session.mcv) > tabrows::kPairedMembers;
+      g_session.isDragging && split_data::IsGrownSplit(g_session.mcv);
   if (!isGrownSplitDrag) {
     return false;
   }
