@@ -5,11 +5,9 @@
 #include <cstddef>
 #include "edge/api/tabs/tab_layout.h"
 #include "edge/api/tabs/tab_objects.h"
-#include "split/split_data.h"
 
 namespace edgeplus::tabrows {
 
-inline constexpr int kPairedMembers = split_data::kMinSplitMembers;
 inline constexpr int kNoDetachPreview = -1;
 
 // --- the ideal bounds of a split bigger than a pair -------------------------
