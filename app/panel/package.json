@@ -35,7 +35,7 @@
   "dependencies": {
     "@microsoft/dynwinrt": "0.1.0-preview.23",
     "svelte": "5.56.7",
-    "winui-svelte": "link:../../../winui-svelte",
+    "winui-svelte": "^0.1.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

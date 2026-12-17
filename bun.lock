@@ -22,7 +22,7 @@
       "dependencies": {
         "@microsoft/dynwinrt": "0.1.0-preview.23",
         "svelte": "5.56.7",
-        "winui-svelte": "link:../../../winui-svelte",
+        "winui-svelte": "^0.1.1",
         "zod": "^4.6.7",
       },
       "devDependencies": {
@@ -957,7 +957,7 @@
 
     "which": ["which@1.3.1", "", { "dependencies": { "isexe": "2.0.0" }, "bin": { "which": "./bin/which" } }, "sha512-HxJdYWq1MTIQbJ3nw0cqssHoTNU267KlrDuGZ1WYlxDStUtKUhOaJmh112/TZmHxxUfuJqPXSOm7tDyas0OSIQ=="],
 
-    "winui-svelte": ["winui-svelte@link:../winui-svelte", { "hasInstallScript": true, "bin": { "winui": "./dist/cli/bin.js" } }],
+    "winui-svelte": ["winui-svelte@0.1.1", "", { "dependencies": { "@microsoft/dynwinrt": "0.1.0-preview.24", "zod": "^4.6.7" }, "peerDependencies": { "@microsoft/winappcli": "0.8.0", "node-api-dotnet": "0.9.47", "stylelint": ">=16", "svelte": "5.51.1 - 5.58.1", "vite": "^8.4.2" }, "optionalPeers": ["@microsoft/winappcli", "node-api-dotnet", "stylelint"], "os": "win32", "cpu": [ "x64", "arm64", ], "bin": { "winui": "./dist/cli/bin.js" } }, "sha512-cETxthC6Ocyi7Ox5mY+m9kppveHbVLHqSIRJC5ZnWCez1aWjp5scUsw4fB/+GKmbLtXLoEXAaRMvI9AWo1SizA=="],
 
     "word-wrap": ["word-wrap@1.2.5", "", {}, "sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA=="],
 
@@ -1104,6 +1104,8 @@
     "vue-eslint-parser/eslint-visitor-keys": ["eslint-visitor-keys@5.0.1", "", {}, "sha512-tD40eHxA35h0PEIZNeIjkHoDR4YjjJp34biM0mDvplBe//mB+IHCqHDGV7pxF+7MklTvighcCPPZC7ynWyjdTA=="],
 
     "vue-eslint-parser/espree": ["espree@11.2.0", "", { "dependencies": { "acorn": "8.19.0", "acorn-jsx": "5.3.2", "eslint-visitor-keys": "5.0.1" } }, "sha512-7p3DrVEIopW1B1avAGLuCSh1jubc01H2JHc8B4qqGblmg5gI9yumBgACjWo4JlIc04ufug4xJ3SQI8HkS/Rgzw=="],
+
+    "winui-svelte/@microsoft/dynwinrt": ["@microsoft/dynwinrt@0.1.0-preview.24", "", {}, "sha512-qzr1+3csFQ6BJTxX8lzH+YQqYa4qmNoTAkgIc/nwIgfgeoVY6IuT8y/EivxosnKXzbFDuFF330QWi24A2UCUqQ=="],
 
     "wrap-ansi/string-width": ["string-width@4.2.3", "", { "dependencies": { "emoji-regex": "8.0.0", "is-fullwidth-code-point": "3.0.0", "strip-ansi": "6.0.1" } }, "sha512-wKyQRQpjJ0sIp62ErSZdGsjMJWsap5oRNihHhu6G7JVO/9jIB6UyevL+tXuOqrng8j/cxKTWyWUwvSTriiZz/g=="],
 
