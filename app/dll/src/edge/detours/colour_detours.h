@@ -3,7 +3,9 @@
 // idle titles, the hover) and the selected tab's ink.
 #pragma once
 #include <windows.h>
+#include <algorithm>
 #include <cstdint>
+#include <span>
 #include "chrome/colours/colour_dump.h"
 #include "chrome/colours/colour_ids.h"
 #include "chrome/tabs/tab_shape.h"
@@ -54,15 +56,11 @@ inline bool IsReadForHover() {
       edge::At(
           edge155::rva::
               EdgeTabStyleViews_PaintInactiveTabBackground_PaintTabBackground_return)};
-  for (USHORT i = 0; i < count; i++) {
-    for (const void* caller : hoverCallers) {
-      const bool isCallerFrame = frames[i] == caller;
-      if (isCallerFrame) {
-        return true;
-      }
-    }
-  }
-  return false;
+  return std::ranges::any_of(std::span<void* const>(frames, count),
+                             [&hoverCallers](const void* frame) {
+                               return std::ranges::find(hoverCallers, frame) !=
+                                      std::ranges::end(hoverCallers);
+                             });
 }
 using GetColor_t = bool(__fastcall*)(void*, int, uint32_t*);
 inline constinit GetColor_t o_getcolor = nullptr;
@@ -143,13 +141,8 @@ inline bool __fastcall h_getcolor(void* pack, int colorId, uint32_t* out) {
 inline constinit void* g_foregroundTab = nullptr;
 inline constinit bool g_isForegroundTabActive = false;
 inline bool IsActiveTabAlert(int colorId) {
-  for (const int alertId : edge155::off::UICOLOR_active_tab_alert) {
-    const bool isAlert = colorId == alertId;
-    if (isAlert) {
-      return true;
-    }
-  }
-  return false;
+  return std::ranges::find(edge155::off::UICOLOR_active_tab_alert, colorId) !=
+         std::ranges::end(edge155::off::UICOLOR_active_tab_alert);
 }
 using GetUiColor_t = uint32_t(__fastcall*)(void*, int);
 inline constinit GetUiColor_t o_getuicolor = nullptr;

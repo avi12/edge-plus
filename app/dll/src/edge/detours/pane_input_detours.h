@@ -20,28 +20,27 @@ namespace edgeplus::hooks {
 
 inline constexpr int kDoubleClickCount = 2;
 
-// views::Button's mouse handlers, shared by every button in Edge. A grip has no
-// handler of its own (grip.h): its press is claimed, so views keeps sending that
-// button the drags and the release with its capture.
-using ButtonPressed_t = bool(__fastcall*)(void*, const void*);
-using ButtonReleased_t = void(__fastcall*)(void*, const void*);
-using ButtonCaptureLost_t = void(__fastcall*)(void*);
-inline constinit ButtonPressed_t o_pressed = nullptr;
-inline constinit ButtonPressed_t o_dragged = nullptr;
-inline constinit ButtonReleased_t o_released = nullptr;
-inline constinit ButtonCaptureLost_t o_capture_lost = nullptr;
+// A views::View's mouse handlers: OnMousePressed / OnMouseDragged (claimed or
+// not), OnMouseReleased and OnMouseCaptureLost.
+using MouseEvent_t = bool(__fastcall*)(void*, const void*);
+using MouseReleased_t = void(__fastcall*)(void*, const void*);
+using MouseCaptureLost_t = void(__fastcall*)(void*);
 
-// views::EdgeTwoDimensionalResizeArea's mouse handlers: Edge's own divider
-// class, shared by its two-pane handle and our per-seam dividers (dividers.h).
-// A press on one of ours is claimed, so views keeps sending it the drags and the
-// release.
-using DividerEvent_t = bool(__fastcall*)(void*, const void*);
-using DividerReleased_t = void(__fastcall*)(void*, const void*);
-using DividerCaptureLost_t = void(__fastcall*)(void*);
-inline constinit DividerEvent_t o_divider_pressed = nullptr;
-inline constinit DividerEvent_t o_divider_dragged = nullptr;
-inline constinit DividerReleased_t o_divider_released = nullptr;
-inline constinit DividerCaptureLost_t o_divider_capture_lost = nullptr;
+// views::Button's, shared by every button in Edge. A grip has no handler of its
+// own (grip.h): its press is claimed, so views keeps sending that button the
+// drags and the release with its capture.
+inline constinit MouseEvent_t o_pressed = nullptr;
+inline constinit MouseEvent_t o_dragged = nullptr;
+inline constinit MouseReleased_t o_released = nullptr;
+inline constinit MouseCaptureLost_t o_capture_lost = nullptr;
+
+// views::EdgeTwoDimensionalResizeArea's: Edge's own divider class, shared by
+// its two-pane handle and our per-seam dividers (dividers.h). A press on one of
+// ours is claimed, so views keeps sending it the drags and the release.
+inline constinit MouseEvent_t o_divider_pressed = nullptr;
+inline constinit MouseEvent_t o_divider_dragged = nullptr;
+inline constinit MouseReleased_t o_divider_released = nullptr;
+inline constinit MouseCaptureLost_t o_divider_capture_lost = nullptr;
 
 inline bool __fastcall h_divider_pressed(void* view, const void* event) {
   void* mcv = nullptr;

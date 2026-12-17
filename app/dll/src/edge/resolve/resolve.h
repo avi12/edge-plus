@@ -1,7 +1,7 @@
 // resolve.h — finds offsets.h's entries again in an msedge.dll build the DLL was not
 // reversed against. It reads the running image only through running_image.h; the
 // patterns are signature.h's, the verdict resolution.h's, the
-// table signatures.g.h (tools/re/make_signatures.py).
+// table signatures.g.h (`edge-re new-signature-table`).
 //
 // It runs once, at load, when the build is not the pinned one: scan the code
 // section for every entry's signatures in one pass, decide each entry, then
