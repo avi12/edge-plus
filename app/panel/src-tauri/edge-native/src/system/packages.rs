@@ -16,7 +16,7 @@ pub fn install_packages(packages: &[&Path]) -> io::Result<()> {
         let uri = Uri::CreateUri(&HSTRING::from(package.as_os_str())).map_err(io::Error::other)?;
         manager
             .AddPackageAsync(&uri, None, DeploymentOptions::None)
-            .and_then(|operation| operation.get())
+            .and_then(|operation| operation.join())
             .map_err(io::Error::other)?;
     }
     Ok(())

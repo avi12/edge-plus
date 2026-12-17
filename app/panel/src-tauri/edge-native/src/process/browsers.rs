@@ -6,7 +6,7 @@ use std::collections::HashSet;
 use std::os::windows::io::AsRawHandle;
 use std::path::PathBuf;
 
-use windows_sys::Win32::Foundation::{BOOL, HWND, LPARAM, MAX_PATH, TRUE};
+use windows_sys::Win32::Foundation::{HWND, LPARAM, MAX_PATH, TRUE};
 use windows_sys::Win32::System::Diagnostics::ToolHelp::{
     CreateToolhelp32Snapshot, MODULEENTRY32W, Module32FirstW, Module32NextW, TH32CS_SNAPMODULE,
     TH32CS_SNAPMODULE32,
@@ -17,6 +17,7 @@ use windows_sys::Win32::System::Threading::{
 use windows_sys::Win32::UI::WindowsAndMessaging::{
     EnumWindows, GetWindowTextLengthW, GetWindowThreadProcessId, IsWindowVisible,
 };
+use windows_sys::core::BOOL;
 
 use crate::kernel::handle;
 use crate::kernel::wide::from_wide;
