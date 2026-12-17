@@ -19,13 +19,6 @@ pub fn local_timestamp() -> String {
     )
 }
 
-/// `16:04:57`, for the window's "Panel updated" line.
-#[must_use]
-pub fn local_time_of_day() -> String {
-    let time = local_time();
-    format!("{:02}:{:02}:{:02}", time.wHour, time.wMinute, time.wSecond)
-}
-
 fn local_time() -> SYSTEMTIME {
     // SAFETY: SYSTEMTIME is plain data, for which all zeros is valid.
     let mut time: SYSTEMTIME = unsafe { std::mem::zeroed() };
@@ -59,11 +52,5 @@ mod tests {
             has_shape(&timestamp, "9999-99-99T99:99:99.999"),
             "{timestamp}"
         );
-    }
-
-    #[test]
-    fn formats_the_time_of_day() {
-        let time_of_day = local_time_of_day();
-        assert!(has_shape(&time_of_day, "99:99:99"), "{time_of_day}");
     }
 }

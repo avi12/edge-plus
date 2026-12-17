@@ -13,8 +13,7 @@
 //!   * [`kernel::sync`] - named events (the DLL's channel) and named mutexes.
 //!   * [`kernel::version`] - a binary's file version, as the DLL's self-check
 //!     reads it.
-//!   * [`kernel::clock`] - local time, for the log and the window's status
-//!     line.
+//!   * [`kernel::clock`] - local time, for the log's timestamps.
 //!   * [`kernel::handle`] and [`kernel::wide`] - owned handles and UTF-16
 //!     strings, shared by every module.
 //! * [`system`] - Windows' own stores and services:
@@ -28,12 +27,10 @@ mod kernel;
 mod process;
 mod system;
 
-pub use kernel::clock::{local_time_of_day, local_timestamp};
+pub use kernel::clock::local_timestamp;
 pub use kernel::sync::{NamedMutex, is_event_open, signal_event};
 pub use kernel::version::file_version;
-pub use process::browsers::{
-    browser_pids, module_base, module_path, pids_missing_module, pids_with_module,
-};
+pub use process::browsers::{browser_pids, module_path, pids_missing_module, pids_with_module};
 pub use process::inject::{free_module, inject_into};
 pub use process::memory::trim_working_set;
 pub use process::spawn::start_detached;

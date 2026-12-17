@@ -89,7 +89,7 @@ pub fn module_path(pid: u32, module: &str) -> Option<PathBuf> {
 
 /// The base address of `module` in the process `pid`
 #[must_use]
-pub fn module_base(pid: u32, module: &str) -> Option<usize> {
+pub(crate) fn module_base(pid: u32, module: &str) -> Option<usize> {
     find_module(pid, module).map(|entry| entry.modBaseAddr as usize)
 }
 
