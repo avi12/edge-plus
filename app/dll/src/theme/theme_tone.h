@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 
 namespace edgeplus::theme_tone {
 
@@ -94,18 +95,13 @@ enum class Tone {
   kDark,
 };
 
-struct OptionalColor {
-  bool isSet = false;
-  Argb color = 0;
-};
-
-[[nodiscard]] constexpr Tone ToneOf(OptionalColor toolbar,
-                                    OptionalColor frame) noexcept {
-  if (toolbar.isSet) {
-    return IsDark(toolbar.color) ? Tone::kDark : Tone::kLight;
+[[nodiscard]] constexpr Tone ToneOf(std::optional<Argb> toolbar,
+                                    std::optional<Argb> frame) noexcept {
+  if (toolbar.has_value()) {
+    return IsDark(*toolbar) ? Tone::kDark : Tone::kLight;
   }
-  if (frame.isSet) {
-    return IsDark(frame.color) ? Tone::kDark : Tone::kLight;
+  if (frame.has_value()) {
+    return IsDark(*frame) ? Tone::kDark : Tone::kLight;
   }
   return Tone::kUnknown;
 }

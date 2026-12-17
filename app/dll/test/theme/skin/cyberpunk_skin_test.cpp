@@ -6,7 +6,6 @@ using namespace edgeplus::cyberpunk_skin;
 using edgeplus::theme_tone::Argb;
 using edgeplus::theme_tone::ContrastRatio;
 using edgeplus::theme_tone::kReadableContrast;
-using edgeplus::theme_tone::OptionalColor;
 using edgeplus::theme_tone::Tone;
 
 namespace {
@@ -57,14 +56,14 @@ void RunSelectedTabChecks() {
 }
 
 void RunIdleAndHoverChecks() {
-  const OptionalColor darkIdle = IdleLabelFor({true, kDarkIdleTeal}, kDarkRail);
-  Check(darkIdle.isSet && darkIdle.color == kDarkIdleTeal,
+  const std::optional<Argb> darkIdle = IdleLabelFor(kDarkIdleTeal, kDarkRail);
+  Check(darkIdle.has_value() && *darkIdle == kDarkIdleTeal,
         "a readable idle colour titles the idle tabs");
-  Check(IdleLabelFor({true, kLightIdleInk}, kLightRail).isSet,
+  Check(IdleLabelFor(kLightIdleInk, kLightRail).has_value(),
         "the light theme's idle ink reads on its rail");
-  Check(!IdleLabelFor({true, 0xff007979}, 0xff000000).isSet,
+  Check(!IdleLabelFor(0xff007979, 0xff000000).has_value(),
         "the kit's own teal is too dim to title a tab: Edge's colour stays");
-  Check(!IdleLabelFor({}, kDarkRail).isSet,
+  Check(!IdleLabelFor({}, kDarkRail).has_value(),
         "a theme with no idle colour keeps Edge's titles");
 
   Check(HoverPercentFor(Tone::kDark) == kDarkHoverPercent &&

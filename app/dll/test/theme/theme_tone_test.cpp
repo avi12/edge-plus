@@ -35,11 +35,11 @@ void RunChecks() {
   Check(IsDark(0x00000000) == IsDark(kBlack),
         "alpha does not change the verdict");
 
-  const OptionalColor unset;
-  const OptionalColor darkToolbar{true, kNavy};
-  const OptionalColor lightToolbar{true, kCream};
-  const OptionalColor darkFrame{true, kBlack};
-  const OptionalColor lightFrame{true, kWhite};
+  const std::optional<Argb> unset;
+  const std::optional<Argb> darkToolbar = kNavy;
+  const std::optional<Argb> lightToolbar = kCream;
+  const std::optional<Argb> darkFrame = kBlack;
+  const std::optional<Argb> lightFrame = kWhite;
   Check(ToneOf(darkToolbar, lightFrame) == Tone::kDark,
         "the toolbar decides over the frame (dark)");
   Check(ToneOf(lightToolbar, darkFrame) == Tone::kLight,

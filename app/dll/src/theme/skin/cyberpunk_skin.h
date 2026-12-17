@@ -15,13 +15,13 @@
 // - A hovered tab: a wash of the idle-title colour over the rail, the kit's
 //   hover, never the accent (HoverFillFor).
 #pragma once
+#include <optional>
 #include <string_view>
 #include "theme/theme_tone.h"
 
 namespace edgeplus::cyberpunk_skin {
 
 using theme_tone::Argb;
-using theme_tone::OptionalColor;
 using theme_tone::Tone;
 
 struct SelectedTab {
@@ -75,12 +75,12 @@ inline constexpr uint32_t kLightHoverPercent = 8;
 
 // The idle titles' colour, or unset to leave Edge's (every title in tab_text)
 // when the theme names none or names one that would not read on the rail.
-[[nodiscard]] inline OptionalColor IdleLabelFor(OptionalColor idleText,
-                                                Argb rail) noexcept {
+[[nodiscard]] inline std::optional<Argb> IdleLabelFor(
+    std::optional<Argb> idleText, Argb rail) noexcept {
   const bool isReadable =
-      idleText.isSet && theme_tone::ContrastRatio(idleText.color, rail) >=
-                            theme_tone::kReadableContrast;
-  return isReadable ? idleText : OptionalColor{};
+      idleText.has_value() && theme_tone::ContrastRatio(*idleText, rail) >=
+                                  theme_tone::kReadableContrast;
+  return isReadable ? idleText : std::nullopt;
 }
 
 [[nodiscard]] constexpr Argb HoverFillFor(Tone tone, Argb rail,

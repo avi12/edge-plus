@@ -5,6 +5,7 @@
 #include <windows.h>
 #include <algorithm>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include "chrome/colours/colour_dump.h"
 #include "chrome/colours/colour_ids.h"
@@ -34,7 +35,7 @@ namespace edgeplus::hooks {
 // appearance.h re-applies it when the skin is switched. Rides the skin, which
 // needs theming, not the split (config_apply.h).
 // Set from the theme each time Edge rebuilds the colours.
-inline constinit theme_tone::OptionalColor g_idleLabel{};
+inline constinit std::optional<theme_tone::Argb> g_idleLabel{};
 // The selected and the hovered tab both read the selected-fill id; only the
 // caller tells them apart. Edge paints a hovered tab as the active one, at the
 // hover's opacity, on a layer over its inactive fill (EdgeTabStyleViews::PaintTab),
@@ -65,10 +66,10 @@ inline bool IsReadForHover() {
 using GetColor_t = bool(__fastcall*)(void*, int, uint32_t*);
 inline constinit GetColor_t o_getcolor = nullptr;
 
-inline theme_tone::OptionalColor ThemeColorOf(void* pack, int colorId) {
-  theme_tone::OptionalColor color;
-  color.isSet = o_getcolor(pack, colorId, &color.color);
-  return color;
+inline std::optional<theme_tone::Argb> ThemeColorOf(void* pack, int colorId) {
+  theme_tone::Argb color = 0;
+  const bool isSet = o_getcolor(pack, colorId, &color);
+  return isSet ? std::optional(color) : std::nullopt;
 }
 
 // The skin's colours for the theme in `pack`: its tone, its rail, and the idle
@@ -76,9 +77,9 @@ inline theme_tone::OptionalColor ThemeColorOf(void* pack, int colorId) {
 // tab_text, so a theme cannot dim the idle ones itself).
 struct SkinColors {
   theme_tone::Tone themeTone = theme_tone::Tone::kUnknown;
-  theme_tone::OptionalColor rail;
-  theme_tone::OptionalColor idleLabel;
-  theme_tone::OptionalColor activeLabel;
+  std::optional<theme_tone::Argb> rail;
+  std::optional<theme_tone::Argb> idleLabel;
+  std::optional<theme_tone::Argb> activeLabel;
 };
 
 inline SkinColors SkinColorsOf(void* pack, bool isFocused) {
@@ -89,16 +90,16 @@ inline SkinColors SkinColorsOf(void* pack, bool isFocused) {
   colors.rail = ThemeColorOf(pack, edge155::off::VTABCOLOR_background);
   colors.activeLabel = ThemeColorOf(pack, edge155::off::THEMECOLOR_tab_text);
   // An unfocused window's own idle colour when the theme names one.
-  const theme_tone::OptionalColor unfocusedIdleText =
+  const std::optional<theme_tone::Argb> unfocusedIdleText =
       ThemeColorOf(pack, edge155::off::THEMECOLOR_tab_background_text_inactive);
-  const bool isUnfocusedIdleTextUsed = !isFocused && unfocusedIdleText.isSet;
-  const theme_tone::OptionalColor idleText =
+  const bool isUnfocusedIdleTextUsed =
+      !isFocused && unfocusedIdleText.has_value();
+  const std::optional<theme_tone::Argb> idleText =
       isUnfocusedIdleTextUsed
           ? unfocusedIdleText
           : ThemeColorOf(pack, edge155::off::THEMECOLOR_tab_background_text);
-  if (colors.rail.isSet) {
-    colors.idleLabel =
-        cyberpunk_skin::IdleLabelFor(idleText, colors.rail.color);
+  if (colors.rail.has_value()) {
+    colors.idleLabel = cyberpunk_skin::IdleLabelFor(idleText, *colors.rail);
   }
   return colors;
 }
@@ -113,18 +114,17 @@ inline bool __fastcall h_getcolor(void* pack, int colorId, uint32_t* out) {
       skin_tone::g_themeTone = colors.themeTone;
       g_idleLabel = colors.idleLabel;
       // A theme with no rail colour leaves Edge's fill.
-      if (!colors.rail.isSet) {
+      if (!colors.rail.has_value()) {
         return o_getcolor(pack, colorId, out);
       }
       // A hover is a wash of the idle titles' colour over the rail, never the
       // accent; any other read is the selected tab, which has no fill.
-      const theme_tone::OptionalColor hoverLabel =
-          colors.idleLabel.isSet ? colors.idleLabel : colors.activeLabel;
-      const bool isHoveredTab = IsReadForHover() && hoverLabel.isSet;
-      *out = isHoveredTab ? cyberpunk_skin::HoverFillFor(skin_tone::Current(),
-                                                         colors.rail.color,
-                                                         hoverLabel.color)
-                          : colors.rail.color;
+      const std::optional<theme_tone::Argb> hoverLabel =
+          colors.idleLabel.has_value() ? colors.idleLabel : colors.activeLabel;
+      const bool isHoveredTab = IsReadForHover() && hoverLabel.has_value();
+      *out = isHoveredTab ? cyberpunk_skin::HoverFillFor(
+                                skin_tone::Current(), *colors.rail, *hoverLabel)
+                          : *colors.rail;
       return true;
     }
   }
@@ -175,10 +175,11 @@ inline uint32_t __fastcall h_getuicolor(void* provider, int colorId) {
   }
   // Edge's own theme has no pack, so the last pack's idle colour is stale.
   const bool isIdleTabTitle = isTabForeground && (g_foregroundTab != nullptr) &&
-                              !g_isForegroundTabActive && g_idleLabel.isSet &&
+                              !g_isForegroundTabActive &&
+                              g_idleLabel.has_value() &&
                               !theme::g_isDefaultThemeApplied;
   if (isIdleTabTitle) {
-    return g_idleLabel.color;
+    return *g_idleLabel;
   }
   return edgeColor;
 }

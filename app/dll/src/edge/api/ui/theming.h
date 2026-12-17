@@ -3,6 +3,7 @@
 // tone, the reading view's theme, and telling a page its colours changed.
 #pragma once
 #include <cstdint>
+#include <optional>
 #include "edge/api/binding.h"
 #include "edge/api/strings.h"
 #include "edge/api/window/browser.h"
@@ -182,8 +183,8 @@ inline void ThemeUseDefault(void* themeService) {
 
 // A color the profile's active theme extension sets, read from its theme pack.
 // A default theme has no pack, and a theme leaves most colors unset.
-inline theme_tone::OptionalColor ThemePaletteColor(void* themeService,
-                                                   int colorId) {
+inline std::optional<theme_tone::Argb> ThemePaletteColor(void* themeService,
+                                                         int colorId) {
   const void* pack =
       Field<void*>(themeService, edge155::off::THEMESERVICE_supplier);
   if (!pack) {
@@ -193,7 +194,7 @@ inline theme_tone::OptionalColor ThemePaletteColor(void* themeService,
   uint32_t color = 0;
   const bool isSet = Callable<Fn>(edge155::rva::BrowserThemePack_GetColor)(
       pack, colorId, &color);
-  return {isSet, color};
+  return isSet ? std::optional(color) : std::nullopt;
 }
 
 // Whether the active theme of `themeService` is light or dark, read off the
