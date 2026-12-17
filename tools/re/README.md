@@ -111,6 +111,26 @@ away). Which banner or name of `offsets.h` belongs to which feature is
 `$RE measure-signatures --out report.json --build 'a=<dll>,<offsets.h>' 'b=...'` measures
 how many entries the signatures of each build find correctly in the others.
 
+## File map
+
+Each module's `//!` says what it owns; a command's flags are the `clap::Args` struct at
+the top of its own file.
+
+| path | owns |
+|---|---|
+| `src/cli.rs` | the subcommand list |
+| `src/checkout.rs` | the checkout paths read and written by default (offsets.h, signatures.g.h) |
+| `src/commands/inspect/` | one build, no PDB: `show-rva`, `show-disassembly`, `find-references`, `find-bytes`, `compare-function` |
+| `src/commands/port/` | old build to new with no PDB: `match-functions`, `propagate-anchors`, `map-sites`, `resolve-by-callers`; the default old and new builds |
+| `src/commands/pdb/` | the public PDB: `port-offsets`, `get-pdb-key`, `get-symbols`, `export-symbols`, `get-types` |
+| `src/commands/signatures/` | `new-signature-table`, `measure-signatures` |
+| `src/binary/` | the PE image, the installed dll and its PDB key |
+| `src/disasm/`, `src/matching/` | decoding, instruction shapes and alignment; `MinHash` fingerprints and anchors |
+| `src/pdb/` | dbghelp (the crate's only `unsafe`) and the `export-symbols` table |
+| `src/signatures/source/` | what offsets.h and the DLL's sources say (the one offsets.h reader) |
+| `src/signatures/code/` | the byte work: masks, scans, references |
+| `src/text.rs`, `src/json.rs`, `src/error.rs` | hex parsing and text files, the JSON report, the error type |
+
 ## Linting
 
 `cargo clippy --all-targets -- -D warnings`, `cargo fmt --check`, `cargo deny check` and
