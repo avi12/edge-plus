@@ -73,7 +73,7 @@ function releasePointer({ sender, pointer }: { sender: PointerSender; pointer: P
 }
 
 /** The WinUI pointer handlers a row takes to be dragged. */
-export interface DragHandlers {
+interface DragHandlers {
   onpointerpressed: PointerHandler;
   onpointermoved: PointerHandler;
   onpointerreleased: PointerHandler;

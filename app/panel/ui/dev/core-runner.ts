@@ -19,7 +19,7 @@ export interface BuildResult {
   output: string;
 }
 
-export interface CoreRunner {
+interface CoreRunner {
   /** Builds and starts the first core; throws when another core is already running. */
   begin(): Promise<void>;
   /** Builds again and, if that worked, swaps the new core in; calls during a build coalesce into one more build. */
