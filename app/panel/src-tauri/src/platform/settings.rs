@@ -70,6 +70,14 @@ impl Feature {
         Self::RemixTheme,
         Self::RemoteDebugging,
     ];
+
+    /// Runs inside Edge through the DLL, so it needs the DLL loaded and a build
+    /// the DLL supports. `QuietDevMode` alone is the panel's own: it only edits
+    /// Preferences, and survives any Edge update.
+    #[must_use]
+    pub(crate) const fn is_in_dll(self) -> bool {
+        !matches!(self, Self::QuietDevMode)
+    }
 }
 
 /// A settings file written when a removed switch existed still loads: an
@@ -167,12 +175,11 @@ impl Features {
         *switch = is_on;
     }
 
-    /// `QuietDevMode` is the panel's own, not the DLL's.
     #[must_use]
     pub(crate) fn needs_dll(&self) -> bool {
         Feature::ALL
             .into_iter()
-            .any(|feature| feature != Feature::QuietDevMode && self.is_on(feature))
+            .any(|feature| feature.is_in_dll() && self.is_on(feature))
     }
 }
 

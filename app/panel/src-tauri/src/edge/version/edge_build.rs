@@ -29,23 +29,6 @@ pub(crate) fn pinned() -> FileVersion {
     )
 }
 
-#[must_use]
-pub(crate) fn depends_on_pinned_build(feature: Feature) -> bool {
-    match feature {
-        Feature::NativeSplit
-        | Feature::Theming
-        | Feature::ProtocolHandlers
-        | Feature::EnhancedFind
-        | Feature::WebUiFollowsTheme
-        | Feature::LivePreview
-        | Feature::CyberpunkSkin
-        | Feature::ReadingTheme
-        | Feature::RemixTheme
-        | Feature::RemoteDebugging => true,
-        Feature::QuietDevMode => false,
-    }
-}
-
 /// Any process on a build other than the pinned one decides (the DLL must not
 /// go into it); None when none could be read (Edge is not running).
 #[must_use]
@@ -105,9 +88,10 @@ mod tests {
     #[test]
     fn only_the_dll_features_depend_on_the_build() {
         for feature in Feature::ALL {
+            assert_eq!(DLL_FEATURES.contains(&feature), feature.is_in_dll());
             assert_eq!(
-                DLL_FEATURES.contains(&feature),
-                depends_on_pinned_build(feature)
+                feature.is_in_dll(),
+                crate::dll::dll_status::feature_bit(feature).is_some()
             );
         }
     }

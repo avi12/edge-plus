@@ -75,7 +75,7 @@ pub(crate) fn may_inject(build: Option<FileVersion>) -> bool {
 
 #[must_use]
 pub(crate) fn is_held(support: Support, feature: Feature) -> bool {
-    if !edge_build::depends_on_pinned_build(feature) {
+    if !feature.is_in_dll() {
         return false;
     }
     match support {
@@ -223,7 +223,7 @@ mod tests {
         assert!(!held.contains(&Feature::QuietDevMode));
         let dll_features = Feature::ALL
             .into_iter()
-            .filter(|&feature| edge_build::depends_on_pinned_build(feature))
+            .filter(|&feature| feature.is_in_dll())
             .count();
         assert_eq!(dll_features, held.len());
         for support in [Support::Full, Support::Untried] {

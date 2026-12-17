@@ -24,8 +24,7 @@ pub(crate) fn set_feature(feature: Feature, is_on: bool) -> ActionResult<PanelSt
     let mut settings = Settings::load();
     settings.features.set(feature, is_on);
     settings.save()?;
-    let is_dll_feature = feature != Feature::QuietDevMode;
-    if is_dll_feature {
+    if feature.is_in_dll() {
         dll_sync::apply(&settings);
     } else if is_on {
         arm_dev_mode_waiter();
