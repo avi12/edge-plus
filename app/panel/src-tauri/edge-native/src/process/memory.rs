@@ -8,9 +8,11 @@ const TRIM_ALL: usize = usize::MAX;
 
 /// SetProcessWorkingSetSize(-1, -1).
 pub fn trim_working_set() {
-    // SAFETY: the current-process pseudo handle needs no closing.
+    // SAFETY: takes no arguments; the pseudo handle it returns needs no closing.
+    let current = unsafe { GetCurrentProcess() };
+    // SAFETY: the pseudo handle is valid for the life of this process.
     unsafe {
-        SetProcessWorkingSetSize(GetCurrentProcess(), TRIM_ALL, TRIM_ALL);
+        SetProcessWorkingSetSize(current, TRIM_ALL, TRIM_ALL);
     }
 }
 

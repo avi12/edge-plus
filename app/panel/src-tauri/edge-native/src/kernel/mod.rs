@@ -3,6 +3,7 @@
 
 pub(crate) mod clock;
 pub(crate) mod handle;
+pub(crate) mod size;
 pub(crate) mod sync;
 pub(crate) mod version;
 pub(crate) mod wide;

@@ -8,6 +8,7 @@ use windows_sys::Win32::Storage::FileSystem::{
     GetFileVersionInfoSizeW, GetFileVersionInfoW, VS_FIXEDFILEINFO, VerQueryValueW,
 };
 
+use crate::kernel::size::to_rust;
 use crate::kernel::wide::to_wide;
 
 // VerQueryValueW's sub-block for the VS_FIXEDFILEINFO root.
@@ -26,7 +27,7 @@ pub fn file_version(path: &Path) -> Option<[u16; 4]> {
     if is_empty {
         return None;
     }
-    let mut resource = vec![0u8; size as usize];
+    let mut resource = vec![0u8; to_rust(size)];
     // SAFETY: the buffer is exactly the size GetFileVersionInfoSizeW asked for.
     let has_resource =
         unsafe { GetFileVersionInfoW(wide_path.as_ptr(), 0, size, resource.as_mut_ptr().cast()) }
@@ -47,7 +48,7 @@ pub fn file_version(path: &Path) -> Option<[u16; 4]> {
         )
     } != 0;
     let is_whole_fixed_info =
-        is_found && !info.is_null() && info_length as usize >= size_of::<VS_FIXEDFILEINFO>();
+        is_found && !info.is_null() && to_rust(info_length) >= size_of::<VS_FIXEDFILEINFO>();
     if !is_whole_fixed_info {
         return None;
     }

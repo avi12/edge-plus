@@ -110,14 +110,12 @@ fn run_remote_thread(
     argument: *const c_void,
 ) -> bool {
     let kernel32 = to_wide(KERNEL32);
-    // SAFETY: kernel32 is loaded in every process, and both names are
-    // NUL-terminated and live across the calls.
-    let export = unsafe {
-        GetProcAddress(
-            GetModuleHandleW(kernel32.as_ptr()),
-            function.export_name().as_ptr().cast(),
-        )
-    };
+    // SAFETY: the name is NUL-terminated and lives across the call; kernel32
+    // is loaded in every process, so the module stays mapped.
+    let module = unsafe { GetModuleHandleW(kernel32.as_ptr()) };
+    // SAFETY: module is kernel32's (GetProcAddress fails cleanly on null), and
+    // the export name is a NUL-terminated static.
+    let export = unsafe { GetProcAddress(module, function.export_name().as_ptr().cast()) };
     let Some(export) = export else {
         return false;
     };

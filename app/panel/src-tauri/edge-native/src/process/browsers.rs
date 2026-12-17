@@ -20,6 +20,7 @@ use windows_sys::Win32::UI::WindowsAndMessaging::{
 use windows_sys::core::BOOL;
 
 use crate::kernel::handle;
+use crate::kernel::size::{struct_size, to_win32};
 use crate::kernel::wide::from_wide;
 
 const EDGE_IMAGE_NAME: &str = "msedge.exe";
@@ -44,7 +45,9 @@ pub fn browser_pids() -> Vec<u32> {
 
 unsafe extern "system" fn collect_window(window: HWND, candidates: LPARAM) -> BOOL {
     // SAFETY: window is the live top-level window EnumWindows passes in.
-    let is_shown = unsafe { IsWindowVisible(window) != 0 && GetWindowTextLengthW(window) != 0 };
+    let is_visible = unsafe { IsWindowVisible(window) } != 0;
+    // SAFETY: as above; evaluated only for a visible window, as before.
+    let is_shown = is_visible && unsafe { GetWindowTextLengthW(window) } != 0;
     if is_shown {
         let mut process_id: u32 = 0;
         // SAFETY: as above; the out pointer is a live local.
@@ -102,7 +105,7 @@ fn find_module(pid: u32, module: &str) -> Option<MODULEENTRY32W> {
     let snapshot = handle::from_invalidable(snapshot)?;
     // SAFETY: MODULEENTRY32W is plain data, for which all zeros is valid.
     let mut entry: MODULEENTRY32W = unsafe { std::mem::zeroed() };
-    entry.dwSize = u32::try_from(size_of::<MODULEENTRY32W>()).unwrap_or(u32::MAX);
+    entry.dwSize = struct_size::<MODULEENTRY32W>();
     // SAFETY: the snapshot is open until dropped, and entry is a live local
     // with dwSize set, as Module32FirstW/NextW require.
     let mut has_more = unsafe { Module32FirstW(snapshot.as_raw_handle(), &raw mut entry) } != 0;
@@ -129,7 +132,7 @@ fn image_path(pid: u32) -> Option<PathBuf> {
     let process =
         handle::from_nullable(unsafe { OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, 0, pid) })?;
     let mut buffer = [0u16; MAX_PATH as usize];
-    let mut length = u32::try_from(buffer.len()).unwrap_or(u32::MAX);
+    let mut length = to_win32(buffer.len());
     // SAFETY: the process handle is open until dropped; the buffer and its
     // length in characters describe the same live array.
     let is_named = unsafe {

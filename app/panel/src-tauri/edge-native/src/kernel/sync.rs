@@ -53,12 +53,12 @@ impl NamedMutex {
     pub fn acquire_sole(name: &str) -> Option<Self> {
         let name = to_wide(name);
         // SAFETY: the name is NUL-terminated and lives across the call; a null
-        // result becomes None. GetLastError is read straight after, on the
-        // same thread.
-        let (mutex, last_error) = unsafe {
-            let mutex = CreateMutexW(std::ptr::null(), 1, name.as_ptr());
-            (handle::from_nullable(mutex), GetLastError())
-        };
+        // result becomes None below.
+        let mutex = unsafe { CreateMutexW(std::ptr::null(), 1, name.as_ptr()) };
+        // SAFETY: takes nothing; read straight after CreateMutexW on the same
+        // thread, before any other call can overwrite it.
+        let last_error = unsafe { GetLastError() };
+        let mutex = handle::from_nullable(mutex);
         // Opening an existing mutex does not take it, whatever the initial
         // owner asked for; the handle closes as it drops here.
         let is_held_elsewhere = last_error == ERROR_ALREADY_EXISTS;

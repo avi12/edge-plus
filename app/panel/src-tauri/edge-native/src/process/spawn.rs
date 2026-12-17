@@ -7,6 +7,7 @@ use windows_sys::Win32::System::Threading::{
 };
 
 use crate::kernel::handle;
+use crate::kernel::size::struct_size;
 use crate::kernel::wide::to_wide;
 
 const NO_EXTRA_FLAGS: PROCESS_CREATION_FLAGS = 0;
@@ -29,7 +30,7 @@ fn create(command_line: &str, extra_flags: PROCESS_CREATION_FLAGS) -> bool {
     let mut command_line = to_wide(command_line);
     // SAFETY: both are plain data, for which all zeros is valid.
     let mut startup_info: STARTUPINFOW = unsafe { std::mem::zeroed() };
-    startup_info.cb = u32::try_from(size_of::<STARTUPINFOW>()).unwrap_or(u32::MAX);
+    startup_info.cb = struct_size::<STARTUPINFOW>();
     // SAFETY: as above.
     let mut information: PROCESS_INFORMATION = unsafe { std::mem::zeroed() };
     let flags = DETACHED_PROCESS | CREATE_NO_WINDOW | extra_flags;

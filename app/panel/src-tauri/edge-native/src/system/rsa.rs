@@ -13,6 +13,8 @@ use windows_sys::Win32::Security::Cryptography::{
 };
 use windows_sys::core::PCWSTR;
 
+use crate::kernel::size::to_rust;
+
 const SHA256_BYTES: usize = 32;
 /// `BCRYPT_RSAKEY_BLOB`: magic, bit length, then four byte counts.
 const KEY_BLOB_HEADER_BYTES: usize = 24;
@@ -47,15 +49,12 @@ impl RsaKey {
     /// Generates a key pair of `bits` bits
     pub fn generate(bits: u32) -> io::Result<Self> {
         let mut rsa = Self::empty()?;
-        // SAFETY: `algorithm` is open and `key` a valid out-pointer; the key is
-        // finalized before anything uses it.
-        unsafe {
-            check(
-                BCryptGenerateKeyPair(rsa.algorithm, &raw mut rsa.key, bits, 0),
-                "generate a signing key",
-            )?;
-            check(BCryptFinalizeKeyPair(rsa.key, 0), "finish the signing key")?;
-        }
+        // SAFETY: `algorithm` is open and `key` a valid out-pointer.
+        let generated = unsafe { BCryptGenerateKeyPair(rsa.algorithm, &raw mut rsa.key, bits, 0) };
+        check(generated, "generate a signing key")?;
+        // SAFETY: the key was just generated and nothing has used it yet.
+        let finalized = unsafe { BCryptFinalizeKeyPair(rsa.key, 0) };
+        check(finalized, "finish the signing key")?;
         Ok(rsa)
     }
 
@@ -127,7 +126,7 @@ impl RsaKey {
             )
         };
         check(sized, "size the signature")?;
-        let mut signature = vec![0u8; length as usize];
+        let mut signature = vec![0u8; to_rust(length)];
         // SAFETY: `signature` is `length` bytes, as the size query reported.
         let status = unsafe {
             BCryptSignHash(
@@ -142,7 +141,7 @@ impl RsaKey {
             )
         };
         check(status, "sign the theme")?;
-        signature.truncate(length as usize);
+        signature.truncate(to_rust(length));
         Ok(signature)
     }
 
@@ -196,7 +195,7 @@ impl RsaKey {
             )
         };
         check(sized, "size the key export")?;
-        let mut blob = vec![0u8; length as usize];
+        let mut blob = vec![0u8; to_rust(length)];
         // SAFETY: `blob` is `length` bytes, as the size query reported.
         let status = unsafe {
             BCryptExportKey(
@@ -210,18 +209,24 @@ impl RsaKey {
             )
         };
         check(status, "export the key")?;
-        blob.truncate(length as usize);
+        blob.truncate(to_rust(length));
         Ok(blob)
     }
 }
 
 impl Drop for RsaKey {
     fn drop(&mut self) {
-        // SAFETY: each handle is released once, and only when it was opened.
-        unsafe {
-            if !self.key.is_null() {
+        let has_key = !self.key.is_null();
+        if has_key {
+            // SAFETY: the key was made by generate or import and is destroyed
+            // only here, once.
+            unsafe {
                 BCryptDestroyKey(self.key);
             }
+        }
+        // SAFETY: empty opened the provider before Self existed; it is closed
+        // only here, once, after its key.
+        unsafe {
             BCryptCloseAlgorithmProvider(self.algorithm, 0);
         }
     }
@@ -292,7 +297,7 @@ fn der_unsigned(magnitude: &[u8]) -> Vec<u8> {
 fn read_u32(blob: &[u8], offset: usize) -> io::Result<usize> {
     blob.get(offset..offset + U32_BYTES)
         .and_then(|bytes| <[u8; U32_BYTES]>::try_from(bytes).ok())
-        .map(|bytes| u32::from_le_bytes(bytes) as usize)
+        .map(|bytes| to_rust(u32::from_le_bytes(bytes)))
         .ok_or_else(|| io::Error::other("bad key blob"))
 }
 

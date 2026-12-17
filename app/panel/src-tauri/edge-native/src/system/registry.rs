@@ -13,6 +13,7 @@ use windows_sys::Win32::System::Registry::{
     RegSetValueExW,
 };
 
+use crate::kernel::size::to_rust;
 use crate::kernel::wide::{from_wide, to_wide};
 
 /// A registry hive
@@ -115,7 +116,7 @@ fn read_value(
     let mut byte_length = 0u32;
     // The value can grow between asking its size and reading it.
     loop {
-        let mut data = vec![0u8; byte_length as usize];
+        let mut data = vec![0u8; to_rust(byte_length)];
         let data_pointer: *mut c_void = if data.is_empty() {
             std::ptr::null_mut()
         } else {
@@ -144,7 +145,7 @@ fn read_value(
         if has_failed {
             return None;
         }
-        data.truncate(byte_length as usize);
+        data.truncate(to_rust(byte_length));
         return Some(data);
     }
 }

@@ -14,8 +14,12 @@
 //!   * [`kernel::version`] - a binary's file version, as the DLL's self-check
 //!     reads it.
 //!   * [`kernel::clock`] - local time, for the log's timestamps.
-//!   * [`kernel::handle`] and [`kernel::wide`] - owned handles and UTF-16
-//!     strings, shared by every module.
+//!   * [`kernel::handle`], [`kernel::wide`] and [`kernel::size`] - owned
+//!     handles, UTF-16 strings and `u32` / `usize` lengths, shared by every
+//!     module.
+//!
+//! Each `unsafe` block holds one unsafe operation and says in `// SAFETY:` why
+//! it holds; every handle is owned by a type that releases it on drop.
 //! * [`system`] - Windows' own stores and services:
 //!   * [`system::registry`] - the per-user and machine registry values Edge+
 //!     reads and writes.
