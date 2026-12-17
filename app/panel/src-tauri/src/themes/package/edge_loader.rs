@@ -9,13 +9,13 @@ use std::io::{Cursor, Read};
 use std::os::windows::process::CommandExt;
 use std::path::Path;
 use std::process::{Command, Stdio};
-use std::thread;
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use zip::ZipArchive;
 
 use crate::edge::version::edge_install;
 use crate::platform::actions::panel_log;
+use crate::platform::service::poll_thread;
 use crate::themes::package::theme_manifest::{ThemeFileResult, invalid};
 use crate::ui::wording;
 
@@ -69,19 +69,15 @@ fn run(launcher: &Path, workspace: &Path, zip_bytes: &[u8]) -> std::io::Result<O
         .stderr(Stdio::piped())
         .creation_flags(edge_native::NO_CONSOLE_WINDOW)
         .spawn()?;
-    let started = Instant::now();
-    loop {
-        if child.try_wait()?.is_some() {
-            break;
-        }
-        let is_overdue = started.elapsed() > CHECK_TIMEOUT;
-        if is_overdue {
-            // Only the process started here is stopped.
-            child.kill()?;
-            return Ok(None);
-        }
-        thread::sleep(POLL_INTERVAL);
-    }
+    let exit = poll_thread::poll_for(CHECK_TIMEOUT, POLL_INTERVAL, || {
+        child.try_wait().transpose()
+    });
+    let Some(exit) = exit else {
+        // Only the process started here is stopped.
+        child.kill()?;
+        return Ok(None);
+    };
+    exit?;
     let mut log = String::new();
     if let Some(mut stderr) = child.stderr.take() {
         stderr.read_to_string(&mut log)?;

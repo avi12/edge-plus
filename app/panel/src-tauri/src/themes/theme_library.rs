@@ -26,7 +26,7 @@ pub(crate) use crate::themes::theme_library::local_themes::{add_local, refresh_l
 const LEAVE_THEME_WAIT: Duration = Duration::from_secs(3);
 /// Short, so the uninstall follows the moment Edge reports leaving the theme.
 const LEAVE_THEME_POLL_INTERVAL: Duration = Duration::from_millis(25);
-const RENAME_WATCH_POLLS: u32 = 60;
+const RENAME_WATCH_TIMEOUT: Duration = Duration::from_secs(30);
 const RENAME_WATCH_INTERVAL: Duration = Duration::from_millis(500);
 
 /// `assign_to` is the Windows mode the new theme is set for, when there is one; without one the theme
@@ -92,18 +92,17 @@ fn hold_unless_used(id: &str, assign_to: Option<ColorMode>) {
 /// once Edge has installed the theme, the name its own manifest gives replaces it.
 fn rename_when_installed(id: String) {
     thread::spawn(move || {
-        for _ in 0..RENAME_WATCH_POLLS {
-            thread::sleep(RENAME_WATCH_INTERVAL);
-            let Some(name) = installed_name(&id) else {
-                continue;
-            };
-            let _ = change(|theming| {
-                if let Some(theme) = theming.themes.iter_mut().find(|theme| theme.id == id) {
-                    theme.name = name;
-                }
-            });
+        let installed = poll_thread::poll_for(RENAME_WATCH_TIMEOUT, RENAME_WATCH_INTERVAL, || {
+            installed_name(&id)
+        });
+        let Some(name) = installed else {
             return;
-        }
+        };
+        let _ = change(|theming| {
+            if let Some(theme) = theming.themes.iter_mut().find(|theme| theme.id == id) {
+                theme.name = name;
+            }
+        });
     });
 }
 

@@ -13,17 +13,27 @@ pub(crate) fn wait_until(
     interval: Duration,
     mut is_done: impl FnMut() -> bool,
 ) -> bool {
+    poll_for(timeout, interval, || is_done().then_some(())).is_some()
+}
+
+/// The first value `poll` gives, asking every `interval` for up to `timeout`;
+/// None when it gave none in time.
+pub(crate) fn poll_for<T>(
+    timeout: Duration,
+    interval: Duration,
+    mut poll: impl FnMut() -> Option<T>,
+) -> Option<T> {
     let polls = timeout
         .as_millis()
         .checked_div(interval.as_millis())
         .unwrap_or_default();
     for _ in 0..polls {
-        if is_done() {
-            return true;
+        if let Some(value) = poll() {
+            return Some(value);
         }
         thread::sleep(interval);
     }
-    false
+    None
 }
 
 pub(crate) struct PollThread {
