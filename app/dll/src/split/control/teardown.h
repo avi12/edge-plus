@@ -31,7 +31,7 @@ inline constinit bool g_isTornDown = false;
 // Splits are broken up first, while the hooks still render the collapse.
 inline void Teardown(HWND hwnd) {
   g_isTornDown = true;
-  EnumWindows(BreakUpWindowSplits, 0);
+  ForEachBrowserWindow(BreakUpWindowSplits);
   // On this thread, so no config apply can switch it back on behind us.
   protocol_handlers::Remove();
   remote_debugging::Remove();

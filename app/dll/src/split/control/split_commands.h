@@ -28,14 +28,11 @@ using channel::OperandOf;
 
 // No grown split may outlive the DLL: stock Edge would mis-render it, so the
 // user is left with plain tabs.
-inline BOOL CALLBACK BreakUpWindowSplits(HWND hwnd, LPARAM /*unused*/) {
-  if (!IsOurBrowserClassWindow(hwnd)) {
-    return TRUE;
-  }
+inline void BreakUpWindowSplits(HWND hwnd) {
   void* mcv = edge::McvForWindow(hwnd);
   void* tsm = mcv ? edge::McvTabStripModel(mcv) : nullptr;
   if (!tsm) {
-    return TRUE;
+    return;
   }
   const int dissolved = split_data::BreakUpGrownSplits(tsm);
   const bool hasDissolved = dissolved > 0;
@@ -52,27 +49,22 @@ inline BOOL CALLBACK BreakUpWindowSplits(HWND hwnd, LPARAM /*unused*/) {
   // Every window, dissolved or not: a split collapsed earlier is in the same
   // state Edge's stock layout cannot take.
   geometry::RestoreStockVisibility(mcv);
-  return TRUE;
 }
 
-inline void AddPaneByCommand(HWND hwnd, WPARAM wparam) {
+// From the channel and the hot-keys alike: a pane beside the active one.
+inline void AddPaneByCommand(HWND hwnd, Direction direction) {
   void* mcv = edge::McvForWindow(hwnd);
-  Log("[control] msg directional dir=%llu mcv=%p",
-      static_cast<unsigned long long>(wparam) - CodeOf(Command::kAddPaneBase),
+  Log("[control] directional add dir=%d mcv=%p", static_cast<int>(direction),
       mcv);
   if (mcv) {
-    split_ops::AddPane(
-        mcv, static_cast<Direction>(wparam - CodeOf(Command::kAddPaneBase)));
+    split_ops::AddPane(mcv, direction);
   }
 }
 
 inline void EnsureGripsByCommand(HWND hwnd) {
   void* mcv = edge::McvForWindow(hwnd);
   // A collapsed split keeps its surplus containers; they get no grips.
-  const bool isGrownSplit =
-      (mcv != nullptr) &&
-      edge::McvActiveSplitPanes(mcv) > split_data::kMinSplitMembers;
-  if (isGrownSplit) {
+  if (split_data::IsGrownSplit(mcv)) {
     grip::EnsureGrips(mcv);
     dividers::Ensure(mcv);
   }

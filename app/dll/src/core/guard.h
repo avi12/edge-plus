@@ -25,10 +25,16 @@ inline bool RunProtected(void (*step)(void*), void* context) {
 
 }  // namespace detail
 
-// Runs `step`; a fault stands `feature` down. Returns whether it finished.
+// Runs `step` unless `feature` is stood down (availability.h): it was never on
+// in this process, so there is nothing to undo, and running would call into code
+// this build could not place. A fault stands `feature` down. Returns whether
+// the step ran to the end.
 template <class Step>
 inline bool Run(edge155::signatures::Feature feature, const char* name,
                 Step step) {
+  if (!availability::IsAvailable(feature)) {
+    return false;
+  }
   const bool isFinished = detail::RunProtected(
       [](void* context) {
         (*static_cast<Step*>(context))();

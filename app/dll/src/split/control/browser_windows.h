@@ -22,4 +22,17 @@ inline bool IsOurBrowserClassWindow(HWND hwnd) {
   return wcscmp(className, kBrowserWindowClass) == 0;
 }
 
+// Calls `visit(hwnd)` for every top-level window of our browser class.
+template <class Visit>
+inline void ForEachBrowserWindow(Visit visit) {
+  EnumWindows(
+      [](HWND hwnd, LPARAM context) -> BOOL {
+        if (IsOurBrowserClassWindow(hwnd)) {
+          (*reinterpret_cast<Visit*>(context))(hwnd);
+        }
+        return TRUE;
+      },
+      reinterpret_cast<LPARAM>(&visit));
+}
+
 }  // namespace edgeplus::control

@@ -53,6 +53,14 @@ inline constexpr UINT kTeardownTimeoutMs = 5000;
 // app never has to guess which window we hooked.
 inline bool AdoptBrowserWindow(HWND excluded);
 
+// Reads the panel's current config from disk and applies it on the UI thread.
+inline void QueueConfigApply() {
+  g_hasPendingConfig = LoadPendingConfig();
+  if (g_hasPendingConfig) {
+    channel::Post(CodeOf(Command::kApplyConfig));
+  }
+}
+
 inline void OnConfigChanged() {
   // Every browser window closed with Edge still running (in the background):
   // the next one opened takes the channel, so this apply reaches it.
@@ -60,10 +68,7 @@ inline void OnConfigChanged() {
   if (isWithoutWindow) {
     AdoptBrowserWindow(nullptr);
   }
-  g_hasPendingConfig = LoadPendingConfig();
-  if (g_hasPendingConfig) {
-    channel::Post(CodeOf(Command::kApplyConfig));
-  }
+  QueueConfigApply();
 }
 
 inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
@@ -85,14 +90,18 @@ inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
     }
     return;
   }
+  const bool isApplyTheme = wparam == CodeOf(Command::kApplyTheme);
+  if (isApplyTheme) {
+    ApplyForCurrentOsMode(hwnd);
+    return;
+  }
+  const bool isTeardown = wparam == CodeOf(Command::kTeardown);
+  if (isTeardown) {
+    Teardown(hwnd);
+    return;
+  }
   // With the split off, the DLL stays loaded for theming alone.
   if (!SplitActive()) {
-    const bool isApplyTheme = wparam == CodeOf(Command::kApplyTheme);
-    if (isApplyTheme) {
-      ApplyForCurrentOsMode(hwnd);
-    } else if (wparam == CodeOf(Command::kTeardown)) {
-      Teardown(hwnd);
-    }
     return;
   }
   const bool isMenuArrow =
@@ -105,7 +114,8 @@ inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
   const bool isDirectionalAdd =
       IsInRange(wparam, Command::kAddPaneBase, channel::kDirectionCount);
   if (isDirectionalAdd) {
-    AddPaneByCommand(hwnd, wparam);
+    AddPaneByCommand(
+        hwnd, static_cast<Direction>(OperandOf(wparam, Command::kAddPaneBase)));
     return;
   }
   switch (static_cast<Command>(wparam)) {
@@ -134,9 +144,6 @@ inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
     case Command::kEndPreviewDetach:
       tabrows::SetDetachPreview(tabrows::kNoDetachPreview);
       return;
-    case Command::kTeardown:
-      Teardown(hwnd);
-      return;
     case Command::kTabDrop:
       tabdrag::ApplyDrop();
       return;
@@ -161,9 +168,6 @@ inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
       return;
     case Command::kCloseOfferPane:
       offer::CloseOfferPane();
-      return;
-    case Command::kApplyTheme:
-      ApplyForCurrentOsMode(hwnd);
       return;
     default:
       break;
@@ -322,13 +326,9 @@ inline bool AdoptBrowserWindow(HWND excluded) {
       hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(WindowProcedure)));
   Log("[control] subclassed hwnd=%p msg=%u", hwnd, channel::g_message);
   anim::Install(hwnd);
-  // Theming shares this DLL and its UI-thread window but is config-driven. Read
-  // the panel's current choice from disk now (so a DLL injected into an open
-  // Edge doesn't race the panel's WM_COPYDATA), and apply it on the UI thread.
-  g_hasPendingConfig = LoadPendingConfig();
-  if (g_hasPendingConfig) {
-    channel::Post(CodeOf(Command::kApplyConfig));
-  }
+  // Read the panel's current config from disk now, so a DLL injected into an
+  // open Edge doesn't race the panel's WM_COPYDATA.
+  QueueConfigApply();
   // A (re)load into a split that is already grown: add the grips on the UI thread.
   channel::Post(CodeOf(Command::kEnsureGrips));
   return true;

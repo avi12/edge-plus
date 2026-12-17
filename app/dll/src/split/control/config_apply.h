@@ -71,18 +71,6 @@ inline void SetSplitHooksEnabled(bool isEnabled) {
   }
 }
 
-// Adds the count to the size_t at `lparam`. A profile with no window open is not
-// reached.
-inline BOOL CALLBACK LiftWindowHandlerBlocks(HWND hwnd, LPARAM lparam) {
-  if (!IsOurBrowserClassWindow(hwnd)) {
-    return TRUE;
-  }
-  void* profile = edge::ProfileForTabStrip(edge::TsmForWindow(hwnd));
-  *reinterpret_cast<size_t*>(lparam) +=
-      protocol_handlers::LiftIgnoredHandlers(profile);
-  return TRUE;
-}
-
 inline void ApplySplitConfig(HWND hwnd, const config::Wire& wire) {
   const bool isSplitPreviouslyActive = g_isSplitActive;
   g_isSplitActive = wire.splitActive != 0;
@@ -90,7 +78,7 @@ inline void ApplySplitConfig(HWND hwnd, const config::Wire& wire) {
   const bool isTurningSplitOn = !isSplitPreviouslyActive && g_isSplitActive;
   if (isTurningSplitOff) {
     // Break splits up while the hooks still render the collapse.
-    EnumWindows(BreakUpWindowSplits, 0);
+    ForEachBrowserWindow(BreakUpWindowSplits);
     SetSplitHooksEnabled(false);
     if (g_hasHotKeys) {
       UnregisterHotKeys(hwnd);
@@ -108,7 +96,7 @@ inline void ApplyReadingConfig(HWND hwnd, const config::Wire& wire) {
   const bool isReadingPreviouslyActive = reading_mode::g_isActive;
   const bool isReadingTurningOn = reading_mode::ApplyConfig(wire);
   if (isReadingTurningOn) {
-    EnumWindows(ApplyWindowReadingTheme, 0);
+    ForEachBrowserWindow(ApplyWindowReadingTheme);
     reading_mode::StartPolling(hwnd);
   } else if (isReadingPreviouslyActive && !reading_mode::g_isActive) {
     reading_mode::Stop(hwnd);
@@ -131,29 +119,26 @@ inline void ApplyRemixConfig(HWND hwnd, const config::Wire& wire) {
 inline void ApplyHandlersConfig(const config::Wire& wire) {
   const bool isTurningHandlersOn = protocol_handlers::ApplyConfig(wire);
   if (isTurningHandlersOn) {
+    // A profile with no window open is not reached.
     size_t liftedCount = 0;
-    EnumWindows(LiftWindowHandlerBlocks,
-                reinterpret_cast<LPARAM>(&liftedCount));
+    ForEachBrowserWindow([&liftedCount](HWND hwnd) {
+      void* profile = edge::ProfileForTabStrip(edge::TsmForWindow(hwnd));
+      liftedCount += protocol_handlers::LiftIgnoredHandlers(profile);
+    });
     Log("[handlers] lifted %zu blocked link handler(s)", liftedCount);
   }
 }
 
 // A feature this Edge build stood down (availability.h) is never applied, not
-// even as "off": it was never on in this process, so there is nothing to undo,
-// and undoing would call into code it could not place.
+// even as "off" (guard::Run skips it).
 inline void ApplyConfig(HWND hwnd, const config::Wire& wire) {
   using edge155::signatures::Feature;
   // Each feature runs guarded (core/guard.h): a fault inside Edge switches only
   // that feature off instead of crashing the browser.
-  if (availability::IsAvailable(Feature::kSplit)) {
-    guard::Run(Feature::kSplit, "split", [&] {
-      ApplySplitConfig(hwnd, wire);
-    });
-  }
-  const bool isSkinAvailable =
-      availability::IsAvailable(Feature::kCyberpunkSkin) &&
-      availability::IsAvailable(Feature::kTheming);
-  if (isSkinAvailable) {
+  guard::Run(Feature::kSplit, "split", [&] {
+    ApplySplitConfig(hwnd, wire);
+  });
+  if (availability::IsAvailable(Feature::kTheming)) {
     // The skin has its own switch, and needs theming: its colours are read
     // with the theme's (colour_detours.h h_getcolor). It is set first, so the
     // theme's re-apply below rebuilds the tab colours with the skin on or off.
@@ -163,51 +148,35 @@ inline void ApplyConfig(HWND hwnd, const config::Wire& wire) {
       ApplyCyberpunkSkin(isSkinOn);
     });
   }
-  if (availability::IsAvailable(Feature::kTheming)) {
-    guard::Run(Feature::kTheming, "theming", [&] {
-      theme::ApplyConfig(hwnd, wire);
-    });
-  }
-  if (availability::IsAvailable(Feature::kWebUiFollowsTheme)) {
-    guard::Run(Feature::kWebUiFollowsTheme, "web UI theme", [&] {
-      const bool isFollowChanged = theme_follow::ApplyConfig(wire);
-      if (isFollowChanged) {
-        RefreshThemeColors();
-      }
-    });
-  }
-  if (availability::IsAvailable(Feature::kRemixTheme)) {
-    guard::Run(Feature::kRemixTheme, "remix theme", [&] {
-      ApplyRemixConfig(hwnd, wire);
-    });
-  }
-  if (availability::IsAvailable(Feature::kLivePreview)) {
-    guard::Run(Feature::kLivePreview, "live preview", [&] {
-      live_preview::ApplyConfig(wire);
-    });
-  }
-  if (availability::IsAvailable(Feature::kReadingTheme)) {
-    guard::Run(Feature::kReadingTheme, "reading theme", [&] {
-      ApplyReadingConfig(hwnd, wire);
-    });
-  }
-  if (availability::IsAvailable(Feature::kProtocolHandlers)) {
-    guard::Run(Feature::kProtocolHandlers, "protocol handlers", [&] {
-      ApplyHandlersConfig(wire);
-    });
-  }
-  if (availability::IsAvailable(Feature::kRemoteDebugging)) {
-    guard::Run(Feature::kRemoteDebugging, "remote debugging", [&] {
-      remote_debugging::ApplyConfig(wire);
-    });
-  }
-  if (availability::IsAvailable(Feature::kEnhancedFind)) {
-    guard::Run(Feature::kEnhancedFind, "enhanced find", [&] {
-      assistant::RemoveChevron(edge::McvForWindow(hwnd));
-      const bool isFindActive = wire.enhancedFindActive != 0;
-      find::Apply(isFindActive);
-    });
-  }
+  guard::Run(Feature::kTheming, "theming", [&] {
+    theme::ApplyConfig(hwnd, wire);
+  });
+  guard::Run(Feature::kWebUiFollowsTheme, "web UI theme", [&] {
+    const bool isFollowChanged = theme_follow::ApplyConfig(wire);
+    if (isFollowChanged) {
+      RefreshThemeColors();
+    }
+  });
+  guard::Run(Feature::kRemixTheme, "remix theme", [&] {
+    ApplyRemixConfig(hwnd, wire);
+  });
+  guard::Run(Feature::kLivePreview, "live preview", [&] {
+    live_preview::ApplyConfig(wire);
+  });
+  guard::Run(Feature::kReadingTheme, "reading theme", [&] {
+    ApplyReadingConfig(hwnd, wire);
+  });
+  guard::Run(Feature::kProtocolHandlers, "protocol handlers", [&] {
+    ApplyHandlersConfig(wire);
+  });
+  guard::Run(Feature::kRemoteDebugging, "remote debugging", [&] {
+    remote_debugging::ApplyConfig(wire);
+  });
+  guard::Run(Feature::kEnhancedFind, "enhanced find", [&] {
+    assistant::RemoveChevron(edge::McvForWindow(hwnd));
+    const bool isFindActive = wire.enhancedFindActive != 0;
+    find::Apply(isFindActive);
+  });
 }
 
 // Applied through a posted kApplyConfig: ApplyConfig touches Edge views, so it

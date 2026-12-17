@@ -7,6 +7,7 @@
 #include "edge/api/window/browser.h"
 #include "layout/tree/pane_tree.h"
 #include "layout/state.h"
+#include "split/control/split_commands.h"
 #include "split/split_members.h"
 #include "split/split_ops.h"
 
@@ -87,15 +88,6 @@ inline void CollapseByHotKey(HWND hwnd) {
   ForgetTree(edge::McvForWindow(hwnd));
 }
 
-inline void AddPaneByHotKey(HWND hwnd, Direction direction) {
-  void* mcv = edge::McvForWindow(hwnd);
-  Log("[control] directional add dir=%d mcv=%p", static_cast<int>(direction),
-      mcv);
-  if (mcv) {
-    split_ops::AddPane(mcv, direction);
-  }
-}
-
 inline void RunHotKey(HWND hwnd, HotKey hotKey) {
   switch (hotKey) {
     case HotKey::kCollapse:
@@ -106,16 +98,16 @@ inline void RunHotKey(HWND hwnd, HotKey hotKey) {
       break;
     case HotKey::kAddPane:
     case HotKey::kRight:
-      AddPaneByHotKey(hwnd, Direction::kRight);
+      AddPaneByCommand(hwnd, Direction::kRight);
       break;
     case HotKey::kLeft:
-      AddPaneByHotKey(hwnd, Direction::kLeft);
+      AddPaneByCommand(hwnd, Direction::kLeft);
       break;
     case HotKey::kUp:
-      AddPaneByHotKey(hwnd, Direction::kUp);
+      AddPaneByCommand(hwnd, Direction::kUp);
       break;
     case HotKey::kDown:
-      AddPaneByHotKey(hwnd, Direction::kDown);
+      AddPaneByCommand(hwnd, Direction::kDown);
       break;
     case HotKey::kFocusLeft:
       split_ops::FocusNeighbour(edge::McvForWindow(hwnd), Direction::kLeft);

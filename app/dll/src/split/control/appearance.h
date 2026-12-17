@@ -20,29 +20,6 @@
 
 namespace edgeplus::control {
 
-// `lparam` points at the int counting the pages refreshed so far.
-inline BOOL CALLBACK RefreshWindowFollowedPages(HWND hwnd, LPARAM lparam) {
-  if (!IsOurBrowserClassWindow(hwnd)) {
-    return TRUE;
-  }
-  void* tsm = edge::TsmForWindow(hwnd);
-  if (tsm) {
-    *reinterpret_cast<int*>(lparam) += theme_follow::RefreshPages(tsm);
-  }
-  return TRUE;
-}
-
-inline BOOL CALLBACK RepaintWindowTabs(HWND hwnd, LPARAM /*unused*/) {
-  if (!IsOurBrowserClassWindow(hwnd)) {
-    return TRUE;
-  }
-  void* anyView = edge::McvForWindow(hwnd);
-  if (anyView) {
-    tab_views::RepaintTabs(edge::ViewRoot(anyView));
-  }
-  return TRUE;
-}
-
 // Off is Edge's own look: its tab outline, and its selected tab's colours
 // (colour_detours.h h_getcolor), which the theme's re-apply rebuilds.
 inline void ApplyCyberpunkSkin(bool isOn) {
@@ -54,7 +31,12 @@ inline void ApplyCyberpunkSkin(bool isOn) {
   if (isOn) {
     colour_ids::Resolve();
   }
-  EnumWindows(RepaintWindowTabs, 0);
+  ForEachBrowserWindow([](HWND hwnd) {
+    void* anyView = edge::McvForWindow(hwnd);
+    if (anyView) {
+      tab_views::RepaintTabs(edge::ViewRoot(anyView));
+    }
+  });
   // Every view reads its colours again, as after a theme change.
   const bool hasWindow = channel::g_window != nullptr;
   if (hasWindow) {
@@ -89,27 +71,28 @@ inline void ForceSkinTone(HWND hwnd, LPARAM lparam) {
   NotifyColoursChanged(hwnd);
 }
 
-inline BOOL CALLBACK ApplyWindowReadingTheme(HWND hwnd, LPARAM /*unused*/) {
-  if (!IsOurBrowserClassWindow(hwnd)) {
-    return TRUE;
-  }
+inline void ApplyWindowReadingTheme(HWND hwnd) {
   void* tsm = edge::TsmForWindow(hwnd);
   if (tsm) {
     reading_mode::ApplyTo(edge::ProfileForTabStrip(tsm));
   }
-  return TRUE;
 }
 
 inline void ApplyForCurrentOsMode(HWND hwnd) {
   theme::ApplyForCurrentOsMode(hwnd);
   if (reading_mode::g_isActive) {
-    EnumWindows(ApplyWindowReadingTheme, 0);
+    ForEachBrowserWindow(ApplyWindowReadingTheme);
   }
 }
 
 inline void RefreshThemeColors() {
   int refreshed = 0;
-  EnumWindows(RefreshWindowFollowedPages, reinterpret_cast<LPARAM>(&refreshed));
+  ForEachBrowserWindow([&refreshed](HWND hwnd) {
+    void* tsm = edge::TsmForWindow(hwnd);
+    if (tsm) {
+      refreshed += theme_follow::RefreshPages(tsm);
+    }
+  });
   Log("[theme-follow] %d open page(s) recomputed their colors", refreshed);
 }
 
