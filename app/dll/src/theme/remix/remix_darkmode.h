@@ -11,7 +11,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
-#include "MinHook.h"
+#include <array>
 #include "edge/api/binding.h"
 #include "edge/api/page/scripts.h"
 #include "edge/api/strings.h"
@@ -244,27 +244,20 @@ inline void __fastcall h_execute_isolated(const void* frame,
   o_execute_isolated(frame, &fresh.text, callback, worldId);
 }
 
+inline std::array<edge::HookSite, 1> HookSites() {
+  return {edge::HookAt(
+      edge155::rva::RenderFrameHostImpl_ExecuteJavaScriptInIsolatedWorld,
+      h_execute_isolated, &o_execute_isolated)};
+}
+
 // Its hook back on after the split's MH_ALL_HOOKS turned every hook off
 // (config_apply.h, with the split switched off).
 inline void EnableAll() {
-  edge::EnableHookAt(
-      edge155::rva::RenderFrameHostImpl_ExecuteJavaScriptInIsolatedWorld);
+  edge::EnableHooks(HookSites());
 }
 
 inline bool Install() {
-  const uintptr_t site =
-      edge155::rva::RenderFrameHostImpl_ExecuteJavaScriptInIsolatedWorld;
-  const bool isHooked =
-      MH_CreateHook(edge::At(site), reinterpret_cast<void*>(h_execute_isolated),
-                    reinterpret_cast<void**>(&o_execute_isolated)) == MH_OK;
-  if (!isHooked) {
-    Log("[err] remix-darkmode hook failed");
-    return false;
-  }
-  const MH_STATUS status = edge::EnableHookAt(site);
-  const bool isEnabled = status == MH_OK || status == MH_ERROR_ENABLED;
-  Log("[ok] remix-darkmode hook installed (%d)", static_cast<int>(isEnabled));
-  return isEnabled;
+  return edge::InstallHooks(HookSites(), "remix-darkmode");
 }
 
 }  // namespace edgeplus::remix_darkmode

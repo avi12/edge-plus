@@ -8,8 +8,8 @@
 // find_*.h headers.
 #pragma once
 #include <windows.h>
+#include <array>
 #include <vector>
-#include "MinHook.h"
 #include "assistant/assistant_chat.h"
 #include "core/channel.h"
 #include "core/log.h"
@@ -27,63 +27,36 @@
 
 namespace edgeplus::find {
 
-struct HookSite {
-  uintptr_t rva;
-  void* detour;
-  void** original;
-};
-
-inline std::vector<HookSite> HookSites() {
+inline std::array<edge::HookSite, 8> HookSites() {
   return {
-      {edge155::rva::FindBarView_Find, reinterpret_cast<void*>(h_find),
-       reinterpret_cast<void**>(&o_find)},
-      {edge155::rva::FindBarView_FindNext, reinterpret_cast<void*>(h_find_next),
-       reinterpret_cast<void**>(&o_find_next)},
-      {edge155::rva::FindBarView_HandleKeyEvent,
-       reinterpret_cast<void*>(h_handle_key_event),
-       reinterpret_cast<void**>(&o_handle_key_event)},
-      {edge155::rva::FindBarController_EndFindSession,
-       reinterpret_cast<void*>(h_end_find_session),
-       reinterpret_cast<void**>(&o_end_find_session)},
-      {edge155::rva::FindBarView_EdgeMaybeAddFindOptionsView,
-       reinterpret_cast<void*>(h_add_options_view),
-       reinterpret_cast<void**>(&o_add_options_view)},
-      {edge155::rva::FindBarView_EdgeToggleFindOptions,
-       reinterpret_cast<void*>(h_toggle_options),
-       reinterpret_cast<void**>(&o_toggle_options)},
-      {edge155::rva::FindInPageOptionToggleView_OnButtonToggled,
-       reinterpret_cast<void*>(h_button_toggled),
-       reinterpret_cast<void**>(&o_button_toggled)},
-      {edge155::rva::FindInPageOptionToggleView_EdgeOnActiveWebContentsChanged,
-       reinterpret_cast<void*>(h_active_contents_changed),
-       reinterpret_cast<void**>(&o_active_contents_changed)},
+      edge::HookAt(edge155::rva::FindBarView_Find, h_find, &o_find),
+      edge::HookAt(edge155::rva::FindBarView_FindNext, h_find_next,
+                   &o_find_next),
+      edge::HookAt(edge155::rva::FindBarView_HandleKeyEvent, h_handle_key_event,
+                   &o_handle_key_event),
+      edge::HookAt(edge155::rva::FindBarController_EndFindSession,
+                   h_end_find_session, &o_end_find_session),
+      edge::HookAt(edge155::rva::FindBarView_EdgeMaybeAddFindOptionsView,
+                   h_add_options_view, &o_add_options_view),
+      edge::HookAt(edge155::rva::FindBarView_EdgeToggleFindOptions,
+                   h_toggle_options, &o_toggle_options),
+      edge::HookAt(edge155::rva::FindInPageOptionToggleView_OnButtonToggled,
+                   h_button_toggled, &o_button_toggled),
+      edge::HookAt(
+          edge155::rva::
+              FindInPageOptionToggleView_EdgeOnActiveWebContentsChanged,
+          h_active_contents_changed, &o_active_contents_changed),
   };
 }
 
 // Re-enabled after the split's MH_ALL_HOOKS turns everything off; with the find
 // switched off they pass through.
 inline bool EnableAll() {
-  bool isEnabled = true;
-  for (const HookSite& site : HookSites()) {
-    const MH_STATUS status = edge::EnableHookAt(site.rva);
-    isEnabled = isEnabled && (status == MH_OK || status == MH_ERROR_ENABLED);
-  }
-  return isEnabled;
+  return edge::EnableHooks(HookSites());
 }
 
 inline bool Install() {
-  bool isHooked = true;
-  for (const HookSite& site : HookSites()) {
-    isHooked = isHooked && MH_CreateHook(edge::At(site.rva), site.detour,
-                                         site.original) == MH_OK;
-  }
-  if (!isHooked) {
-    Log("[err] find hooks failed");
-    return false;
-  }
-  const bool isEnabled = EnableAll();
-  Log("[ok] find hooks installed (%d)", static_cast<int>(isEnabled));
-  return isEnabled;
+  return edge::InstallHooks(HookSites(), "find");
 }
 
 inline void Tick() {

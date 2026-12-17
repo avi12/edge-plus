@@ -79,6 +79,47 @@ inline MH_STATUS EnableHookAt(uintptr_t pinnedRva) {
   return target ? MH_EnableHook(target) : MH_ERROR_NOT_CREATED;
 }
 
+// One detour of a feature's hook set: the entry it replaces, the detour, and
+// where MinHook puts the original.
+struct HookSite {
+  uintptr_t rva;
+  void* detour;
+  void** original;
+};
+
+template <class Detour, class Original>
+inline HookSite HookAt(uintptr_t pinnedRva, Detour detour, Original* original) {
+  return {pinnedRva, reinterpret_cast<void*>(detour),
+          reinterpret_cast<void**>(original)};
+}
+
+// Switches every hook of the set on (again after the split's MH_ALL_HOOKS
+// turned them off); true when all of them are on.
+inline bool EnableHooks(std::span<const HookSite> sites) {
+  bool isEveryHookOn = true;
+  for (const HookSite& site : sites) {
+    const MH_STATUS status = EnableHookAt(site.rva);
+    const bool isHookOn = status == MH_OK || status == MH_ERROR_ENABLED;
+    isEveryHookOn = isEveryHookOn && isHookOn;
+  }
+  return isEveryHookOn;
+}
+
+// Creates the feature's hooks, stopping at the first that fails, then switches
+// them on; logs as `feature`.
+inline bool InstallHooks(std::span<const HookSite> sites, const char* feature) {
+  const bool isHooked = std::ranges::all_of(sites, [](const HookSite& site) {
+    return MH_CreateHook(At(site.rva), site.detour, site.original) == MH_OK;
+  });
+  if (!isHooked) {
+    Log("[err] %s hooks failed", feature);
+    return false;
+  }
+  const bool isEnabled = EnableHooks(sites);
+  Log("[ok] %s hooks installed (%d)", feature, static_cast<int>(isEnabled));
+  return isEnabled;
+}
+
 inline constexpr uint8_t kNopOpcode = 0x90;
 // SetWebContentsAtIndex's `cmp index, 2` becomes `cmp index, 0xff`.
 inline constexpr uint8_t kLiftedIndexCap = 0xff;

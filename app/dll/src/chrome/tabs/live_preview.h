@@ -9,7 +9,7 @@
 #pragma once
 #include <intrin.h>
 #include <cstring>
-#include "MinHook.h"
+#include <array>
 #include "core/config.h"
 #include "edge/api/binding.h"
 #include "core/log.h"
@@ -91,45 +91,25 @@ inline void __fastcall h_on_card_closing(void* controller) {
   o_on_card_closing(controller);
 }
 
-inline bool EnableSite(uintptr_t site) {
-  const MH_STATUS status = edge::EnableHookAt(site);
-  return status == MH_OK || status == MH_ERROR_ENABLED;
+inline std::array<edge::HookSite, 4> HookSites() {
+  return {
+      edge::HookAt(edge155::rva::ThumbnailTabHelper_TabStateTracker_StopCapture,
+                   h_stop_capture, &o_stop_capture),
+      edge::HookAt(edge155::rva::BackgroundThumbnailVideoCapturer_Stop,
+                   h_capturer_stop, &o_capturer_stop),
+      edge::HookAt(edge155::rva::TabHoverCardThumbnailObserver_Observe,
+                   h_observe, &o_observe),
+      edge::HookAt(edge155::rva::TabHoverCardController_OnCardClosing,
+                   h_on_card_closing, &o_on_card_closing),
+  };
 }
 
 inline bool EnableAll() {
-  return EnableSite(
-             edge155::rva::ThumbnailTabHelper_TabStateTracker_StopCapture) &&
-         EnableSite(edge155::rva::BackgroundThumbnailVideoCapturer_Stop) &&
-         EnableSite(edge155::rva::TabHoverCardThumbnailObserver_Observe) &&
-         EnableSite(edge155::rva::TabHoverCardController_OnCardClosing);
+  return edge::EnableHooks(HookSites());
 }
 
 inline bool Install() {
-  const bool isHooked =
-      MH_CreateHook(
-          edge::At(
-              edge155::rva::ThumbnailTabHelper_TabStateTracker_StopCapture),
-          reinterpret_cast<void*>(h_stop_capture),
-          reinterpret_cast<void**>(&o_stop_capture)) == MH_OK &&
-      MH_CreateHook(
-          edge::At(edge155::rva::BackgroundThumbnailVideoCapturer_Stop),
-          reinterpret_cast<void*>(h_capturer_stop),
-          reinterpret_cast<void**>(&o_capturer_stop)) == MH_OK &&
-      MH_CreateHook(
-          edge::At(edge155::rva::TabHoverCardThumbnailObserver_Observe),
-          reinterpret_cast<void*>(h_observe),
-          reinterpret_cast<void**>(&o_observe)) == MH_OK &&
-      MH_CreateHook(
-          edge::At(edge155::rva::TabHoverCardController_OnCardClosing),
-          reinterpret_cast<void*>(h_on_card_closing),
-          reinterpret_cast<void**>(&o_on_card_closing)) == MH_OK;
-  if (!isHooked) {
-    Log("[err] live-preview hooks failed");
-    return false;
-  }
-  const bool isEnabled = EnableAll();
-  Log("[ok] live-preview hooks installed (%d)", static_cast<int>(isEnabled));
-  return isEnabled;
+  return edge::InstallHooks(HookSites(), "live-preview");
 }
 
 inline void ApplyConfig(const config::Wire& wire) {

@@ -8,7 +8,7 @@
 // a theme extension, those two pages get the tone of the theme's own colors
 // (theme_tone.h) in both.
 #pragma once
-#include "MinHook.h"
+#include <array>
 #include "core/config.h"
 #include "edge/api/binding.h"
 #include "edge/api/tabs/tab_strip.h"
@@ -156,35 +156,23 @@ inline int RefreshPages(void* tsm) {
 
 // --- install / apply -----------------------------------------------------
 
-inline bool EnableSite(uintptr_t site) {
-  const MH_STATUS status = edge::EnableHookAt(site);
-  return status == MH_OK || status == MH_ERROR_ENABLED;
+inline std::array<edge::HookSite, 3> HookSites() {
+  return {
+      edge::HookAt(edge155::rva::EdgeComputePreferredColorScheme, h_preferred,
+                   &o_preferred),
+      edge::HookAt(edge155::rva::WebContentsImpl_GetColorProvider,
+                   h_contents_provider, &o_contents_provider),
+      edge::HookAt(edge155::rva::ThemeService_GetColorProviderKey,
+                   h_provider_key, &o_provider_key),
+  };
 }
 
 inline bool EnableAll() {
-  return EnableSite(edge155::rva::EdgeComputePreferredColorScheme) &&
-         EnableSite(edge155::rva::WebContentsImpl_GetColorProvider) &&
-         EnableSite(edge155::rva::ThemeService_GetColorProviderKey);
+  return edge::EnableHooks(HookSites());
 }
 
 inline bool Install() {
-  const bool isHooked =
-      MH_CreateHook(edge::At(edge155::rva::EdgeComputePreferredColorScheme),
-                    reinterpret_cast<void*>(h_preferred),
-                    reinterpret_cast<void**>(&o_preferred)) == MH_OK &&
-      MH_CreateHook(edge::At(edge155::rva::WebContentsImpl_GetColorProvider),
-                    reinterpret_cast<void*>(h_contents_provider),
-                    reinterpret_cast<void**>(&o_contents_provider)) == MH_OK &&
-      MH_CreateHook(edge::At(edge155::rva::ThemeService_GetColorProviderKey),
-                    reinterpret_cast<void*>(h_provider_key),
-                    reinterpret_cast<void**>(&o_provider_key)) == MH_OK;
-  if (!isHooked) {
-    Log("[err] theme-follow hooks failed");
-    return false;
-  }
-  const bool isEnabled = EnableAll();
-  Log("[ok] theme-follow hooks installed (%d)", static_cast<int>(isEnabled));
-  return isEnabled;
+  return edge::InstallHooks(HookSites(), "theme-follow");
 }
 
 // True when the switch changed, so the caller asks every open profile to
