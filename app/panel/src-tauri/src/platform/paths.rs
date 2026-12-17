@@ -18,7 +18,18 @@ const WINDOW_FOLDER_NAME: &str = "window";
 
 #[must_use]
 pub(crate) fn local_app_data() -> PathBuf {
-    std::env::var_os("LOCALAPPDATA").map_or_else(|| PathBuf::from("."), PathBuf::from)
+    environment_folder("LOCALAPPDATA")
+}
+
+/// %APPDATA%, the roaming profile (the Start menu lives under it).
+#[must_use]
+pub(crate) fn roaming_app_data() -> PathBuf {
+    environment_folder("APPDATA")
+}
+
+/// A folder Windows names in the environment; the current folder when unset.
+fn environment_folder(variable: &str) -> PathBuf {
+    std::env::var_os(variable).map_or_else(|| PathBuf::from("."), PathBuf::from)
 }
 
 /// The desired state the DLL reads at load and on every change.

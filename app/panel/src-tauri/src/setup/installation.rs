@@ -18,7 +18,7 @@ use winui_svelte_launcher::{
 };
 
 use crate::platform::identity::{app_identity, product};
-use crate::platform::shared;
+use crate::platform::{paths, shared};
 use crate::setup::hidden_powershell::{hidden_powershell, quoted};
 use crate::setup::install_layout::{self, CORE_NAME, LAUNCHER_NAME};
 use crate::setup::startup_entry::{self, StartupKeys};
@@ -61,8 +61,7 @@ const SHORTCUT_EXTENSION: &str = ".lnk";
 const DLL_RELEASE_SECONDS: u32 = 3;
 
 fn shortcut_path() -> PathBuf {
-    let app_data = std::env::var_os("APPDATA").map_or_else(|| PathBuf::from("."), PathBuf::from);
-    app_data
+    paths::roaming_app_data()
         .join(START_MENU_PROGRAMS)
         .join(format!("{}{SHORTCUT_EXTENSION}", product::NAME))
 }
