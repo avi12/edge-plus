@@ -17,5 +17,13 @@
     "skipLibCheck": true,
     "types": ["node"]
   },
-  "include": ["ui/**/*.ts", "ui/**/*.svelte", "scripts/**/*.ts", "test/**/*.ts", "vite.config.ts", "winui.config.ts", "entrypoints/**/*.ts"]
+  "include": [
+    "ui/**/*.ts",
+    "ui/**/*.svelte",
+    "scripts/**/*.ts",
+    "test/**/*.ts",
+    "vite.config.ts",
+    "winui.config.ts",
+    "entrypoints/**/*.ts"
+  ]
 }

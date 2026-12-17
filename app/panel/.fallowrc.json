@@ -11,26 +11,21 @@
     "winui.config.ts",
     "ui/dev/relay.ts",
     "ui/dev/window-modules.ts",
-    "ui/dev/hot-window.ts",
-    "eslint.config.js"
+    "ui/dev/hot-window.ts"
   ],
   "ignorePatterns": [".winapp/**", "src-tauri/**"],
   // Run by package.json scripts, which dependency scanning can't see through.
   "ignoreDependencies": [
     "lint-config",
     "stylelint-config-ccb",
-    "typescript-eslint",
-    "globals",
     "@microsoft/winappcli",
     "@microsoft/dynwinrt-codegen",
     "postcss-html"
   ],
   // As avi/youtube-time-manager: no coverage is fed to fallow, so CRAP is
-  // cyclomatic squared plus cyclomatic; the cognitive limit does the work. The
-  // local ESLint rules are tooling, not the window.
+  // cyclomatic squared plus cyclomatic; the cognitive limit does the work.
   "health": {
     "maxCognitive": 30,
-    "maxCrap": 10000,
-    "ignore": ["eslint-rules/**"]
+    "maxCrap": 10000
   }
 }
