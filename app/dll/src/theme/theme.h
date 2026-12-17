@@ -145,8 +145,6 @@ inline void Apply(void* hwnd, bool isDark) {
   const bool isDisabled = state == edge::ExtensionState::kDisabled;
   if (isDisabled) {
     edge::EnableDisabledExtension(profile, wanted.value);
-  }
-  if (isDisabled) {
     edge::ExtensionState stateAfter = edge::ExtensionState::kAbsent;
     edge::ExtensionById(profile, wanted.value, &stateAfter);
     const bool isEnabledNow = stateAfter == edge::ExtensionState::kEnabled;
