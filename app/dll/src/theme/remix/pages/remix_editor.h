@@ -12,16 +12,7 @@
 namespace edgeplus::remix_editor {
 
 [[nodiscard]] inline std::vector<void*> RemixPages() {
-  std::vector<void*> pages;
-  for (void* contents : edge::AllWebContents()) {
-    const bool isRemixPage =
-        edge::IsPageLive(contents) &&
-        followed_pages::IsRemixPage(edge::TabUrl(contents));
-    if (isRemixPage) {
-      pages.push_back(contents);
-    }
-  }
-  return pages;
+  return edge::LivePagesWhere(followed_pages::IsRemixPage);
 }
 
 // What the open Appearance editor shows: the mode it previews and the colour

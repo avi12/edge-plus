@@ -191,12 +191,13 @@ inline void FollowModeFlip() {
   const std::string script =
       remix_follow_script::FollowModeScript(isDark, remix_colors_store::g_pair);
   int asked = 0;
-  for (void* contents : edge::AllWebContents()) {
-    const bool isTab = edge::IsPageLive(contents) &&
-                       !followed_pages::IsRemixPage(edge::TabUrl(contents));
-    const bool isAsked =
-        isTab && edge::RunScriptUnanswered(contents, script,
-                                           edge155::off::kRemixWorldId);
+  const std::vector<void*> tabs =
+      edge::LivePagesWhere([](const std::string& url) {
+        return !followed_pages::IsRemixPage(url);
+      });
+  for (void* contents : tabs) {
+    const bool isAsked = edge::RunScriptUnanswered(contents, script,
+                                                   edge155::off::kRemixWorldId);
     if (isAsked) {
       asked++;
     }

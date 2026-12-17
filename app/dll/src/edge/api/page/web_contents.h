@@ -93,6 +93,19 @@ inline bool IsPageLive(void* webContents) {
              frame);
 }
 
+// The live pages whose address `isWantedUrl` accepts.
+template <class UrlPredicate>
+inline std::vector<void*> LivePagesWhere(UrlPredicate isWantedUrl) {
+  std::vector<void*> pages;
+  for (void* contents : AllWebContents()) {
+    const bool isWanted = IsPageLive(contents) && isWantedUrl(TabUrl(contents));
+    if (isWanted) {
+      pages.push_back(contents);
+    }
+  }
+  return pages;
+}
+
 // The page's main frame, or null when the page is not live.
 inline const void* LiveMainFrame(void* webContents) {
   return IsPageLive(webContents) ? PrimaryMainFrame(webContents) : nullptr;

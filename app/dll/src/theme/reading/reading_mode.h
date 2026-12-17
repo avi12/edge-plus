@@ -56,16 +56,9 @@ inline void SaveChoices(const reading_themes::Choices& choices) {
 }
 
 [[nodiscard]] inline std::vector<void*> ReadingViews() {
-  std::vector<void*> views;
-  for (void* contents : edge::AllWebContents()) {
-    const bool isReadingView =
-        edge::IsPageLive(contents) &&
-        edge::TabUrl(contents).starts_with(kReadingViewPrefix);
-    if (isReadingView) {
-      views.push_back(contents);
-    }
-  }
-  return views;
+  return edge::LivePagesWhere([](const std::string& url) {
+    return url.starts_with(kReadingViewPrefix);
+  });
 }
 
 inline void ApplyTo(void* browserContext) {
