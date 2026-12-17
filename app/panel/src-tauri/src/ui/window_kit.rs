@@ -1,4 +1,5 @@
-//! Where the window's process comes from. A dev run starts the checkout's
+//! Where the window's and the tray's processes come from, and the one place
+//! they are started (`start`); what they say is their hosts' concern. A dev run starts the checkout's
 //! TypeScript with the Node on PATH. A published exe carries the window kit
 //! (`bun run build:window`: Node, the bundled scripts, dynwinrt, the Windows App
 //! runtime's packages), which build.rs zips into the exe and the first window
@@ -7,7 +8,9 @@
 #[cfg(window_kit)]
 use std::fs;
 use std::io;
+use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
+use std::process::{Child, Command, Stdio};
 
 use crate::platform::actions::panel_log;
 use crate::platform::paths;
@@ -30,6 +33,14 @@ pub(crate) enum Entry {
 }
 
 impl Entry {
+    /// What the log calls it.
+    const fn label(self) -> &'static str {
+        match self {
+            Self::Window => "window",
+            Self::Tray => "tray",
+        }
+    }
+
     /// Under the checkout's `ui` folder.
     const fn source(self) -> &'static str {
         match self {
@@ -62,11 +73,47 @@ const KIT: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/window-kit.zip"));
 const KIT_NAME: &str = env!("EDGEPLUS_WINDOW_KIT_NAME");
 
 /// The program to start and its arguments.
-pub(crate) struct WindowCommand {
-    pub program: PathBuf,
-    pub arguments: Vec<String>,
+struct WindowCommand {
+    program: PathBuf,
+    arguments: Vec<String>,
     /// The kit's folder, which holds the runtime packages; None in a dev run.
-    pub kit: Option<PathBuf>,
+    kit: Option<PathBuf>,
+}
+
+/// An entry's process, just started.
+pub(crate) struct Started {
+    pub(crate) child: Child,
+    /// The kit's folder, which holds the runtime packages; None in a dev run.
+    pub(crate) kit: Option<PathBuf>,
+}
+
+/// Starts `entry` with no console window, stdin and stdout piped and stderr as
+/// given. None, logged, when its scripts are missing or it would not start.
+pub(crate) fn start(entry: Entry, stderr: Stdio) -> Option<Started> {
+    let label = entry.label();
+    let Some(command) = locate(entry) else {
+        panel_log::write(&format!(
+            "the {label}'s scripts are missing; it was not started"
+        ));
+        return None;
+    };
+    let spawned = Command::new(&command.program)
+        .args(&command.arguments)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(stderr)
+        .creation_flags(edge_native::NO_CONSOLE_WINDOW)
+        .spawn();
+    match spawned {
+        Ok(child) => Some(Started {
+            child,
+            kit: command.kit,
+        }),
+        Err(error) => {
+            panel_log::write_error(&format!("starting the {label} failed"), &error);
+            None
+        }
+    }
 }
 
 /// The window's scripts in this checkout, when this exe was built from one.
@@ -85,7 +132,7 @@ pub(crate) fn dev_sources() -> Option<PathBuf> {
 }
 
 #[must_use]
-pub(crate) fn locate(entry: Entry) -> Option<WindowCommand> {
+fn locate(entry: Entry) -> Option<WindowCommand> {
     if let Some(sources) = dev_sources() {
         if entry == Entry::Window
             && let Some(command) = command_from_environment()

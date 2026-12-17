@@ -10,9 +10,8 @@
 //! the dev server keeps up, so a rebuilt core finds the window still open.
 
 use std::io::{BufRead, BufReader, Write};
-use std::os::windows::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Child, ChildStdin, Command, Stdio};
+use std::process::{Child, ChildStdin, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
 use std::thread;
@@ -121,23 +120,10 @@ pub(crate) fn on_service_event(event: &ServiceEvent) {
 }
 
 fn open(placement: Option<Bounds>, status: Option<String>) {
-    let Some(command) = window_kit::locate(window_kit::Entry::Window) else {
-        panel_log::write("the window's scripts are missing; no window opened");
+    let Some(window_kit::Started { mut child, kit }) =
+        window_kit::start(window_kit::Entry::Window, Stdio::piped())
+    else {
         return;
-    };
-    let spawned = Command::new(&command.program)
-        .args(&command.arguments)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .creation_flags(edge_native::NO_CONSOLE_WINDOW)
-        .spawn();
-    let mut child = match spawned {
-        Ok(child) => child,
-        Err(error) => {
-            panel_log::write_error("starting the window failed", &error);
-            return;
-        }
     };
     let (Some(stdin), Some(stdout), Some(stderr)) =
         (child.stdin.take(), child.stdout.take(), child.stderr.take())
@@ -157,7 +143,7 @@ fn open(placement: Option<Bounds>, status: Option<String>) {
         stdin,
         offer: InjectOffer::Hidden,
         bounds: placement,
-        kit: command.kit,
+        kit,
         is_runtime_missing: false,
     });
     background_service::set_window_open(true);

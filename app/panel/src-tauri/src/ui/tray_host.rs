@@ -4,34 +4,18 @@
 //! sends back which line was picked, one JSON frame per line.
 
 use std::io::{BufRead, BufReader};
-use std::os::windows::process::CommandExt;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::thread;
 
 use crate::platform::actions::panel_log;
 use crate::ui::protocol::{RequestFrame, TrayMessage};
-use crate::ui::window_kit::{self, Entry};
+use crate::ui::window_kit::{self, Entry, Started};
 
 /// Starts the icon. `on_pick` runs on the tray's reader thread for each line
 /// the user picks.
 pub(crate) fn start(on_pick: impl Fn(TrayMessage) + Send + 'static) {
-    let Some(command) = window_kit::locate(Entry::Tray) else {
-        panel_log::write("the tray's script is missing; no icon shown");
+    let Some(Started { mut child, .. }) = window_kit::start(Entry::Tray, Stdio::null()) else {
         return;
-    };
-    let spawned = Command::new(&command.program)
-        .args(&command.arguments)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .creation_flags(edge_native::NO_CONSOLE_WINDOW)
-        .spawn();
-    let mut child = match spawned {
-        Ok(child) => child,
-        Err(error) => {
-            panel_log::write_error("starting the tray failed", &error);
-            return;
-        }
     };
     let (Some(stdin), Some(stdout)) = (child.stdin.take(), child.stdout.take()) else {
         return;
