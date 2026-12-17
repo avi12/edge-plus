@@ -72,9 +72,9 @@ inline constexpr uintptr_t CallbackHolder_Release = 0x1031d00;
 // multiple inheritance). A view is a chat button when its object+0 vptr is any
 // of these, so the recognition does not depend on which base is primary.
 inline constexpr uintptr_t CopilotButton_vftables[] = {
-    0x12059170, 0x12059190, 0x120591b0, 0x120591d0, 0x12059210, 0x12059260,
-    0x12059278, 0x12059290, 0x120592c0, 0x12059370, 0x12059390, 0x120593d0,
-    0x120593e8, 0x12059400, 0x12059430, 0x12059448};
+    0x1242e388, 0x122925b8, 0x12059170, 0x12059190, 0x120591b0, 0x120591d0,
+    0x12059210, 0x12059260, 0x12059278, 0x12059290, 0x120592c0, 0x12059370,
+    0x12059390, 0x120593d0, 0x120593e8, 0x12059400, 0x12059430, 0x12059448};
 
 // The vftable of an EdgeTab's view. One class serves both layouts: a row of the
 // vertical tab list and a tab of the horizontal strip share it (found by
@@ -86,9 +86,9 @@ inline constexpr uintptr_t EdgeTab_vftable = 0x123b7d28;
 // and its accessible name from the formatted string "$1 menu"; the vftables
 // are matched like the chat button's.
 inline constexpr uintptr_t CopilotDropdownButton_vftables[] = {
-    0x12058c80, 0x12058ca0, 0x12058cc0, 0x12058ce0, 0x12058d20,
-    0x12058d70, 0x12058d88, 0x12058da0, 0x12058dd0, 0x12058e80,
-    0x12058ea0, 0x12058ee0, 0x12058ef8};
+    0x1242de08, 0x12058c80, 0x12058ca0, 0x12058cc0, 0x12058ce0,
+    0x12058d20, 0x12058d70, 0x12058d88, 0x12058da0, 0x12058dd0,
+    0x12058e80, 0x12058ea0, 0x12058ee0, 0x12058ef8};
 // void EdgeToolbarView::CreateDiscoverButtonIfNecessary(this = the toolbar's
 // secondary base, EDGETOOLBAR_discoverBase into the toolbar): builds the chat
 // button, inside a split-button container with its chevron when
@@ -115,14 +115,13 @@ inline constexpr uintptr_t RenderFrameHostImpl_IsRenderFrameLive = 0x1038d20;
 // const std::u16string*, JavaScriptResultCallback* (a OnceCallback<void(Value)>,
 // moved from), int worldId). The main-world ExecuteJavaScript CHECKs
 // CanExecuteJavaScript, which a web page fails, so this is the one to call.
-// 158's entry is a hot stub (the world-id and null-callback test) that jumps
-// into the cold body at 0x5bc5e9a, as 157's single function did.
+// Since 159 one function again (158 split it into a hot stub and a cold body).
 inline constexpr uintptr_t
     RenderFrameHostImpl_ExecuteJavaScriptInIsolatedWorld = 0xf2263e0;
 // void RenderFrameHostImpl::ExecuteJavaScript(this, const std::u16string*,
 // JavaScriptResultCallback*): the page's own (main) world, the vtable slot just
-// before the isolated one (0x123b7b38 - 8). It CHECKs CanExecuteJavaScript
-// first (a failure is int3 / ud2 at 0x5bc5e93), so it is only ever called
+// before the isolated one. It CHECKs CanExecuteJavaScript first (a failure is
+// int3 / ud2), so it is only ever called
 // after bool RenderFrameHostImpl::CanExecuteJavaScript(this) said yes, which
 // it does for a WebUI page such as edge://blueprint.
 inline constexpr uintptr_t RenderFrameHostImpl_ExecuteJavaScript = 0xf226390;
@@ -235,7 +234,9 @@ inline constexpr uintptr_t EdgeToggleButton_GetIsOn = 0x103456da;
 inline constexpr uintptr_t EdgeToggleButton_SetIsOn = 0x103456f6;
 // void views::View::SetEnabled(this, bool).
 inline constexpr uintptr_t View_SetEnabled = 0x115798c;
-// void views::Label::SetText(this, const std::u16string_view*).
+// void views::Label::SetText(this, const std::u16string_view*): the store
+// (0x1121e50), then Label's own accessible-name refresh (0x1121d8a, called only
+// from Label code beside Label_ctor and using only View calls), so any Label.
 inline constexpr uintptr_t Label_SetText = 0x24b1eb0;
 // views::Label::Label(this, const std::u16string_view* text, int text_context,
 // int text_style, gfx::DirectionalityMode (5th, on the stack)): the overload

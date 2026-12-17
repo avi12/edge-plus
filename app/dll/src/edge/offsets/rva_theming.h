@@ -147,13 +147,13 @@ inline constexpr uintptr_t EdgeTab_UpdateForegroundColors = 0x274d310;
 // bool Tab::IsActive(this): the tab is the strip's active one. EdgeTab's Tab
 // base is at +0, so an EdgeTab* passes as is.
 inline constexpr uintptr_t Tab_IsActive = 0x10a3b30;
-// EdgeTabStyleViews::PaintInactiveTabBackground (rva 0x28290b8) +0x75: the return
+// EdgeTabStyleViews::PaintInactiveTabBackground (rva 0x250231c) +0x75: the return
 // address of its call to PaintTabBackground, on the stack whenever a tab other
 // than the active one paints its fill (a hovered one).
 inline constexpr uintptr_t
     EdgeTabStyleViews_PaintInactiveTabBackground_PaintTabBackground_return =
         0x2502391;
-// EdgeTabStyleViews::CalculateTargetColors (rva 0x2958430) +0xbd / +0xcf: the
+// EdgeTabStyleViews::CalculateTargetColors (rva 0x26136f0) +0xbd / +0xcf: the
 // return addresses of its two EdgeGetTabBackgroundColor calls (the active and
 // the inactive fill), which it blends into a tab's hover target.
 inline constexpr uintptr_t
@@ -200,7 +200,7 @@ inline constexpr uintptr_t FontList_GetFontSize = 0x1071b5e;
 // CreateRoundRectBackground. A stroke of 0 makes a solid round rect
 // (Painter::CreateSolidRoundRectPainter); any other a 1px border in it
 // (CreateRoundRectWith1PxBorderPainter). LocationBarView::RefreshBackground
-// (rva 0x28da7c2) passes the omnibox's stroke: 0 unless the
+// passes the omnibox's stroke: 0 unless the
 // kOmniboxLocationBarStrokeAndHoverRefresh feature is on (then ui ids 0xbc5 ->
 // 0xbc6 with the hover; 156 ids, not re-checked). Its call returns to the
 // _return address; the other caller is the omnibox popup's
@@ -211,7 +211,7 @@ inline constexpr uintptr_t LocationBarView_RefreshBackground_background_return =
     0x2558bfe;
 // void* views::BubbleBorder::GetInsets(this, gfx::Insets* out) const: returns
 // `out`, filled {top, left, bottom, right}. Reached through the border's
-// vtable slot 2 (vtable 0x11a6f9e0, the menu's plain BubbleBorder; two
+// vtable slot 2 (vtable 0x122a1858, the menu's plain BubbleBorder; two
 // subclasses call this one and adjust its answer). Either the explicit insets
 // at +0x50 (when [+0x60] is set), or the shadow's margins less the 1px line.
 // A menu's top comes out 0. See docs/re/cyberpunk-skin.md, "Menu border".
@@ -230,8 +230,8 @@ inline constexpr uintptr_t BubbleBorder_GetInsets = 0x3071840;
 inline constexpr uintptr_t BasicStringChar_append = 0x247781c;
 
 // --- Create a remix's Appearance script (docs/re/remix-theme.md) ---
-// The remix executor (0xb7d7074) builds an editor apply with RemixAction_BuildScript
-// (0x100e633f): `(function() { try { NAME(arg,...); } catch(e) {...} })();`. A stored
+// The remix executor builds an editor apply with RemixAction_BuildScript
+// (old-build RVAs in docs/re/remix-theme.md): `(function() { try { NAME(arg,...); } catch(e) {...} })();`. A stored
 // remix applied as its page loads is built elsewhere, as UTF-16:
 // `(function(){try{NAME(arg,...);return true;}catch(e){return false;}})();`. Both
 // reach the page through ExecuteJavaScriptInIsolatedWorld in kRemixWorldId, where
