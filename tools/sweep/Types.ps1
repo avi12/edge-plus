@@ -4,7 +4,6 @@
 enum ControlCode {
   SkinOn = 908
   Theme = 905
-  Verbose = 906
 }
 
 enum StepKind {
@@ -30,7 +29,6 @@ enum Verdict {
 [int]$script:LineRedMinimum = 0xC0
 [int]$script:LineGreenMaximum = 0x60
 [int]$script:EdgeStartSeconds = 3
-[int]$script:PopupSettleMilliseconds = 2500
 [int]$script:SubmenuSettleMilliseconds = 3000
 [string]$script:MainClass = 'Chrome_WidgetWin_1'
 
@@ -41,29 +39,26 @@ class Step {
   [int]$Rank
   [double]$Seconds
 
-  static [Step] Click([int]$x, [int]$y) {
+  static hidden [Step] At([StepKind]$kind, [int]$x, [int]$y) {
     $step = [Step]::new()
-    $step.Kind = [StepKind]::ClickMain
+    $step.Kind = $kind
     $step.X = $x
     $step.Y = $y
     return $step
   }
 
+  static [Step] Click([int]$x, [int]$y) {
+    return [Step]::At([StepKind]::ClickMain, $x, $y)
+  }
+
   static [Step] RightClick([int]$x, [int]$y) {
-    $step = [Step]::new()
-    $step.Kind = [StepKind]::RightClickMain
-    $step.X = $x
-    $step.Y = $y
-    return $step
+    return [Step]::At([StepKind]::RightClickMain, $x, $y)
   }
 
   # Click inside the Rank-th popup, largest first.
   static [Step] ClickPopup([int]$rank, [int]$x, [int]$y) {
-    $step = [Step]::new()
-    $step.Kind = [StepKind]::ClickPopup
+    $step = [Step]::At([StepKind]::ClickPopup, $x, $y)
     $step.Rank = $rank
-    $step.X = $x
-    $step.Y = $y
     return $step
   }
 
@@ -89,4 +84,12 @@ class Row {
   [string]$TopRow
   [string]$Expected
   [string]$Verdict
+
+  Row([string]$popup, [string]$size, [string]$topRow, [string]$expected, [string]$verdict) {
+    $this.Popup = $popup
+    $this.Size = $size
+    $this.TopRow = $topRow
+    $this.Expected = $expected
+    $this.Verdict = $verdict
+  }
 }

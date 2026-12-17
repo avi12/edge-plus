@@ -36,7 +36,7 @@ param(
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 
-$repositoryRoot = Split-Path -Parent (Split-Path -Parent $MyInvocation.MyCommand.Path)
+$repositoryRoot = Split-Path -Parent $PSScriptRoot
 $buildDirectory = Join-Path $repositoryRoot 'app\dll\build'
 if (-not $DllPath) {
   $DllPath = Join-Path $buildDirectory 'edgeplus-split.dll'
@@ -62,14 +62,10 @@ try {
   # reported once, as the rule would judge them.
   $baselinePopups = @($session.Baseline | Where-Object { $_ -ne $session.Main })
   foreach ($each in $baselinePopups) {
-    $row = [Row]::new()
-    $row.Popup = 'first-run window (open from the start)'
     $size = [SweepWin]::Size($each)
-    $row.Size = "$($size[0])x$($size[1])"
-    $row.TopRow = '#' + [SweepWin]::TopRowMiddle($each, (Join-Path $shots 'sweep-baseline.png'))
-    $row.Expected = [TopLine]::Line
-    $row.Verdict = [string](Get-Verdict $row.TopRow.Substring(1) ([TopLine]::Line))
-    $rows.Add($row)
+    $topRow = [SweepWin]::TopRowMiddle($each, (Join-Path $shots 'sweep-baseline.png'))
+    $verdict = Get-Verdict $topRow ([TopLine]::Line)
+    $rows.Add([Row]::new('first-run window (open from the start)', "$($size[0])x$($size[1])", "#$topRow", [TopLine]::Line, $verdict))
   }
 
   foreach ($popup in $catalogue) {
@@ -83,30 +79,16 @@ try {
     $open = @(Get-Popups $session.ProcessId $session.Main $session.Baseline)
     $slug = $popup.Name -replace '[^A-Za-z0-9]+', '-'
     for ($index = 0; $index -lt $open.Count; $index++) {
-      $row = [Row]::new()
       $isNamed = $index -lt $popup.WindowNames.Count
-      $row.Popup = if ($isNamed) { "$($popup.Name): $($popup.WindowNames[$index])" } else { "$($popup.Name): UNNAMED WINDOW" }
+      $name = if ($isNamed) { $popup.WindowNames[$index] } else { 'UNNAMED WINDOW' }
       $size = [SweepWin]::Size($open[$index])
-      $row.Size = "$($size[0])x$($size[1])"
       $topRow = [SweepWin]::TopRowMiddle($open[$index], (Join-Path $shots "sweep-$slug-$index.png"))
-      $row.TopRow = "#$topRow"
-      if ($isNamed) {
-        $row.Expected = [string]$popup.Expected[$index]
-        $row.Verdict = [string](Get-Verdict $topRow $popup.Expected[$index])
-      } else {
-        $row.Expected = '?'
-        $row.Verdict = [string][Verdict]::Unknown
-      }
-      $rows.Add($row)
+      $expected = if ($isNamed) { [string]$popup.Expected[$index] } else { '?' }
+      $verdict = if ($isNamed) { Get-Verdict $topRow $popup.Expected[$index] } else { [Verdict]::Unknown }
+      $rows.Add([Row]::new("$($popup.Name): $name", "$($size[0])x$($size[1])", "#$topRow", $expected, $verdict))
     }
     if ($open.Count -lt $popup.WindowNames.Count) {
-      $row = [Row]::new()
-      $row.Popup = "$($popup.Name): only $($open.Count) of $($popup.WindowNames.Count) windows opened"
-      $row.Size = '-'
-      $row.TopRow = '-'
-      $row.Expected = '-'
-      $row.Verdict = [string][Verdict]::Fail
-      $rows.Add($row)
+      $rows.Add([Row]::new("$($popup.Name): only $($open.Count) of $($popup.WindowNames.Count) windows opened", '-', '-', '-', [Verdict]::Fail))
     }
     $isClosed = Close-Popups $session
     if (-not $isClosed) {
