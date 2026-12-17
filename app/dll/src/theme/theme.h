@@ -122,9 +122,9 @@ inline void Apply(void* hwnd, bool isDark) {
     Log("[theme] %s -> default theme", isDark ? "dark" : "light");
     return;
   }
-  edge::ExtensionState state = edge::ExtensionState::kAbsent;
-  void* extension = edge::ExtensionById(profile, wanted.value, &state);
-  if (!extension) {
+  const edge::InstalledExtension installed =
+      edge::ExtensionById(profile, wanted.value);
+  if (!installed.extension) {
     // Missing, not merely late: a theme the user once removed stays removed
     // (Edge records it as externally uninstalled), so ask for it back.
     edge::ReinstallExternalExtension(profile, wanted.value);
@@ -142,18 +142,18 @@ inline void Apply(void* hwnd, bool isDark) {
   g_installRetries = 0;
   // A disabled theme never paints: Edge leaves a theme added from outside off
   // until the user accepts it, and switches the previous one off on each change.
-  const bool isDisabled = state == edge::ExtensionState::kDisabled;
+  const bool isDisabled = installed.state == edge::ExtensionState::kDisabled;
   if (isDisabled) {
     edge::EnableDisabledExtension(profile, wanted.value);
-    edge::ExtensionState stateAfter = edge::ExtensionState::kAbsent;
-    edge::ExtensionById(profile, wanted.value, &stateAfter);
-    const bool isEnabledNow = stateAfter == edge::ExtensionState::kEnabled;
+    const bool isEnabledNow =
+        edge::ExtensionById(profile, wanted.value).state ==
+        edge::ExtensionState::kEnabled;
     Log("[theme] after enabling, %.*s is %s", static_cast<int>(wanted.length),
         wanted.value, isEnabledNow ? "enabled" : "still off");
   }
   g_ownSwitch.Started(std::string_view(wanted.value, wanted.length),
                       GetTickCount64());
-  edge::ThemeSetFromExtension(themeService, extension);
+  edge::ThemeSetFromExtension(themeService, installed.extension);
   ScheduleRepaint(hwnd);
   Log("[theme] %s -> %.*s applied (was %s)", isDark ? "dark" : "light",
       static_cast<int>(wanted.length), wanted.value,

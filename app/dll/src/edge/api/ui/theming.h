@@ -82,33 +82,35 @@ enum class ExtensionState : uint8_t {
   kDisabled,  // installed but off (an inactive theme, or one not yet accepted)
 };
 
+struct InstalledExtension {
+  void* extension = nullptr;
+  ExtensionState state = ExtensionState::kAbsent;
+};
+
 // The installed extension with id `themeId` in `profile` and which set holds it
 // (ExtensionSet::GetByID on the registry's disabled, then enabled, set).
-inline void* ExtensionById(void* profile, const char* themeId,
-                           ExtensionState* state) {
-  *state = ExtensionState::kAbsent;
+inline InstalledExtension ExtensionById(void* profile, const char* themeId) {
   using RegistryFn = void*(__fastcall*)(void*);
   void* registry =
       Callable<RegistryFn>(edge155::rva::ExtensionRegistry_Get)(profile);
   if (!registry) {
-    return nullptr;
+    return {};
   }
   using GetByIdFn = void*(__fastcall*)(void*, const void*);
   const auto getById = Callable<GetByIdFn>(edge155::rva::ExtensionSet_GetByID);
-  void* extension = getById(reinterpret_cast<uint8_t*>(registry) +
-                                edge155::off::REGISTRY_disabled_set,
-                            ThemeIdString(themeId));
-  if (extension) {
-    *state = ExtensionState::kDisabled;
-    return extension;
+  void* disabled = getById(reinterpret_cast<uint8_t*>(registry) +
+                               edge155::off::REGISTRY_disabled_set,
+                           ThemeIdString(themeId));
+  if (disabled) {
+    return {disabled, ExtensionState::kDisabled};
   }
-  extension = getById(
+  void* enabled = getById(
       reinterpret_cast<uint8_t*>(registry) + edge155::off::REGISTRY_enabled_set,
       ThemeIdString(themeId));
-  if (extension) {
-    *state = ExtensionState::kEnabled;
+  if (!enabled) {
+    return {};
   }
-  return extension;
+  return {enabled, ExtensionState::kEnabled};
 }
 
 // Turn on the installed-but-disabled extension `themeId` (the call Edge's own
