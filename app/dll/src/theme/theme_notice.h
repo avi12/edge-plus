@@ -25,15 +25,19 @@ struct Assigned {
   return isNamed && (themeId == assigned.lightId || themeId == assigned.darkId);
 }
 
+// A theme Edge+ applies itself: one of the two it was assigned, while theming
+// is on.
+[[nodiscard]] constexpr bool IsAppliedByEdgePlus(
+    const Assigned& assigned, std::string_view themeId) noexcept {
+  return assigned.isThemingActive && IsAssigned(assigned, themeId);
+}
+
 // True when the bubble for `themeId` must not show: Edge+ applies that theme
 // itself. Edge already asked for no bubble (`isAlreadySuppressed`) is kept.
 [[nodiscard]] constexpr bool ShouldSuppress(const Assigned& assigned,
                                             std::string_view themeId,
                                             bool isAlreadySuppressed) noexcept {
-  if (isAlreadySuppressed) {
-    return true;
-  }
-  return assigned.isThemingActive && IsAssigned(assigned, themeId);
+  return isAlreadySuppressed || IsAppliedByEdgePlus(assigned, themeId);
 }
 
 }  // namespace edgeplus::theme_notice

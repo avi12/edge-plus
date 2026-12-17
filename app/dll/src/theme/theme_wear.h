@@ -71,9 +71,8 @@ class OwnSwitch {
 // A theme Edge+ was assigned is one it applied; any other the user chose.
 [[nodiscard]] constexpr Cause CauseOfTheme(
     const theme_notice::Assigned& assigned, std::string_view themeId) noexcept {
-  const bool isEdgePlus =
-      assigned.isThemingActive && theme_notice::IsAssigned(assigned, themeId);
-  return isEdgePlus ? Cause::kEdgePlus : Cause::kUser;
+  return theme_notice::IsAppliedByEdgePlus(assigned, themeId) ? Cause::kEdgePlus
+                                                              : Cause::kUser;
 }
 
 }  // namespace edgeplus::theme_wear
