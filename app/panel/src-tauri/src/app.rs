@@ -60,7 +60,8 @@ pub(crate) fn run(launch: Launch) -> tauri::Result<()> {
             |_app, command_line, _folder| {
                 // A boot launch finding Edge+ already running has nothing to add,
                 // and handing it over would open the window.
-                if Launch::of(&command_line) == Launch::Person {
+                let is_person_launch = Launch::of(&command_line) == Launch::Person;
+                if is_person_launch {
                     window_host::show();
                 }
             },
@@ -71,7 +72,8 @@ pub(crate) fn run(launch: Launch) -> tauri::Result<()> {
             start_background();
             window_host::init(on_window_closed);
             tray_host::start(on_tray_pick);
-            if launch == Launch::Person {
+            let is_person_launch = launch == Launch::Person;
+            if is_person_launch {
                 window_host::show();
                 return Ok(());
             }
