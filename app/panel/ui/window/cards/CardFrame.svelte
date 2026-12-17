@@ -33,8 +33,7 @@
     <FontIcon class="card-icon" {glyph}/>
     <StackPanel class="card-words">
       {@render children()}
-      <TextBlock
-        class="note {invisibleWhen(!hasNote)}"
+      <TextBlock class="note {invisibleWhen(!hasNote)}"
       >{note}</TextBlock>
     </StackPanel>
     <Border class="card-end">
