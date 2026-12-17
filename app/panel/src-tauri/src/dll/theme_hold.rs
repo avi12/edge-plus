@@ -8,6 +8,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::dll::dll_sync;
+use crate::platform::locking::lock;
 use crate::platform::settings;
 
 /// Long enough for Edge to download, install and build the theme.
@@ -15,28 +16,27 @@ const HOLD_DURATION: Duration = Duration::from_secs(30);
 
 static HELD: Mutex<String> = Mutex::new(String::new());
 
-fn lock() -> std::sync::MutexGuard<'static, String> {
-    HELD.lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+fn guard() -> std::sync::MutexGuard<'static, String> {
+    lock(&HELD)
 }
 
 /// The id held now, empty for none.
 #[must_use]
 pub(crate) fn held() -> String {
-    lock().clone()
+    guard().clone()
 }
 
 /// Holds `id` and tells the running Edge, before the install that would make
 /// it active starts; lets go again after `HOLD_DURATION`.
 pub(crate) fn hold(id: &str) {
-    id.clone_into(&mut lock());
+    id.clone_into(&mut guard());
     push();
     let id = id.to_owned();
     thread::spawn(move || {
         thread::sleep(HOLD_DURATION);
-        let is_still_held = *lock() == id;
+        let is_still_held = *guard() == id;
         if is_still_held {
-            lock().clear();
+            guard().clear();
             push();
         }
     });
@@ -45,9 +45,9 @@ pub(crate) fn hold(id: &str) {
 /// Lets go of `id` at once, when a theme added without Shift is added again
 /// with it.
 pub(crate) fn release(id: &str) {
-    let is_held = *lock() == id;
+    let is_held = *guard() == id;
     if is_held {
-        lock().clear();
+        guard().clear();
         push();
     }
 }

@@ -8,7 +8,7 @@ use std::fs::{self, File};
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::{Duration, SystemTime};
 
 use winui_svelte_launcher::{
@@ -18,6 +18,7 @@ use winui_svelte_launcher::{
 
 use crate::platform::actions::panel_log;
 use crate::platform::identity::product;
+use crate::platform::locking::lock;
 use crate::platform::paths;
 use crate::platform::service::poll_thread::PollThread;
 use crate::platform::settings::Settings;
@@ -73,11 +74,7 @@ impl UpdateWatch {
     /// Cancels a download in progress; later calls do nothing.
     pub(crate) fn stop(&self) {
         self.watcher.is_cancelled.store(true, Ordering::SeqCst);
-        let thread = self
-            .thread
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .take();
+        let thread = lock(&self.thread).take();
         if let Some(mut thread) = thread {
             thread.stop();
         }
@@ -92,10 +89,7 @@ impl UpdateWatch {
 
     #[must_use]
     pub(crate) fn pending(&self) -> Option<ReadyUpdate> {
-        self.watcher
-            .pending
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        lock(&self.watcher.pending)
             .as_ref()
             .map(|pending| pending.ready.clone())
     }
@@ -117,10 +111,7 @@ struct Watcher {
 
 impl Watcher {
     fn poll(&self) {
-        let next_check = *self
-            .next_check
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        let next_check = *lock(&self.next_check);
         let is_due = self.is_check_requested.load(Ordering::SeqCst)
             || next_check.is_none_or(|next| SystemTime::now() >= next);
         if !is_due {
@@ -141,10 +132,7 @@ impl Watcher {
     }
 
     fn schedule(&self, delay: Duration) {
-        *self
-            .next_check
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner) = Some(SystemTime::now() + delay);
+        *lock(&self.next_check) = Some(SystemTime::now() + delay);
     }
 
     fn look(&self) -> Result<(), ureq::Error> {
@@ -167,10 +155,7 @@ impl Watcher {
         let Some(offer) = update_feed::parse(&feed, &feed_url, current) else {
             return Ok(());
         };
-        let is_new = self
-            .pending
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
+        let is_new = lock(&self.pending)
             .as_ref()
             .is_none_or(|pending| pending.version < offer.version);
         if !is_new {
@@ -180,7 +165,7 @@ impl Watcher {
         let ready = ReadyUpdate {
             version: offer.version.to_string(),
         };
-        *self.pending.lock().unwrap_or_else(PoisonError::into_inner) = Some(Pending {
+        *lock(&self.pending) = Some(Pending {
             version: offer.version,
             ready: ready.clone(),
         });

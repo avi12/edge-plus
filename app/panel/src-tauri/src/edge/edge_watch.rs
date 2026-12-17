@@ -7,13 +7,14 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
-use std::sync::{Mutex, PoisonError};
+use std::sync::Mutex;
 use std::time::{Duration, SystemTime};
 
 use crate::dll::dll_sync;
 use crate::edge::version::edge_build::{self, BuildChange};
 use crate::edge::version::file_version::FileVersion;
 use crate::edge::version::{edge_install, edge_support};
+use crate::platform::locking::lock;
 use crate::platform::service::poll_thread::PollThread;
 use crate::platform::settings;
 use crate::platform::shared;
@@ -55,11 +56,7 @@ impl EdgeWatch {
 
     /// Waits for a poll in progress; later calls do nothing.
     pub(crate) fn stop(&self) {
-        let thread = self
-            .thread
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .take();
+        let thread = lock(&self.thread).take();
         if let Some(mut thread) = thread {
             thread.stop();
         }
@@ -162,7 +159,7 @@ impl Watcher {
     fn begin(&self) {
         self.check();
         dll_sync::sync_on_start();
-        let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut state = lock(&self.state);
         state.known_browser_pids = edge_native::browser_pids().into_iter().collect();
         Self::watch_install(&mut state);
     }
@@ -189,7 +186,7 @@ impl Watcher {
 
     fn poll_install(&self) {
         let has_launcher_changed = {
-            let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut state = lock(&self.state);
             let Some(launcher) = &state.launcher else {
                 return;
             };
@@ -207,22 +204,14 @@ impl Watcher {
     /// which the DLL needs to find when it loads.
     fn poll_browsers(&self) {
         let current: HashSet<u32> = edge_native::browser_pids().into_iter().collect();
-        let known = self
-            .state
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .known_browser_pids
-            .clone();
+        let known = lock(&self.state).known_browser_pids.clone();
         let has_new_process = !current.is_subset(&known);
         let has_changed = current != known;
         if has_new_process {
             self.check();
             inject_into_new_processes();
         }
-        self.state
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .known_browser_pids = current;
+        lock(&self.state).known_browser_pids = current;
         if has_changed {
             (self.on_browsers_changed)();
         }

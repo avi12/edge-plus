@@ -10,6 +10,7 @@ use crate::edge::version::edge_support;
 use crate::edge::version::file_version::FileVersion;
 use crate::platform::actions::panel_log;
 use crate::platform::identity::app_identity::APP_ID;
+use crate::platform::locking::lock;
 use crate::platform::paths;
 use crate::ui::protocol::EdgeBuild;
 use crate::ui::wording;
@@ -37,9 +38,7 @@ pub(crate) fn show_once_per_build(
 
 fn notified_for() -> Option<FileVersion> {
     if edge_install::is_simulated() {
-        return *SIMULATED_NOTIFIED
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner);
+        return *lock(&SIMULATED_NOTIFIED);
     }
     fs::read_to_string(paths::paused_toast_build())
         .ok()
@@ -48,9 +47,7 @@ fn notified_for() -> Option<FileVersion> {
 
 fn remember(build: FileVersion) {
     if edge_install::is_simulated() {
-        *SIMULATED_NOTIFIED
-            .lock()
-            .unwrap_or_else(std::sync::PoisonError::into_inner) = Some(build);
+        *lock(&SIMULATED_NOTIFIED) = Some(build);
         return;
     }
     let _ = paths::write_atomically(&paths::paused_toast_build(), build.dotted().as_bytes());

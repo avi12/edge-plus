@@ -10,6 +10,7 @@ use std::sync::{Mutex, MutexGuard};
 
 use serde::{Deserialize, Deserializer, Serialize};
 
+use crate::platform::locking::lock;
 use crate::platform::{json_text, paths};
 
 mod theming;
@@ -33,9 +34,7 @@ pub(crate) struct Locked {
 /// half-written that the next load would not read past.
 #[must_use]
 pub(crate) fn locked() -> Locked {
-    let gate = GATE
-        .lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    let gate = lock(&GATE);
     Locked {
         settings: Settings::load(),
         _gate: gate,

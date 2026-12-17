@@ -7,11 +7,12 @@ use std::fs;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
 use std::path::{Path, PathBuf};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crate::platform::actions::action_error::ActionError;
 use crate::platform::actions::panel_log;
+use crate::platform::locking::lock;
 use crate::platform::service::poll_thread::PollThread;
 use crate::platform::settings::{Settings, ThemeEntry, ThemeSource};
 use crate::themes::theme_library;
@@ -61,10 +62,7 @@ impl ThemeWatch {
 
     /// Waits for a poll in progress; later calls do nothing.
     pub(crate) fn stop(&self) {
-        self.thread
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .stop();
+        lock(&self.thread).stop();
     }
 }
 
@@ -76,7 +74,7 @@ fn poll(fingerprints: &Mutex<Fingerprints>, on_refreshed: &impl Fn(ThemeRefresh)
         .themes
         .iter()
         .filter(|theme| theme.source == ThemeSource::Local);
-    let mut fingerprints = fingerprints.lock().unwrap_or_else(PoisonError::into_inner);
+    let mut fingerprints = lock(fingerprints);
     for theme in local_themes {
         let Some(fingerprint) = fingerprint(Path::new(&theme.origin)) else {
             let is_worn = is_watching && settings.theming.is_assigned(&theme.id);

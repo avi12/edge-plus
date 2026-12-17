@@ -4,6 +4,7 @@
 pub(crate) mod actions;
 pub(crate) mod identity;
 pub(crate) mod json_text;
+pub(crate) mod locking;
 pub(crate) mod paths;
 pub(crate) mod service;
 pub(crate) mod settings;

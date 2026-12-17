@@ -8,12 +8,13 @@
 //! mode flip, a pick in the list, the drops to the default Edge makes while one
 //! settles) are never mistaken for the user's.
 
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use crate::dll::dll_sync;
 use crate::dll::dll_wear::{self, Wear};
 use crate::platform::actions::panel_log;
+use crate::platform::locking::lock;
 use crate::platform::service::poll_thread::PollThread;
 use crate::platform::settings::{self, ColorMode};
 
@@ -64,8 +65,7 @@ impl EdgeThemeWatch {
         let first = {
             let last_stamp = Arc::clone(&last_stamp);
             move || {
-                *last_stamp.lock().unwrap_or_else(PoisonError::into_inner) =
-                    dll_wear::read().map(|wear| wear.stamp);
+                *lock(&last_stamp) = dll_wear::read().map(|wear| wear.stamp);
             }
         };
         let poller = move || poll(&last_stamp, on_change.as_ref());
@@ -76,10 +76,7 @@ impl EdgeThemeWatch {
 
     /// Waits for a poll in progress; later calls do nothing.
     pub(crate) fn stop(&self) {
-        self.thread
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .stop();
+        lock(&self.thread).stop();
     }
 }
 
@@ -88,7 +85,7 @@ fn poll(last_stamp: &Mutex<Option<u32>>, on_change: &impl Fn(WearChange)) {
         return;
     };
     {
-        let mut last = last_stamp.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut last = lock(last_stamp);
         if !is_new(&wear, *last) {
             return;
         }

@@ -13,13 +13,14 @@ use std::io::{BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, ChildStdin, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
-use std::sync::{Mutex, MutexGuard, OnceLock, PoisonError};
+use std::sync::{Mutex, MutexGuard, OnceLock};
 use std::thread;
 use std::time::SystemTime;
 
 use crate::platform::actions::action_error::{ActionError, ActionResult};
 use crate::platform::actions::panel_actions;
 use crate::platform::actions::panel_log;
+use crate::platform::locking::lock;
 use crate::platform::service::background_service::{self, ServiceEvent};
 use crate::ui::inject_offer::{self, InjectOffer};
 use crate::ui::panel_layout::{CardSlot, OwnCard};
@@ -64,10 +65,6 @@ fn host() -> Option<&'static Host> {
 
 fn session() -> Option<MutexGuard<'static, Option<Session>>> {
     host().map(|host| lock(&host.session))
-}
-
-fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
-    mutex.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// Once, at start.
