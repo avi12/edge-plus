@@ -11,6 +11,17 @@
 
 namespace edgeplus::find {
 
+// Edge's own switches: Match case, Match whole word and Match diacritics.
+inline constexpr int kEdgeToggleIds[] = {
+    edge155::off::FINDTOGGLE_id_match_case,
+    edge155::off::FINDTOGGLE_id_whole_word,
+    edge155::off::FINDTOGGLE_id_diacritics};
+
+// A switch the bar has not built (null) is off.
+inline bool IsToggleOn(void* toggle) {
+  return (toggle != nullptr) && edge::FindToggleIsOn(toggle);
+}
+
 // The switches are the bar's own views, so their state is per window.
 inline find_text::Option OptionOf(void* findBarView) {
   if (!g_isEnabled) {
@@ -19,12 +30,10 @@ inline find_text::Option OptionOf(void* findBarView) {
   void* regExp =
       edge::FindToggle(findBarView, edge155::off::FINDTOGGLE_id_regexp);
   void* ask = edge::FindToggle(findBarView, edge155::off::FINDTOGGLE_id_ask);
-  const bool isRegExpOn = (regExp != nullptr) && edge::FindToggleIsOn(regExp);
-  if (isRegExpOn) {
+  if (IsToggleOn(regExp)) {
     return find_text::Option::kRegExp;
   }
-  const bool isAskOn = (ask != nullptr) && edge::FindToggleIsOn(ask);
-  if (isAskOn) {
+  if (IsToggleOn(ask)) {
     return find_text::Option::kAsk;
   }
   return find_text::Option::kNone;
@@ -60,22 +69,17 @@ inline const find_flags::FlagInfo* FlagOfToggleId(int toggleId) {
   return nullptr;
 }
 
-inline bool IsFlagToggleId(int toggleId) {
-  return FlagOfToggleId(toggleId) != nullptr;
-}
-
 inline bool IsOurToggleId(int toggleId) {
   return toggleId == edge155::off::FINDTOGGLE_id_regexp ||
          toggleId == edge155::off::FINDTOGGLE_id_ask ||
-         IsFlagToggleId(toggleId);
+         FlagOfToggleId(toggleId) != nullptr;
 }
 
 inline find_flags::FlagSet FlagsOn(void* findBarView) {
   find_flags::FlagSet set;
   for (const find_flags::FlagInfo& info : find_flags::kFlags) {
     void* toggle = edge::FindToggle(findBarView, ToggleIdOfFlag(info.flag));
-    const bool isToggleOn = (toggle != nullptr) && edge::FindToggleIsOn(toggle);
-    if (isToggleOn) {
+    if (IsToggleOn(toggle)) {
       find_flags::SetOn(&set, info.flag, true);
     }
   }

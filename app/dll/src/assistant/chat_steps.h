@@ -2,6 +2,7 @@
 // waiting for the panel, waiting for the reply, stopping. UI thread only.
 #pragma once
 #include <windows.h>
+#include <string>
 #include "assistant/ask_reply.h"
 #include "assistant/chat_scripts.h"
 #include "assistant/chat_target.h"
@@ -10,6 +11,35 @@
 #include "assistant/chat_session.h"
 
 namespace edgeplus::assistant_chat {
+
+inline bool IsAnswer(const edge::ScriptResult& result,
+                     chat_scripts::ScriptAnswer answer) {
+  return result.isString && result.text == chat_scripts::AnswerText(answer);
+}
+
+inline bool IsStepDue(const Chat& chat, ULONGLONG now) {
+  return !chat.isScriptRunning && now >= chat.nextTryAt;
+}
+
+// What a step's script answered, for the question `token` names.
+using StepAnswerFn = void (*)(void* mcv, unsigned long long token,
+                              const edge::ScriptResult& result);
+
+// One script out at a time; one that could not start is tried again a step
+// later.
+inline void RunStep(void* mcv, Chat& chat, const void* frame, ULONGLONG now,
+                    const std::string& script, StepAnswerFn onAnswer) {
+  chat.isScriptRunning = true;
+  const unsigned long long token = chat.token;
+  const bool isRunning = edge::RunScriptInFrame(
+      frame, script, [mcv, token, onAnswer](const edge::ScriptResult& result) {
+        onAnswer(mcv, token, result);
+      });
+  if (!isRunning) {
+    chat.isScriptRunning = false;
+    chat.nextTryAt = now + kStepMs;
+  }
+}
 
 inline void OnArmed(void* mcv, unsigned long long token,
                     const edge::ScriptResult& result) {
@@ -21,17 +51,14 @@ inline void OnArmed(void* mcv, unsigned long long token,
   chat->nextTryAt = GetTickCount64() + kStepMs;
   const bool isHiddenUnsent = chat->isHeadless && !chat->isSent;
   const bool isNeedingUser =
-      result.isString && result.text == chat_scripts::AnswerText(
-                                            chat_scripts::ScriptAnswer::kUser);
+      IsAnswer(result, chat_scripts::ScriptAnswer::kUser);
   const bool isWaitingToSend = isNeedingUser && isHiddenUnsent;
   if (isWaitingToSend) {
     Log("[chat] the hidden chat shows its notice; asking through the panel");
     SendThroughPanel(*chat);
     return;
   }
-  const bool isArmed =
-      result.isString && result.text == chat_scripts::AnswerText(
-                                            chat_scripts::ScriptAnswer::kArmed);
+  const bool isArmed = IsAnswer(result, chat_scripts::ScriptAnswer::kArmed);
   if (!isArmed) {
     return;
   }
@@ -68,8 +95,7 @@ inline void OnReplyAnswer(void* mcv, unsigned long long token,
   const ULONGLONG now = GetTickCount64();
   chat->nextTryAt = now + kStepMs;
   const bool isNeedingUser =
-      result.isString && result.text == chat_scripts::AnswerText(
-                                            chat_scripts::ScriptAnswer::kUser);
+      IsAnswer(result, chat_scripts::ScriptAnswer::kUser);
   if (isNeedingUser) {
     // A dialog (a security check, a consent page) waits for the person in the
     // panel, which is open: do not count their time against the answer's.
@@ -86,21 +112,19 @@ inline void OnReplyAnswer(void* mcv, unsigned long long token,
     }
     const bool hasWaitedTooLong = now - chat->blockedSince > kUserWaitMs;
     if (hasWaitedTooLong) {
-      Fail(*chat,
-           NameOf(*chat) + " is still waiting for you to accept its notice.");
+      Fail(*chat, chat_target::Name() +
+                      " is still waiting for you to accept its notice.");
     }
     return;
   }
   chat->blockedSince = 0;
   const bool isReloaded =
-      result.isString &&
-      result.text ==
-          chat_scripts::AnswerText(chat_scripts::ScriptAnswer::kReloaded);
+      IsAnswer(result, chat_scripts::ScriptAnswer::kReloaded);
   if (isReloaded) {
     const bool canSendAgain = chat->resendCount < kMaxResends;
     if (!canSendAgain) {
       Fail(*chat,
-           NameOf(*chat) + "'s panel kept reloading before it answered.");
+           chat_target::Name() + "'s panel kept reloading before it answered.");
       return;
     }
     chat->resendCount++;
@@ -108,8 +132,7 @@ inline void OnReplyAnswer(void* mcv, unsigned long long token,
     return;
   }
   const bool isWaiting =
-      !result.isString || result.text == chat_scripts::AnswerText(
-                                             chat_scripts::ScriptAnswer::kWait);
+      !result.isString || IsAnswer(result, chat_scripts::ScriptAnswer::kWait);
   if (isWaiting) {
     return;
   }
@@ -129,48 +152,29 @@ inline chat_scripts::Delivery DeliveryFor(const Chat& chat, void* frame) {
 
 inline void StepWaitingForPanel(void* mcv, Chat& chat, void* frame,
                                 ULONGLONG now) {
-  const bool isDue = !chat.isScriptRunning && now >= chat.nextTryAt;
-  if (!isDue) {
+  if (!IsStepDue(chat, now)) {
     return;
   }
-  chat.isScriptRunning = true;
   chat.delivery = DeliveryFor(chat, frame);
-  const unsigned long long token = chat.token;
-  const bool isRunning = edge::RunScriptInFrame(
-      frame,
-      chat_scripts::ArmScript(chat_target::kCopilotTarget, chat.prompt,
-                              chat.delivery),
-      [mcv, token](const edge::ScriptResult& result) {
-        OnArmed(mcv, token, result);
-      });
-  if (!isRunning) {
-    chat.isScriptRunning = false;
-    chat.nextTryAt = now + kStepMs;
-  }
+  RunStep(mcv, chat, frame, now,
+          chat_scripts::ArmScript(chat_target::kCopilotTarget, chat.prompt,
+                                  chat.delivery),
+          OnArmed);
 }
 
 inline void StepWaitingForReply(void* mcv, Chat& chat, const void* frame,
                                 ULONGLONG now) {
   const bool hasTimedOut = now - chat.phaseStartedAt > kReplyTimeoutMs;
   if (hasTimedOut) {
-    Fail(chat, NameOf(chat) + " did not answer in time.");
+    Fail(chat, chat_target::Name() + " did not answer in time.");
     return;
   }
-  const bool isDue = !chat.isScriptRunning && now >= chat.nextTryAt;
-  if (!isDue) {
+  if (!IsStepDue(chat, now)) {
     return;
   }
-  chat.isScriptRunning = true;
-  const unsigned long long token = chat.token;
-  const bool isRunning = edge::RunScriptInFrame(
-      frame, chat_scripts::ReplyScript(chat_target::kCopilotTarget),
-      [mcv, token](const edge::ScriptResult& result) {
-        OnReplyAnswer(mcv, token, result);
-      });
-  if (!isRunning) {
-    chat.isScriptRunning = false;
-    chat.nextTryAt = now + kStepMs;
-  }
+  RunStep(mcv, chat, frame, now,
+          chat_scripts::ReplyScript(chat_target::kCopilotTarget),
+          OnReplyAnswer);
 }
 
 inline void OnStopAnswer(void* mcv, unsigned long long token,
@@ -184,10 +188,7 @@ inline void OnStopAnswer(void* mcv, unsigned long long token,
   }
   chat->isScriptRunning = false;
   chat->nextTryAt = GetTickCount64() + kStepMs;
-  const bool isStopped =
-      result.isString &&
-      result.text ==
-          chat_scripts::AnswerText(chat_scripts::ScriptAnswer::kStopped);
+  const bool isStopped = IsAnswer(result, chat_scripts::ScriptAnswer::kStopped);
   if (isStopped) {
     Log("[chat] answer stopped");
     chat->phase = Phase::kIdle;
@@ -196,21 +197,11 @@ inline void OnStopAnswer(void* mcv, unsigned long long token,
 
 inline void StepStopping(void* mcv, Chat& chat, const void* frame,
                          ULONGLONG now) {
-  const bool isDue = !chat.isScriptRunning && now >= chat.nextTryAt;
-  if (!isDue) {
+  if (!IsStepDue(chat, now)) {
     return;
   }
-  chat.isScriptRunning = true;
-  const unsigned long long token = chat.token;
-  const bool isRunning = edge::RunScriptInFrame(
-      frame, chat_scripts::StopScript(chat_target::kCopilotTarget),
-      [mcv, token](const edge::ScriptResult& result) {
-        OnStopAnswer(mcv, token, result);
-      });
-  if (!isRunning) {
-    chat.isScriptRunning = false;
-    chat.nextTryAt = now + kStepMs;
-  }
+  RunStep(mcv, chat, frame, now,
+          chat_scripts::StopScript(chat_target::kCopilotTarget), OnStopAnswer);
 }
 
 }  // namespace edgeplus::assistant_chat

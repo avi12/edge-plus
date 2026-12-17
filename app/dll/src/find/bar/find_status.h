@@ -3,7 +3,7 @@
 #pragma once
 #include <windows.h>
 #include <string>
-#include "assistant/assistant.h"
+#include "assistant/chat_target.h"
 #include "edge/api/find_bar/find_bar.h"
 #include "edge/api/strings.h"
 #include "edge/api/ui/views.h"
@@ -33,8 +33,8 @@ inline constexpr char16_t kStillBusyMark = 0x2026;
 
 // No label, so the box keeps its room.
 inline Status HintStatus() {
-  return {"", "Press Enter to ask " + std::string(assistant::Name()) +
-                  " about this page."};
+  return {"",
+          "Press Enter to ask " + chat_target::Name() + " about this page."};
 }
 inline Status ReadingStatus() {
   return {"", "Reading the page's paragraphs...", true};
@@ -44,15 +44,14 @@ inline Status AskingStatus(size_t part, size_t partCount) {
                                    ? " (part " + std::to_string(part) + " of " +
                                          std::to_string(partCount) + ")"
                                    : std::string();
-  return {"", "Asking " + std::string(assistant::Name()) + progress + "...",
-          true};
+  return {"", "Asking " + chat_target::Name() + progress + "...", true};
 }
 inline Status WaitingStatus() {
-  return {"", "Waiting for " + std::string(assistant::Name()) + "...", true};
+  return {"", "Waiting for " + chat_target::Name() + "...", true};
 }
 inline Status NeedsUserStatus() {
   return {"Accept notice",
-          "Accept the " + std::string(assistant::Name()) +
+          "Accept the " + chat_target::Name() +
               " notice in its side panel to continue; the question goes "
               "through once you have."};
 }
@@ -105,8 +104,7 @@ inline void ShowStatus(void* findBarView, const Status& status) {
 // The timer's tick turns the spinner of every busy bar.
 inline void TurnSpinners() {
   for (const auto& [mcv, session] : Sessions()) {
-    const bool isSpinning = session.isBusy && (session.findBarView != nullptr);
-    if (isSpinning) {
+    if (IsSpinning(session)) {
       edge::FindBarSetLabel(session.findBarView, Utf16Of(SpinnerFrame()));
     }
   }

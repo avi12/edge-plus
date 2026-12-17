@@ -121,7 +121,8 @@ inline void Tick() {
     if (!isPanelReady) {
       const bool hasWaitedTooLong = now - chat.phaseStartedAt > kPanelWaitMs;
       if (hasWaitedTooLong) {
-        Fail(chat, NameOf(chat) + " isn't ready: its side panel did not open.");
+        Fail(chat, chat_target::Name() +
+                       " isn't ready: its side panel did not open.");
       }
       continue;
     }

@@ -5,7 +5,6 @@
 #pragma once
 #include <windows.h>
 #include <string>
-#include <vector>
 #include "edge/api/ui/events.h"
 #include "edge/api/find_bar/find_bar.h"
 #include "edge/api/find_bar/find_bar_toggles.h"
@@ -161,13 +160,9 @@ inline void __fastcall h_toggle_options(void* findBarView, void* argument) {
 // diacritics: switch off the ones that are on. Edge's own callback follows the move, so the
 // find parameters it keeps for them stay in step with what the bar shows.
 inline void SwitchOffEdgeToggles(void* findBarView) {
-  const int edgeIds[] = {edge155::off::FINDTOGGLE_id_match_case,
-                         edge155::off::FINDTOGGLE_id_whole_word,
-                         edge155::off::FINDTOGGLE_id_diacritics};
-  for (const int toggleId : edgeIds) {
+  for (const int toggleId : kEdgeToggleIds) {
     void* toggle = edge::FindToggle(findBarView, toggleId);
-    const bool isOn = (toggle != nullptr) && edge::FindToggleIsOn(toggle);
-    if (isOn) {
+    if (IsToggleOn(toggle)) {
       edge::FindToggleSetOn(toggle, false);
       o_button_toggled(toggle);
     }
@@ -233,13 +228,7 @@ inline void __fastcall h_active_contents_changed(void* toggle) {
 inline void __fastcall h_end_find_session(void* controller, int action,
                                           int isKeepingSelection) {
   o_end_find_session(controller, action, isKeepingSelection);
-  std::vector<void*> windows;
-  for (const auto& [mcv, session] : Sessions()) {
-    windows.push_back(mcv);
-  }
-  for (void* mcv : windows) {
-    Close(mcv);
-  }
+  CloseAll();
 }
 
 }  // namespace edgeplus::find

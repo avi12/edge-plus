@@ -2,6 +2,7 @@
 // bar's browser window, and a session reset or closed with its bar.
 #pragma once
 #include <windows.h>
+#include <vector>
 #include "assistant/assistant_chat.h"
 #include "core/channel.h"
 #include "core/log.h"
@@ -32,6 +33,17 @@ inline void Close(void* mcv) {
   session->findBarView = nullptr;
   StopTimerIfIdle();
   Log("[find] bar closed");
+}
+
+// Close() reaches into the map, so the windows are collected first.
+inline void CloseAll() {
+  std::vector<void*> windows;
+  for (const auto& [mcv, session] : Sessions()) {
+    windows.push_back(mcv);
+  }
+  for (void* mcv : windows) {
+    Close(mcv);
+  }
 }
 
 // Edge draws its find bar in a window of its own that also resolves to the

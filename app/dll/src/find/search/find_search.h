@@ -38,17 +38,27 @@ inline void ClearTarget(void* mcv, Session& session) {
   session.searchSeq++;
 }
 
-inline void OnSearched(void* mcv, void* view, unsigned long long seq,
-                       const edge::ScriptResult& result) {
+// A late answer to a search the bar has moved on from finds no session.
+inline Session* SearchSessionOf(void* mcv, void* view, unsigned long long seq) {
   Session* session = LiveSessionOf(mcv, view);
   const bool isCurrentSearch =
       (session != nullptr) && session->searchSeq == seq;
-  if (!isCurrentSearch) {
+  return isCurrentSearch ? session : nullptr;
+}
+
+// What a search or highlight script reported; a script that died reports not ok.
+inline find_text::SearchResult ParsedSearch(const edge::ScriptResult& result) {
+  return result.isString ? find_text::ParseSearchResult(result.text)
+                         : find_text::SearchResult{};
+}
+
+inline void OnSearched(void* mcv, void* view, unsigned long long seq,
+                       const edge::ScriptResult& result) {
+  Session* session = SearchSessionOf(mcv, view, seq);
+  if (!session) {
     return;
   }
-  const find_text::SearchResult parsed =
-      result.isString ? find_text::ParseSearchResult(result.text)
-                      : find_text::SearchResult{};
+  const find_text::SearchResult parsed = ParsedSearch(result);
   if (!parsed.isOk) {
     session->count = 0;
     session->current = find_text::kNoMatch;
@@ -107,10 +117,8 @@ inline void RunSearch(void* mcv, Session& session,
 
 inline void OnWentTo(void* mcv, void* view, unsigned long long seq, int index,
                      const edge::ScriptResult& result) {
-  Session* session = LiveSessionOf(mcv, view);
-  const bool isCurrentSearch =
-      (session != nullptr) && session->searchSeq == seq;
-  if (!isCurrentSearch) {
+  Session* session = SearchSessionOf(mcv, view, seq);
+  if (!session) {
     return;
   }
   const bool isMoved = result.isString && result.text == web_text::kOkTag;

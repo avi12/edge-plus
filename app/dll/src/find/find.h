@@ -89,9 +89,7 @@ inline bool Install() {
 inline void Tick() {
   DropStale();
   for (auto& [mcv, session] : Sessions()) {
-    const bool isBarOpen =
-        (session.findBarView != nullptr) && session.widenedBarWidth != 0;
-    if (isBarOpen) {
+    if (IsHoldingWidth(session)) {
       ApplyBarWidth(session,
                     OptionOf(session.findBarView) == find_text::Option::kAsk);
     }
@@ -103,13 +101,7 @@ inline void Tick() {
 
 inline void RemoveAll() {
   DropStale();
-  std::vector<void*> windows;
-  for (const auto& [mcv, session] : Sessions()) {
-    windows.push_back(mcv);
-  }
-  for (void* mcv : windows) {
-    Close(mcv);
-  }
+  CloseAll();
   assistant_chat::RemoveAll();
   Sessions().clear();
   if (channel::g_window) {

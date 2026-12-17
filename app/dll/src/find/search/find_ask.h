@@ -6,7 +6,7 @@
 #include <vector>
 #include "assistant/ask_text.h"
 #include "assistant/ask_reply.h"
-#include "assistant/assistant.h"
+#include "assistant/chat_target.h"
 #include "assistant/assistant_chat.h"
 #include "assistant/chat_session.h"
 #include "edge/api/window/browser.h"
@@ -27,8 +27,7 @@ inline void EndAsk(Session& session) {
   session.ask = AskRun{};
   assistant_chat::ReleasePanel(edge::McvForWindow(session.window));
   // The timer stops with the ask, so a spinner left up would freeze.
-  const bool isSpinnerLeft = session.isBusy && (session.findBarView != nullptr);
-  if (isSpinnerLeft) {
+  if (IsSpinning(session)) {
     ShowStatus(session.findBarView, Status{});
   }
 }
@@ -47,16 +46,20 @@ inline void CancelAsk(void* mcv, Session& session) {
   }
 }
 
-inline void OnHighlighted(void* mcv, void* view, unsigned long long askId,
-                          const edge::ScriptResult& result) {
+// A late answer to a question the bar no longer asks finds no session.
+inline Session* AskSessionOf(void* mcv, void* view, unsigned long long askId) {
   Session* session = LiveSessionOf(mcv, view);
   const bool isCurrentAsk = (session != nullptr) && session->ask.id == askId;
-  if (!isCurrentAsk) {
+  return isCurrentAsk ? session : nullptr;
+}
+
+inline void OnHighlighted(void* mcv, void* view, unsigned long long askId,
+                          const edge::ScriptResult& result) {
+  Session* session = AskSessionOf(mcv, view, askId);
+  if (!session) {
     return;
   }
-  const find_text::SearchResult parsed =
-      result.isString ? find_text::ParseSearchResult(result.text)
-                      : find_text::SearchResult{};
+  const find_text::SearchResult parsed = ParsedSearch(result);
   std::string note =
       session->ask.failure.empty() ? session->ask.note : session->ask.failure;
   const bool isCut = session->ask.isPageCut || session->ask.plan.isCut;
@@ -84,8 +87,8 @@ inline void OnHighlighted(void* mcv, void* view, unsigned long long askId,
 inline void FinishAsk(void* mcv, Session& session) {
   const bool isNothing = session.ask.highlights.empty();
   if (isNothing) {
-    std::string why = std::string(assistant::Name()) +
-                      " found no paragraph that answers that.";
+    std::string why =
+        chat_target::Name() + " found no paragraph that answers that.";
     if (!session.ask.failure.empty()) {
       why = session.ask.failure;
     } else if (!session.ask.note.empty()) {
@@ -119,17 +122,15 @@ inline void SendNextChunk(void* mcv, Session& session);
 
 inline void OnAssistantReply(void* mcv, void* view, unsigned long long askId,
                              const ask_text::Reply& reply) {
-  Session* session = LiveSessionOf(mcv, view);
-  const bool isCurrentAsk = (session != nullptr) && session->ask.id == askId;
-  if (!isCurrentAsk) {
+  Session* session = AskSessionOf(mcv, view, askId);
+  if (!session) {
     return;
   }
   AskRun& ask = session->ask;
   if (!reply.isOk) {
     const bool hasEarlierAnswers = !ask.highlights.empty();
     if (hasEarlierAnswers) {
-      ask.failure =
-          std::string(assistant::Name()) + " stopped early: " + reply.error;
+      ask.failure = chat_target::Name() + " stopped early: " + reply.error;
       FinishAsk(mcv, *session);
     } else {
       FailAsk(*session, reply.error);
@@ -154,9 +155,8 @@ inline void OnAssistantReply(void* mcv, void* view, unsigned long long askId,
 
 inline void OnAssistantNotice(void* mcv, void* view, unsigned long long askId,
                               assistant_chat::Notice notice) {
-  const Session* session = LiveSessionOf(mcv, view);
-  const bool isCurrentAsk = (session != nullptr) && session->ask.id == askId;
-  if (!isCurrentAsk) {
+  const Session* session = AskSessionOf(mcv, view, askId);
+  if (!session) {
     return;
   }
   const bool isNeedingUser = notice == assistant_chat::Notice::kNeedsUser;
@@ -178,16 +178,15 @@ inline void SendNextChunk(void* mcv, Session& session) {
         OnAssistantNotice(mcv, view, askId, notice);
       });
   if (!isAsked) {
-    FailAsk(session, std::string(assistant::Name()) +
-                         " could not be opened in this window.");
+    FailAsk(session,
+            chat_target::Name() + " could not be opened in this window.");
   }
 }
 
 inline void OnParagraphsRead(void* mcv, void* view, unsigned long long askId,
                              const edge::ScriptResult& result) {
-  Session* session = LiveSessionOf(mcv, view);
-  const bool isCurrentAsk = (session != nullptr) && session->ask.id == askId;
-  if (!isCurrentAsk) {
+  Session* session = AskSessionOf(mcv, view, askId);
+  if (!session) {
     return;
   }
   const ask_text::PageParagraphs page =

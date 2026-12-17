@@ -2,6 +2,7 @@
 // chat_scripts.h reads its chat by. The web app changes without notice; this is
 // the one place to fix when it does. Pure.
 #pragma once
+#include <string>
 
 namespace edgeplus::chat_target {
 
@@ -34,5 +35,10 @@ inline constexpr Target kCopilotTarget = {
     "button[aria-label=\"Submit message\" i]",
     "Navigate the Web with Copilot",
 };
+
+// The assistant's name as the find bar and its errors say it.
+inline std::string Name() {
+  return kCopilotTarget.name;
+}
 
 }  // namespace edgeplus::chat_target

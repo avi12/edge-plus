@@ -21,9 +21,7 @@ inline void StartTimer() {
 
 inline bool IsAnyAsking() {
   for (const auto& [mcv, session] : Sessions()) {
-    const bool isHoldingWidth =
-        (session.findBarView != nullptr) && session.widenedBarWidth != 0;
-    const bool isPollNeeded = session.ask.id != 0 || isHoldingWidth;
+    const bool isPollNeeded = session.ask.id != 0 || IsHoldingWidth(session);
     if (isPollNeeded) {
       return true;
     }

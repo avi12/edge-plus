@@ -71,10 +71,6 @@ struct Chat {
   NoticeFn onNotice;
 };
 
-inline std::string NameOf(const Chat& /*chat*/) {
-  return chat_target::kCopilotTarget.name;
-}
-
 inline std::map<void*, Chat>& Chats() {
   static std::map<void*, Chat> chats;
   return chats;

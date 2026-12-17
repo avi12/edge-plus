@@ -3,7 +3,7 @@
 // of ours is on.
 #pragma once
 #include <string>
-#include "assistant/assistant.h"
+#include "assistant/chat_target.h"
 #include "edge/api/find_bar/find_bar_toggles.h"
 #include "edge/api/ui/views.h"
 #include "edge/offsets.h"
@@ -33,8 +33,7 @@ inline void SyncTogglesNow(void* findBarView) {
   void* regExp =
       EnsureToggle(findBarView, edge155::off::FINDTOGGLE_id_regexp, &isAdded);
   // Built right after RegExp so they sit under it.
-  const bool isRegExpOn = (regExp != nullptr) && edge::FindToggleIsOn(regExp);
-  const bool isShowingFlags = g_isEnabled && isRegExpOn;
+  const bool isShowingFlags = g_isEnabled && IsToggleOn(regExp);
   bool isFlagVisibilityChanged = false;
   for (const find_flags::FlagInfo& info : find_flags::kFlags) {
     const int flagToggleId = ToggleIdOfFlag(info.flag);
@@ -64,7 +63,7 @@ inline void SyncTogglesNow(void* findBarView) {
   }
   if (ask) {
     const std::u16string title =
-        Utf16FromUtf8(find_text::AskTitle(assistant::Name()));
+        Utf16FromUtf8(find_text::AskTitle(chat_target::Name()));
     edge::FindToggleSetTitle(ask, Utf16Of(title));
     edge::SetViewVisible(ask, g_isEnabled);
   }
@@ -77,10 +76,7 @@ inline void SyncTogglesNow(void* findBarView) {
     edge::FindToggleSetEnabled(ask, option != find_text::Option::kRegExp);
   }
   const bool isEdgeLocked = option != find_text::Option::kNone;
-  const int edgeIds[] = {edge155::off::FINDTOGGLE_id_match_case,
-                         edge155::off::FINDTOGGLE_id_whole_word,
-                         edge155::off::FINDTOGGLE_id_diacritics};
-  for (const int toggleId : edgeIds) {
+  for (const int toggleId : kEdgeToggleIds) {
     void* toggle = edge::FindToggle(findBarView, toggleId);
     if (toggle) {
       edge::FindToggleSetEnabled(toggle, !isEdgeLocked);

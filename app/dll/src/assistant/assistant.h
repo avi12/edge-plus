@@ -1,17 +1,12 @@
-// assistant.h — the name of the assistant Enhanced Find asks, and the removal
-// of the chevron an earlier Edge+ added beside Edge's toolbar chat button.
+// assistant.h — the removal of the chevron (EdgeCopilotDropdownMenuButton) an
+// earlier Edge+ added beside Edge's toolbar chat button. UI thread only.
 #pragma once
 #include <vector>
-#include "assistant/chat_menu.h"
-#include "assistant/chat_target.h"
+#include "core/log.h"
 #include "edge/api/window/assistant_button.h"
 #include "edge/api/ui/views.h"
 
 namespace edgeplus::assistant {
-
-inline const char* Name() {
-  return chat_target::kCopilotTarget.name;
-}
 
 inline void CollectButtons(void* view, std::vector<void*>* buttons) {
   if (edge::IsCopilotButton(view)) {
@@ -21,6 +16,21 @@ inline void CollectButtons(void* view, std::vector<void*>* buttons) {
   for (size_t i = 0; i < childCount; i++) {
     CollectButtons(edge::ViewChildAt(view, i), buttons);
   }
+}
+
+inline void* DropdownBeside(void* button) {
+  void* container = edge::ViewParent(button);
+  if (!container) {
+    return nullptr;
+  }
+  const size_t childCount = edge::ViewChildCount(container);
+  for (size_t i = 0; i < childCount; i++) {
+    void* child = edge::ViewChildAt(container, i);
+    if (edge::IsCopilotDropdownButton(child)) {
+      return child;
+    }
+  }
+  return nullptr;
 }
 
 // Hides a chevron left by an Edge+ that forced it on, so a window opened
@@ -34,7 +44,7 @@ inline void RemoveChevron(void* mcv) {
   for (void* button : buttons) {
     // Rebuilding adds a new button to the tree; the old one stays only while
     // its chevron is still beside it, so a second pass finds nothing to do.
-    void* dropdown = chat_menu::DropdownBeside(button);
+    void* dropdown = DropdownBeside(button);
     if (dropdown) {
       edge::SetViewVisible(dropdown, false);
       // The pill keeps the flat right edge it had beside the chevron; Edge

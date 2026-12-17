@@ -48,6 +48,16 @@ inline std::map<void*, Session>& Sessions() {
   return sessions;
 }
 
+// The bar is open and widened, which the poll timer keeps up (find_bar_width.h).
+inline bool IsHoldingWidth(const Session& session) {
+  return (session.findBarView != nullptr) && session.widenedBarWidth != 0;
+}
+
+// The label shows a spinner the poll timer turns.
+inline bool IsSpinning(const Session& session) {
+  return session.isBusy && (session.findBarView != nullptr);
+}
+
 // A closed window destroyed its views.
 inline bool IsLive(void* mcv, const Session& session) {
   return (IsWindow(session.window) != 0) &&
