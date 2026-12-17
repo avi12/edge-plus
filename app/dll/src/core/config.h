@@ -7,8 +7,9 @@
 #include <cstddef>
 #include <iterator>
 #include <cstdint>
+#include <cstring>
 #include <string>
-#include "core/handles.h"
+#include "core/data_file.h"
 
 namespace edgeplus::config {
 
@@ -74,38 +75,17 @@ inline constexpr DWORD kKnownWireSizes[] = {
 // @share ConfigFileRelativePath
 inline constexpr char kFileRelativePath[] = "\\EdgePlus\\edgeplus-config.bin";
 
-inline constexpr char kLocalAppDataVariable[] = "LOCALAPPDATA";
-
-// Empty when %LOCALAPPDATA% is unset.
-[[nodiscard]] inline std::string LocalAppDataPath(const char* relativePath) {
-  char localAppData[MAX_PATH] = {};
-  const DWORD length =
-      GetEnvironmentVariableA(kLocalAppDataVariable, localAppData, MAX_PATH);
-  const bool isBadLength = length == 0 || length >= MAX_PATH;
-  if (isBadLength) {
-    return std::string();
-  }
-  return std::string(localAppData, length) + relativePath;
-}
-
 [[nodiscard]] inline bool LoadFromFile(Wire* out) {
-  const std::string path = LocalAppDataPath(kFileRelativePath);
-  if (path.empty()) {
-    return false;
-  }
-  const handles::UniqueHandle file{
-      CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
-                  OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
-  if (!file) {
+  const std::string bytes =
+      data_file::ReadWhole(kFileRelativePath, sizeof(Wire));
+  const bool isKnownSize = std::ranges::find(kKnownWireSizes, bytes.size()) !=
+                           std::end(kKnownWireSizes);
+  if (!isKnownSize) {
     return false;
   }
   *out = Wire{};
-  DWORD read = 0;
-  const bool isRead =
-      ReadFile(file.Get(), out, sizeof(Wire), &read, nullptr) != 0;
-  const bool isKnownSize = isRead && std::ranges::find(kKnownWireSizes, read) !=
-                                         std::end(kKnownWireSizes);
-  return isKnownSize;
+  std::memcpy(out, bytes.data(), bytes.size());
+  return true;
 }
 
 }  // namespace edgeplus::config

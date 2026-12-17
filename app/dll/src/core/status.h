@@ -8,7 +8,7 @@
 #include <windows.h>
 #include <cstddef>
 #include <cstdint>
-#include "core/atomic_file.h"
+#include "core/data_file.h"
 
 namespace edgeplus::status {
 
@@ -50,7 +50,7 @@ inline constexpr char kFileRelativePath[] = "\\EdgePlus\\edgeplus-status.bin";
 // Best effort: a status that cannot be written leaves the panel on the version
 // check alone.
 inline void Write(const Wire& wire) {
-  atomic_file::WriteUnderLocalAppData(kFileRelativePath, &wire, sizeof(Wire));
+  data_file::WriteAtomically(kFileRelativePath, &wire, sizeof(Wire));
 }
 
 }  // namespace edgeplus::status

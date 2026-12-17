@@ -8,7 +8,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
-#include "core/atomic_file.h"
+#include "core/data_file.h"
 #include "core/config.h"
 #include "theme/theme_wear.h"
 
@@ -47,7 +47,7 @@ inline void Report(std::string_view themeId, theme_wear::Cause cause) {
   wire.cause = static_cast<uint32_t>(cause);
   wire.idLength = static_cast<uint32_t>(themeId.size());
   themeId.copy(wire.id, themeId.size());
-  atomic_file::WriteUnderLocalAppData(kFileRelativePath, &wire, sizeof(Wire));
+  data_file::WriteAtomically(kFileRelativePath, &wire, sizeof(Wire));
 }
 
 }  // namespace edgeplus::wear_report

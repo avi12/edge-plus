@@ -6,8 +6,7 @@
 #pragma once
 #include <windows.h>
 #include <string>
-#include "core/config.h"
-#include "core/handles.h"
+#include "core/data_file.h"
 #include "core/log.h"
 #include "theme/remix/remix_colors.h"
 
@@ -21,46 +20,22 @@ inline constinit remix_colors::Pair g_pair{};
 
 inline void Load() {
   g_pair = remix_colors::Pair{};
-  const std::string path = config::LocalAppDataPath(kRelativePath);
-  const handles::UniqueHandle file{
-      path.empty()
-          ? INVALID_HANDLE_VALUE
-          : CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
-                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
-  if (!file) {
-    return;
-  }
-  std::string text(kMaxFileBytes, '\0');
-  DWORD read = 0;
-  const bool isRead =
-      ReadFile(file.Get(), text.data(), kMaxFileBytes, &read, nullptr) != 0;
-  if (!isRead) {
-    return;
-  }
-  text.resize(read);
   remix_colors::Pair loaded;
-  if (remix_colors::ParsePair(text, &loaded)) {
+  if (remix_colors::ParsePair(
+          data_file::ReadWhole(kRelativePath, kMaxFileBytes), &loaded)) {
     g_pair = loaded;
   }
 }
 
 inline void Save(const remix_colors::Pair& pair) {
   g_pair = pair;
-  const std::string path = config::LocalAppDataPath(kRelativePath);
-  const handles::UniqueHandle file{
-      path.empty()
-          ? INVALID_HANDLE_VALUE
-          : CreateFileA(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
-                        FILE_ATTRIBUTE_NORMAL, nullptr)};
-  if (!file) {
+  const std::string text = remix_colors::FormatPair(pair);
+  const bool isSaved = data_file::WriteWhole(kRelativePath, text);
+  if (!isSaved) {
     Log("[remix-theme] could not save the colour pair (error %lu, %s)",
-        GetLastError(), path.c_str());
+        GetLastError(), kRelativePath);
     return;
   }
-  const std::string text = remix_colors::FormatPair(pair);
-  DWORD written = 0;
-  WriteFile(file.Get(), text.data(), static_cast<DWORD>(text.size()), &written,
-            nullptr);
   Log("[remix-theme] colour pair saved: %s", text.c_str());
 }
 

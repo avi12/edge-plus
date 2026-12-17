@@ -12,7 +12,7 @@
 #include "edge/api/page/scripts.h"
 #include "edge/api/ui/theming.h"
 #include "edge/api/page/web_contents.h"
-#include "core/handles.h"
+#include "core/data_file.h"
 #include "core/log.h"
 #include "theme/reading/reading_scripts.h"
 #include "theme/reading/reading_themes.h"
@@ -38,36 +38,21 @@ inline constinit bool g_isActive = false;
 inline constinit reading_themes::Choices g_choices{};
 
 [[nodiscard]] inline reading_themes::Choices LoadChoices() {
-  const std::string path = config::LocalAppDataPath(kChoicesRelativePath);
-  const handles::UniqueHandle file{
-      path.empty()
-          ? INVALID_HANDLE_VALUE
-          : CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr,
-                        OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr)};
-  std::array<uint8_t, reading_themes::kChoicesFileSize> bytes{};
-  DWORD read = 0;
-  const bool isRead =
-      file && (ReadFile(file.Get(), bytes.data(),
-                        static_cast<DWORD>(bytes.size()), &read, nullptr) != 0);
-  return isRead ? reading_themes::ChoicesFromBytes(std::span(bytes).first(read))
-                : reading_themes::Choices{};
+  const std::string bytes = data_file::ReadWhole(
+      kChoicesRelativePath, reading_themes::kChoicesFileSize);
+  return reading_themes::ChoicesFromBytes(
+      std::span(reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size()));
 }
 
 inline void SaveChoices(const reading_themes::Choices& choices) {
-  const std::string path = config::LocalAppDataPath(kChoicesRelativePath);
-  const handles::UniqueHandle file{
-      path.empty()
-          ? INVALID_HANDLE_VALUE
-          : CreateFileA(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS,
-                        FILE_ATTRIBUTE_NORMAL, nullptr)};
-  if (!file) {
-    Log("[reading] could not save the choices");
-    return;
-  }
   const auto bytes = reading_themes::BytesOf(choices);
-  DWORD written = 0;
-  WriteFile(file.Get(), bytes.data(), static_cast<DWORD>(bytes.size()),
-            &written, nullptr);
+  const bool isSaved = data_file::WriteWhole(
+      kChoicesRelativePath,
+      std::string_view(reinterpret_cast<const char*>(bytes.data()),
+                       bytes.size()));
+  if (!isSaved) {
+    Log("[reading] could not save the choices");
+  }
 }
 
 [[nodiscard]] inline std::vector<void*> ReadingViews() {

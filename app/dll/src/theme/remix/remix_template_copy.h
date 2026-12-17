@@ -11,7 +11,7 @@
 #include <windows.h>
 #include <string>
 #include <vector>
-#include "core/config.h"
+#include "core/data_file.h"
 #include "core/handles.h"
 #include "core/log.h"
 
@@ -66,7 +66,8 @@ inline void KeepOnce() {
     return;
   }
   g_isCopied = true;
-  const std::string userData = config::LocalAppDataPath(kUserDataRelativePath);
+  const std::string userData =
+      data_file::LocalAppDataPath(kUserDataRelativePath);
   if (userData.empty()) {
     return;
   }
@@ -86,7 +87,7 @@ inline void KeepOnce() {
     const std::string profile = found.cFileName;
     const std::string from = userData + profile + kDatabaseRelativePath;
     const std::string to =
-        config::LocalAppDataPath(kCopyPrefix) + profile + kCopyExtension;
+        data_file::LocalAppDataPath(kCopyPrefix) + profile + kCopyExtension;
     if (CopyShared(from, to)) {
       Log("[remix-theme] kept the remix storage of %s for its template",
           profile.c_str());
