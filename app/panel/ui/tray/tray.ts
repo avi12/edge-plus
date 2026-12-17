@@ -3,6 +3,7 @@ import path from "node:path";
 import { defineMenu, MenuItemKind } from "winui-svelte/tray/menu";
 import { defineTray, menuIcons } from "winui-svelte/tray/standalone";
 
+import { isFromSource, ownRequest } from "#src/own-request.ts";
 import { TrayMessageType } from "#src/protocol.g.ts";
 
 // The notification-area icon, a process of its own that the core starts and
@@ -11,25 +12,18 @@ import { TrayMessageType } from "#src/protocol.g.ts";
 // goes to the core as one JSON line.
 
 const ICON_DIRECTORY = "icons";
-const SOURCE_EXTENSION = ".ts";
 const KIT_ASSETS_FOLDER = "tray";
-const OWN_REQUEST_IDENTIFIER = 0;
 
-const IS_FROM_SOURCE = path.extname(import.meta.filename) === SOURCE_EXTENSION;
-const assets = IS_FROM_SOURCE ? import.meta.dirname : path.join(import.meta.dirname, KIT_ASSETS_FOLDER);
+const assets = isFromSource(import.meta.filename)
+  ? import.meta.dirname
+  : path.join(import.meta.dirname, KIT_ASSETS_FOLDER);
 
 function iconOf(name: string) {
   return { tinted: path.join(assets, ICON_DIRECTORY, `${name}.png`) };
 }
 
 function tell(type: string) {
-  process.stdout.write(
-    `${JSON.stringify({
-      id: OWN_REQUEST_IDENTIFIER,
-      type,
-      timestamp: Date.now()
-    })}\n`
-  );
+  process.stdout.write(`${JSON.stringify(ownRequest(type))}\n`);
 }
 
 function open() {

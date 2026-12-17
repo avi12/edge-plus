@@ -6,6 +6,7 @@ import { initWindowsAppSdk, WindowsAppRuntimeMissing } from "winui-svelte/bootst
 import type { Json } from "winui-svelte/state/host";
 import { createStdioTransport, reserveStdout } from "winui-svelte/state/host";
 
+import { isFromSource, ownRequest } from "./own-request.ts";
 import { CoreMessageType, UiMessageType } from "./protocol.g.ts";
 import type { WindowPorts } from "./window/worker.ts";
 
@@ -19,18 +20,8 @@ reserveStdout();
 
 const WINDOWS_APP_SDK_MAJOR = 2;
 const WINDOWS_APP_SDK_MINOR = 2;
-const OWN_REQUEST_IDENTIFIER = 0;
-const SOURCE_EXTENSION = ".ts";
 
 const transport = createStdioTransport();
-
-function ownRequest(type: string) {
-  return {
-    id: OWN_REQUEST_IDENTIFIER,
-    type,
-    timestamp: Date.now()
-  };
-}
 
 try {
   initWindowsAppSdk({
@@ -51,8 +42,7 @@ try {
 
 const link = new MessageChannel();
 const EXTENSION = path.extname(import.meta.filename);
-const IS_FROM_SOURCE = EXTENSION === SOURCE_EXTENSION;
-const modules = IS_FROM_SOURCE ? new MessageChannel() : null;
+const modules = isFromSource(import.meta.filename) ? new MessageChannel() : null;
 const HAS_MODULE_SERVER = modules !== null;
 if (HAS_MODULE_SERVER) {
   const windowModules = pathToFileURL(path.join(import.meta.dirname, "dev", "window-modules.ts")).href;
