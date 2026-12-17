@@ -3,7 +3,9 @@
 // app/panel/src-tauri/src/dll/config_wire.rs.
 #pragma once
 #include <windows.h>
+#include <algorithm>
 #include <cstddef>
+#include <iterator>
 #include <cstdint>
 #include <string>
 #include "core/handles.h"
@@ -52,22 +54,20 @@ static_assert(sizeof(Wire) == kWireFieldCount * sizeof(uint32_t) +
                                   kWireIdCount * size_t{kIdCapacity},
               "Wire must stay packed as ConfigWire.cs writes it");
 
-// The sizes of files written before each appended field existed.
-inline constexpr DWORD kLegacyWireSize = offsetof(Wire, reserved);
-inline constexpr DWORD kBeforeFindWireSize = offsetof(Wire, enhancedFindActive);
-inline constexpr DWORD kBeforeWebUiWireSize =
-    offsetof(Wire, webUiFollowsThemeActive);
-inline constexpr DWORD kBeforeLivePreviewWireSize =
-    offsetof(Wire, livePreviewActive);
-inline constexpr DWORD kBeforeCyberpunkSkinWireSize =
-    offsetof(Wire, cyberpunkSkinActive);
-inline constexpr DWORD kBeforeReadingThemeWireSize =
-    offsetof(Wire, readingThemeActive);
-inline constexpr DWORD kBeforeRemixThemeWireSize =
-    offsetof(Wire, remixThemeActive);
-inline constexpr DWORD kBeforeHoldWireSize = offsetof(Wire, holdLength);
-inline constexpr DWORD kBeforeRemoteDebuggingWireSize =
-    offsetof(Wire, remoteDebuggingActive);
+// The sizes a config file may have: this Wire's, and each file's written
+// before an appended field existed.
+inline constexpr DWORD kKnownWireSizes[] = {
+    sizeof(Wire),
+    offsetof(Wire, remoteDebuggingActive),
+    offsetof(Wire, holdLength),
+    offsetof(Wire, remixThemeActive),
+    offsetof(Wire, readingThemeActive),
+    offsetof(Wire, cyberpunkSkinActive),
+    offsetof(Wire, livePreviewActive),
+    offsetof(Wire, webUiFollowsThemeActive),
+    offsetof(Wire, enhancedFindActive),
+    offsetof(Wire, reserved),
+};
 
 // A DLL injected into an already-open Edge reads the current state here at
 // load; on a change the panel rewrites it and signals kConfigEvent.
@@ -103,14 +103,8 @@ inline constexpr char kLocalAppDataVariable[] = "LOCALAPPDATA";
   DWORD read = 0;
   const bool isRead =
       ReadFile(file.Get(), out, sizeof(Wire), &read, nullptr) != 0;
-  const bool isKnownSize =
-      isRead &&
-      (read == sizeof(Wire) || read == kBeforeRemoteDebuggingWireSize ||
-       read == kBeforeHoldWireSize || read == kBeforeRemixThemeWireSize ||
-       read == kBeforeReadingThemeWireSize ||
-       read == kBeforeCyberpunkSkinWireSize ||
-       read == kBeforeLivePreviewWireSize || read == kBeforeWebUiWireSize ||
-       read == kBeforeFindWireSize || read == kLegacyWireSize);
+  const bool isKnownSize = isRead && std::ranges::find(kKnownWireSizes, read) !=
+                                         std::end(kKnownWireSizes);
   return isKnownSize;
 }
 

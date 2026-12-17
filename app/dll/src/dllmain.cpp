@@ -83,7 +83,7 @@ constexpr wchar_t kForcePatchLineValue[] = L"patch";
 [[nodiscard]] bool Admit() {
   const std::optional<edge_build::Version> running = verify::RunningBuild();
   status::Wire wire{};
-  wire.mode = status::kModeRefused;
+  wire.mode = status::Mode::kRefused;
   if (!running) {
     status::Write(wire);
     return false;
@@ -98,7 +98,7 @@ constexpr wchar_t kForcePatchLineValue[] = L"patch";
                : edge_build::Classify(*running, verify::kPinnedBuild);
   const bool isPinned = relation == edge_build::Relation::kPinned;
   if (isPinned) {
-    wire.mode = status::kModePinned;
+    wire.mode = status::Mode::kPinned;
     wire.availableFeatures = availability::g_features;
     if (IsVariableSet(kResolveSelfTestVariable)) {
       const resolve::Outcome selfTest =
@@ -117,10 +117,10 @@ constexpr wchar_t kForcePatchLineValue[] = L"patch";
       status::Write(wire);
       return false;
     }
-    wire.mode = status::kModeResolved;
+    wire.mode = status::Mode::kResolved;
   }
   if (!verify::HookSitesLookSane()) {
-    wire.mode = status::kModeRefused;
+    wire.mode = status::Mode::kRefused;
     wire.availableFeatures = 0;
     status::Write(wire);
     return false;

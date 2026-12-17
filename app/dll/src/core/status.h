@@ -30,7 +30,7 @@ enum class Mode : uint32_t {
 
 // Fixed-size and trivially copyable, like config::Wire.
 struct Wire {
-  uint32_t mode;
+  Mode mode;
   uint32_t major;  // the msedge.dll the DLL loaded into
   uint32_t minor;
   uint32_t build;
