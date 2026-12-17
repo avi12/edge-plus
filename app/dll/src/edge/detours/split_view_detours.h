@@ -4,6 +4,7 @@
 // detour is gated so a stock (<=2) split runs the original untouched.
 #pragma once
 #include <cstdint>
+#include <optional>
 #include "chrome/pane/dividers.h"
 #include "chrome/pane/drag.h"
 #include "chrome/pane/grip.h"
@@ -19,6 +20,7 @@
 #include "edge/api/tabs/tab_strip.h"
 #include "edge/api/ui/views.h"
 #include "edge/api/page/web_contents.h"
+#include "edge/geom.h"
 #include "edge/offsets.h"
 #include "layout/anim.h"
 #include "layout/geometry.h"
@@ -76,28 +78,22 @@ inline void* __fastcall h_calc(void* self, void* out, void* sizeBounds) {
     panes::EmptyGrownContainers(mcv);
   }
   tabdrag::OnLaidOut(mcv);
-  const bool isBounded =
-      edge::Field<uint8_t>(sizeBounds, edge155::off::SIZEBOUNDS_has_width) ==
-          1 &&
-      edge::Field<uint8_t>(sizeBounds, edge155::off::SIZEBOUNDS_has_height) ==
-          1;
-  const int width =
-      edge::Field<int32_t>(sizeBounds, edge155::off::SIZEBOUNDS_width);
-  const int height =
-      edge::Field<int32_t>(sizeBounds, edge155::off::SIZEBOUNDS_height);
+  const std::optional<Size> host = edge::BoundedSize(sizeBounds);
   // On every pass, native too, so a resize snaps.
-  const bool isResized = isBounded && anim::NoteHost(mcv, width, height);
+  const bool isResized =
+      host.has_value() && anim::NoteHost(mcv, host->width, host->height);
   const bool isNativeLayout =
       !SplitActive() ||
       edge::McvCount(mcv) <=
           static_cast<size_t>(dividers::kStockContainerCount) ||
-      !isBounded;
+      !host.has_value();
   if (isNativeLayout) {
     return o_calc(self, out, sizeBounds);
   }
   // 1 once collapsed; surplus containers are hidden.
   const int paneCount = edge::McvActiveSplitPanes(mcv);
-  return geometry::TilePanes(mcv, out, width, height, paneCount, isResized);
+  return geometry::TilePanes(mcv, out, host->width, host->height, paneCount,
+                             isResized);
 }
 
 // MultiContentsView::SetActiveIndex — Edge CHECKs index < 2 (int3 when a pane
@@ -118,11 +114,7 @@ inline void __fastcall h_set_active(void* mcv, int index) {
     Log("[active] ignored SetActiveIndex(%d) of %d", index, count);
     return;
   }
-  edge::Field<int32_t>(mcv, edge155::off::MCV_active_index) = index;
-  for (int i = 0; i < count; i++) {
-    edge::Field<uint8_t>(edge::ContainerWebView(edge::McvContainerAt(mcv, i)),
-                         edge155::off::CWV_primary_flag) = i == index ? 1 : 0;
-  }
+  edge::McvSetActivePane(mcv, index);
   edge::McvUpdateBorders(mcv);
   Log("[active] pane %d of %d", index, count);
 }
@@ -163,16 +155,7 @@ inline constinit ReloadInternal_t o_reload_internal = nullptr;
 inline void __fastcall h_reload_internal(void* browser, int32_t disposition,
                                          bool isBypassingCache) {
   void* const tsm = edge::TabStripModelOf(browser);
-  void* const activeTab = tsm ? edge::ActiveTab(tsm) : nullptr;
-  const bool isActiveTabInSplit =
-      (activeTab != nullptr) && edge::TabIsSplit(activeTab);
-  edge::OptionalSplitId splitId = {};
-  int paneCount = 0;
-  if (isActiveTabInSplit) {
-    splitId = edge::TabSplitId(activeTab);
-    paneCount =
-        splitId.hasValue ? edge::SplitMembers(tsm, splitId.token).Count() : 0;
-  }
+  const int paneCount = tsm ? edge::ActiveSplitMemberCount(tsm) : 0;
   const bool isGrownSplit = paneCount > split_data::kMinSplitMembers;
   const bool isInCurrentTab =
       disposition == edge155::off::DISPOSITION_current_tab;
@@ -180,7 +163,7 @@ inline void __fastcall h_reload_internal(void* browser, int32_t disposition,
   if (!isReloadingOnlyActivePane) {
     return o_reload_internal(browser, disposition, isBypassingCache);
   }
-  edge::ReloadPage(edge::TabContents(activeTab),
+  edge::ReloadPage(edge::TabContents(edge::ActiveTab(tsm)),
                    isBypassingCache ? edge155::off::RELOADTYPE_bypassing_cache
                                     : edge155::off::RELOADTYPE_normal);
   Log("[reload] active pane of a %d-pane split only", paneCount);

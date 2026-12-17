@@ -143,6 +143,19 @@ inline Size ViewPreferredSize(void* view) {
   return size;
 }
 
+// The width and height a views::SizeBounds fixes; nullopt when either is
+// unbounded.
+inline std::optional<Size> BoundedSize(const void* sizeBounds) {
+  const bool isBounded =
+      Field<uint8_t>(sizeBounds, edge155::off::SIZEBOUNDS_has_width) == 1 &&
+      Field<uint8_t>(sizeBounds, edge155::off::SIZEBOUNDS_has_height) == 1;
+  if (!isBounded) {
+    return std::nullopt;
+  }
+  return Size{Field<int32_t>(sizeBounds, edge155::off::SIZEBOUNDS_width),
+              Field<int32_t>(sizeBounds, edge155::off::SIZEBOUNDS_height)};
+}
+
 inline int ProposedHostHeight(void* proposedLayout) {
   return Field<Size>(proposedLayout, edge155::off::PL_host_size).height;
 }
@@ -201,11 +214,6 @@ inline std::optional<uint32_t> ViewColor(void* view, int colorId) {
   using ColorFn = uint32_t(__fastcall*)(const void*, int);
   return Callable<ColorFn>(edge155::rva::ColorProvider_GetColor)(provider,
                                                                  colorId);
-}
-
-// The views::View a LocationBarView is, for its colours.
-inline void* ViewOfLocationBar(void* locationBar) {
-  return static_cast<uint8_t*>(locationBar) + edge155::off::LOCATIONBAR_view;
 }
 
 }  // namespace edgeplus::edge

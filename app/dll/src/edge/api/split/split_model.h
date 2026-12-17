@@ -3,11 +3,13 @@
 // with. A split id is a 16-byte base::Token; every `splitId` / `outSplitId`
 // below points at one.
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <span>
 #include "edge/api/binding.h"
 #include "edge/api/memory.h"
+#include "edge/api/tabs/tab_strip.h"
 #include "edge/offsets.h"
 
 namespace edgeplus::edge {
@@ -30,9 +32,7 @@ static_assert(sizeof(SplitIndexVec) == 24,
 inline SplitIndexVec MakeIndexVec(std::span<const int32_t> indices) {
   const size_t count = indices.size();
   auto* buffer = static_cast<int32_t*>(EdgeNew(count * sizeof(int32_t)));
-  for (size_t i = 0; i < count; i++) {
-    buffer[i] = indices[i];
-  }
+  std::ranges::copy(indices, buffer);
   return SplitIndexVec{buffer, count, count};
 }
 
@@ -41,13 +41,7 @@ inline bool TabIsSplit(void* tab) {
   return reinterpret_cast<Fn>(
       VirtualFunction(tab, edge155::off::TABMODEL_vtbl_IsSplit))(tab);
 }
-// Fills `outOptionalSplitId`, a 24-byte optional<SplitTabId>: the Token @0, its
-// has-value bool @0x10.
-inline void TabGetSplit(void* tab, void* outOptionalSplitId) {
-  using Fn = void(__fastcall*)(void*, void*);
-  reinterpret_cast<Fn>(VirtualFunction(
-      tab, edge155::off::TABMODEL_vtbl_GetSplit))(tab, outOptionalSplitId);
-}
+// A 24-byte optional<SplitTabId>: the Token @0, its has-value bool @0x10.
 struct OptionalSplitId {
   uint8_t token[16];
   uint8_t hasValue;
@@ -55,7 +49,9 @@ struct OptionalSplitId {
 };
 inline OptionalSplitId TabSplitId(void* tab) {
   OptionalSplitId splitId = {};
-  TabGetSplit(tab, &splitId);
+  using Fn = void(__fastcall*)(void*, void*);
+  reinterpret_cast<Fn>(VirtualFunction(
+      tab, edge155::off::TABMODEL_vtbl_GetSplit))(tab, &splitId);
   return splitId;
 }
 inline bool IsSameSplit(void* tab, void* otherTab) {
@@ -70,12 +66,6 @@ inline bool IsSameSplit(void* tab, void* otherTab) {
 inline void* GetSplitData(void* tsm, void* splitId) {
   using Fn = void*(__fastcall*)(void*, void*);
   return Callable<Fn>(edge155::rva::GetSplitData)(tsm, splitId);
-}
-// Fills `outVector`, a 24-byte {data, size, capacity} vector.
-inline void GetTabsAndIndicesInSplit(void* tsm, void* outVector,
-                                     void* splitId) {
-  using Fn = void*(__fastcall*)(void*, void*, void*);
-  Callable<Fn>(edge155::rva::GetTabsAndIndicesInSplit)(tsm, outVector, splitId);
 }
 
 inline void RemoveSplitImpl(void* tsm, void* splitId, int flag) {
@@ -117,7 +107,8 @@ inline void UpdateTabInSplit(void* tsm, void* anchorMember, int newTabIndex,
 // the caller, freed with Edge's allocator when this goes out of scope.
 struct SplitMembers {
   SplitMembers(void* tsm, void* splitId) {
-    GetTabsAndIndicesInSplit(tsm, &list, splitId);
+    using Fn = void*(__fastcall*)(void*, void*, void*);
+    Callable<Fn>(edge155::rva::GetTabsAndIndicesInSplit)(tsm, &list, splitId);
   }
   ~SplitMembers() {
     if (list.data) {
@@ -144,5 +135,18 @@ struct SplitMembers {
     uint64_t capacity = 0;
   } list;
 };
+
+// How many tabs the split of `tsm`'s active tab has; 0 when the active tab is
+// in no split.
+inline int ActiveSplitMemberCount(void* tsm) {
+  void* activeTab = ActiveTab(tsm);
+  const bool isActiveTabInSplit =
+      (activeTab != nullptr) && TabIsSplit(activeTab);
+  if (!isActiveTabInSplit) {
+    return 0;
+  }
+  OptionalSplitId splitId = TabSplitId(activeTab);
+  return splitId.hasValue ? SplitMembers(tsm, splitId.token).Count() : 0;
+}
 
 }  // namespace edgeplus::edge

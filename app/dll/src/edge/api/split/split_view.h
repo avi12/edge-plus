@@ -2,6 +2,7 @@
 // and their pages, its orientation and resize area, and how many panes the
 // active split has.
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include "edge/api/binding.h"
 #include "edge/api/window/browser.h"
@@ -80,6 +81,17 @@ inline void* McvResizeArea(void* mcv) {
 inline void* ContainerWebView(void* container) {
   return Field<void*>(container, edge155::off::CCV_contents_web_view);
 }
+// Make pane `index` the active one, as SetActiveIndex does for two: the view's
+// active index, and the primary flag on that pane's web view alone.
+inline void McvSetActivePane(void* mcv, int index) {
+  Field<int32_t>(mcv, edge155::off::MCV_active_index) = index;
+  const int count = static_cast<int>(McvCount(mcv));
+  for (int i = 0; i < count; i++) {
+    Field<uint8_t>(ContainerWebView(McvContainerAt(mcv, i)),
+                   edge155::off::CWV_primary_flag) = i == index ? 1 : 0;
+  }
+}
+
 inline void* ContainerWebContents(void* container) {
   return Field<void*>(ContainerWebView(container),
                       edge155::off::CWV_web_contents);
@@ -96,21 +108,7 @@ inline void* McvTabStripModel(void* mcv) {
 // only grows, so surplus containers are hidden rather than destroyed.
 inline int McvActiveSplitPanes(void* mcv) {
   void* tsm = McvTabStripModel(mcv);
-  if (!tsm) {
-    return 1;
-  }
-  void* activeTab = ActiveTab(tsm);
-  const bool isActiveTabInSplit =
-      (activeTab != nullptr) && TabIsSplit(activeTab);
-  if (!isActiveTabInSplit) {
-    return 1;
-  }
-  OptionalSplitId optionalSplitId = TabSplitId(activeTab);
-  if (!optionalSplitId.hasValue) {
-    return 1;
-  }
-  const int memberCount = SplitMembers(tsm, optionalSplitId.token).Count();
-  return memberCount < 1 ? 1 : memberCount;
+  return tsm ? std::max(ActiveSplitMemberCount(tsm), 1) : 1;
 }
 
 // Run Edge's own split-view update for `browserView` as if `webContents` just

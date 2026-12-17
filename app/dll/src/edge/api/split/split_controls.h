@@ -90,23 +90,17 @@ inline void WithdrawFromStartingPages(void* controller, void* webContents) {
   Callable<ClosingFn>(edge155::rva::StartingPageNotifierImpl_OnTabClosing)(
       notifier, webContents);
 }
-// What a pane's hover runs: show the bar of the container showing
-// `webContents`, hide the rest.
-inline bool SplitWindowControllerShowControlButton(void* controller,
-                                                   void* webContents) {
-  using Fn = bool(__fastcall*)(void*, void*);
-  return Callable<Fn>(edge155::rva::SplitWindowController_ShowControlButton)(
-      controller, webContents);
-}
-
-// Run the hover's effect for the pane showing `webContents` directly (the test
-// channel's stand-in for a real mouse-enter, which needs the real cursor).
+// Run a pane's hover directly for the pane showing `webContents` (the test
+// channel's stand-in for a real mouse-enter, which needs the real cursor): show
+// the bar of its container, hide the rest.
 inline bool ShowControlButtonFor(void* browser, void* webContents) {
-  void* controller = SplitWindowControllerFor(browser);
+  const void* controller = SplitWindowControllerFor(browser);
   if (!controller) {
     return false;
   }
-  return SplitWindowControllerShowControlButton(controller, webContents);
+  using Fn = bool(__fastcall*)(const void*, void*);
+  return Callable<Fn>(edge155::rva::SplitWindowController_ShowControlButton)(
+      controller, webContents);
 }
 
 }  // namespace edgeplus::edge
