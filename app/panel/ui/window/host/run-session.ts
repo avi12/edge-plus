@@ -5,6 +5,9 @@ import { runWindow } from "winui-svelte/window";
 import type { Panel } from "./panel.svelte.ts";
 import { startSession } from "./session.ts";
 
+// The window's one start: WinUI's loop on this thread, then the session with
+// the core (session.ts). The bundled worker and ui/dev/hot-window.ts both call it.
+
 interface RunSessionOptions {
   link: MessagePort;
   onStart?: () => void;

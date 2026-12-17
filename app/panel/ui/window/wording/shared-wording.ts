@@ -2,6 +2,10 @@ import type { EdgeBuild, Feature, SwitchKey } from "#src/protocol.g.ts";
 
 import shared from "./shared-wording.json" with { type: "json" };
 
+// The sentences the window and the core both say (shared-wording.json, which
+// the core's toast reads too): feature titles and the paused-build notice.
+// Every other word the window shows is in its .svelte markup.
+
 const EDGE_PLACEHOLDER = "{edge}";
 const LEAD_PLACEHOLDER = "{lead}";
 const TITLES_PLACEHOLDER = "{titles}";

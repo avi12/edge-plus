@@ -3,6 +3,9 @@ import { elementRef } from "winui-svelte";
 import type { ElementRef } from "winui-svelte";
 import type { UIElement } from "winui-svelte/bindings/microsoft/ui/xaml/UIElement";
 
+// A card's title names the control at its end (automationLabeledBy): the
+// card provides the reference through context and its CardTitle fills it.
+
 export type CardLabel = ElementRef<UIElement>;
 
 const cardLabelContext = Symbol("card label");
