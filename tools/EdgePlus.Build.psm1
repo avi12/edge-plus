@@ -16,17 +16,10 @@ function Get-ReleaseFolder {
     return Join-Path (Get-RepoRoot) 'out\release'
 }
 
-# What actually builds the C++ tree, and so the only description of how it is
-# compiled.
-function Get-BuildScriptPath {
-    [OutputType([string])]
-    param()
-    return Join-Path (Get-RepoRoot) 'app\dll\edgeplus-split.buildscript'
-}
-
-# A tool that needs a compiler flag reads it from the buildscript instead of
-# keeping a copy that drifts. The format is INI-shaped: `[section]`, then
-# `key = value`.
+# A tool that needs a compiler flag reads it from the buildscript (what actually
+# builds the C++ tree, and so the only description of how it is compiled)
+# instead of keeping a copy that drifts. The format is INI-shaped: `[section]`,
+# then `key = value`.
 function Get-BuildSetting {
     [OutputType([string])]
     param(
@@ -36,7 +29,7 @@ function Get-BuildSetting {
         [string] $key
     )
     [bool] $isInSection = $false
-    foreach ($line in Get-Content (Get-BuildScriptPath)) {
+    foreach ($line in Get-Content (Join-Path (Get-RepoRoot) 'app\dll\edgeplus-split.buildscript')) {
         [string] $text = $line.Trim()
         [bool] $isSkippable = -not $text -or $text.StartsWith('#')
         if ($isSkippable) {
@@ -79,26 +72,6 @@ function Get-VcVarsPath {
         throw "$installation has no C++ toolset (no $vcvars). Install the Desktop C++ workload."
     }
     return $vcvars
-}
-
-# A tool of the newest installed Windows SDK (makeappx, signtool).
-function Find-SdkTool {
-    [OutputType([string])]
-    param(
-        [Parameter(Mandatory)]
-        [string] $name
-    )
-    $newestSdk = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\10.*\x64" -Directory |
-        Sort-Object { [version]$_.Parent.Name } -Descending |
-        Select-Object -First 1
-    if (-not $newestSdk) {
-        throw 'No Windows SDK found; install the Windows 10/11 SDK.'
-    }
-    [string] $tool = Join-Path $newestSdk.FullName "$name.exe"
-    if (-not (Test-Path $tool)) {
-        throw "$tool is missing; reinstall the Windows SDK."
-    }
-    return $tool
 }
 
 function Invoke-Checked {
@@ -170,6 +143,6 @@ function Build-ReleaseExe {
     return Join-Path $panel 'src-tauri\target\release\edgeplus.exe'
 }
 
-Export-ModuleMember -Function Get-RepoRoot, Get-ReleaseFolder, Get-BuildScriptPath, Get-BuildSetting,
-    Get-VcVarsPath, Find-SdkTool, Invoke-Checked, Write-Step, Get-CargoManifestPath, Get-ProductVersion,
-    Set-ProductVersion, Build-ReleaseExe
+Export-ModuleMember -Function Get-RepoRoot, Get-ReleaseFolder, Get-BuildSetting, Get-VcVarsPath,
+    Invoke-Checked, Write-Step, Get-CargoManifestPath, Get-ProductVersion, Set-ProductVersion,
+    Build-ReleaseExe

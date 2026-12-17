@@ -29,8 +29,6 @@
 .EXAMPLE
   pwsh tools\Release.ps1 -Version 0.4.0 -NotesFile $env:TEMP\notes-0.4.0.md
 #>
-using module .\EdgePlus.Build.psm1
-
 param(
     [Parameter(Mandatory)]
     [ValidatePattern('^\d+\.\d+\.\d+$')]
