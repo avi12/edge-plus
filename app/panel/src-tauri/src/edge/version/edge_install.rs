@@ -13,7 +13,7 @@ use edge_native::Hive;
 
 use crate::edge::version::file_version::FileVersion;
 
-pub(crate) const SIMULATED_DIRECTORY_VARIABLE: &str = "EDGEPLUS_SIMULATE_EDGE_DIR";
+const SIMULATED_DIRECTORY_VARIABLE: &str = "EDGEPLUS_SIMULATE_EDGE_DIR";
 pub(crate) const LAUNCHER_NAME: &str = "msedge.exe";
 /// The key's default value is the launcher's path.
 const APP_PATHS_KEY: &str = r"SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe";
