@@ -10,13 +10,11 @@ use std::sync::{Mutex, MutexGuard};
 
 use serde::{Deserialize, Deserializer, Serialize};
 
-use crate::platform::paths;
+use crate::platform::{json_text, paths};
 
 mod theming;
 
 pub(crate) use crate::platform::settings::theming::{ColorMode, ThemeEntry, ThemeSource, Theming};
-
-const BYTE_ORDER_MARK: char = '\u{feff}';
 
 /// Held by every load-change-save-apply sequence, so the window's actions and
 /// the background watchers never interleave on the file or on the DLL.
@@ -270,8 +268,7 @@ impl Settings {
     /// PowerShell 5 starts with one.
     #[must_use]
     pub(crate) fn parse(text: &str) -> Self {
-        let text = text.strip_prefix(BYTE_ORDER_MARK).unwrap_or(text);
-        serde_json::from_str(text).unwrap_or_default()
+        json_text::parse(text).unwrap_or_default()
     }
 
     #[must_use]

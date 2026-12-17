@@ -9,6 +9,7 @@ use zip::ZipArchive;
 use zip::result::ZipError;
 use zip::write::{SimpleFileOptions, ZipWriter};
 
+use crate::platform::json_text;
 use crate::themes::package::manifest::{Manifest, Version};
 use crate::themes::package::schema::{self, SchemaError};
 use crate::ui::wording;
@@ -35,7 +36,6 @@ const PNG_WIDTH_OFFSET: usize = 16;
 const PNG_HEIGHT_OFFSET: usize = 20;
 const PNG_HEADER_LENGTH: usize = 24;
 const JPEG_MAGIC: &[u8] = &[0xff, 0xd8, 0xff];
-const UTF8_BYTE_ORDER_MARK: &[u8] = &[0xef, 0xbb, 0xbf];
 
 /// Why a theme's files could not be used.
 #[derive(Debug, thiserror::Error)]
@@ -180,8 +180,7 @@ fn read_manifest_object(archive: &mut Archive<'_>) -> ThemeFileResult<Map<String
 
 fn manifest_bytes(archive: &mut Archive<'_>) -> ThemeFileResult<Vec<u8>> {
     let bytes = read_entry(archive, MANIFEST_NAME, MAX_IMAGE_BYTES)?;
-    let text = bytes.strip_prefix(UTF8_BYTE_ORDER_MARK).unwrap_or(&bytes);
-    Ok(text.to_vec())
+    Ok(json_text::without_byte_order_mark(&bytes).to_vec())
 }
 
 /// Only the image sizes: for a theme Edge installs itself (a store theme),

@@ -8,6 +8,7 @@ use std::io::{Cursor, Read};
 use serde_json::Value;
 use zip::ZipArchive;
 
+use crate::platform::json_text;
 use crate::themes::package::extension_id;
 use crate::themes::package::protobuf::{self, Field, FieldNumber};
 use crate::themes::package::theme_manifest::{
@@ -168,8 +169,7 @@ fn localized_message(zip_bytes: &[u8], manifest: &Value, key: &str) -> Option<St
         .ok()?
         .read_to_string(&mut messages)
         .ok()?;
-    let text = messages.strip_prefix('\u{feff}').unwrap_or(&messages);
-    let messages: Value = serde_json::from_str(text).ok()?;
+    let messages: Value = json_text::parse(&messages).ok()?;
     let (_, entry) = messages
         .as_object()?
         .iter()
@@ -187,8 +187,7 @@ fn read_manifest(zip_bytes: &[u8]) -> ThemeFileResult<Value> {
     manifest
         .read_to_string(&mut text)
         .map_err(|_| invalid(wording::BAD_CRX_MANIFEST))?;
-    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
-    serde_json::from_str(text).map_err(|_| invalid(wording::BAD_CRX_MANIFEST))
+    json_text::parse(&text).map_err(|_| invalid(wording::BAD_CRX_MANIFEST))
 }
 
 fn first(fields: &[Field], number: impl FieldNumber) -> Option<Field> {
