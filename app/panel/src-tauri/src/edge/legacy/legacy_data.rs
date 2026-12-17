@@ -89,32 +89,13 @@ fn copy_into(
 
 #[cfg(test)]
 mod tests {
-    use std::path::PathBuf;
-
     use crate::edge::legacy::legacy_data::*;
+    use crate::platform::test_folder::TestFolder;
 
     const SETTINGS: &str = "settings.json";
     const SKIPPED_DLL: &str = "fixedge-split.dll";
     const SKIPPED_CONFIG: &str = "fixedge-config.bin";
     const SKIPPED: [&str; 2] = [SKIPPED_DLL, SKIPPED_CONFIG];
-
-    /// Folders under a throwaway temp root, never the real data folder.
-    struct TempRoot(PathBuf);
-
-    impl TempRoot {
-        fn new(name: &str) -> Self {
-            Self(std::env::temp_dir().join(format!(
-                "edgeplus-legacy-data-{name}-{}",
-                std::process::id()
-            )))
-        }
-    }
-
-    impl Drop for TempRoot {
-        fn drop(&mut self) {
-            let _ = fs::remove_dir_all(&self.0);
-        }
-    }
 
     fn write(folder: &Path, name: &str, contents: &str) {
         fs::create_dir_all(folder).expect("create the folder");
@@ -123,9 +104,9 @@ mod tests {
 
     #[test]
     fn carries_an_old_install() {
-        let temp = TempRoot::new("carries");
-        let legacy = temp.0.join("a-old");
-        let root = temp.0.join("a-new");
+        let temp = TestFolder::new("legacy-data-carries");
+        let legacy = temp.join("a-old");
+        let root = temp.join("a-new");
         write(&legacy, SETTINGS, "{\"features\":1}");
         write(&legacy, "reading-themes.bin", "bin");
         write(&legacy, SKIPPED_DLL, "dll");
@@ -162,9 +143,9 @@ mod tests {
 
     #[test]
     fn leaves_a_new_install_alone() {
-        let temp = TempRoot::new("leaves");
-        let legacy = temp.0.join("b-old");
-        let root = temp.0.join("b-new");
+        let temp = TestFolder::new("legacy-data-leaves");
+        let legacy = temp.join("b-old");
+        let root = temp.join("b-new");
         write(&legacy, SETTINGS, "old");
         write(&root, SETTINGS, "new");
 
@@ -184,10 +165,10 @@ mod tests {
 
     #[test]
     fn does_nothing_without_an_old_folder() {
-        let temp = TempRoot::new("nothing");
-        let root = temp.0.join("c-new");
+        let temp = TestFolder::new("legacy-data-nothing");
+        let root = temp.join("c-new");
 
-        let is_carried = carry(&temp.0.join("c-old"), &root, SETTINGS, &SKIPPED);
+        let is_carried = carry(&temp.join("c-old"), &root, SETTINGS, &SKIPPED);
 
         assert!(!is_carried && !root.exists(), "no old folder, no new one");
     }

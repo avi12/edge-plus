@@ -24,6 +24,7 @@ fn upper_hex(bytes: &[u8]) -> String {
 
 #[cfg(test)]
 mod tests {
+    use crate::platform::test_folder::TestFolder;
     use crate::setup::update_digest::*;
 
     fn digest(contents: &str) -> String {
@@ -32,7 +33,8 @@ mod tests {
 
     #[test]
     fn checks_a_digest() {
-        let file = std::env::temp_dir().join(format!("edgeplus-digest-{}", std::process::id()));
+        let folder = TestFolder::new("digest");
+        let file = folder.join("build");
         std::fs::write(&file, "new build").expect("write the file");
         let checks = [
             (digest("new build"), true, "the contents' digest"),
@@ -50,6 +52,5 @@ mod tests {
                 "{why}"
             );
         }
-        let _ = std::fs::remove_file(&file);
     }
 }

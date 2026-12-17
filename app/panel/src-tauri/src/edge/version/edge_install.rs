@@ -58,14 +58,13 @@ mod tests {
     use std::fs;
 
     use crate::edge::version::edge_install::*;
+    use crate::platform::test_folder::TestFolder;
 
     /// The seam: a fake install folder holding any versioned msedge.exe.
     /// Needs edge-native (file versions).
     #[test]
     fn the_installed_build_is_the_launchers_version() {
-        let folder =
-            std::env::temp_dir().join(format!("edgeplus-fake-edge-{}", std::process::id()));
-        fs::create_dir_all(&folder).expect("create the fake install");
+        let folder = TestFolder::new("fake-edge");
         let system = std::env::var_os("SystemRoot").expect("SystemRoot");
         let notepad = Path::new(&system).join("System32").join("notepad.exe");
         fs::copy(notepad, folder.join(LAUNCHER_NAME)).expect("copy a versioned exe");
@@ -74,8 +73,7 @@ mod tests {
         // through a version shim (6.2) that a copy outside it does not get.
         let launcher = FileVersion::of(&folder.join(LAUNCHER_NAME));
         let missing = installed_build(Some(&folder.join("nothing-here")));
-        let installed = installed_build(Some(&folder));
-        let _ = fs::remove_dir_all(&folder);
+        let installed = installed_build(Some(folder.path()));
 
         assert!(
             launcher.is_some_and(|version| version.build > 0),

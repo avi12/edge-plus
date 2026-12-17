@@ -183,13 +183,12 @@ fn collect_files(folder: &Path, files: &mut Vec<PathBuf>) -> io::Result<()> {
 
 #[cfg(test)]
 mod tests {
+    use crate::platform::test_folder::TestFolder;
     use crate::themes::theme_watch::*;
 
     #[test]
     fn a_theme_fingerprint_follows_its_files_and_is_none_when_gone() {
-        let root =
-            std::env::temp_dir().join(format!("edgeplus-theme-watch-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        let root = TestFolder::new("theme-watch");
         fs::create_dir_all(root.join("images")).expect("folder");
         fs::write(root.join("manifest.json"), "{}").expect("manifest");
         let before = fingerprint(&root).expect("a folder has a fingerprint");

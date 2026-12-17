@@ -11,3 +11,5 @@ pub(crate) mod settings;
 
 #[path = "shared.g.rs"]
 pub(crate) mod shared;
+#[cfg(test)]
+pub(crate) mod test_folder;

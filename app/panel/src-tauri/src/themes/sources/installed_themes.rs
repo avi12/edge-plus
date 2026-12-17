@@ -196,6 +196,7 @@ fn read_messages(version_folder: &Path, manifest: Option<&Value>) -> Option<Valu
 
 #[cfg(test)]
 mod tests {
+    use crate::platform::test_folder::TestFolder;
     use crate::themes::sources::installed_themes::*;
 
     fn json(text: &str) -> Value {
@@ -280,8 +281,7 @@ mod tests {
     // Needs edge_user_data::read_json, which another part of the rewrite fills.
     #[test]
     fn a_scan_lists_installed_themes() {
-        let root = std::env::temp_dir().join(format!("edgeplus-themes-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&root);
+        let root = TestFolder::new("themes");
         let profile = root.join("Default");
         let id = "a".repeat(extension_id::LENGTH);
         let other = "b".repeat(extension_id::LENGTH);
@@ -300,7 +300,6 @@ mod tests {
         fs::write(plain.join(MANIFEST_NAME), r#"{"name":"Tool"}"#).expect("manifest");
 
         let themes = scan(&root);
-        fs::remove_dir_all(&root).expect("clean up");
         assert_eq!(1, themes.len(), "only the theme is listed");
         assert_eq!(
             InstalledTheme {

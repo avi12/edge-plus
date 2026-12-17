@@ -165,25 +165,18 @@ mod tests {
 
     use zip::ZipArchive;
 
+    use crate::platform::test_folder::TestFolder;
     use crate::themes::package::theme_manifest::MANIFEST_NAME;
     use crate::themes::package::theme_manifest::tests::zip_of;
     use crate::themes::package::theme_packer::*;
 
     const PNG: &[u8] = &[0x89, b'P', b'N', b'G', 1, 2, 3];
 
-    fn temporary_folder(purpose: &str) -> PathBuf {
-        let folder =
-            std::env::temp_dir().join(format!("edgeplus-{purpose}-{}", std::process::id()));
-        let _ = fs::remove_dir_all(&folder);
-        fs::create_dir_all(&folder).expect("temporary folder");
-        folder
-    }
-
     const KEY_NAME_DIGITS: usize = 16;
 
     #[test]
     fn a_packed_folder_reads_back_signed_and_stable() {
-        let root = temporary_folder("pack");
+        let root = TestFolder::new("pack");
         let theme = root.join("theme");
         fs::create_dir_all(theme.join("images")).expect("folder");
         fs::write(
@@ -244,12 +237,11 @@ mod tests {
             .read_to_end(&mut image)
             .expect("image");
         assert_eq!(PNG, image);
-        fs::remove_dir_all(root).expect("clean up");
     }
 
     #[test]
     fn a_zip_packs_like_a_folder() {
-        let root = temporary_folder("zip");
+        let root = TestFolder::new("zip");
         let zip_path = root.join("theme.zip");
         fs::write(
             &zip_path,
@@ -264,7 +256,6 @@ mod tests {
             "2.0.0.1", packed.version,
             "a short version is padded to three parts"
         );
-        fs::remove_dir_all(root).expect("clean up");
     }
 
     #[test]
