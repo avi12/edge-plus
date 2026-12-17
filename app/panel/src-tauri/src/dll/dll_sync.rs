@@ -6,7 +6,6 @@
 //! no feature is left, a loaded copy unloads. A simulation (`edge_install`)
 //! never touches Edge.
 
-use std::thread;
 use std::time::Duration;
 
 use crate::dll::config_wire::DllConfig;
@@ -15,12 +14,13 @@ use crate::edge::edge_watch;
 use crate::edge::legacy::legacy_install;
 use crate::edge::version::{edge_install, edge_support};
 use crate::platform::paths;
+use crate::platform::service::poll_thread;
 use crate::platform::settings::{self, Features, Settings};
 
-const UNLOAD_POLLS: u32 = 40;
-const UNLOAD_POLL_INTERVAL: Duration = Duration::from_millis(100);
-const LOAD_POLLS: u32 = 30;
-const LOAD_POLL_INTERVAL: Duration = Duration::from_millis(100);
+/// Also how long `legacy_install` waits for the pre-rename DLL.
+pub(crate) const UNLOAD_TIMEOUT: Duration = Duration::from_secs(4);
+const LOAD_TIMEOUT: Duration = Duration::from_secs(3);
+pub(crate) const POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 /// Which browser processes an apply may inject into.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -131,12 +131,7 @@ fn injectable_browser_pids() -> Vec<u32> {
 }
 
 fn wait_for_load() {
-    for _ in 0..LOAD_POLLS {
-        if dll_channel::is_loaded() {
-            return;
-        }
-        thread::sleep(LOAD_POLL_INTERVAL);
-    }
+    poll_thread::wait_until(LOAD_TIMEOUT, POLL_INTERVAL, dll_channel::is_loaded);
 }
 
 /// Takes the DLL out of every Edge, which puts back what it changed. The
@@ -151,13 +146,9 @@ pub(crate) fn revert() {
 }
 
 fn wait_for_unload() {
-    for _ in 0..UNLOAD_POLLS {
-        let is_gone = edge_native::pids_with_module(paths::SPLIT_DLL_NAME).is_empty();
-        if is_gone {
-            return;
-        }
-        thread::sleep(UNLOAD_POLL_INTERVAL);
-    }
+    poll_thread::wait_until(UNLOAD_TIMEOUT, POLL_INTERVAL, || {
+        edge_native::pids_with_module(paths::SPLIT_DLL_NAME).is_empty()
+    });
 }
 
 /// A config file that cannot be written (a full disk, a locked folder) still

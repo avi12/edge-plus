@@ -1,9 +1,30 @@
-//! A watcher's thread: runs `first` once, then `poll` every interval until it
-//! is stopped.
+//! Polling, for what Windows and Edge give no event for: a watcher's thread
+//! (runs `first` once, then `poll` every interval until it is stopped) and a
+//! bounded wait on the calling thread.
 
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
+
+/// Checks `is_done` every `interval` for up to `timeout`; false when it never
+/// came true.
+pub(crate) fn wait_until(
+    timeout: Duration,
+    interval: Duration,
+    mut is_done: impl FnMut() -> bool,
+) -> bool {
+    let polls = timeout
+        .as_millis()
+        .checked_div(interval.as_millis())
+        .unwrap_or_default();
+    for _ in 0..polls {
+        if is_done() {
+            return true;
+        }
+        thread::sleep(interval);
+    }
+    false
+}
 
 pub(crate) struct PollThread {
     stop: Sender<()>,

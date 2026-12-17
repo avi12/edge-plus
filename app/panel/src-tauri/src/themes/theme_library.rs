@@ -10,6 +10,7 @@ use crate::dll::{dll_channel, dll_sync, dll_wear, theme_hold};
 use crate::edge::edge_user_data;
 use crate::platform::actions::action_error::{ActionError, ActionResult};
 use crate::platform::actions::panel_log;
+use crate::platform::service::poll_thread;
 use crate::platform::settings::{self, ColorMode, Settings, ThemeEntry, ThemeSource, Theming};
 use crate::themes::package::crx;
 use crate::themes::sources::installed_themes::{self, InstalledTheme};
@@ -21,11 +22,10 @@ mod local_themes;
 
 pub(crate) use crate::themes::theme_library::local_themes::{add_local, refresh_local};
 
-/// Short, so the new theme is on screen for as short a time as can be: it is
-/// put back the moment Edge reports wearing it.
 /// How long a removal waits for Edge to move off the theme before uninstalling it.
 const LEAVE_THEME_WAIT: Duration = Duration::from_secs(3);
-const INSTALL_WATCH_INTERVAL: Duration = Duration::from_millis(25);
+/// Short, so the uninstall follows the moment Edge reports leaving the theme.
+const LEAVE_THEME_POLL_INTERVAL: Duration = Duration::from_millis(25);
 const RENAME_WATCH_POLLS: u32 = 60;
 const RENAME_WATCH_INTERVAL: Duration = Duration::from_millis(500);
 
@@ -245,14 +245,9 @@ fn change(edit: impl FnOnce(&mut Theming)) -> ActionResult<()> {
 /// the removed theme, so it is never worn for the instant between.
 fn uninstall_once_not_worn(id: &str) -> ActionResult<()> {
     if dll_channel::is_loaded() {
-        let polls = LEAVE_THEME_WAIT.as_millis() / INSTALL_WATCH_INTERVAL.as_millis();
-        for _ in 0..polls {
-            let is_not_worn = worn_theme_id().as_deref() != Some(id);
-            if is_not_worn {
-                break;
-            }
-            thread::sleep(INSTALL_WATCH_INTERVAL);
-        }
+        poll_thread::wait_until(LEAVE_THEME_WAIT, LEAVE_THEME_POLL_INTERVAL, || {
+            worn_theme_id().as_deref() != Some(id)
+        });
     }
     external_extensions::uninstall(id)?;
     Ok(())

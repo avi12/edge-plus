@@ -5,21 +5,18 @@
 //! the old DLL is gone before the new one comes in (two would hook the same
 //! code twice) and the settings are in place before the window reads them.
 
-use std::thread;
-use std::time::Duration;
-
+use crate::dll::dll_sync::{POLL_INTERVAL, UNLOAD_TIMEOUT};
 use crate::edge::legacy::legacy_data;
 use crate::edge::version::edge_install;
 use crate::platform::actions::panel_log;
 use crate::platform::paths;
+use crate::platform::service::poll_thread;
 
 const DATA_FOLDER_NAME: &str = "FixEdge";
 const DLL_NAME: &str = "fixedge-split.dll";
 /// Files the old install left that nothing reads any more.
 const UNUSED_FILES: [&str; 2] = [DLL_NAME, "fixedge-config.bin"];
 const UNLOAD_EVENT: &str = r"Local\fixedge-split-unload";
-const UNLOAD_POLLS: u32 = 40;
-const UNLOAD_POLL_INTERVAL: Duration = Duration::from_millis(100);
 
 pub(crate) fn run() {
     if edge_install::is_simulated() {
@@ -38,11 +35,11 @@ pub(crate) fn is_dll_loaded_in(pid: u32) -> bool {
 
 fn eject_dll() {
     edge_native::signal_event(UNLOAD_EVENT);
-    for _ in 0..UNLOAD_POLLS {
-        if edge_native::pids_with_module(DLL_NAME).is_empty() {
-            return;
-        }
-        thread::sleep(UNLOAD_POLL_INTERVAL);
+    let is_unloaded = poll_thread::wait_until(UNLOAD_TIMEOUT, POLL_INTERVAL, || {
+        edge_native::pids_with_module(DLL_NAME).is_empty()
+    });
+    if is_unloaded {
+        return;
     }
     // The event exists exactly while the DLL is live. Without it a module still
     // mapped is a leftover whose hooks are gone, which only needs freeing.
