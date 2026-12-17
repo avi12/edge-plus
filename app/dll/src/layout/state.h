@@ -22,6 +22,12 @@ static_assert(std::tuple_size_v<SplitKey> ==
                   edge155::off::TABVIEW_split_token_size,
               "a tab view holds the same SplitTabId token");
 
+inline SplitKey KeyOf(const uint8_t* token) {
+  SplitKey key{};
+  std::memcpy(key.data(), token, key.size());
+  return key;
+}
+
 inline std::map<SplitKey, Node>& Trees() {
   static std::map<SplitKey, Node> trees;
   return trees;
@@ -46,9 +52,7 @@ inline std::optional<SplitKey> ShownSplit(void* mcv) {
   if (!splitId.hasValue) {
     return std::nullopt;
   }
-  SplitKey key{};
-  std::memcpy(key.data(), splitId.token, key.size());
-  return key;
+  return KeyOf(splitId.token);
 }
 
 // The split most recently laid out: the target of a directional-add command,
@@ -94,9 +98,7 @@ inline const Node* TreeFor(void* mcv) {
 // The tree of the split whose SplitTabId token is `token`, shown or not; null
 // while it has none of its own (a flat split).
 inline const Node* TreeOfSplit(const uint8_t* token) {
-  SplitKey key{};
-  std::memcpy(key.data(), token, key.size());
-  const auto entry = Trees().find(key);
+  const auto entry = Trees().find(KeyOf(token));
   return entry == Trees().end() ? nullptr : &entry->second;
 }
 

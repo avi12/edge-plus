@@ -93,8 +93,7 @@ inline constinit Listing g_listing;
 // A tab in any split cannot take the page's pane, save the split's first
 // member, which Edge offers to copy into the pane ("Left tab").
 inline bool IsLeftOutOfOffer(const Listing& listing, void* tab) {
-  split_data::OptionalSplitId pageSplit = {};
-  edge::TabGetSplit(listing.pageTab, &pageSplit);
+  edge::OptionalSplitId pageSplit = edge::TabSplitId(listing.pageTab);
   if (!pageSplit.hasValue) {
     return false;
   }

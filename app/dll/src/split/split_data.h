@@ -3,10 +3,13 @@
 // so Edge feeds and controls every pane; split_view_detours.h renders them.
 // UI thread only.
 #pragma once
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
+#include <span>
 #include "edge/api/binding.h"
 #include "edge/api/split/split_model.h"
+#include "edge/api/split/split_view.h"
 #include "edge/api/tabs/tab_strip.h"
 
 namespace edgeplus::split_data {
@@ -92,12 +95,19 @@ inline bool SafeAddToSplit(void* tsm, void* outId, void* splitId,
   }
 }
 
-// optional<SplitTabId>: base::Token (16) at +0, bool has_value at +0x10.
-struct OptionalSplitId {
-  uint8_t token[16];
-  uint8_t hasValue;
-  uint8_t padding[7];
-};
+// AddToSplitImpl as a new split: the tabs at `memberIndices` (sorted here, as
+// Edge wants them) under a fresh id, anchored on the first. The id it gets goes
+// to `outId`.
+inline bool AddAsNewSplit(void* tsm, std::span<int> memberIndices, void* visual,
+                          void* outId) {
+  std::sort(memberIndices.begin(), memberIndices.end());
+  uint8_t splitId[16] = {};
+  edge::CreateRandomToken(splitId);
+  edge::SplitIndexVec splitIndices = edge::MakeIndexVec(memberIndices);
+  return SafeAddToSplit(tsm, outId, splitId, &splitIndices,
+                        memberIndices.front(), visual,
+                        AddToSplitFlag::kNewSplit);
+}
 
 // SplitTabVisualData is 16 bytes, {int layout @+0, double ratio @+8}; zeroed
 // with an even ratio it is what Edge's default ctor builds.
@@ -150,8 +160,7 @@ inline void RestoreLinkMode(void* tsm, void* newSplitToken,
 }
 
 inline bool IsLinkModeOn(void* tsm, void* splitTab) {
-  OptionalSplitId split = {};
-  edge::TabGetSplit(splitTab, &split);
+  edge::OptionalSplitId split = edge::TabSplitId(splitTab);
   void* splitData =
       split.hasValue ? edge::GetSplitData(tsm, split.token) : nullptr;
   return (splitData != nullptr) &&
@@ -159,9 +168,13 @@ inline bool IsLinkModeOn(void* tsm, void* splitTab) {
 }
 
 inline int MemberCountOf(void* tsm, void* tab) {
-  OptionalSplitId split = {};
-  edge::TabGetSplit(tab, &split);
+  edge::OptionalSplitId split = edge::TabSplitId(tab);
   return split.hasValue ? edge::SplitMembers(tsm, split.token).Count() : 0;
+}
+
+// `mcv` (null when unknown) shows a split of more than Edge's two panes.
+inline bool IsGrownSplit(void* mcv) {
+  return (mcv != nullptr) && edge::McvActiveSplitPanes(mcv) > kMinSplitMembers;
 }
 
 inline bool IsFreeTab(void* tab, void* active) {

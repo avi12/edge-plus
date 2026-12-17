@@ -5,15 +5,41 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <span>
 #include <vector>
 #include "edge/api/split/split_model.h"
 #include "edge/api/tabs/tab_strip.h"
+#include "layout/state.h"
 #include "split/split_data.h"
 #include "split/split_create.h"
 
 namespace edgeplus::split_data {
+
+// Each tab's strip index once a dissolve has moved them; false if one is gone.
+inline bool IndicesAfterDissolve(void* root, std::span<void* const> tabs,
+                                 std::span<int, kMemberBufferSize> outIndices) {
+  for (size_t i = 0; i < tabs.size(); i++) {
+    outIndices[i] = edge::GetIndexOfTabRecursive(root, tabs[i]);
+    const bool isLost = outIndices[i] < 0;
+    if (isLost) {
+      Log("[split] lost tab %zu of %zu after the dissolve", i, tabs.size());
+      return false;
+    }
+  }
+  return true;
+}
+
+// The tabs at `memberIndices` split again under a fresh id, as they were.
+inline bool Resplit(void* tsm, std::span<int> memberIndices,
+                    SplitSettings& settings) {
+  uint8_t outId[16] = {};
+  const bool isAdded =
+      AddAsNewSplit(tsm, memberIndices, settings.visual, outId);
+  if (isAdded) {
+    RestoreLinkMode(tsm, outId, settings);
+  }
+  return isAdded;
+}
 
 // Add `newTab` (a TabModel*; null: a free background tab) to the active split,
 // or make a 2-pane split if the active tab is not in one. Edge has no append
@@ -29,8 +55,7 @@ inline bool GrowSplit(void* tsm, void* newTab = nullptr) {
     Log("[grow] tsm=%p root=%p active=%p", tsm, root, active);
     return false;
   }
-  OptionalSplitId split = {};
-  edge::TabGetSplit(active, &split);
+  edge::OptionalSplitId split = edge::TabSplitId(active);
   if (!split.hasValue) {
     Log("[grow] active tab not split yet - creating a 2-pane split");
     if (newTab) {
@@ -51,7 +76,7 @@ inline bool GrowSplit(void* tsm, void* newTab = nullptr) {
   for (int i = 0; i < memberCount; i++) {
     memberTabs[i] = members.TabAt(i);
   }
-  const SplitSettings settings = ReadSettings(tsm, split.token);
+  SplitSettings settings = ReadSettings(tsm, split.token);
 
   if (!newTab) {
     const int freeTabIndex = FindFreeTab(tsm, root, active);
@@ -73,48 +98,23 @@ inline bool GrowSplit(void* tsm, void* newTab = nullptr) {
 
   // Dissolving moves tabs: every index is re-resolved after it.
   edge::RemoveSplitImpl(tsm, split.token, kTransactionalRemove);
-  int memberIndices[kMemberBufferSize + 1];
-  int indexCount = 0;
-  for (int i = 0; i < memberCount; i++) {
-    const int memberIndex = edge::GetIndexOfTabRecursive(root, memberTabs[i]);
-    const bool isMemberFound = memberIndex >= 0;
-    if (!isMemberFound) {
-      Log("[grow] lost member %d after remove", i);
-      return false;
-    }
-    memberIndices[indexCount] = memberIndex;
-    indexCount++;
-  }
-  const int newTabIndex = edge::GetIndexOfTabRecursive(root, newTab);
-  const bool isNewTabFound = newTabIndex >= 0;
-  if (!isNewTabFound) {
-    Log("[grow] lost new tab after remove");
+  memberTabs[memberCount] = newTab;
+  const int indexCount = memberCount + 1;
+  int memberIndices[kMemberBufferSize];
+  const bool hasEveryTab = IndicesAfterDissolve(
+      root, std::span(memberTabs).first(static_cast<size_t>(indexCount)),
+      memberIndices);
+  if (!hasEveryTab) {
     return false;
   }
-  memberIndices[indexCount] = newTabIndex;
-  indexCount++;
-  std::sort(memberIndices, memberIndices + indexCount);
-  const int anchor = memberIndices[0];
-  uint8_t splitId[16] = {};
-  edge::CreateRandomToken(splitId);
-  uint8_t outId[16] = {};
-  edge::SplitIndexVec splitIndices = edge::MakeIndexVec(
-      std::span(memberIndices).first(static_cast<size_t>(indexCount)));
-  Log("[grow] AddToSplitImpl n=%d anchor=%d (was %d members)", indexCount,
-      anchor, memberCount);
-  uint8_t visual[16] = {};
-  std::memcpy(visual, settings.visual, sizeof(visual));
   // Past two panes the DLL lays them out; Edge faults building a split of
   // more than two members one above the other (AddToSplitImpl).
-  SetLayout(visual, SplitLayout::kColumns);
-  const bool isAdded =
-      SafeAddToSplit(tsm, outId, splitId, &splitIndices, anchor, visual,
-                     AddToSplitFlag::kNewSplit);
-  if (isAdded) {
-    RestoreLinkMode(tsm, outId, settings);
-  }
-  Log("[grow] AddToSplitImpl %s (now %d panes)", isAdded ? "done" : "FAILED",
-      indexCount);
+  SetLayout(settings.visual, SplitLayout::kColumns);
+  const bool isAdded = Resplit(
+      tsm, std::span(memberIndices).first(static_cast<size_t>(indexCount)),
+      settings);
+  Log("[grow] AddToSplitImpl n=%d anchor=%d %s (was %d members)", indexCount,
+      memberIndices[0], isAdded ? "done" : "FAILED", memberCount);
   return isAdded;
 }
 
@@ -141,8 +141,7 @@ inline int ActiveSplitContents(void* tsm,
   if (!active) {
     return 0;
   }
-  OptionalSplitId split = {};
-  edge::TabGetSplit(active, &split);
+  edge::OptionalSplitId split = edge::TabSplitId(active);
   if (!split.hasValue) {
     return 0;
   }
@@ -174,8 +173,7 @@ inline int CloseMember(void* tsm, const void* closingContents,
   if (!hasActiveTab) {
     return 0;
   }
-  OptionalSplitId split = {};
-  edge::TabGetSplit(active, &split);
+  edge::OptionalSplitId split = edge::TabSplitId(active);
   if (!split.hasValue) {
     return 0;
   }
@@ -203,7 +201,7 @@ inline int CloseMember(void* tsm, const void* closingContents,
         activating);
     return 0;
   }
-  const SplitSettings settings = ReadSettings(tsm, split.token);
+  SplitSettings settings = ReadSettings(tsm, split.token);
 
   edge::RemoveSplitImpl(tsm, split.token, kTransactionalRemove);
   const bool isClosing = fate == MemberFate::kClose;
@@ -215,38 +213,20 @@ inline int CloseMember(void* tsm, const void* closingContents,
   const int remaining = memberCount - 1;
   const bool isStillSplit = remaining >= kMinSplitMembers;
   if (isStillSplit) {
+    void* remainingTabs[kMemberBufferSize];
+    std::remove_copy(liveMemberTabs.begin(), liveMemberTabs.end(),
+                     remainingTabs, memberTabs[closing]);
     int memberIndices[kMemberBufferSize];
-    int indexCount = 0;
-    for (int i = 0; i < memberCount; i++) {
-      const bool isClosingMember = i == closing;
-      if (isClosingMember) {
-        continue;
-      }
-      const int memberIndex = edge::GetIndexOfTabRecursive(root, memberTabs[i]);
-      const bool isNotMember = memberIndex < 0;
-      if (isNotMember) {
-        Log("[close] lost member %d after the close", i);
-        return 0;
-      }
-      memberIndices[indexCount] = memberIndex;
-      indexCount++;
-    }
-    std::sort(memberIndices, memberIndices + indexCount);
-    uint8_t splitId[16] = {};
-    edge::CreateRandomToken(splitId);
-    uint8_t outId[16] = {};
-    edge::SplitIndexVec splitIndices = edge::MakeIndexVec(
-        std::span(memberIndices).first(static_cast<size_t>(indexCount)));
-    uint8_t visual[16] = {};
-    std::memcpy(visual, settings.visual, sizeof(visual));
+    const size_t remainingCount = static_cast<size_t>(remaining);
     const bool isResplit =
-        SafeAddToSplit(tsm, outId, splitId, &splitIndices, memberIndices[0],
-                       visual, AddToSplitFlag::kNewSplit);
+        IndicesAfterDissolve(root,
+                             std::span(remainingTabs).first(remainingCount),
+                             memberIndices) &&
+        Resplit(tsm, std::span(memberIndices).first(remainingCount), settings);
     if (!isResplit) {
-      Log("[close] re-split of %d members FAILED", indexCount);
+      Log("[close] re-split of %d members FAILED", remaining);
       return 0;
     }
-    RestoreLinkMode(tsm, outId, settings);
   }
   edge::ActivateTabAt(
       tsm, edge::GetIndexOfTabRecursive(root, memberTabs[activating]));
@@ -262,8 +242,7 @@ inline bool CollapseSplit(void* tsm) {
     Log("[collapse] no active tab");
     return false;
   }
-  OptionalSplitId split = {};
-  edge::TabGetSplit(active, &split);
+  edge::OptionalSplitId split = edge::TabSplitId(active);
   if (!split.hasValue) {
     Log("[collapse] active tab is not in a split");
     return false;
@@ -271,16 +250,6 @@ inline bool CollapseSplit(void* tsm) {
   edge::RemoveSplitImpl(tsm, split.token, kTransactionalRemove);
   Log("[collapse] dissolved split; active tab fills the window");
   return true;
-}
-
-// By value, so splits can be collected before any is dissolved: dissolving one
-// shifts tab indices, but never another's id.
-struct SplitToken {
-  uint8_t bytes[16];
-};
-
-inline bool IsSameToken(const SplitToken& token, const uint8_t* other) {
-  return std::memcmp(token.bytes, other, sizeof(token.bytes)) == 0;
 }
 
 // Dissolve every split of more than two panes into standalone tabs, leaving
@@ -292,32 +261,29 @@ inline int BreakUpGrownSplits(void* tsm) {
     return 0;
   }
   // Collect first, dissolve after: RemoveSplitImpl moves tabs.
-  std::vector<SplitToken> grownSplits;
+  // By value: dissolving one split shifts tab indices, but never another's id.
+  std::vector<SplitKey> grownSplits;
   const int tabCount = edge::TabCount(tsm);
   for (int i = 0; i < tabCount; i++) {
     void* tab = edge::GetTabAtIndexRecursive(root, i);
-    OptionalSplitId split = {};
-    edge::TabGetSplit(tab, &split);
+    edge::OptionalSplitId split = edge::TabSplitId(tab);
     if (!split.hasValue) {
       continue;
     }
-    const bool isSeen = std::any_of(grownSplits.begin(), grownSplits.end(),
-                                    [&](const SplitToken& seen) {
-                                      return IsSameToken(seen, split.token);
-                                    });
+    const SplitKey key = KeyOf(split.token);
+    const bool isSeen =
+        std::ranges::find(grownSplits, key) != grownSplits.end();
     if (isSeen) {
       continue;
     }
     const bool isGrownSplit =
         edge::SplitMembers(tsm, split.token).Count() > kMinSplitMembers;
     if (isGrownSplit) {
-      SplitToken token = {};
-      std::memcpy(token.bytes, split.token, sizeof(token.bytes));
-      grownSplits.push_back(token);
+      grownSplits.push_back(key);
     }
   }
-  for (SplitToken& token : grownSplits) {
-    edge::RemoveSplitImpl(tsm, token.bytes, kTransactionalRemove);
+  for (SplitKey& key : grownSplits) {
+    edge::RemoveSplitImpl(tsm, key.data(), kTransactionalRemove);
   }
   if (!grownSplits.empty()) {
     Log("[breakup] dissolved %zu grown split(s) into tabs", grownSplits.size());

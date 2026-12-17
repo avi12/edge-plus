@@ -75,30 +75,21 @@ inline bool CreateSplitN(void* tsm, int requestedPanes) {
     Log("[createN] not enough free tabs (%d)", memberCount);
     return false;
   }
-  std::sort(memberIndices, memberIndices + memberCount);
-  const int anchor = memberIndices[0];
-  uint8_t splitId[16] = {};
-  edge::CreateRandomToken(splitId);
   uint8_t visual[16] = {};
   SetEvenRatio(visual);
   uint8_t outId[16] = {};
-  edge::SplitIndexVec splitIndices = edge::MakeIndexVec(
-      std::span(memberIndices).first(static_cast<size_t>(memberCount)));
-  Log("[createN] AddToSplitImpl n=%d anchor=%d idx=[%d,%d,%d]", memberCount,
-      anchor, memberIndices[0], memberCount > 1 ? memberIndices[1] : -1,
-      memberCount > 2 ? memberIndices[2] : -1);
-  const bool isAdded =
-      SafeAddToSplit(tsm, outId, splitId, &splitIndices, anchor, visual,
-                     AddToSplitFlag::kNewSplit);
-  Log("[createN] AddToSplitImpl %s (%d panes)", isAdded ? "done" : "FAILED",
+  const bool isAdded = AddAsNewSplit(
+      tsm, std::span(memberIndices).first(static_cast<size_t>(memberCount)),
+      visual, outId);
+  Log("[createN] AddToSplitImpl idx=[%d,%d,%d] %s (%d panes)", memberIndices[0],
+      memberCount > 1 ? memberIndices[1] : -1,
+      memberCount > 2 ? memberIndices[2] : -1, isAdded ? "done" : "FAILED",
       memberCount);
   // Even after a fault, log whether the data model got the split: tells a
   // data-model fault from a synchronous view-refresh fault.
   void* activeAfter = edge::ActiveTab(tsm);
-  OptionalSplitId splitAfter = {};
-  if (activeAfter) {
-    edge::TabGetSplit(activeAfter, &splitAfter);
-  }
+  edge::OptionalSplitId splitAfter =
+      activeAfter ? edge::TabSplitId(activeAfter) : edge::OptionalSplitId{};
   if (splitAfter.hasValue) {
     Log("[createN] post: data model split has %d members",
         edge::SplitMembers(tsm, splitAfter.token).Count());
@@ -170,18 +161,12 @@ inline bool CreateSplitWith(void* tsm, void* newTab, SplitLayout layout,
     Log("[create] lost a tab after placing the new one");
     return false;
   }
-  std::sort(std::begin(memberIndices), std::end(memberIndices));
-  uint8_t splitId[16] = {};
-  edge::CreateRandomToken(splitId);
   uint8_t visual[16] = {};
   SetEvenRatio(visual);
   SetLayout(visual, layout);
   uint8_t outId[16] = {};
-  edge::SplitIndexVec splitIndices =
-      edge::MakeIndexVec(std::span(memberIndices));
   const bool isAdded =
-      SafeAddToSplit(tsm, outId, splitId, &splitIndices, memberIndices[0],
-                     visual, AddToSplitFlag::kNewSplit);
+      AddAsNewSplit(tsm, std::span(memberIndices), visual, outId);
   Log("[create] AddToSplitImpl [%d,%d] layout %d, new tab %s: %s",
       memberIndices[0], memberIndices[1], static_cast<int>(layout),
       isNewTabFirst ? "first" : "second", isAdded ? "done" : "FAILED");
