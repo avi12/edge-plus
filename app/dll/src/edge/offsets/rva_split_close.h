@@ -72,23 +72,6 @@ inline constexpr uintptr_t EdgeTabStyleViews_GetPath_rightFoot_return =
 // address: it ends one radius in from the right side, at the tab's bottom.
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_bottomRightArc_return =
     0xa1e4121;
-// A vertical tab's outline: GetPath builds an SkRRect (setRectXY, above) and adds
-// it to the path with SkPath::addRRect(this, const SkRRect&, direction,
-// startIndex), whose call returns to EdgeTabStyleViews_GetPath_addRRect_return.
-inline constexpr uintptr_t EdgeTabStyleViews_GetPath_addRRect_return =
-    0x1149989;
-inline constexpr uintptr_t SkPath_addRRect = 0x2503850;
-// SkPath& SkPath::moveTo(this, SkPoint).
-inline constexpr uintptr_t SkPath_moveTo = 0x114ab00;
-// SkPath& SkPath::lineTo(this, SkPoint): the call in GetPath, returning to
-// EdgeTabStyleViews_GetPath_topEdge_return, draws the top edge from the top-left
-// corner to where the top-right arc begins.
-inline constexpr uintptr_t SkPath_lineTo = 0x1103eb0;
-inline constexpr uintptr_t EdgeTabStyleViews_GetPath_topEdge_return = 0x114980d;
-// The lineTo after the top-right arc draws the right side down to where the
-// right foot (or a vertical tab's bottom-right arc) begins.
-inline constexpr uintptr_t EdgeTabStyleViews_GetPath_rightEdge_return =
-    0x114987d;
 // EdgeTabStrip::UpdateDropShadow (rva 0x2a55440) shadows the horizontal strip's
 // active tab, outlined by GetPath (pathType 1) through the call returning to
 // EdgeTabStrip_UpdateDropShadow_activeTabPath_return. When that tab is in a

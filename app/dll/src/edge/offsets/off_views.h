@@ -42,11 +42,8 @@ inline constexpr uintptr_t PL_child_entries = 0x10;
 // --- views::ChildLayout ---
 // The element of PL_child_layouts; stride 0x30, from ApplyLayout.
 inline constexpr uintptr_t CL_stride = 0x30;
-inline constexpr uintptr_t CL_child = 0x00;    // views::View*
-inline constexpr uintptr_t CL_visible = 0x08;  // bool
-inline constexpr uintptr_t CL_bounds = 0x0c;   // gfx::Rect {int x, y, w, h}
-// views::SizeBounds {SizeBound w{val,has}, h{val,has}}
-inline constexpr uintptr_t CL_avail = 0x1c;
+inline constexpr uintptr_t CL_child = 0x00;   // views::View*
+inline constexpr uintptr_t CL_bounds = 0x0c;  // gfx::Rect {int x, y, w, h}
 
 // extensions::ExtensionRegistry's ExtensionSets: enabled at +8 (AddEnabled),
 // disabled at +0x28 (RemoveDisabled, EnableExtension).
@@ -69,11 +66,5 @@ inline constexpr uintptr_t RPH_REGISTRY_ignored_size = 0x30;
 // sizeof(custom_handlers::ProtocolHandler): the stride of every handler
 // vector, and what the copy constructor fills (its last field is at +0xd0..0xe0).
 inline constexpr size_t PROTOCOL_HANDLER_size = 0xe0;
-
-// --- gfx::Rect field offsets within CL_bounds ---
-inline constexpr uintptr_t RECT_x = 0x0;
-inline constexpr uintptr_t RECT_y = 0x4;
-inline constexpr uintptr_t RECT_w = 0x8;
-inline constexpr uintptr_t RECT_h = 0xc;
 
 }  // namespace edgeplus::edge155::off

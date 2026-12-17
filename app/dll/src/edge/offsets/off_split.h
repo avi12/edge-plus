@@ -34,7 +34,6 @@ inline constexpr uintptr_t TABMODEL_vtbl_IsSplit = 0x108;  // bool IsSplit(this)
 
 // --- ContentsContainerView ---
 inline constexpr uintptr_t CCV_contents_web_view = 0x3a8;  // ContentsWebView*
-inline constexpr uintptr_t CCV_is_active = 0x38d;          // bool
 
 // --- EdgeContentsContainerView and its ControlButtons bar ---
 // The control-buttons interface subobject: its vtable holds

@@ -48,9 +48,6 @@ inline constexpr uintptr_t LABEL_vtbl_SetFontList = 0x390;
 // A Tab's title_ (a TabTitle, a views::Label), as Tab::Tab stores it and
 // Tab::UpdateForegroundColors inks it.
 inline constexpr uintptr_t TAB_title = 0x950;
-// LocationBarView: its views::View base, which RefreshBackground hands
-// View::GetColorProvider and View::GetNativeTheme.
-inline constexpr uintptr_t LOCATIONBAR_view = 0x100;
 // DomDistillerContextKeyedService: its DomDistillerService base, and that
 // service's DistilledPagePrefs* (ChromeDomDistillerClient::GetDistilledPagePrefs
 // does exactly this: +8, then the field at +0x20).

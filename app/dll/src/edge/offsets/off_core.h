@@ -28,13 +28,9 @@ inline constexpr uintptr_t MCV_containers_count = 0x368;  // size_t
 inline constexpr uintptr_t MCV_resize_area = 0x3e8;
 // SplitTabLayout enum (0 = one axis, != 0 the other)
 inline constexpr uintptr_t MCV_orientation = 0x420;
-inline constexpr uintptr_t MCV_split_ratio = 0x428;  // double (default 0.5)
 // int (SetActiveIndex writes it)
 inline constexpr uintptr_t MCV_active_index = 0x418;
 // BrowserView* (arg to each container ctor)
 inline constexpr uintptr_t MCV_browser_view = 0x348;
-// Relative to the LayoutManagerBase subobject, not the View base: what
-// CalculateProposedLayout reads there is the resize area. Unused.
-inline constexpr uintptr_t MCV_drop_target_view = 0x0b0;
 
 }  // namespace edgeplus::edge155::off
