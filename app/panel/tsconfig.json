@@ -22,7 +22,6 @@
     "ui/**/*.svelte",
     "scripts/**/*.ts",
     "test/**/*.ts",
-    "vite.config.ts",
     "winui.config.ts",
     "entrypoints/**/*.ts"
   ]

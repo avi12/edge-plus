@@ -5,6 +5,8 @@ import { startModuleServer } from "winui-svelte/vite";
 
 // Run from source, the window's modules come from a Vite dev server on
 // main.ts's thread, so a saved .svelte file updates the open window in place.
+// With no config file, winui-svelte serves them through its own winuiSvelte()
+// plugin and leaves build folders (target/, dist/, .verify/) unwatched.
 
 const APP_ROOT = path.join(import.meta.dirname, "..", "..");
 
@@ -12,7 +14,6 @@ const APP_ROOT = path.join(import.meta.dirname, "..", "..");
 export function serveWindowModules(port: MessagePort) {
   return startModuleServer({
     root: APP_ROOT,
-    configFile: path.join(APP_ROOT, "vite.config.ts"),
     port
   });
 }
