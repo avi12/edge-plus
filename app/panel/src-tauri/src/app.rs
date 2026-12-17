@@ -29,7 +29,28 @@ use winui_svelte_launcher::Version;
 /// Long enough for start-up's work to settle before the working set is trimmed.
 const TRIM_DELAY: Duration = Duration::from_secs(5);
 
-pub(crate) fn run(is_boot_launch: bool) -> tauri::Result<()> {
+/// Who started this process, read from its command line.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Launch {
+    /// The person: the window opens.
+    Person,
+    /// The sign-in Run entry or a relaunch after an update (`--background`):
+    /// no window, only the listener.
+    Boot,
+}
+
+impl Launch {
+    #[must_use]
+    pub(crate) fn of(command_line: &[String]) -> Self {
+        if switches::is_present(command_line, switches::BACKGROUND) {
+            Self::Boot
+        } else {
+            Self::Person
+        }
+    }
+}
+
+pub(crate) fn run(launch: Launch) -> tauri::Result<()> {
     // A sandboxed run (the window test) has a data folder of its own, so it
     // must not hand over to the Edge+ the person has running.
     let is_sandboxed = std::env::var_os(SIMULATED_DIRECTORY_VARIABLE).is_some();
@@ -39,7 +60,7 @@ pub(crate) fn run(is_boot_launch: bool) -> tauri::Result<()> {
             |_app, command_line, _folder| {
                 // A boot launch finding Edge+ already running has nothing to add,
                 // and handing it over would open the window.
-                if !switches::is_present(&command_line, switches::BACKGROUND) {
+                if Launch::of(&command_line) == Launch::Person {
                     window_host::show();
                 }
             },
@@ -50,7 +71,7 @@ pub(crate) fn run(is_boot_launch: bool) -> tauri::Result<()> {
             start_background();
             window_host::init(on_window_closed);
             tray_host::start(on_tray_pick);
-            if !is_boot_launch {
+            if launch == Launch::Person {
                 window_host::show();
                 return Ok(());
             }

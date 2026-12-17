@@ -42,7 +42,7 @@ fn main() {
         }
         return;
     }
-    if let Err(error) = app::run(switches::is_present(&command_line, switches::BACKGROUND)) {
+    if let Err(error) = app::run(app::Launch::of(&command_line)) {
         panel_log::write_error("starting the app failed", &error);
     }
 }
