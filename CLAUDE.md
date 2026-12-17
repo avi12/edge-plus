@@ -253,6 +253,8 @@ side and must match the DLL's (`app/dll/src/{config.h,dllmain.cpp,log.h}`).
 - Test only against a throwaway Edge launched with its own `--user-data-dir`
   marker, and select it **only by that marker** — never by process name, start
   time or "the oldest msedge" (Avi's real Edge is running). Kill it the same way.
+- Launch it with `--disable-component-update`, and once it is killed delete its
+  profile folder and DLL copy: a leftover profile takes up to 1 GB.
 - Iterate by hot-reload — signal `Local\edgeplus-split-unload`, rebuild, re-inject
   into the same pid — not by relaunching Edge.
 - Inject timestamped copies (`edgeplus-split-<ticks>.dll`, a loaded DLL can't be

@@ -4,6 +4,7 @@
 class EdgeSession {
   [string]$Marker
   [string]$Directory
+  [string]$Dll
   [System.Diagnostics.Process]$Process
   [uint32]$ProcessId
   [IntPtr]$Main
@@ -37,10 +38,11 @@ function Start-EdgeSession([string]$outRoot, [string]$dllPath, [string]$injectPa
   }
   $dll = Join-Path $outRoot "edgeplus-split-sweep-$ticks.dll"
   [IO.File]::WriteAllBytes($dll, $bytes)
+  $session.Dll = $dll
 
   $info = New-Object Diagnostics.ProcessStartInfo $edgePath
   $profile = Join-Path $session.Directory 'profile'
-  $info.Arguments = "--user-data-dir=`"$profile`" --no-first-run --no-default-browser-check --window-position=100,100 --window-size=1200,800 about:blank"
+  $info.Arguments = "--user-data-dir=`"$profile`" --no-first-run --no-default-browser-check --disable-component-update --window-position=100,100 --window-size=1200,800 about:blank"
   $info.UseShellExecute = $false
   $info.EnvironmentVariables['LOCALAPPDATA'] = Join-Path $session.Directory 'localappdata'
   $session.Process = [Diagnostics.Process]::Start($info)
@@ -83,13 +85,19 @@ function Send-Control([EdgeSession]$session, [ControlCode]$code, [int]$argument)
   [void][SweepWin]::PostMessageW($session.Main, $message, [IntPtr][int]$code, [IntPtr]$argument)
 }
 
-# Kills only the processes whose command line carries this session's marker.
+# Kills only the processes whose command line carries this session's marker, then
+# deletes the profile and DLL copy: each run leaves hundreds of megabytes otherwise.
 function Stop-EdgeSession([EdgeSession]$session) {
   Get-CimInstance Win32_Process -Filter "Name='msedge.exe'" |
     Where-Object { $_.CommandLine -like "*$($session.Marker)*" } |
     ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
   if (-not $session.Process.HasExited) {
     Stop-Process -Id $session.Process.Id -Force -ErrorAction SilentlyContinue
+  }
+  # Edge releases its files a moment after the processes end.
+  for ($tries = 0; $tries -lt 10 -and (Test-Path $session.Directory); $tries++) {
+    Start-Sleep -Milliseconds 500
+    Remove-Item -LiteralPath $session.Directory, $session.Dll -Recurse -Force -ErrorAction SilentlyContinue
   }
 }
 
