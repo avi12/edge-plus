@@ -229,9 +229,8 @@ inline void SwapActive(void* mcv) {
   const bool hasSwapped = SwapWithCounterpart(tree, activeLeaf);
   if (hasSwapped) {
     SetTree(mcv, tree);
-    edge::InvalidateLayout(mcv);
     // No data-model change to trigger the re-tile.
-    edge::LayoutImmediately(mcv);
+    edge::RelayoutNow(mcv);
     RelayoutTabList(mcv);
     Log("[swap] swapped pane %d with its counterpart", activeLeaf);
   } else {

@@ -45,6 +45,12 @@ inline void LayoutImmediately(void* view) {
   using Fn = void(__fastcall*)(void*);
   Callable<Fn>(edge155::rva::View_LayoutImmediately)(view);
 }
+// Mark `view` dirty and lay it out now: the re-tile for a change Edge's data
+// model does not see.
+inline void RelayoutNow(void* view) {
+  InvalidateLayout(view);
+  LayoutImmediately(view);
+}
 
 // absl::InlinedVector<ChildLayout, 8>::emplace_back<View*, bool, const
 // gfx::Rect&>.

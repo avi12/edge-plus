@@ -133,8 +133,7 @@ inline void Move(Point rootLocation) {
     return;
   }
   SetTree(g_drag.mcv, std::move(tree));
-  edge::InvalidateLayout(g_drag.mcv);
-  edge::LayoutImmediately(g_drag.mcv);
+  edge::RelayoutNow(g_drag.mcv);
 }
 
 inline void End() {
@@ -152,8 +151,7 @@ inline void ResetToEqual(void* mcv, const Seam& seam, Node tree) {
     return;
   }
   SetTree(mcv, std::move(tree));
-  edge::InvalidateLayout(mcv);
-  edge::LayoutImmediately(mcv);
+  edge::RelayoutNow(mcv);
   Log("[divider] reset a split to equal sizes");
 }
 

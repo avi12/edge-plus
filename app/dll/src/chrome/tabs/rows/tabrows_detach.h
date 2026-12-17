@@ -282,8 +282,7 @@ inline void SetDetachPreview(int tabIndex, bool isRelayoutWanted = true) {
       tabIndex, g_listView, isRelayoutWanted ? 1 : 0);
   const bool shouldRelayout = (g_listView != nullptr) && isRelayoutWanted;
   if (shouldRelayout) {
-    edge::InvalidateLayout(g_listView);
-    edge::LayoutImmediately(g_listView);
+    edge::RelayoutNow(g_listView);
   }
   const bool hasNoTab = tabIndex < 0;
   if (hasNoTab) {

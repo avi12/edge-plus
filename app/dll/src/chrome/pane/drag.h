@@ -116,8 +116,7 @@ inline void HoldOut(void* mcv, int pane) {
   void* laidOut = pane >= 0 ? mcv : g_heldOut.mcv;
   g_heldOut = pane >= 0 ? HeldOutPane{mcv, pane} : HeldOutPane{};
   if (laidOut) {
-    edge::InvalidateLayout(laidOut);
-    edge::LayoutImmediately(laidOut);
+    edge::RelayoutNow(laidOut);
   }
 }
 
@@ -258,17 +257,15 @@ inline void Release() {
     if (hasDetached) {
       repaint::ScheduleAll();
     } else {
-      edge::InvalidateLayout(mcv);
-      edge::LayoutImmediately(mcv);
+      edge::RelayoutNow(mcv);
     }
     Log("[drag] pane %d %s", pane,
         hasDetached ? "detached as a tab" : "could not be detached");
     return;
   }
   SetTree(mcv, std::move(plan.result));
-  edge::InvalidateLayout(mcv);
   // A pure tree edit: force the re-tile (and its animation).
-  edge::LayoutImmediately(mcv);
+  edge::RelayoutNow(mcv);
   split_ops::RelayoutTabList(mcv);
   repaint::ScheduleAll();
   Log("[drag] dropped pane %d: zone=%d target=%d dir=%d", pane,

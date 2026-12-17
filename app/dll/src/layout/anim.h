@@ -223,8 +223,7 @@ inline void Tick() {
     mcvs.push_back(mcv);
   }
   for (void* mcv : mcvs) {
-    edge::InvalidateLayout(mcv);
-    edge::LayoutImmediately(mcv);
+    edge::RelayoutNow(mcv);
   }
   if (Flights().empty()) {
     KillTimer(g_hwnd, kTimerId);
