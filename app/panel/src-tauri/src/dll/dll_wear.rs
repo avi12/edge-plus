@@ -1,6 +1,6 @@
 //! Which theme Edge wears and who put it there, as the DLL last reported it.
-//! Mirrors struct `Wire` in `app/dll/src/core/wear_report.h` field for field, every
-//! u32 little-endian, then the id's bytes.
+//! Mirrors struct `Wire` in `app/dll/src/core/wear_report.h` field for field
+//! (`wire_field`), then the id's bytes.
 //!
 //! The DLL writes it from inside Edge the moment Edge changes theme, so it is
 //! exact where Edge's Preferences file is late (Edge writes that one when it
@@ -8,9 +8,17 @@
 
 use std::fs;
 
+use crate::dll::wire_field::{self, FIELD_BYTES};
 use crate::platform::{paths, shared};
 
-const FIELD_BYTES: usize = size_of::<u32>();
+/// The report's u32 fields, in the order the DLL writes them.
+#[derive(Clone, Copy)]
+enum Field {
+    Stamp,
+    Cause,
+    IdLength,
+}
+
 const FIELDS_BYTES: usize = shared::WEAR_FIELD_COUNT as usize * FIELD_BYTES;
 const WIRE_BYTES: usize = FIELDS_BYTES + shared::WIRE_ID_CAPACITY as usize;
 
@@ -39,20 +47,16 @@ impl Wear {
         if is_wrong_size {
             return None;
         }
-        let field = |index: usize| {
-            let start = index * FIELD_BYTES;
-            let raw: [u8; FIELD_BYTES] = bytes.get(start..start + FIELD_BYTES)?.try_into().ok()?;
-            Some(u32::from_le_bytes(raw))
-        };
-        let cause = match field(1)? {
+        let field = |name: Field| wire_field::read(bytes, name as usize);
+        let cause = match field(Field::Cause)? {
             shared::WEAR_CAUSE_EDGE_PLUS => WearCause::EdgePlus,
             shared::WEAR_CAUSE_USER => WearCause::User,
             _ => return None,
         };
-        let id_length = usize::try_from(field(2)?).ok()?;
+        let id_length = usize::try_from(field(Field::IdLength)?).ok()?;
         let id_bytes = bytes.get(FIELDS_BYTES..FIELDS_BYTES + id_length)?;
         Some(Self {
-            stamp: field(0)?,
+            stamp: field(Field::Stamp)?,
             cause,
             theme_id: String::from_utf8(id_bytes.to_vec()).ok()?,
         })

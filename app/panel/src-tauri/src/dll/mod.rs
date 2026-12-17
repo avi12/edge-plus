@@ -7,3 +7,4 @@ pub(crate) mod dll_sync;
 pub(crate) mod dll_wear;
 pub(crate) mod payload;
 pub(crate) mod theme_hold;
+pub(crate) mod wire_field;

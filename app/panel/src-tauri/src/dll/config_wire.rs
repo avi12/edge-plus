@@ -1,8 +1,9 @@
-//! Mirrors struct Wire in app/dll/src/core/config.h field for field, every
-//! u32 little-endian as the DLL reads it on x64. The reserved u32 was once the
-//! chosen assistant: written as zero, never read.
+//! Mirrors struct Wire in app/dll/src/core/config.h field for field
+//! (`wire_field`). The reserved u32 was once the chosen assistant: written as
+//! zero, never read.
 
 use crate::dll::theme_hold;
+use crate::dll::wire_field::{self, FIELD_BYTES};
 use crate::platform::settings::{Features, Settings};
 use crate::platform::shared;
 
@@ -48,7 +49,6 @@ impl DllConfig {
     }
 }
 
-const FIELD_BYTES: usize = size_of::<u32>();
 const ID_CAPACITY: usize = shared::WIRE_ID_CAPACITY as usize;
 
 pub(crate) const SPLIT_ACTIVE_OFFSET: usize = 0;
@@ -149,14 +149,8 @@ pub(crate) fn encode(config: &DllConfig) -> [u8; SIZE] {
     wire
 }
 
-fn write_u32(wire: &mut [u8], offset: usize, value: u32) {
-    if let Some(field) = wire.get_mut(offset..offset + FIELD_BYTES) {
-        field.copy_from_slice(&value.to_le_bytes());
-    }
-}
-
 fn write_flag(wire: &mut [u8], offset: usize, is_on: bool) {
-    write_u32(wire, offset, u32::from(is_on));
+    wire_field::write(wire, offset, u32::from(is_on));
 }
 
 /// An id longer than its field is cut to it, never spilling into the next.
@@ -166,7 +160,7 @@ fn write_id(wire: &mut [u8], length_offset: usize, id_offset: usize, id: &str) {
     let Ok(length_field) = u32::try_from(length) else {
         return;
     };
-    write_u32(wire, length_offset, length_field);
+    wire_field::write(wire, length_offset, length_field);
     if let (Some(field), Some(source)) = (
         wire.get_mut(id_offset..id_offset + length),
         bytes.get(..length),

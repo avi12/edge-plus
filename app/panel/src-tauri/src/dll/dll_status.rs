@@ -1,5 +1,5 @@
 //! What the DLL says about the Edge it loaded into. Mirrors struct Wire in
-//! app/native-split/src/core/status.h field for field, every u32 little-endian.
+//! app/dll/src/core/status.h field for field (`wire_field`).
 //!
 //! On a build offsets.h is not pinned to, the DLL looks for the code it hooks by
 //! signature and reports whether it could (and which features that leaves); the
@@ -8,11 +8,11 @@
 use std::fs;
 use std::io;
 
+use crate::dll::wire_field::{self, FIELD_BYTES};
 use crate::edge::version::file_version::FileVersion;
 use crate::platform::settings::Feature;
 use crate::platform::{paths, shared};
 
-const FIELD_BYTES: usize = size_of::<u32>();
 const WIRE_BYTES: usize = shared::STATUS_FIELD_COUNT as usize * FIELD_BYTES;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -56,11 +56,7 @@ impl DllStatus {
         if is_wrong_size {
             return None;
         }
-        let field = |name: Field| {
-            let start = name as usize * FIELD_BYTES;
-            let raw: [u8; FIELD_BYTES] = bytes.get(start..start + FIELD_BYTES)?.try_into().ok()?;
-            Some(u32::from_le_bytes(raw))
-        };
+        let field = |name: Field| wire_field::read(bytes, name as usize);
         let mode = match field(Field::Mode)? {
             shared::STATUS_MODE_PINNED => Mode::Pinned,
             shared::STATUS_MODE_RESOLVED => Mode::Resolved,
