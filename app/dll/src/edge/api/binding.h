@@ -5,8 +5,12 @@
 // `__fastcall` tags are documentation, not behaviour.
 #pragma once
 #include <windows.h>
+#include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdint>
+#include <cstring>
+#include <span>
 #include <type_traits>
 #include "MinHook.h"
 #include "core/log.h"
@@ -67,59 +71,38 @@ inline Function Callable(uintptr_t pinnedRva) {
   return reinterpret_cast<Function>(address);
 }
 
-// MH_EnableHook / MH_DisableHook for one entry of offsets.h. Never pass them
-// At()'s answer directly: null is MinHook's MH_ALL_HOOKS, so an entry this
-// build could not place would switch every hook instead of none.
+// MH_EnableHook for one entry of offsets.h. Never pass it At()'s answer
+// directly: null is MinHook's MH_ALL_HOOKS, so an entry this build could not
+// place would switch every hook instead of none.
 inline MH_STATUS EnableHookAt(uintptr_t pinnedRva) {
   void* target = At(pinnedRva);
   return target ? MH_EnableHook(target) : MH_ERROR_NOT_CREATED;
-}
-
-inline MH_STATUS DisableHookAt(uintptr_t pinnedRva) {
-  void* target = At(pinnedRva);
-  return target ? MH_DisableHook(target) : MH_ERROR_NOT_CREATED;
-}
-
-// Overwrite one code byte — used to lift the index<2 guard. Returns the byte
-// that was there (for the log).
-inline uint8_t PatchByte(uintptr_t rva, uint8_t value) {
-  void* address = At(rva);
-  if (!address) {
-    return 0;
-  }
-  DWORD oldProtection = 0;
-  const uint8_t previousByte = *reinterpret_cast<uint8_t*>(address);
-  if (VirtualProtect(address, 1, PAGE_EXECUTE_READWRITE, &oldProtection)) {
-    *reinterpret_cast<uint8_t*>(address) = value;
-    VirtualProtect(address, 1, oldProtection, &oldProtection);
-    FlushInstructionCache(GetCurrentProcess(), address, 1);
-  }
-  return previousByte;
 }
 
 inline constexpr uint8_t kNopOpcode = 0x90;
 // SetWebContentsAtIndex's `cmp index, 2` becomes `cmp index, 0xff`.
 inline constexpr uint8_t kLiftedIndexCap = 0xff;
 
-// Overwrite `byteCount` code bytes with NOPs, copying what was there into
-// `savedBytes` (for the log) — used to neutralize a 2-pane-only CHECK so a grown
-// split survives.
-inline void PatchNop(uintptr_t rva, size_t byteCount, uint8_t* savedBytes) {
-  void* address = At(rva);
+// Overwrite the code at an entry of offsets.h with `replacement` (the safety
+// patches on Edge's 2-pane CHECKs) and return the bytes that were there, for
+// the log; all zero when the entry has no place in this build.
+template <size_t ByteCount>
+inline std::array<uint8_t, ByteCount> PatchCode(
+    uintptr_t pinnedRva, const std::array<uint8_t, ByteCount>& replacement) {
+  std::array<uint8_t, ByteCount> previousBytes{};
+  void* address = At(pinnedRva);
   if (!address) {
-    return;
+    return previousBytes;
   }
+  std::memcpy(previousBytes.data(), address, ByteCount);
   DWORD oldProtection = 0;
-  auto* code = reinterpret_cast<uint8_t*>(address);
-  if (VirtualProtect(address, byteCount, PAGE_EXECUTE_READWRITE,
+  if (VirtualProtect(address, ByteCount, PAGE_EXECUTE_READWRITE,
                      &oldProtection)) {
-    for (size_t i = 0; i < byteCount; i++) {
-      savedBytes[i] = code[i];
-      code[i] = kNopOpcode;
-    }
-    VirtualProtect(address, byteCount, oldProtection, &oldProtection);
-    FlushInstructionCache(GetCurrentProcess(), address, byteCount);
+    std::memcpy(address, replacement.data(), ByteCount);
+    VirtualProtect(address, ByteCount, oldProtection, &oldProtection);
+    FlushInstructionCache(GetCurrentProcess(), address, ByteCount);
   }
+  return previousBytes;
 }
 
 // Typed lvalue at object+offset. The one place raw pointer arithmetic on Edge
@@ -146,6 +129,18 @@ inline void* VirtualFunction(void* object, uintptr_t slotOffset) {
 // Where `object`'s vtable sits in msedge.dll, to name its class from the PDB.
 inline uintptr_t VtableRva(void* object) {
   return reinterpret_cast<uintptr_t>(Field<void*>(object, 0)) - g_base;
+}
+
+// Whether `object`'s vtable is one of `pinnedVtables` (offsets.h vftable
+// entries; a class has one per base it overrides through).
+inline bool HasVtable(void* object, std::span<const uintptr_t> pinnedVtables) {
+  const uintptr_t vtable = VtableRva(object);
+  return std::ranges::any_of(pinnedVtables, [vtable](uintptr_t pinnedVtable) {
+    return vtable == Rva(pinnedVtable);
+  });
+}
+inline bool HasVtable(void* object, uintptr_t pinnedVtable) {
+  return HasVtable(object, std::span<const uintptr_t>(&pinnedVtable, 1));
 }
 
 inline bool IsReadable(const void* address, size_t size) {

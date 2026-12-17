@@ -4,6 +4,7 @@
 // detours live with what they serve: edge/detours/ for the split view, the
 // panes' input, theming and colours, each feature's own header for the rest.
 #pragma once
+#include <array>
 #include <cstdint>
 #include "MinHook.h"
 #include "chrome/menu/menu_border.h"
@@ -38,10 +39,11 @@ namespace edgeplus::hooks {
 
 // Each 2-pane CHECK that InstallAll NOPs is a `jcc rel32` (0F 8x + a 4-byte
 // offset; see offsets.h).
-inline constexpr size_t kCheckJumpLength = 6;
-using edge::kLiftedIndexCap;
+inline constexpr std::array<uint8_t, 6> kNopedCheckJump = {
+    edge::kNopOpcode, edge::kNopOpcode, edge::kNopOpcode,
+    edge::kNopOpcode, edge::kNopOpcode, edge::kNopOpcode};
 
-// A hook belongs to the feature it serves (tools/re/New-SignatureTable.ps1
+// A hook belongs to the feature it serves (`edge-re new-signature-table`
 // reads the tag, so the hooked entry stands that feature down when it is
 // missing); a feature this build stood down gets none of its hooks.
 template <class T>
@@ -51,15 +53,15 @@ inline bool Install(edge155::signatures::Feature feature, uintptr_t rva,
     Log("[skip] hook %s: its feature stood down in this Edge build", name);
     return false;
   }
-  const bool isPlaced = edge::At(rva) != nullptr;
-  if (!isPlaced) {
+  void* const target = edge::At(rva);
+  if (!target) {
     Log("[skip] hook %s: no place in this Edge build", name);
     return false;
   }
   const bool isHooked =
-      MH_CreateHook(edge::At(rva), detour,
-                    reinterpret_cast<void**>(original)) == MH_OK &&
-      edge::EnableHookAt(rva) == MH_OK;
+      MH_CreateHook(target, detour, reinterpret_cast<void**>(original)) ==
+          MH_OK &&
+      MH_EnableHook(target) == MH_OK;
   if (!isHooked) {
     Log("[err] hook %s failed", name);
     return false;
@@ -68,16 +70,12 @@ inline bool Install(edge155::signatures::Feature feature, uintptr_t rva,
   return true;
 }
 
-// Must run before SetActiveIndex is hooked: the CHECK can sit within the
-// function's first five bytes (158.0.4370.45 has no prologue before it), so the
-// NOPs must be what MinHook relocates. NOPed afterwards they overwrite its jump
-// and crash Edge.
-inline void LiftActiveIndexCheck() {
-  uint8_t previousBytes[kCheckJumpLength] = {};
-  edge::PatchNop(edge155::rva::SetActiveIndex_index_jae, kCheckJumpLength,
-                 previousBytes);
-  Log("[patch] SetActiveIndex index check NOPed (was 0x%02x 0x%02x)",
-      previousBytes[0], previousBytes[1]);
+// NOPs the 2-pane CHECK jump at `rva` and logs what it was.
+inline void NopCheckJump(uintptr_t rva, const char* name) {
+  const std::array<uint8_t, kNopedCheckJump.size()> previousBytes =
+      edge::PatchCode(rva, kNopedCheckJump);
+  Log("[patch] %s NOPed (was 0x%02x 0x%02x)", name, previousBytes[0],
+      previousBytes[1]);
 }
 
 // What Edge asks the user: a site's link handler and an app's remote debugging.
@@ -134,9 +132,14 @@ inline void InstallPermissionHooks() {
   Install(Feature::kSplit, edge155::rva::kChromeReloadInternal,
           reinterpret_cast<void*>(h_reload_internal), &o_reload_internal,
           "chrome::ReloadInternal");
+  // Must run before SetActiveIndex is hooked: the CHECK can sit within the
+  // function's first five bytes (158.0.4370.45 has no prologue before it), so
+  // the NOPs must be what MinHook relocates. NOPed afterwards they overwrite
+  // its jump and crash Edge.
   const bool isSplitAvailable = availability::IsAvailable(Feature::kSplit);
   if (isSplitAvailable) {
-    LiftActiveIndexCheck();
+    NopCheckJump(edge155::rva::SetActiveIndex_index_jae,
+                 "SetActiveIndex index check");
   }
   Install(Feature::kSplit, edge155::rva::MultiContentsView_SetActiveIndex,
           reinterpret_cast<void*>(h_set_active), &o_set_active,
@@ -322,15 +325,13 @@ inline void InstallPermissionHooks() {
   // at nothing of ours, and a split still grown past two when this DLL unloads
   // would otherwise hit a CHECK as soon as Edge touches pane 3+.
   if (isSplitAvailable) {
-    const uint8_t previousGuard = edge::PatchByte(
-        edge155::rva::SetWebContentsAtIndex_guard_imm, kLiftedIndexCap);
-    Log("[patch] SetWebContentsAtIndex guard %u -> 0x%x", previousGuard,
-        kLiftedIndexCap);
-    uint8_t previousBytes[kCheckJumpLength] = {};
-    edge::PatchNop(edge155::rva::SplitA11yLabel_paneidx_jne, kCheckJumpLength,
-                   previousBytes);
-    Log("[patch] a11y pane-index check NOPed (was 0x%02x 0x%02x)",
-        previousBytes[0], previousBytes[1]);
+    const std::array<uint8_t, 1> previousGuard =
+        edge::PatchCode(edge155::rva::SetWebContentsAtIndex_guard_imm,
+                        std::array<uint8_t, 1>{edge::kLiftedIndexCap});
+    Log("[patch] SetWebContentsAtIndex guard %u -> 0x%x", previousGuard[0],
+        edge::kLiftedIndexCap);
+    NopCheckJump(edge155::rva::SplitA11yLabel_paneidx_jne,
+                 "a11y pane-index check");
   }
   Install(Feature::kSplit,
           edge155::rva::TabStripLayoutHelper_CalculateIdealBounds,

@@ -47,28 +47,13 @@ inline bool RebuildChatButton(void* toolbar) {
 
 // Whether `view` is Edge's toolbar chat button (EdgeCopilotToolbarLabelButton).
 inline bool IsCopilotButton(void* view) {
-  const uintptr_t vtable = VtableRva(view);
-  for (const uintptr_t candidate : edge155::rva::CopilotButton_vftables) {
-    const bool isCandidateType = vtable == Rva(candidate);
-    if (isCandidateType) {
-      return true;
-    }
-  }
-  return false;
+  return HasVtable(view, edge155::rva::CopilotButton_vftables);
 }
 
 // Whether `view` is the chevron beside the chat pill
 // (EdgeCopilotDropdownMenuButton).
 inline bool IsCopilotDropdownButton(void* view) {
-  const uintptr_t vtable = VtableRva(view);
-  for (const uintptr_t candidate :
-       edge155::rva::CopilotDropdownButton_vftables) {
-    const bool isCandidateType = vtable == Rva(candidate);
-    if (isCandidateType) {
-      return true;
-    }
-  }
-  return false;
+  return HasVtable(view, edge155::rva::CopilotDropdownButton_vftables);
 }
 
 }  // namespace edgeplus::edge
