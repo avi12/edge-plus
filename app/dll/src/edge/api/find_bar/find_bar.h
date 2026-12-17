@@ -112,10 +112,6 @@ inline void FindBarShowResult(void* findBarView, int matches, int ordinal,
                                                           &text);
 }
 
-inline void* FindBarLabel(void* findBarView) {
-  return Field<void*>(findBarView, edge155::off::FINDBARVIEW_match_count_label);
-}
-
 // The FindBarView behind the TextfieldController its key handler is called on.
 inline void* FindBarViewOfKeyController(void* controller) {
   return static_cast<uint8_t*>(controller) -

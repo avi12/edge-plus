@@ -92,7 +92,8 @@ inline void ShowStatus(void* findBarView, const Status& status) {
   const std::u16string label =
       status.isBusy ? SpinnerFrame() : Utf16FromUtf8(status.label);
   edge::FindBarSetLabel(findBarView, Utf16Of(label));
-  edge::ViewSetTooltip(edge::FindBarLabel(findBarView), status.detail.c_str());
+  edge::ViewSetTooltip(edge::FindBarCountLabel(findBarView),
+                       status.detail.c_str());
   for (auto& [mcv, session] : Sessions()) {
     const bool isSessionView = session.findBarView == findBarView;
     if (isSessionView) {
@@ -116,7 +117,7 @@ inline void ShowCount(Session& session) {
   const int ordinal = session.current < 0 ? 0 : session.current + 1;
   edge::FindBarShowResult(session.findBarView, session.count, ordinal, boxText);
   const Status tooltip = session.isCapped ? CappedStatus() : Status{};
-  edge::ViewSetTooltip(edge::FindBarLabel(session.findBarView),
+  edge::ViewSetTooltip(edge::FindBarCountLabel(session.findBarView),
                        tooltip.detail.c_str());
 }
 

@@ -81,7 +81,7 @@ inline void OnHighlighted(void* mcv, void* view, unsigned long long askId,
   if (isCut) {
     note += kLongPageMessage;
   }
-  edge::ViewSetTooltip(edge::FindBarLabel(view), note.c_str());
+  edge::ViewSetTooltip(edge::FindBarCountLabel(view), note.c_str());
 }
 
 inline void FinishAsk(void* mcv, Session& session) {
