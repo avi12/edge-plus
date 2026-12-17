@@ -1,6 +1,6 @@
 // Unit tests for signature.h.
+#include <algorithm>
 #include <cstdio>
-#include <string>
 #include <vector>
 #include "edge/resolve/signature.h"
 
@@ -26,31 +26,19 @@ Pattern Must(const char* text) {
   return *pattern;
 }
 
-void ParseAndFormatRoundTrip() {
+void ParseReadsBytesAndWildcards() {
   const Pattern pattern = Must("48 8b ?? ?? 05 e8");
   Check(pattern.bytes.size() == 6, "six bytes");
   Check(pattern.mask[2] == kWildcard && pattern.mask[3] == kWildcard,
         "?? is a wildcard");
   Check(pattern.mask[0] == kLiteral && pattern.bytes[1] == 0x8b,
         "hex is read in either case");
-  Check(Format(pattern) == "48 8B ?? ?? 05 E8", "format writes upper case");
+  Check(pattern.bytes[5] == 0xe8 && pattern.mask[5] == kLiteral,
+        "the last byte is read");
   Check(Must("48 ? 05").mask[1] == kWildcard, "a single ? is a wildcard too");
   Check(!Parse("").has_value(), "empty is not a pattern");
   Check(!Parse("48 8").has_value(), "half a byte is not a pattern");
   Check(!Parse("48 zz").has_value(), "a non-hex byte is not a pattern");
-}
-
-void MaskHidesTheMovingBytes() {
-  // call rel32: E8 plus four displacement bytes.
-  const std::vector<uint8_t> call = {0xe8, 0x10, 0x20, 0x30, 0x40, 0xc3};
-  const Wildcard displacement{1, 4};
-  const Pattern pattern =
-      Mask(call, std::span<const Wildcard>(&displacement, 1));
-  Check(Format(pattern) == "E8 ?? ?? ?? ?? C3", "the displacement is hidden");
-  const Wildcard pastTheEnd{5, 10};
-  const Pattern clipped = Mask(call, std::span<const Wildcard>(&pastTheEnd, 1));
-  Check(Format(clipped) == "E8 10 20 30 40 ??",
-        "a range past the end is clipped");
 }
 
 void LongestRunIsTheScanKey() {
@@ -61,22 +49,24 @@ void LongestRunIsTheScanKey() {
         "all wildcards: no run");
 }
 
-void FindAllHonoursTheMask() {
+void ScanHonoursTheMask() {
   const std::vector<uint8_t> haystack = {
       0x00, 0x55, 0x48, 0x8b, 0x05, 0x11, 0x22, 0x33, 0x44, 0xc3, 0x55,
       0x48, 0x8b, 0x05, 0x99, 0x88, 0x77, 0x66, 0xc3, 0x55, 0x48, 0x8b};
-  const Pattern pattern = Must("55 48 8b 05 ?? ?? ?? ?? c3");
-  const std::vector<size_t> hits = FindAll(haystack, pattern, 8);
-  Check(hits.size() == 2 && hits[0] == 1 && hits[1] == 10,
+  MultiScanner scanner;
+  const size_t matching = scanner.Add(Must("55 48 8b 05 ?? ?? ?? ?? c3"));
+  const size_t differing = scanner.Add(Must("55 48 8b 05 ?? ?? ?? ?? c4"));
+  const size_t unscannable = scanner.Add(Must("48 8b ?? ?? ?? ?? ?? ??"));
+  scanner.Scan(haystack);
+  Check(scanner.HitsOf(matching) == std::vector<size_t>({1, 10}),
         "both displacements match the wildcards");
-  Check(FindAll(haystack, pattern, 1).size() == 1, "the limit caps the hits");
-  Check(FindAll(haystack, Must("55 48 8b 05 ?? ?? ?? ?? c4"), 8).empty(),
+  Check(scanner.HitsOf(differing).empty(),
         "a literal byte that differs matches nowhere");
-  Check(FindAll(haystack, Must("48 8b ?? ?? ?? ?? ?? ??"), 8).empty(),
+  Check(scanner.HitsOf(unscannable).empty(),
         "a pattern with no run of four literals is never scanned for");
 }
 
-void MultiScannerAgreesWithFindAll() {
+void MultiScannerFindsEveryCopy() {
   std::vector<uint8_t> haystack(4096, 0xcc);
   const std::vector<uint8_t> first = {0x55, 0x48, 0x89, 0xe5, 0x48, 0x83, 0xec,
                                       0x20, 0xe8, 0x01, 0x02, 0x03, 0x04, 0x5d};
@@ -100,9 +90,6 @@ void MultiScannerAgreesWithFindAll() {
   Check(scanner.HitsOf(secondId) == std::vector<size_t>({1000}),
         "the truncated copy at 3000 does not match the whole pattern");
   Check(scanner.HitsOf(shortId).empty(), "an unscannable pattern has no hits");
-  Check(FindAll(haystack, Must("55 48 89 e5 48 83 ec 20 e8 ?? ?? ?? ?? 5d"),
-                8) == scanner.HitsOf(firstId),
-        "the one-pass scan finds what a single search finds");
 }
 
 void ScannerStopsAtTheEdges() {
@@ -126,11 +113,10 @@ void ScannerStopsAtTheEdges() {
 
 int main() {
   try {
-    ParseAndFormatRoundTrip();
-    MaskHidesTheMovingBytes();
+    ParseReadsBytesAndWildcards();
     LongestRunIsTheScanKey();
-    FindAllHonoursTheMask();
-    MultiScannerAgreesWithFindAll();
+    ScanHonoursTheMask();
+    MultiScannerFindsEveryCopy();
     ScannerStopsAtTheEdges();
   } catch (...) {
     return 1;

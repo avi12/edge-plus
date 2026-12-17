@@ -3,19 +3,18 @@
 //
 // A pattern is the opening of a function with the bytes a rebuild moves
 // (call/jump targets, RIP-relative displacements) wildcarded; msedge.dll's code
-// carries no base relocations, so those are the only ones. tools/re/
-// make_signatures.py writes patterns as text ("48 8B ?? ?? ?? ??"), Parse reads
-// them back, and Mask builds one from raw bytes and the ranges to hide.
+// carries no base relocations, so those are the only ones. `edge-re
+// new-signature-table` (tools/re) writes patterns as text ("48 8B ?? ?? ?? ??")
+// into signatures.g.h, and Parse reads them back.
 #pragma once
-#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <optional>
 #include <span>
-#include <string>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace edgeplus::signature {
@@ -34,11 +33,6 @@ inline constexpr int kHexLetterBase = 10;
 struct Pattern {
   std::vector<uint8_t> bytes;
   std::vector<uint8_t> mask;  // kLiteral where the byte must match
-};
-
-struct Wildcard {
-  size_t offset;
-  size_t length;
 };
 
 struct Run {
@@ -114,43 +108,6 @@ namespace detail {
   return pattern;
 }
 
-[[nodiscard]] inline std::string Format(const Pattern& pattern) {
-  static constexpr char kDigits[] = "0123456789ABCDEF";
-  std::string text;
-  for (size_t i = 0; i < pattern.bytes.size(); i++) {
-    const bool isLaterByte = i != 0;
-    if (isLaterByte) {
-      text.push_back(' ');
-    }
-    const bool isWildcard = pattern.mask[i] == kWildcard;
-    if (isWildcard) {
-      text.append("??");
-      continue;
-    }
-    text.push_back(kDigits[pattern.bytes[i] >> kBitsPerHexDigit]);
-    text.push_back(kDigits[pattern.bytes[i] & 0xf]);
-  }
-  return text;
-}
-
-// The mask builder: raw instruction bytes and the (offset, length) ranges a
-// rebuild moves become a pattern. Ranges past the end are clipped.
-[[nodiscard]] inline Pattern Mask(std::span<const uint8_t> bytes,
-                                  std::span<const Wildcard> wildcards) {
-  Pattern pattern;
-  pattern.bytes.assign(bytes.begin(), bytes.end());
-  pattern.mask.assign(bytes.size(), kLiteral);
-  for (const Wildcard& wildcard : wildcards) {
-    const size_t end =
-        std::min(wildcard.offset + wildcard.length, bytes.size());
-    for (size_t i = wildcard.offset; i < end; i++) {
-      pattern.mask[i] = kWildcard;
-      pattern.bytes[i] = 0;
-    }
-  }
-  return pattern;
-}
-
 [[nodiscard]] inline Run LongestLiteralRun(const Pattern& pattern) {
   Run best;
   size_t start = 0;
@@ -189,28 +146,6 @@ namespace detail {
     }
   }
   return true;
-}
-
-// Every place one pattern matches, by position; at most `limit` of them.
-[[nodiscard]] inline std::vector<size_t> FindAll(
-    std::span<const uint8_t> haystack, const Pattern& pattern, size_t limit) {
-  std::vector<size_t> hits;
-  const Run run = LongestLiteralRun(pattern);
-  const bool isScannable = run.length >= kKeyLength;
-  if (!isScannable) {
-    return hits;
-  }
-  for (size_t iPosition = 0;
-       iPosition + pattern.bytes.size() <= haystack.size(); iPosition++) {
-    if (MatchesAt(haystack, iPosition, pattern)) {
-      hits.push_back(iPosition);
-      const bool hasEnoughHits = hits.size() >= limit;
-      if (hasEnoughHits) {
-        break;
-      }
-    }
-  }
-  return hits;
 }
 
 // Many patterns, one walk over the haystack. Each pattern is filed under the
