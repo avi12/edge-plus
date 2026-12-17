@@ -7,6 +7,7 @@
 #include <windows.h>
 #include "chrome/tabs/tab_shape.h"
 #include "core/handles.h"
+#include "core/this_module.h"
 #include "theme/skin/cyberpunk_palette.h"
 #include "theme/skin/skin_tone.h"
 #include "theme/theme_tone.h"
@@ -162,14 +163,6 @@ inline LRESULT CALLBACK WindowProcedure(HWND button, UINT message,
       return DefWindowProcW(button, message, wparam, lparam);
     }
   }
-}
-
-inline HINSTANCE ThisModule() {
-  HMODULE thisModule = nullptr;
-  GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
-                         GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                     reinterpret_cast<LPCWSTR>(&WindowProcedure), &thisModule);
-  return thisModule;
 }
 
 // Puts `button` where the dialog is now, shown only while the dialog is.

@@ -7,6 +7,7 @@
 #include <cmath>
 #include "edge/geom.h"
 #include "core/handles.h"
+#include "core/this_module.h"
 #include "layout/motion.h"
 #include "theme/theme_tone.h"
 
@@ -169,14 +170,6 @@ inline LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wparam,
     return 0;
   }
   return DefWindowProcW(hwnd, message, wparam, lparam);
-}
-
-inline HINSTANCE ThisModule() {
-  HMODULE thisModule = nullptr;
-  GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
-                         GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                     reinterpret_cast<LPCWSTR>(&WindowProcedure), &thisModule);
-  return thisModule;
 }
 
 // `rect` in screen px.
