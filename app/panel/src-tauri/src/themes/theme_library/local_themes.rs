@@ -10,7 +10,7 @@ use crate::dll::{dll_channel, dll_sync};
 use crate::platform::actions::action_error::{ActionError, ActionResult};
 use crate::platform::actions::panel_log;
 use crate::platform::paths;
-use crate::platform::settings::{self, ColorMode, Settings, ThemeEntry, ThemeSource, Theming};
+use crate::platform::settings::{self, ColorMode, ThemeEntry, ThemeSource, Theming};
 use crate::themes::package::theme_manifest::ThemeFileError;
 use crate::themes::package::{crx, edge_loader, theme_packer};
 use crate::themes::sources::external_extensions;
@@ -114,10 +114,7 @@ pub(crate) fn refresh_local(id: &str, origin: &str) -> ActionResult<()> {
     let stored = stored_crx(id);
     fs::write(&stored, &local.crx)?;
     external_extensions::install_local(id, &stored, &local.version)?;
-    {
-        let _gate = settings::gate();
-        dll_sync::apply(&Settings::load());
-    }
+    dll_sync::apply(&settings::locked());
     for delay in REAPPLY_DELAYS {
         thread::sleep(delay);
         dll_channel::signal_config_changed();

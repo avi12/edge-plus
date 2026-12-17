@@ -15,7 +15,7 @@ use crate::edge::version::edge_build::{self, BuildChange};
 use crate::edge::version::file_version::FileVersion;
 use crate::edge::version::{edge_install, edge_support};
 use crate::platform::service::poll_thread::PollThread;
-use crate::platform::settings::{self, Settings};
+use crate::platform::settings;
 use crate::platform::shared;
 
 const THREAD_NAME: &str = "Edge watch";
@@ -98,8 +98,7 @@ pub(crate) fn reconcile() -> io::Result<Option<BuildChange>> {
     let Some(build) = current_build() else {
         return Ok(None);
     };
-    let _gate = settings::gate();
-    let mut settings = Settings::load();
+    let mut settings = settings::locked();
     let previous = settings
         .last_edge_build
         .as_deref()
@@ -243,8 +242,7 @@ impl Watcher {
 /// would put the DLL back. With auto-inject off the window offers its Inject
 /// button instead.
 fn inject_into_new_processes() {
-    let _gate = settings::gate();
-    let settings = Settings::load();
+    let settings = settings::locked();
     if settings.is_auto_inject_enabled {
         dll_sync::apply_and_wait_for_load(&settings);
     }

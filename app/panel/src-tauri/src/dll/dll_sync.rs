@@ -80,8 +80,7 @@ pub(crate) fn sync_on_start() {
     if edge_install::is_simulated() {
         return;
     }
-    let _gate = settings::gate();
-    let settings = Settings::load();
+    let settings = settings::locked();
     if !is_wanted(&settings) {
         return;
     }

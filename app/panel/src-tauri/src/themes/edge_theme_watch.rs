@@ -15,7 +15,7 @@ use crate::dll::dll_sync;
 use crate::dll::dll_wear::{self, Wear};
 use crate::platform::actions::panel_log;
 use crate::platform::service::poll_thread::PollThread;
-use crate::platform::settings::{self, ColorMode, Settings};
+use crate::platform::settings::{self, ColorMode};
 
 const THREAD_NAME: &str = "Edge theme watch";
 /// The report is a 76-byte file the DLL rewrites at each change.
@@ -109,8 +109,7 @@ fn poll(last_stamp: &Mutex<Option<u32>>, on_change: &impl Fn(WearChange)) {
 /// settings so it does not put the old theme back at the next mode switch;
 /// Edge already wears the default, so nothing visible moves.
 fn clear(mode: ColorMode) -> bool {
-    let _gate = settings::gate();
-    let mut settings = Settings::load();
+    let mut settings = settings::locked();
     let is_default_already = settings.theming.slot(mode).is_empty();
     let has_nothing_to_restore = !settings.features.is_theming_enabled || is_default_already;
     if has_nothing_to_restore {

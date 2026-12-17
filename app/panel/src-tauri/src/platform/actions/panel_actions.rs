@@ -20,8 +20,7 @@ pub(crate) fn load() -> PanelState {
 }
 
 pub(crate) fn set_feature(feature: Feature, is_on: bool) -> ActionResult<PanelState> {
-    let _gate = settings::gate();
-    let mut settings = Settings::load();
+    let mut settings = settings::locked();
     settings.features.set(feature, is_on);
     settings.save()?;
     if feature.is_in_dll() {
@@ -40,8 +39,7 @@ pub(crate) fn set_start_with_windows(is_on: bool) -> ActionResult<PanelState> {
 /// Turning it on also injects into an Edge that is open without the DLL. Like
 /// inject, it returns once the DLL is live, so the state shows the outcome.
 pub(crate) fn set_auto_inject(is_on: bool) -> ActionResult<PanelState> {
-    let _gate = settings::gate();
-    let mut settings = Settings::load();
+    let mut settings = settings::locked();
     settings.is_auto_inject_enabled = is_on;
     settings.save()?;
     if is_on {
@@ -53,8 +51,7 @@ pub(crate) fn set_auto_inject(is_on: bool) -> ActionResult<PanelState> {
 /// Turning it on looks for a newer release at once, so the card can appear
 /// without waiting for the next scheduled check.
 pub(crate) fn set_auto_update(is_on: bool) -> ActionResult<PanelState> {
-    let _gate = settings::gate();
-    let mut settings = Settings::load();
+    let mut settings = settings::locked();
     settings.is_auto_update_enabled = is_on;
     settings.save()?;
     if is_on {
@@ -66,8 +63,7 @@ pub(crate) fn set_auto_update(is_on: bool) -> ActionResult<PanelState> {
 /// The Inject button: the DLL into every Edge browser process missing it. The
 /// returned state's `is_split_loaded` is the outcome the button shows.
 pub(crate) fn inject() -> PanelState {
-    let _gate = settings::gate();
-    let settings = Settings::load();
+    let settings = settings::locked();
     dll_sync::apply_and_wait_for_load(&settings);
     read(&settings)
 }

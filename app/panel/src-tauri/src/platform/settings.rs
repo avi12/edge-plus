@@ -4,6 +4,7 @@
 
 use std::fs;
 use std::io;
+use std::ops::{Deref, DerefMut};
 use std::path::Path;
 use std::sync::{Mutex, MutexGuard};
 
@@ -21,11 +22,40 @@ const BYTE_ORDER_MARK: char = '\u{feff}';
 /// the background watchers never interleave on the file or on the DLL.
 static GATE: Mutex<()> = Mutex::new(());
 
-/// Takes the gate; a panic that poisoned it left nothing half-written that the
-/// next load would not read past.
-pub(crate) fn gate() -> MutexGuard<'static, ()> {
-    GATE.lock()
-        .unwrap_or_else(std::sync::PoisonError::into_inner)
+/// The settings as the file holds them, read under the gate and held with it:
+/// the only way a writer gets them, so no load-change-save-apply sequence can
+/// run outside the gate. It reads as `Settings` (`Deref`); the gate opens when
+/// it drops.
+pub(crate) struct Locked {
+    settings: Settings,
+    _gate: MutexGuard<'static, ()>,
+}
+
+/// Takes the gate, then loads. A panic that poisoned the gate left nothing
+/// half-written that the next load would not read past.
+#[must_use]
+pub(crate) fn locked() -> Locked {
+    let gate = GATE
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    Locked {
+        settings: Settings::load(),
+        _gate: gate,
+    }
+}
+
+impl Deref for Locked {
+    type Target = Settings;
+
+    fn deref(&self) -> &Settings {
+        &self.settings
+    }
+}
+
+impl DerefMut for Locked {
+    fn deref_mut(&mut self) -> &mut Settings {
+        &mut self.settings
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]

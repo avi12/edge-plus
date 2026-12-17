@@ -116,8 +116,7 @@ fn manifest_name(crx_bytes: &[u8]) -> Option<String> {
 /// was added under is only the fallback, and themes added before that are
 /// renamed here from their stored copy (local) or Edge's install (store).
 pub(crate) fn sync_local_names() {
-    let _gate = settings::gate();
-    let mut settings = Settings::load();
+    let mut settings = settings::locked();
     let mut is_changed = false;
     for theme in &mut settings.theming.themes {
         let found = match theme.source {
@@ -231,8 +230,7 @@ pub(crate) fn remove_edge(id: &str) -> ActionResult<()> {
 }
 
 fn change(edit: impl FnOnce(&mut Theming)) -> ActionResult<()> {
-    let _gate = settings::gate();
-    let mut settings = Settings::load();
+    let mut settings = settings::locked();
     edit(&mut settings.theming);
     settings.save()?;
     dll_sync::apply(&settings);

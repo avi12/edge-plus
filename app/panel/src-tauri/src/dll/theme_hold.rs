@@ -8,7 +8,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::dll::dll_sync;
-use crate::platform::settings::{self, Settings};
+use crate::platform::settings;
 
 /// Long enough for Edge to download, install and build the theme.
 const HOLD_DURATION: Duration = Duration::from_secs(30);
@@ -53,6 +53,5 @@ pub(crate) fn release(id: &str) {
 }
 
 fn push() {
-    let _gate = settings::gate();
-    dll_sync::apply(&Settings::load());
+    dll_sync::apply(&settings::locked());
 }
