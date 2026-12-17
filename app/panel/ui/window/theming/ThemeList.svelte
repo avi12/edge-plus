@@ -6,8 +6,8 @@
   import ThemeRow from "./row/ThemeRow.svelte";
   import type { ColorMode, ThemeRow as Row } from "#src/protocol.g.ts";
   import CardDescription from "#src/window/cards/CardDescription.svelte";
-  import "../style/visibility.css";
-  import { Presence, presenceOf } from "#src/window/style/presence.ts";
+  import "#src/window/style/visibility.css";
+  import { createPresence, Presence } from "#src/window/style/presence.svelte.ts";
   import { invisibleWhen } from "#src/window/style/visibility.ts";
   import { untrack } from "svelte";
   import { flip } from "svelte/animate";
@@ -42,19 +42,8 @@
   const KEY_MOVE_MILLISECONDS = 200;
   const canReorder = $derived(rows.length >= MIN_REORDERABLE_THEMES);
   const hasThemes = $derived(rows.length > 0);
-  // Resting hidden before the list has been empty, then open or closed.
-  let hasBeenEmpty = $state(false);
-  $effect(() => {
-    if (!hasThemes) {
-      hasBeenEmpty = true;
-    }
-  });
-  const emptyLineClass = $derived(
-    EMPTY_LINE_CLASSES[presenceOf({
-      isOpen: !hasThemes,
-      hasBeenOpen: hasBeenEmpty 
-    })]
-  );
+  const emptyLine = createPresence(() => !hasThemes);
+  const emptyLineClass = $derived(EMPTY_LINE_CLASSES[emptyLine.name]);
   // The order the user just made, shown until the core's view agrees: the
   // rows stand in it at once instead of snapping back for the round trip.
   let madeOrder = $state<string[] | null>(null);

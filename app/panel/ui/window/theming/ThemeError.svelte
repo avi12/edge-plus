@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Presence, presenceOf } from "#src/window/style/presence.ts";
+  import { createHeldText, Presence } from "#src/window/style/presence.svelte.ts";
   import { TextBlock } from "winui-svelte/components";
 
   const LINE_CLASSES = {
@@ -16,24 +16,12 @@
   const { message }: Props = $props();
 
   // The last refusal stays in the block while it fades away, after it has been cleared.
-  let shownMessage = $state("");
-  $effect(() => {
-    if (message.length > 0) {
-      shownMessage = message;
-    }
-  });
-  const isOpen = $derived(message.length > 0);
-  const hasShown = $derived(shownMessage.length > 0);
-  const lineClass = $derived(
-    LINE_CLASSES[presenceOf({
-      isOpen,
-      hasBeenOpen: hasShown 
-    })]
-  );
+  const line = createHeldText(() => message);
+  const lineClass = $derived(LINE_CLASSES[line.name]);
 </script>
 
 <border class={lineClass}>
-  <TextBlock class="error">{shownMessage}</TextBlock>
+  <TextBlock class="error">{line.text}</TextBlock>
 </border>
 
 <style>

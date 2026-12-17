@@ -1,9 +1,9 @@
 <script lang="ts">
-  import "../../../style/badge.css";
+  import "#src/window/style/badge.css";
   import ThemeBadge from "./ThemeBadge.svelte";
   import { BADGE_TEXT } from "#src/window/theming/row/theme-row-vocabulary.ts";
   import type { ThemeRow } from "#src/protocol.g.ts";
-  import { Presence, presenceOf } from "#src/window/style/presence.ts";
+  import { createPresence, Presence, presenceOf } from "#src/window/style/presence.svelte.ts";
   import { ThemeBadgeName } from "#src/window/theming/theme-vocabulary.ts";
   import { Grid, ProgressRing, StackPanel, TextBlock } from "winui-svelte/components";
 
@@ -49,9 +49,6 @@
 
   // The badge that follows the ring waits for the ring to fade out, so the two never show together.
   let hasShownRing = $state(false);
-  // Whether each part has ever been shown: before that it rests hidden, after it fades out.
-  let hasShownLine = $state(false);
-  let hasShownBadge = $state(false);
   $effect(() => {
     if (isWaitingForInUse) {
       hasShownRing = true;
@@ -59,25 +56,10 @@
       hasShownRing = false;
     }
   });
-  $effect(() => {
-    if (hasBadges) {
-      hasShownLine = true;
-    }
-  });
-  $effect(() => {
-    if (isInUseShown) {
-      hasShownBadge = true;
-    }
-  });
+  const line = createPresence(() => hasBadges);
+  const inUseBadge = createPresence(() => isInUseShown);
 
-  // One state per part: resting hidden, open, or closed after having been open. The classes are
-  // written out whole, since the stylesheet check reads them at build time.
-  const lineClass = $derived(
-    LINE_CLASSES[presenceOf({
-      isOpen: hasBadges,
-      hasBeenOpen: hasShownLine 
-    })]
-  );
+  const lineClass = $derived(LINE_CLASSES[line.name]);
   const ringClass = $derived(
     RING_CLASSES[presenceOf({
       isOpen: isWaitingForInUse,
@@ -85,14 +67,9 @@
     })]
   );
   const isFollowingRing = $derived(hasShownRing && isInUseShown);
-  const badgeClass = $derived(
-    isFollowingRing ? BADGE_AFTER_RING_CLASS : BADGE_CLASSES[presenceOf({
-      isOpen: isInUseShown,
-      hasBeenOpen: hasShownBadge 
-    })]
-  );
+  const badgeClass = $derived(isFollowingRing ? BADGE_AFTER_RING_CLASS : BADGE_CLASSES[inUseBadge.name]);
   const isSlotOpen = $derived(isInUseShown || isWaitingForInUse);
-  const hasShownSlot = $derived(hasShownBadge || hasShownRing);
+  const hasShownSlot = $derived(inUseBadge.hasBeenOpen || hasShownRing);
   const slotClass = $derived(
     SLOT_CLASSES[presenceOf({
       isOpen: isSlotOpen,

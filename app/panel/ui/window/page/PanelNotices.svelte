@@ -1,8 +1,8 @@
 <script lang="ts">
   import type { View } from "#src/protocol.g.ts";
   import { usePanel } from "#src/window/host/panel.svelte.ts";
-  import "../style/visibility.css";
-  import { Presence, presenceOf } from "#src/window/style/presence.ts";
+  import "#src/window/style/visibility.css";
+  import { createHeldText, Presence } from "#src/window/style/presence.svelte.ts";
   import { invisibleWhen } from "#src/window/style/visibility.ts";
   import { pausedNotice } from "#src/window/wording/shared-wording.ts";
   import { InfoBar, TextBlock } from "winui-svelte/components";
@@ -23,20 +23,8 @@
   const buildNotice = $derived(pausedNotice(view));
 
   // The last notice stays in the bar while it slides away, after the panel has cleared it.
-  let shownNotice = $state("");
-  $effect(() => {
-    if (panel.actionNotice.length > 0) {
-      shownNotice = panel.actionNotice;
-    }
-  });
-  const isNoticeOpen = $derived(panel.actionNotice.length > 0);
-  const hasNoticeShown = $derived(shownNotice.length > 0);
-  const noticeClass = $derived(
-    NOTICE_CLASSES[presenceOf({
-      isOpen: isNoticeOpen,
-      hasBeenOpen: hasNoticeShown 
-    })]
-  );
+  const notice = createHeldText(() => panel.actionNotice);
+  const noticeClass = $derived(NOTICE_CLASSES[notice.name]);
 </script>
 
 <TextBlock class="open-edge-hint {invisibleWhen(view.isEdgeRunning)}">
@@ -48,7 +36,7 @@
   <InfoBar
     isClosable
     isOpen
-    message={shownNotice}
+    message={notice.text}
     onclosing={(_sender, args) => {
       args.cancel = true;
       panel.actionNotice = "";
