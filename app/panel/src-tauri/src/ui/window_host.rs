@@ -30,8 +30,6 @@ use crate::ui::protocol::{
 };
 use crate::ui::{view, window_kit, wording};
 
-/// Keeps Node's console from flashing up.
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 /// Ids of the core's requests to the window, increasing from 1.
 static NEXT_REQUEST_ID: AtomicU32 = AtomicU32::new(1);
 
@@ -132,7 +130,7 @@ fn open(placement: Option<Bounds>, status: Option<String>) {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::piped())
-        .creation_flags(CREATE_NO_WINDOW)
+        .creation_flags(edge_native::NO_CONSOLE_WINDOW)
         .spawn();
     let mut child = match spawned {
         Ok(child) => child,

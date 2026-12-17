@@ -11,6 +11,10 @@ use crate::kernel::wide::to_wide;
 
 const NO_EXTRA_FLAGS: PROCESS_CREATION_FLAGS = 0;
 
+/// For std's `CommandExt::creation_flags`: a console child (Node, Edge's
+/// packer) starts without a console window flashing up.
+pub const NO_CONSOLE_WINDOW: u32 = CREATE_NO_WINDOW;
+
 /// `CreateProcessW` detached with no window, breaking away from the job when the
 /// job allows it. True when it started.
 #[must_use]

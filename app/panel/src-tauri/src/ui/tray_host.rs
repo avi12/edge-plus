@@ -12,9 +12,6 @@ use crate::platform::actions::panel_log;
 use crate::ui::protocol::{RequestFrame, TrayMessage};
 use crate::ui::window_kit::{self, Entry};
 
-/// Keeps Node's console from flashing up.
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-
 /// Starts the icon. `on_pick` runs on the tray's reader thread for each line
 /// the user picks.
 pub(crate) fn start(on_pick: impl Fn(TrayMessage) + Send + 'static) {
@@ -27,7 +24,7 @@ pub(crate) fn start(on_pick: impl Fn(TrayMessage) + Send + 'static) {
         .stdin(Stdio::piped())
         .stdout(Stdio::piped())
         .stderr(Stdio::null())
-        .creation_flags(CREATE_NO_WINDOW)
+        .creation_flags(edge_native::NO_CONSOLE_WINDOW)
         .spawn();
     let mut child = match spawned {
         Ok(child) => child,

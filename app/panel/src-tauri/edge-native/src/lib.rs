@@ -33,7 +33,7 @@ pub use kernel::version::file_version;
 pub use process::browsers::{browser_pids, module_path, pids_missing_module, pids_with_module};
 pub use process::inject::{free_module, inject_into};
 pub use process::memory::trim_working_set;
-pub use process::spawn::start_detached;
+pub use process::spawn::{NO_CONSOLE_WINDOW, start_detached};
 pub use system::packages::install_packages;
 pub use system::registry::{
     Hive, delete_tree, delete_value, read_binary, read_dword, read_string, write_string,

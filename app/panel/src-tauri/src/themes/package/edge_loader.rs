@@ -25,7 +25,6 @@ const THEME_FOLDER: &str = "theme";
 const PROFILE_FOLDER: &str = "profile";
 const CHECK_TIMEOUT: Duration = Duration::from_secs(15);
 const POLL_INTERVAL: Duration = Duration::from_millis(50);
-const CREATE_NO_WINDOW: u32 = 0x0800_0000;
 const ERROR_MARKER: &str = "ERROR:";
 const LOG_PREFIX_END: &str = "] ";
 
@@ -68,7 +67,7 @@ fn run(launcher: &Path, workspace: &Path, zip_bytes: &[u8]) -> std::io::Result<O
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::piped())
-        .creation_flags(CREATE_NO_WINDOW)
+        .creation_flags(edge_native::NO_CONSOLE_WINDOW)
         .spawn()?;
     let started = Instant::now();
     loop {
