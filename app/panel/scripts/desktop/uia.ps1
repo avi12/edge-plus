@@ -8,7 +8,7 @@
 #
 # A control with no AutomationId is found by -Name instead.
 # Actions: read, exists, names, toggles (every toggle: id, name, state),
-# list-items (every list item: name, height, inset of its content), pixel (the color Windows drew in the control, at -Value of its width,
+# pixel (the color Windows drew in the control, at -Value of its width,
 # 0.5 by default), invoke, toggle, set-value, set-range, select,
 # select-item (a combo box: opens it and picks the item named by -Item),
 # focus. No action sends keys or moves the mouse: every one is a UI
@@ -45,19 +45,6 @@ class ToggleInfo {
   }
 }
 
-# A list item, as the "list-items" action lists it; inset is -1 when it has no content.
-class ListItemInfo {
-  [string] $name
-  [double] $height
-  [double] $inset
-
-  ListItemInfo([string] $name, [double] $height, [double] $inset) {
-    $this.name = $name
-    $this.height = $height
-    $this.inset = $inset
-  }
-}
-
 # The color Windows drew at one point of the control, as the "pixel" action reports it.
 class PixelInfo {
   [string] $color
@@ -74,7 +61,6 @@ class PixelInfo {
 [type] $automation = [System.Windows.Automation.AutomationElement]
 [int] $pauseMilliseconds = 150
 [double] $defaultPixelFraction = 0.5
-[int] $noContentInset = -1
 
 function Find-Window {
   [OutputType([System.Windows.Automation.AutomationElement])]
@@ -191,19 +177,6 @@ function Invoke-Action {
       }
     }
     return $toggles
-  }
-  if ($Action -eq 'list-items') {
-    [System.Windows.Automation.PropertyCondition] $type = New-Object System.Windows.Automation.PropertyCondition(
-      $automation::ControlTypeProperty, [System.Windows.Automation.ControlType]::ListItem)
-    [System.Windows.Automation.AutomationElementCollection] $items = (Find-Window).FindAll('Descendants', $type)
-    [Collections.Generic.List[ListItemInfo]] $listItems = [Collections.Generic.List[ListItemInfo]]::new()
-    foreach ($listItem in $items) {
-      $rect = $listItem.Current.BoundingRectangle
-      [System.Windows.Automation.AutomationElement] $child = $listItem.FindFirst('Descendants', [System.Windows.Automation.Condition]::TrueCondition)
-      [double] $inset = if ($null -eq $child) { $noContentInset } else { $child.Current.BoundingRectangle.X - $rect.X }
-      $listItems.Add([ListItemInfo]::new($listItem.Current.Name, $rect.Height, $inset))
-    }
-    return $listItems
   }
   if ($Action -eq 'pixel') {
     [System.Windows.Automation.AutomationElement] $element = Find-Control $Id

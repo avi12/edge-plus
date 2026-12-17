@@ -24,13 +24,6 @@ const togglesSchema = z.array(
     enabled: z.boolean()
   })
 );
-const listItemsSchema = z.array(
-  z.object({
-    name: z.string(),
-    height: z.number(),
-    inset: z.number()
-  })
-);
 const pixelSchema = z.object({ color: z.string() });
 const namesSchema = z.array(z.string());
 
@@ -141,16 +134,4 @@ export function pixel({ pid, id, across = "0.5" }: { pid: number; id: string; ac
       action: "pixel"
     })
   ).color;
-}
-
-/** Every list item of the window: its name, its height and how far its content starts from its edge. */
-export function listItems(pid: number) {
-  return listItemsSchema.parse(
-    asList(
-      run({
-        pid,
-        action: "list-items"
-      })
-    )
-  );
 }
