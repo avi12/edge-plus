@@ -3,7 +3,7 @@
 //! fully exited (exactly when the prompt is next checked). The waiting runs in
 //! a headless re-run of the exe so it survives the window closing.
 
-use std::fs::{self, OpenOptions};
+use std::fs::OpenOptions;
 use std::os::windows::fs::OpenOptionsExt;
 use std::path::Path;
 use std::thread;
@@ -13,12 +13,12 @@ use serde_json::{Map, Value};
 
 use crate::edge::edge_user_data;
 use crate::platform::identity::switches;
+use crate::platform::paths;
 use crate::platform::settings::Settings;
 
 /// One waiter at a time (every switch-on starts one).
 const WAITER_MUTEX: &str = r"Local\edgeplus.dev-mode-prompt";
 const LOCKFILE_NAME: &str = "lockfile";
-const TEMPORARY_EXTENSION: &str = "edgeplus-tmp";
 const SNOOZE_KEY_PATH: [&str; 3] = ["extensions", "ui", "dev_mode_warning_snooze_end_time"];
 /// A hundred years: "never ask again" in practice.
 const SNOOZE_MICROSECONDS: u64 = 100 * 365 * 24 * 60 * 60 * 1_000_000;
@@ -106,10 +106,7 @@ fn write_snooze(preferences: &Path, snooze_end: &str) {
     let Ok(text) = serde_json::to_string(&root) else {
         return;
     };
-    let temporary = preferences.with_extension(TEMPORARY_EXTENSION);
-    if fs::write(&temporary, text).is_ok() {
-        let _ = fs::rename(&temporary, preferences);
-    }
+    let _ = paths::write_atomically(preferences, text.as_bytes());
 }
 
 /// Local State lists every profile Edge knows, by folder name.
