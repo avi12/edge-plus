@@ -86,9 +86,6 @@ inline void Utf8ToUtf16(U16String* out, std::string_view utf8) {
   std::memcpy(bytes + 2 * sizeof(uint64_t), &capacityAndFlag,
               sizeof(capacityAndFlag));
 }
-inline void Utf8ToUtf16(U16String* out, const char* utf8) {
-  Utf8ToUtf16(out, std::string_view(utf8));
-}
 
 struct U16View {
   const char16_t* data = nullptr;

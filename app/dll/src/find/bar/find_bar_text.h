@@ -16,7 +16,7 @@ inline std::string TextOf(const edge::U16View view) {
 
 inline std::u16string Utf16FromUtf8(const std::string& utf8) {
   edge::U16String converted{};
-  edge::Utf8ToUtf16(&converted, utf8.c_str());
+  edge::Utf8ToUtf16(&converted, utf8);
   const edge::U16View view = edge::U16StringView(&converted);
   const std::u16string text(view.data, view.length);
   edge::FreeU16String(&converted);
