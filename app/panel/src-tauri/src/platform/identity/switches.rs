@@ -1,6 +1,7 @@
 //! The exe's command-line switches.
 
-include!("background_switch.rs");
+/// A boot launch from the startup entry: no window.
+pub(crate) const BACKGROUND: &str = "--background";
 
 /// Re-run headless as the dev-mode waiter (`dev_mode_prompt`).
 pub(crate) const DEV_MODE_WAITER: &str = "--quiet-dev-mode-after-exit";
