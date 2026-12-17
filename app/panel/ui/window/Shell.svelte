@@ -3,8 +3,16 @@
   import PanelPage from "./page/PanelPage.svelte";
   import type { Bounds, View } from "#src/protocol.g.ts";
   import { pathToFileURL } from "node:url";
+  import { registerControls } from "winui-svelte";
+  import { Border } from "winui-svelte/bindings/microsoft/ui/xaml/controls/Border";
   import { Grid, Image, TextBlock, Window } from "winui-svelte/components";
   import type { WindowTheme } from "winui-svelte/enums";
+
+  // Plain <border> elements (where a class: directive, an attachment or pointer
+  // events need the element itself) name the control directly: register it before
+  // anything renders, instead of relying on a <Border> component having run first.
+  // A minified release renders the notices before any card, so it crashed there.
+  registerControls({ Border });
 
   interface Props {
     view: View;
