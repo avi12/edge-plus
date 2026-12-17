@@ -92,14 +92,19 @@ inline void AddToNewSplit(void* tsm, void* outSplitId, SplitIndexVec* indices,
   Callable<Fn>(edge155::rva::TabStripModel_AddToNewSplit)(
       tsm, outSplitId, indices, visualData, kSplitCreatedSource);
 }
-// UpdateTabInSplit(tsm, anchor=last split member TabModel*, int newTabIndex, int flag)
-// — Edge's own "add a tab to the current split": runs the whole remove+move+add
-// transaction internally (how OpenTabInCurrentSplitWindow adds a pane).
-inline void UpdateTabInSplit(void* tsm, void* anchorMember, int newTabIndex,
-                             int flag) {
-  using Fn = void*(__fastcall*)(void*, void*, int, int);
-  Callable<Fn>(edge155::rva::TabStripModel_UpdateTabInSplit)(tsm, anchorMember,
-                                                             newTabIndex, flag);
+// A tab's tabs::TabHandle, the id Edge passes where a TabModel* could dangle.
+inline int TabHandleOf(void* tab) {
+  return Field<int>(tab, edge155::off::TABMODEL_handle);
+}
+
+// UpdateTabInSplit(tsm, split member, new tab, type): Edge's own "put this tab
+// in the member's place", the whole remove+move+add transaction (how
+// OpenTabInCurrentSplitWindow fills a pane). Both tabs must be in `tsm`.
+inline void UpdateTabInSplit(void* tsm, void* splitMember, void* newTab,
+                             int type) {
+  using Fn = void(__fastcall*)(void*, int, int, int);
+  Callable<Fn>(edge155::rva::TabStripModel_UpdateTabInSplit)(
+      tsm, TabHandleOf(splitMember), TabHandleOf(newTab), type);
 }
 
 // A split's members as Edge lists them (GetTabsAndIndicesInSplit): a vector

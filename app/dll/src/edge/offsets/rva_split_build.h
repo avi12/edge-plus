@@ -55,7 +55,7 @@ inline constexpr uintptr_t View_GetVisible = 0x1032bd8;  // bool (this)
 // raw_ptr left the count one short: closing the window freed our pane while
 // its cached ChildLayout still pointed at it, and ReleaseInternal CHECKed
 // (seen: a window with a grown split closed or torn off crashed Edge).
-inline constexpr uintptr_t Containers_emplace_back = 0x28d2076;
+inline constexpr uintptr_t Containers_emplace_back = 0x2c0d578;
 // MultiContentsView::~MultiContentsView(this), the complete destructor (the
 // deleting one, 0x3314560, calls it): the window closing, a torn-off tab's
 // window included.
@@ -107,8 +107,12 @@ inline constexpr uintptr_t TokenCreateRandom = 0x1d84ae0;
 inline constexpr uintptr_t TabStripModel_AddToNewSplit = 0xfe83bda;
 // N-generic add worker
 inline constexpr uintptr_t TabStripModel_AddToSplitImpl = 0xfe83c32;
-// (tsm, anchorMember, newIdx, 0) add-to-split
-inline constexpr uintptr_t TabStripModel_UpdateTabInSplit = 0x158041c;
+// void UpdateTabInSplit(tsm, TabHandle splitMember, TabHandle newTab, int
+// type): since 159 both tabs go by handle (TABMODEL_handle), each resolved
+// through the handle map and CHECKed to belong to `tsm`; 158 took the member's
+// TabModel* and the new tab's strip index. Type 0 puts newTab in the member's
+// place.
+inline constexpr uintptr_t TabStripModel_UpdateTabInSplit = 0xfe83a84;
 inline constexpr uintptr_t TabStripModel_RemoveSplitImpl = 0xfe82dae;
 inline constexpr uintptr_t GetTabsAndIndicesInSplit = 0xfe82328;
 // (tsm, &id)->SplitTabData*

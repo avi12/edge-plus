@@ -193,7 +193,7 @@ inline constexpr uintptr_t LoadURLParams_dtor = 0x2b329e2;
 // out, const LoadURLParams&): since 156 a wrapper around the Impl's
 // LoadURLWithParamsForResult, which writes a base::expected instead.
 inline constexpr uintptr_t NavigationControllerImpl_LoadURLWithParams =
-    0x2a16bc6;
+    0x2b32756;
 // NavigationControllerImpl* WebContentsImpl::GetController(this).
 inline constexpr uintptr_t WebContentsImpl_GetController = 0x11ba290;
 // bool WebContentsImpl::HasOpener(this).
@@ -222,9 +222,10 @@ inline constexpr uintptr_t SplitWindowController_IsStartingPage = 0xfce3320;
 // void SplitWindowControllerImplV2::OpenTabInCurrentSplitWindow(this,
 // WebContents* chosen): the starting page's pick. It puts the chosen tab in
 // place of the active split's LAST member (UpdateTabInSplit), where a
-// two-pane split always has its starting page.
+// two-pane split always has its starting page. Slot 26 of the
+// SplitWindowController vtable; its cold body is 0x7aafc8f.
 inline constexpr uintptr_t SplitWindowControllerV2_OpenTabInCurrentSplitWindow =
-    0xfce2f66;
+    0xfce2ce0;
 // void SplitWindowStartingUIHandler::GetTabs(this, GetTabsCallback*): the
 // page's tab list, every tab of its window but those
 // SplitWindowController::IsSplitWindowWebContents(WebContents*) claims (the

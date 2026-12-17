@@ -49,11 +49,11 @@ inline void LogFault(const char* primitive,
 
 // A bad argument can int3/ud2 and kill the browser. No C++ objects here, so
 // __try is legal.
-inline bool SafeUpdateTabInSplit(void* tsm, void* anchor, int newTabIndex,
-                                 int flag) {
+inline bool SafeUpdateTabInSplit(void* tsm, void* splitMember, void* newTab,
+                                 int type) {
   const EXCEPTION_POINTERS* exceptionInfo = nullptr;
   __try {
-    edge::UpdateTabInSplit(tsm, anchor, newTabIndex, flag);
+    edge::UpdateTabInSplit(tsm, splitMember, newTab, type);
     return true;
   } __except (exceptionInfo = GetExceptionInformation(),
               EXCEPTION_EXECUTE_HANDLER) {

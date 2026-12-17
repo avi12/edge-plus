@@ -75,7 +75,7 @@ inline void __fastcall h_open_tab(void* controller, void* chosenContents) {
   }
   Log("[offer] picked tab %d replaces the starting page", chosenIndex);
   const bool hasReplaced = split_data::SafeUpdateTabInSplit(
-      tsm, active, chosenIndex, kReplaceMemberFlag);
+      tsm, active, chosenTab, kReplaceMemberFlag);
   if (hasReplaced) {
     edge::WithdrawFromStartingPages(controller, chosenContents);
   }

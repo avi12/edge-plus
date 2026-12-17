@@ -31,6 +31,9 @@ inline constexpr uintptr_t TABMODEL_vtbl_GetContents = 0x18;
 // GetSplit(this, out optional<SplitTabId>)
 inline constexpr uintptr_t TABMODEL_vtbl_GetSplit = 0x118;
 inline constexpr uintptr_t TABMODEL_vtbl_IsSplit = 0x108;  // bool IsSplit(this)
+// tabs::TabHandle (base::SupportsHandles' int id): what UpdateTabInSplit takes
+// since 159; OpenTabInCurrentSplitWindow reads it here off both tabs.
+inline constexpr uintptr_t TABMODEL_handle = 0x10;
 
 // --- ContentsContainerView ---
 inline constexpr uintptr_t CCV_contents_web_view = 0x3a8;  // ContentsWebView*
