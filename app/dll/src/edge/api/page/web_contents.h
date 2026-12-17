@@ -56,26 +56,25 @@ inline std::vector<void*> AllWebContents() {
                   : std::vector<void*>();
 }
 
-// The last committed URL of `webContents`, in UTF-8.
-inline std::string TabUrl(void* webContents) {
+// A GURL's spec in UTF-8; empty for a null `url`.
+inline std::string GurlText(const void* url) {
   using SpecFn = const void*(__fastcall*)(const void*);
-  const void* url = LastCommittedUrl(webContents);
   const void* spec =
       url ? Callable<SpecFn>(edge155::rva::GURL_spec)(url) : nullptr;
   return spec ? StdStringText(spec) : std::string();
 }
 
+// The last committed URL of `webContents`, in UTF-8.
+inline std::string TabUrl(void* webContents) {
+  return GurlText(LastCommittedUrl(webContents));
+}
+
 // The URL `webContents` shows (the pending one during a navigation), in UTF-8.
 inline std::string VisibleUrl(void* webContents) {
   using UrlFn = const void*(__fastcall*)(void*);
-  void* const* vtable = *reinterpret_cast<void***>(webContents);
-  const void* url = reinterpret_cast<UrlFn>(
-      vtable[edge155::off::WEBCONTENTS_get_visible_url_slot / sizeof(void*)])(
-      webContents);
-  using SpecFn = const void*(__fastcall*)(const void*);
-  const void* spec =
-      url ? Callable<SpecFn>(edge155::rva::GURL_spec)(url) : nullptr;
-  return spec ? StdStringText(spec) : std::string();
+  return GurlText(reinterpret_cast<UrlFn>(VirtualFunction(
+      webContents, edge155::off::WEBCONTENTS_get_visible_url_slot))(
+      webContents));
 }
 
 inline void* PrimaryMainFrame(void* webContents) {
@@ -118,12 +117,8 @@ inline std::vector<void*> FramesOf(void* webContents) {
 
 inline std::string FrameUrl(void* frame) {
   using UrlFn = const void*(__fastcall*)(void*);
-  using SpecFn = const void*(__fastcall*)(const void*);
-  const void* url = Callable<UrlFn>(
-      edge155::rva::RenderFrameHostImpl_GetLastCommittedURL)(frame);
-  const void* spec =
-      url ? Callable<SpecFn>(edge155::rva::GURL_spec)(url) : nullptr;
-  return spec ? StdStringText(spec) : std::string();
+  return GurlText(Callable<UrlFn>(
+      edge155::rva::RenderFrameHostImpl_GetLastCommittedURL)(frame));
 }
 
 }  // namespace edgeplus::edge

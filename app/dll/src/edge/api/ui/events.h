@@ -2,7 +2,6 @@
 // event's click count and location.
 #pragma once
 #include <cstdint>
-#include <cstring>
 #include "edge/api/binding.h"
 #include "edge/geom.h"
 #include "edge/offsets.h"
@@ -34,11 +33,11 @@ inline Point EventRootLocation(const void* event) {
 // The Windows virtual-key code of the key `keyEvent` (a ui::KeyEvent) reports
 // being pressed, or 0 when it is not a key press.
 inline uint8_t PressedKeyCode(const void* keyEvent) {
-  const auto* bytes = static_cast<const uint8_t*>(keyEvent);
-  int32_t type = 0;
-  std::memcpy(&type, bytes + edge155::off::KEYEVENT_type, sizeof(type));
-  const bool isPressed = type == edge155::off::KEYEVENT_type_pressed;
-  return isPressed ? bytes[edge155::off::KEYEVENT_key_code] : uint8_t{0};
+  const bool isPressed =
+      Field<int32_t>(keyEvent, edge155::off::KEYEVENT_type) ==
+      edge155::off::KEYEVENT_type_pressed;
+  return isPressed ? Field<uint8_t>(keyEvent, edge155::off::KEYEVENT_key_code)
+                   : uint8_t{0};
 }
 
 inline bool IsEnterPressed(const void* keyEvent) {

@@ -20,11 +20,8 @@ inline const uint8_t* TabViewSplitToken(void* tabView) {
 inline bool IsTabViewInSameSplit(void* tabView, void* other) {
   const bool isSameClass = Field<void*>(other, 0) == Field<void*>(tabView, 0);
   return isSameClass && IsTabViewInSplit(other) &&
-         memcmp(reinterpret_cast<uint8_t*>(tabView) +
-                    edge155::off::TABVIEW_split_token,
-                reinterpret_cast<uint8_t*>(other) +
-                    edge155::off::TABVIEW_split_token,
-                edge155::off::TABVIEW_split_token_size) == 0;
+         std::memcmp(TabViewSplitToken(tabView), TabViewSplitToken(other),
+                     edge155::off::TABVIEW_split_token_size) == 0;
 }
 
 // The EdgeTab (its Tab base) a style serves.
@@ -32,12 +29,14 @@ inline void* TabObjectOfStyleViews(void* styleViews) {
   return Field<void*>(styleViews, edge155::off::STYLEVIEWS_tab);
 }
 
+// The view of an EdgeTab object; TabObjectOfView is the inverse.
+inline void* TabViewOfObject(void* tabObject) {
+  return static_cast<uint8_t*>(tabObject) + edge155::off::EDGETAB_view_offset;
+}
+
 inline void* TabViewOfStyleViews(void* styleViews) {
   void* tab = TabObjectOfStyleViews(styleViews);
-  if (!tab) {
-    return nullptr;
-  }
-  return static_cast<uint8_t*>(tab) + edge155::off::EDGETAB_view_offset;
+  return tab ? TabViewOfObject(tab) : nullptr;
 }
 
 inline void* TabTitleLabel(void* tabObject) {
@@ -45,11 +44,11 @@ inline void* TabTitleLabel(void* tabObject) {
 }
 
 inline bool IsEdgeTabView(void* view) {
-  return VtableRva(view) == Rva(edge155::rva::EdgeTab_vftable);
+  return HasVtable(view, edge155::rva::EdgeTab_vftable);
 }
 
 // The EdgeTab (its Tab base, the `this` of Tab and EdgeTab methods) whose view
-// is `view`; the inverse of TabViewOfStyleViews's step.
+// is `view`.
 inline void* TabObjectOfView(void* view) {
   return static_cast<uint8_t*>(view) - edge155::off::EDGETAB_view_offset;
 }
@@ -66,9 +65,8 @@ inline bool IsVerticalTabView(void* view) {
     return false;
   }
   using Mode_t = uint32_t(__fastcall*)(void*);
-  void* const* const vtable = *static_cast<void***>(controller);
-  const uint32_t mode = reinterpret_cast<Mode_t>(
-      vtable[edge155::off::LAYOUT_mode_slot])(controller);
+  const uint32_t mode = reinterpret_cast<Mode_t>(VirtualFunction(
+      controller, edge155::off::LAYOUT_mode_slot * sizeof(void*)))(controller);
   const bool isVerticalMode = mode - edge155::off::LAYOUT_vertical_first <
                               edge155::off::LAYOUT_vertical_count;
   return isVerticalMode;
@@ -84,8 +82,7 @@ inline bool IsTheActiveTabObject(void* tabObject) {
   using Fn = bool(__fastcall*)(void*, void*);
   return reinterpret_cast<Fn>(VirtualFunction(
       controller, edge155::off::SLOTCONTROLLER_vtbl_IsActiveTab))(
-      controller,
-      static_cast<uint8_t*>(tabObject) + edge155::off::EDGETAB_view_offset);
+      controller, TabViewOfObject(tabObject));
 }
 
 inline bool IsTabObjectInSplit(void* tabObject) {

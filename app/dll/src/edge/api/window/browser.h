@@ -31,21 +31,18 @@ inline void* TabStripModelOf(void* browser) {
   return Field<void*>(browser, edge155::off::BROWSER_tab_strip_model);
 }
 
-inline void* TsmForWindow(void* hwnd) {
+inline void* BrowserViewForWindow(void* hwnd) {
   void* auraWindow = AuraWindowForHWND(hwnd);
-  if (!auraWindow) {
-    return nullptr;
-  }
-  void* browserView = BrowserViewForAura(auraWindow);
+  return auraWindow ? BrowserViewForAura(auraWindow) : nullptr;
+}
+
+inline void* TsmForWindow(void* hwnd) {
+  void* browserView = BrowserViewForWindow(hwnd);
   return browserView ? TabStripModelOf(BrowserOf(browserView)) : nullptr;
 }
 
 inline void* McvForWindow(void* hwnd) {
-  void* auraWindow = AuraWindowForHWND(hwnd);
-  if (!auraWindow) {
-    return nullptr;
-  }
-  void* browserView = BrowserViewForAura(auraWindow);
+  void* browserView = BrowserViewForWindow(hwnd);
   return browserView ? BrowserViewMcv(browserView) : nullptr;
 }
 

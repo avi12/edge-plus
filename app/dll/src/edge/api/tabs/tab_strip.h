@@ -7,7 +7,7 @@
 
 namespace edgeplus::edge {
 
-// TabStripModel members + the split primitives (docs/re/split-grow-impl.md).
+// TabStripModel members (docs/re/split-grow-impl.md).
 inline void* RootCollection(void* tsm) {
   return Field<void*>(tsm, edge155::off::TSM_collection);
 }
@@ -88,7 +88,7 @@ inline void* TabWebContentsAt(void* tabStripModel, int index) {
 }
 
 inline int TabCount(void* tabStripModel) {
-  void* collection = Field<void*>(tabStripModel, edge155::off::TSM_collection);
+  void* collection = RootCollection(tabStripModel);
   return collection ? Field<int32_t>(collection, edge155::off::TABCOLL_count)
                     : 0;
 }
