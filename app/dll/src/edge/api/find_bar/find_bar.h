@@ -50,7 +50,7 @@ inline void LabelUseTextfieldFont(void* label, void* textfield) {
 }
 
 inline bool IsPlainLabel(void* view) {
-  return VtableRva(view) == Rva(edge155::rva::Label_vftable);
+  return HasVtable(view, edge155::rva::Label_vftable);
 }
 
 inline void LabelSetText(void* label, U16View text) {
@@ -82,8 +82,8 @@ inline void FindBarRelayout(void* findBarView) {
 inline U16View FindBarText(void* findBarView) {
   U16View text{nullptr, 0};
   using Fn = void*(__fastcall*)(void*, U16View*);
-  Callable<Fn>(edge155::rva::Textfield_GetText)(
-      Field<void*>(findBarView, edge155::off::FINDBARVIEW_textfield), &text);
+  Callable<Fn>(edge155::rva::Textfield_GetText)(FindBarTextfield(findBarView),
+                                                &text);
   return text;
 }
 
@@ -104,16 +104,9 @@ inline void FindBarShowResult(void* findBarView, int matches, int ordinal,
   std::memcpy(details + edge155::off::FINDDETAILS_active_ordinal, &ordinal,
               sizeof(ordinal));
   details[edge155::off::FINDDETAILS_is_final] = 1;
-  // A read-only std::u16string in its long form {data, size, capacity|flag}.
-  struct LongU16String {
-    const char16_t* data = nullptr;
-    uint64_t size = 0;
-    uint64_t capacityAndFlag = 0;
-  };
-  const LongU16String text{
+  const LongStringView<char16_t> text{
       findText.data, findText.length,
-      (findText.length + 1) | (size_t{edge155::off::U16STRING_long_flag}
-                               << (8 * (sizeof(size_t) - 1)))};
+      (findText.length + 1) | kLongCapacityFlag};
   using Fn = void(__fastcall*)(void*, const void*, const void*);
   Callable<Fn>(edge155::rva::FindBarView_UpdateForResult)(findBarView, details,
                                                           &text);
@@ -131,7 +124,7 @@ inline void* FindBarViewOfKeyController(void* controller) {
 
 // Put `text` in the bar's count label in place of "n/m" (a short status).
 inline void FindBarSetLabel(void* findBarView, U16View text) {
-  void* label = FindBarLabel(findBarView);
+  void* label = FindBarCountLabel(findBarView);
   using Fn = void(__fastcall*)(void*, const U16View*);
   reinterpret_cast<Fn>(VirtualFunction(
       label, edge155::off::FINDBARLABEL_set_text_vtable_offset))(label, &text);

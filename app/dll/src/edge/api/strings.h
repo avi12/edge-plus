@@ -1,9 +1,11 @@
 // strings.h — the libc++ strings Edge's functions take and return: views over
 // our characters, a std::u16string and a std::string read or built in place,
-// and UTF-8 to UTF-16 through Edge's own conversion.
+// and UTF-8 to and from UTF-16 (converted here, never by Edge).
 #pragma once
+#include <windows.h>
 #include <cstdint>
 #include <cstring>
+#include <memory>
 #include <string_view>
 #include <string>
 #include "edge/api/binding.h"
@@ -12,11 +14,31 @@
 
 namespace edgeplus::edge {
 
-struct U8View {
-  const char* data = nullptr;
-  uint64_t len = 0;
-};
-static_assert(sizeof(U8View) == 16, "a std::string_view is {data, size}");
+// A libc++ string (std::string or std::u16string, 24 bytes) is in its long
+// form, its characters on the heap, when the top bit of its last byte is set.
+inline bool IsLongString(const void* string) {
+  return (static_cast<const uint8_t*>(
+              string)[edge155::off::U16STRING_short_size] &
+          edge155::off::U16STRING_long_flag) != 0;
+}
+// That bit in a long string's capacity word.
+inline constexpr uint64_t kLongCapacityFlag =
+    uint64_t{edge155::off::U16STRING_long_flag} << (8 * (sizeof(uint64_t) - 1));
+
+// The characters of a libc++ string of `Character`s, inline or on the heap.
+template <class Character>
+inline std::basic_string_view<Character> LibcxxStringCharacters(
+    const void* string) {
+  const auto* bytes = static_cast<const uint8_t*>(string);
+  if (IsLongString(string)) {
+    return {*reinterpret_cast<const Character* const*>(bytes),
+            *reinterpret_cast<const size_t*>(
+                bytes + edge155::off::U16STRING_long_size)};
+  }
+  return {reinterpret_cast<const Character*>(bytes),
+          bytes[edge155::off::U16STRING_short_size]};
+}
+
 // A libc++ std::u16string keeps up to 11 characters inline (23 bytes and the
 // terminator).
 inline constexpr size_t kU16InlineCapacity = 11;
@@ -24,21 +46,22 @@ struct U16String {
   uint64_t _[3] = {};
 };
 static_assert(sizeof(U16String) == 24, "a libc++ std::u16string is 24 bytes");
-// Fills `out` with `view` as a libc++ std::u16string, converted here rather
+// Fills `out` with `utf8` as a libc++ std::u16string, converted here rather
 // than by Edge's base::UTF8ToUTF16: its copies are byte-identical wrappers over
 // different directions (UTF8ToUTF16 and UTF16ToUTF8), so a port that matches by
 // body can land on the wrong one, which turns every title into mojibake. A text
 // of 11 characters or fewer sits inline, a longer one on Edge's heap so that
 // FreeU16String (or Edge) can release it.
-inline void Utf8ToUtf16(U16String* out, const U8View* view) {
+inline void Utf8ToUtf16(U16String* out, std::string_view utf8) {
   *out = U16String{};
-  const bool isEmptyText = view->len == 0;
-  if (isEmptyText) {
+  if (utf8.empty()) {
     return;
   }
-  const int sourceLength = static_cast<int>(view->len);
+  // Not null-terminated: the length goes with it.
+  const char* const source = std::to_address(utf8.begin());
+  const int sourceLength = static_cast<int>(utf8.size());
   const int length =
-      MultiByteToWideChar(CP_UTF8, 0, view->data, sourceLength, nullptr, 0);
+      MultiByteToWideChar(CP_UTF8, 0, source, sourceLength, nullptr, 0);
   if (length <= 0) {
     return;
   }
@@ -46,19 +69,17 @@ inline void Utf8ToUtf16(U16String* out, const U8View* view) {
   const auto characterCount = static_cast<size_t>(length);
   const bool isInline = characterCount <= kU16InlineCapacity;
   if (isInline) {
-    MultiByteToWideChar(CP_UTF8, 0, view->data, sourceLength,
+    MultiByteToWideChar(CP_UTF8, 0, source, sourceLength,
                         reinterpret_cast<wchar_t*>(bytes), length);
     bytes[edge155::off::U16STRING_short_size] = static_cast<uint8_t>(length);
     return;
   }
   const size_t capacity = characterCount + 1;
   auto* heap = static_cast<char16_t*>(EdgeNew(capacity * sizeof(char16_t)));
-  MultiByteToWideChar(CP_UTF8, 0, view->data, sourceLength,
+  MultiByteToWideChar(CP_UTF8, 0, source, sourceLength,
                       reinterpret_cast<wchar_t*>(heap), length);
   heap[characterCount] = u'\0';
-  const uint64_t flag = uint64_t{edge155::off::U16STRING_long_flag}
-                        << (8 * (sizeof(uint64_t) - 1));
-  const uint64_t capacityAndFlag = capacity | flag;
+  const uint64_t capacityAndFlag = capacity | kLongCapacityFlag;
   std::memcpy(bytes, &heap, sizeof(heap));
   std::memcpy(bytes + edge155::off::U16STRING_long_size, &characterCount,
               sizeof(characterCount));
@@ -66,8 +87,7 @@ inline void Utf8ToUtf16(U16String* out, const U8View* view) {
               sizeof(capacityAndFlag));
 }
 inline void Utf8ToUtf16(U16String* out, const char* utf8) {
-  const U8View view{utf8, strlen(utf8)};
-  Utf8ToUtf16(out, &view);
+  Utf8ToUtf16(out, std::string_view(utf8));
 }
 
 struct U16View {
@@ -76,46 +96,31 @@ struct U16View {
 };
 static_assert(sizeof(U16View) == 16, "a std::u16string_view is {data, size}");
 inline U16View U16StringView(const void* string) {
-  const auto* bytes = static_cast<const uint8_t*>(string);
-  const bool isLong = (bytes[edge155::off::U16STRING_short_size] &
-                       edge155::off::U16STRING_long_flag) != 0;
-  if (isLong) {
-    return U16View{*reinterpret_cast<const char16_t* const*>(bytes),
-                   *reinterpret_cast<const size_t*>(
-                       bytes + edge155::off::U16STRING_long_size)};
-  }
-  return U16View{reinterpret_cast<const char16_t*>(bytes),
-                 bytes[edge155::off::U16STRING_short_size]};
+  const std::u16string_view characters =
+      LibcxxStringCharacters<char16_t>(string);
+  return U16View{characters.data(), characters.size()};
 }
 
-// A libc++ std::string in its long form (pointer, size, capacity with the top
-// bit set), over characters that outlive the call: enough for a callee that only
+// A libc++ string in its long form (pointer, size, capacity with the top bit
+// set), over characters that outlive the call: enough for a callee that only
 // reads or copies it.
-struct StdStringView {
-  const char* data = nullptr;
+template <class Character>
+struct LongStringView {
+  const Character* data = nullptr;
   uint64_t size = 0;
   uint64_t capacityAndFlag = 0;
 };
+using StdStringView = LongStringView<char>;
 static_assert(sizeof(StdStringView) == 24, "a libc++ std::string is 24 bytes");
 
 inline StdStringView MakeStdStringView(const std::string& text) {
-  constexpr uint64_t kLongFlag = uint64_t{1} << 63;
   return StdStringView{text.c_str(), text.size(),
-                       static_cast<uint64_t>(text.size()) | kLongFlag};
+                       static_cast<uint64_t>(text.size()) | kLongCapacityFlag};
 }
 
-// A libc++ std::string's characters (the same layout as the u16string above).
+// A libc++ std::string's characters.
 inline std::string StdStringText(const void* string) {
-  const auto* bytes = static_cast<const uint8_t*>(string);
-  const bool isLong = (bytes[edge155::off::U16STRING_short_size] &
-                       edge155::off::U16STRING_long_flag) != 0;
-  if (isLong) {
-    return std::string(*reinterpret_cast<const char* const*>(bytes),
-                       *reinterpret_cast<const size_t*>(
-                           bytes + edge155::off::U16STRING_long_size));
-  }
-  return std::string(reinterpret_cast<const char*>(bytes),
-                     bytes[edge155::off::U16STRING_short_size]);
+  return std::string(LibcxxStringCharacters<char>(string));
 }
 
 inline std::string Utf16ToUtf8(U16View text) {
@@ -136,11 +141,8 @@ inline std::string Utf16ToUtf8(U16View text) {
 // Free a u16string we made with Utf8ToUtf16 (its text is on Edge's heap when
 // it outgrew the inline buffer).
 inline void FreeU16String(U16String* string) {
-  auto* bytes = reinterpret_cast<uint8_t*>(string);
-  const bool isLong = (bytes[edge155::off::U16STRING_short_size] &
-                       edge155::off::U16STRING_long_flag) != 0;
-  if (isLong) {
-    EdgeDelete(*reinterpret_cast<void**>(bytes));
+  if (IsLongString(string)) {
+    EdgeDelete(*reinterpret_cast<void**>(string));
   }
 }
 
@@ -148,8 +150,7 @@ inline void FreeU16String(U16String* string) {
 // scope.
 struct OwnedU16String {
   explicit OwnedU16String(std::string_view utf8) {
-    const U8View view{utf8.data(), utf8.size()};
-    Utf8ToUtf16(&text, &view);
+    Utf8ToUtf16(&text, utf8);
   }
   ~OwnedU16String() {
     FreeU16String(&text);

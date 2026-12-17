@@ -4,6 +4,7 @@
 #pragma once
 #include <cstdint>
 #include "edge/api/binding.h"
+#include "edge/api/strings.h"
 #include "edge/api/window/browser.h"
 #include "edge/offsets.h"
 #include "theme/theme_tone.h"
@@ -61,7 +62,7 @@ inline const void* ThemeIdString(const char* themeId) {
   // Emptied in place (libc++ layout: a heap string has its capacity's top bit
   // set, and clearing keeps the buffer). Edge 158's assign(n, c) is not the
   // function the 155 placement found: it left a NUL in front of the id.
-  const bool isHeapString = (storage[2] >> 63) != 0;
+  const bool isHeapString = IsLongString(storage);
   if (isHeapString) {
     storage[1] = 0;
     *reinterpret_cast<char*>(storage[0]) = kNul;

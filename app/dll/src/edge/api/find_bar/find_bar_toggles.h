@@ -74,10 +74,7 @@ inline void FindToggleSetEnabled(void* toggle, bool isEnabled) {
 }
 
 inline void FindToggleSetTitle(void* toggle, U16View title) {
-  const void* const label =
-      Field<void*>(toggle, edge155::off::FINDTOGGLE_label);
-  using Fn = void(__fastcall*)(const void*, const U16View*);
-  Callable<Fn>(edge155::rva::Label_SetText)(label, &title);
+  LabelSetText(Field<void*>(toggle, edge155::off::FINDTOGGLE_label), title);
 }
 
 // Build toggle `id` at the end of the options view, sized like Edge's own
