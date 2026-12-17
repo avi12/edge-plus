@@ -172,3 +172,10 @@ disallowed_macros = "deny"
 # Flag structs mirror independent switches of the wire format and the settings file
 struct_excessive_bools = "allow"
 # avi12-lint:end
+
+# Small build output: line numbers in traces for our crates, no debug symbols for dependencies
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
