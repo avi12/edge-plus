@@ -21,6 +21,11 @@ pub(crate) fn parse_hex_rva(text: &str) -> Result<u32> {
     Ok(u32::try_from(parse_hex(text)?)?)
 }
 
+/// Hex RVAs, each written with or without `0x`.
+pub(crate) fn parse_hex_rvas(texts: &[String]) -> Result<Vec<u32>> {
+    texts.iter().map(|text| parse_hex_rva(text)).collect()
+}
+
 /// The umbrella `offsets.h` and the folder of parts it includes, beside it.
 const OFFSETS_UMBRELLA: &str = "offsets.h";
 pub(crate) const OFFSETS_PARTS_FOLDER: &str = "offsets";

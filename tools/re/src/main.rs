@@ -4,6 +4,7 @@
 //! back on.
 
 mod binary;
+mod checkout;
 mod cli;
 mod commands;
 mod disasm;

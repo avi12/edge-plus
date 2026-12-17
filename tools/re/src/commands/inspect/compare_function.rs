@@ -7,20 +7,41 @@
 use std::fmt::Write as _;
 
 use crate::binary::image::PeImage;
+use crate::commands::port::BuildPair;
 use crate::disasm::line_diff::align;
 use crate::disasm::shape::Shaper;
 use crate::error::Result;
 use crate::matching::sides::listed_body;
+use crate::text::parse_hex_rva;
 
 const SHOWN_LINES: usize = 80;
 
-/// The diff of the function at `old_rva` in `old` against `new_rva` in `new`.
-pub(crate) fn run(
-    old: &PeImage,
-    new: &PeImage,
-    rvas: (u32, u32),
-    maximum: usize,
-) -> Result<String> {
+/// One function in two builds.
+#[derive(clap::Args)]
+pub(crate) struct CompareFunction {
+    /// Hex RVA in the old build.
+    old_rva: String,
+    /// Hex RVA in the new build.
+    new_rva: String,
+    #[command(flatten)]
+    builds: BuildPair,
+    /// The most bytes of each function to read.
+    #[arg(long, default_value_t = 1500)]
+    max: usize,
+}
+
+impl CompareFunction {
+    /// Prints the diff.
+    pub(crate) fn run(self) -> Result<()> {
+        let (old, new) = self.builds.open()?;
+        let rvas = (parse_hex_rva(&self.old_rva)?, parse_hex_rva(&self.new_rva)?);
+        print!("{}", diff(&old, &new, rvas, self.max)?);
+        Ok(())
+    }
+}
+
+/// The diff of the function at `rvas.0` in `old` against `rvas.1` in `new`.
+fn diff(old: &PeImage, new: &PeImage, rvas: (u32, u32), maximum: usize) -> Result<String> {
     let old_body = listed_body(old, rvas.0, maximum);
     let new_body = listed_body(new, rvas.1, maximum);
     let mut shaper = Shaper::new()?;

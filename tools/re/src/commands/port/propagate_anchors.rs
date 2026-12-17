@@ -6,15 +6,48 @@
 
 use std::collections::BTreeMap;
 
+use std::path::PathBuf;
+
 use crate::binary::image::PeImage;
+use crate::commands::port::BuildPair;
 use crate::disasm::line_diff::align;
 use crate::disasm::shape::Shaper;
 use crate::error::Result;
+use crate::matching::anchors::read_pairs;
 use crate::matching::sides::listed_body;
+use crate::text::write_lines;
+
+/// The known pairs to grow.
+#[derive(clap::Args)]
+pub(crate) struct PropagateAnchors {
+    /// oldRva<TAB>newRva per line.
+    #[arg(long)]
+    pairs: PathBuf,
+    /// The TSV to write.
+    #[arg(long)]
+    out: PathBuf,
+    #[command(flatten)]
+    builds: BuildPair,
+    /// The most bytes of each function to read.
+    #[arg(long, default_value_t = 4000)]
+    max: usize,
+}
+
+impl PropagateAnchors {
+    /// Writes the TSV and prints how many old targets it has.
+    pub(crate) fn run(self) -> Result<()> {
+        let (old, new) = self.builds.open()?;
+        let pairs = read_pairs(&self.pairs)?;
+        let (targets, lines) = lines(&old, &new, &pairs, self.max)?;
+        write_lines(&self.out, &lines)?;
+        println!("{targets} old targets");
+        Ok(())
+    }
+}
 
 /// `old target<TAB>new target<TAB>votes<TAB>candidates of that old target`, old targets
 /// by address and their candidates most-voted first; and the count of old targets.
-pub(crate) fn lines(
+fn lines(
     old: &PeImage,
     new: &PeImage,
     pairs: &[(u32, u32)],

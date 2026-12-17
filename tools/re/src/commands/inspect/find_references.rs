@@ -6,11 +6,15 @@
 
 use std::collections::{BTreeMap, HashSet};
 use std::fmt::Write as _;
+use std::path::PathBuf;
 
 use clap::ValueEnum;
 
+use crate::binary::edge_dll::image_or_default;
 use crate::binary::image::PeImage;
+use crate::error::Result;
 use crate::signatures::code::references::{call_references, rip_references};
+use crate::text::parse_hex_rvas;
 
 /// Which references to look for.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, ValueEnum)]
@@ -48,8 +52,31 @@ pub(crate) fn find(
     }
 }
 
+/// The RVAs to find references to.
+#[derive(clap::Args)]
+pub(crate) struct FindReferences {
+    /// The target RVAs, hex.
+    #[arg(required = true)]
+    rva: Vec<String>,
+    /// Call (call/jmp rel32) or rip (RIP-relative operand).
+    #[arg(long, value_enum, default_value_t = ReferenceKind::Call)]
+    kind: ReferenceKind,
+    /// The msedge.dll to scan.
+    #[arg(long)]
+    dll: Option<PathBuf>,
+}
+
+impl FindReferences {
+    /// Prints the report.
+    pub(crate) fn run(self) -> Result<()> {
+        let image = image_or_default(self.dll.as_deref())?;
+        print!("{}", report(&image, &parse_hex_rvas(&self.rva)?, self.kind));
+        Ok(())
+    }
+}
+
 /// The report: each target's sites and the function around each.
-pub(crate) fn run(image: &PeImage, targets: &[u32], kind: ReferenceKind) -> String {
+fn report(image: &PeImage, targets: &[u32], kind: ReferenceKind) -> String {
     let found = find(image, targets, kind);
     let mut text = String::new();
     for (target, sites) in &found {

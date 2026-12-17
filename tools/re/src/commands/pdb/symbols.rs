@@ -2,26 +2,100 @@
 //! through dbghelp.
 
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use crate::binary::edge_dll::pdb_key;
-use crate::binary::image::PeImage;
+use crate::binary::edge_dll::{edge_dll, image_or_default, pdb_key};
 use crate::error::Result;
 use crate::pdb::dbghelp::Dbghelp;
 use crate::text::write_lines;
 
 const PDB_EXTENSION: &str = ".pdb";
 const NO_CACHE: &str = ".";
+const DEFAULT_SPLIT_MASKS: [&str; 4] = [
+    "*SplitTab*",
+    "*MultiContents*",
+    "*SplitWindow*",
+    "*split_window*",
+];
 
-/// "name key" and the symbol-server URL of the image's PDB.
-pub(crate) fn get_pdb_key(image: &PeImage) -> Result<String> {
-    let key = pdb_key(image)?;
-    Ok(format!("{} {}\n{}\n", key.name, key.key, key.url()))
+/// The PE whose PDB key to print.
+#[derive(clap::Args)]
+pub(crate) struct GetPdbKey {
+    /// The PE (default: the installed msedge.dll).
+    #[arg(long)]
+    dll: Option<PathBuf>,
 }
 
-/// "0xRVA<TAB>undecorated name" of the symbols matching each mask, by RVA then name,
-/// each once; the count goes to stderr.
-pub(crate) fn get_symbols(dll: &Path, cache: &str, masks: &[String]) -> Result<String> {
+impl GetPdbKey {
+    /// Prints "name key" and the symbol-server URL of the image's PDB.
+    pub(crate) fn run(self) -> Result<()> {
+        let key = pdb_key(&image_or_default(self.dll.as_deref())?)?;
+        print!("{} {}\n{}\n", key.name, key.key, key.url());
+        Ok(())
+    }
+}
+
+/// The symbols to list.
+#[derive(clap::Args)]
+pub(crate) struct GetSymbols {
+    /// The folder holding msedge.dll.pdb.
+    cache: String,
+    /// dbghelp masks (default: the split-view classes).
+    mask: Vec<String>,
+}
+
+impl GetSymbols {
+    /// Prints "0xRVA<TAB>undecorated name" of the symbols matching each mask, by RVA
+    /// then name, each once; the count goes to stderr.
+    pub(crate) fn run(self) -> Result<()> {
+        let masks = if self.mask.is_empty() {
+            DEFAULT_SPLIT_MASKS.map(str::to_owned).to_vec()
+        } else {
+            self.mask
+        };
+        print!("{}", get_symbols(&edge_dll()?, &self.cache, &masks)?);
+        Ok(())
+    }
+}
+
+/// The PDB to list in full.
+#[derive(clap::Args)]
+pub(crate) struct ExportSymbols {
+    /// The msedge.dll.pdb.
+    #[arg(long)]
+    pdb: PathBuf,
+    /// The TSV to write.
+    #[arg(long)]
+    out: PathBuf,
+}
+
+impl ExportSymbols {
+    /// Writes the listing; the count goes to stderr.
+    pub(crate) fn run(self) -> Result<()> {
+        eprint!("{}", export_symbols(&self.pdb, &self.out)?);
+        Ok(())
+    }
+}
+
+/// The types whose layouts to print.
+#[derive(clap::Args)]
+pub(crate) struct GetTypes {
+    /// The cache folder, or the path of msedge.dll.pdb.
+    source: String,
+    /// The types.
+    #[arg(required = true)]
+    name: Vec<String>,
+}
+
+impl GetTypes {
+    /// Prints each type's member layout.
+    pub(crate) fn run(self) -> Result<()> {
+        print!("{}", get_types(&self.source, &edge_dll()?, &self.name)?);
+        Ok(())
+    }
+}
+
+fn get_symbols(dll: &Path, cache: &str, masks: &[String]) -> Result<String> {
     let symbols = Dbghelp::open(&dll.to_string_lossy(), cache, false)?;
     let mut rows = Vec::new();
     for mask in masks {
@@ -59,7 +133,7 @@ pub(crate) fn export_symbols(pdb: &Path, out: &Path) -> Result<String> {
 
 /// The member layout of each type: from a PDB path directly, or from the installed
 /// image and a cache folder.
-pub(crate) fn get_types(source: &str, dll: &Path, names: &[String]) -> Result<String> {
+fn get_types(source: &str, dll: &Path, names: &[String]) -> Result<String> {
     let is_pdb = source.to_lowercase().ends_with(PDB_EXTENSION);
     let symbols = if is_pdb {
         Dbghelp::open(source, NO_CACHE, false)?

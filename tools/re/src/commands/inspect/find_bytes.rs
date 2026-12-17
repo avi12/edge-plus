@@ -4,14 +4,38 @@
 //! (per .pdata).
 
 use std::fmt::Write as _;
+use std::path::PathBuf;
 
+use crate::binary::edge_dll::image_or_default;
 use crate::binary::image::PeImage;
 use crate::error::{Error, Result};
 
 const WILDCARD: &str = "??";
 
+/// The pattern to look for.
+#[derive(clap::Args)]
+pub(crate) struct FindBytes {
+    /// Hex bytes separated by spaces, ?? for any byte.
+    pattern: String,
+    /// The msedge.dll to scan.
+    #[arg(long)]
+    dll: Option<PathBuf>,
+    /// Stop after this many hits.
+    #[arg(long, default_value_t = 50)]
+    max: usize,
+}
+
+impl FindBytes {
+    /// Prints every hit.
+    pub(crate) fn run(self) -> Result<()> {
+        let image = image_or_default(self.dll.as_deref())?;
+        print!("{}", hits(&image, &self.pattern, self.max)?);
+        Ok(())
+    }
+}
+
 /// Each hit (position most `maximum`) and the listed function at or below it.
-pub(crate) fn run(image: &PeImage, pattern: &str, maximum: usize) -> Result<String> {
+fn hits(image: &PeImage, pattern: &str, maximum: usize) -> Result<String> {
     let tokens: Vec<Option<u8>> = pattern
         .split_whitespace()
         .map(|token| {

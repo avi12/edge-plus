@@ -24,6 +24,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 use crate::binary::image::PeImage;
+use crate::checkout::offsets_or_default;
 use crate::commands::pdb::symbols::export_symbols;
 use crate::error::{Error, Result};
 use crate::pdb::dbghelp::undecorate;
@@ -32,16 +33,35 @@ use offsets_file::{old_rva_comments, summary, write_table, OffsetsSource, Row};
 use resolve::{read_override, Resolver};
 
 /// What to port, and what to write.
-pub(crate) struct PortOptions {
-    pub(crate) offsets: PathBuf,
-    pub(crate) old_pdb: PathBuf,
-    pub(crate) new_pdb: PathBuf,
-    pub(crate) new_dll: PathBuf,
-    pub(crate) old_dll: Option<PathBuf>,
-    pub(crate) table: Option<PathBuf>,
-    pub(crate) should_apply: bool,
-    pub(crate) can_leave_unresolved: bool,
-    pub(crate) overrides: Vec<String>,
+#[derive(clap::Args)]
+pub(crate) struct PortOffsets {
+    /// The offsets.h to port (default: the checkout's).
+    #[arg(long)]
+    offsets: Option<PathBuf>,
+    /// The old build's msedge.dll.pdb.
+    #[arg(long)]
+    old_pdb: PathBuf,
+    /// The new build's msedge.dll.pdb.
+    #[arg(long)]
+    new_pdb: PathBuf,
+    /// The new build's msedge.dll.
+    #[arg(long)]
+    new_dll: PathBuf,
+    /// The old build's dll, if it is still there (adds the shape check).
+    #[arg(long)]
+    old_dll: Option<PathBuf>,
+    /// Write the review table (markdown) here.
+    #[arg(long)]
+    table: Option<PathBuf>,
+    /// Rewrite offsets.h in place.
+    #[arg(long = "apply")]
+    should_apply: bool,
+    /// Apply even when some entries are unresolved (they keep their old RVA).
+    #[arg(long = "allow-unresolved")]
+    can_leave_unresolved: bool,
+    /// "NAME=0xNEW:why": a hand-verified RVA the PDB cannot place.
+    #[arg(long = "override")]
+    overrides: Vec<String>,
 }
 
 /// The symbols of a PDB, listed once into `<pdb>.tsv`.
@@ -55,8 +75,16 @@ fn import_symbols(pdb: &Path) -> Result<SymbolTable> {
     SymbolTable::read(&listing)
 }
 
-pub(crate) fn run(options: &PortOptions) -> Result<String> {
-    let source = OffsetsSource::read(&options.offsets)?;
+impl PortOffsets {
+    /// Ports offsets.h and prints the summary.
+    pub(crate) fn run(self) -> Result<()> {
+        print!("{}", report(&self)?);
+        Ok(())
+    }
+}
+
+fn report(options: &PortOffsets) -> Result<String> {
+    let source = OffsetsSource::read(&offsets_or_default(options.offsets.clone()))?;
     let old = import_symbols(&options.old_pdb)?;
     let new = import_symbols(&options.new_pdb)?;
     let new_image = PeImage::open(&options.new_dll)?;

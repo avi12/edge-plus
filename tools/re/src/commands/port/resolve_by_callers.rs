@@ -6,27 +6,60 @@
 
 use std::collections::{BTreeMap, HashMap, HashSet};
 
+use std::path::PathBuf;
+
 use crate::commands::port::map_sites;
-use crate::commands::port::Builds;
+use crate::commands::port::{BuildPair, Builds};
 use crate::disasm::instructions::instructions;
 use crate::error::Result;
-use crate::matching::anchors::Query;
+use crate::matching::anchors::{read_queries, Query};
 use crate::signatures::code::references::call_references;
-use crate::text::format_score;
+use crate::text::{format_score, write_lines};
 
 const CONFIDENT_SCORE: f64 = 0.9;
 const INSTRUCTION_BYTES: usize = 15;
 const CALL_MNEMONICS: [&str; 2] = ["call", "jmp"];
 
+/// The old-build functions to place.
+#[derive(clap::Args)]
+pub(crate) struct ResolveByCallers {
+    /// name<TAB>hexRva per line (old build).
+    #[arg(long)]
+    queries: PathBuf,
+    /// Known oldRva<TAB>newRva function pairs.
+    #[arg(long)]
+    anchors: PathBuf,
+    /// The TSV to write.
+    #[arg(long)]
+    out: PathBuf,
+    #[command(flatten)]
+    builds: BuildPair,
+    /// The most callers of one function carried over.
+    #[arg(long, default_value_t = 12)]
+    max_callers: usize,
+}
+
+impl ResolveByCallers {
+    /// Writes the TSV and prints how many functions were placed.
+    pub(crate) fn run(self) -> Result<()> {
+        let builds = self.builds.open_with(Some(&self.anchors))?;
+        let queries = read_queries(&self.queries)?;
+        let (placed, lines) = lines(&builds, &queries, self.max_callers)?;
+        write_lines(&self.out, &lines)?;
+        println!("{placed} functions placed");
+        Ok(())
+    }
+}
+
 /// `name<TAB>old rva<TAB>new rva<TAB>votes` per candidate, and how many functions got a
 /// vote.
-pub(crate) fn lines(
-    builds: &Builds<'_>,
+fn lines(
+    builds: &Builds,
     queries: &[Query],
     maximum_callers: usize,
 ) -> Result<(usize, Vec<String>)> {
     let targets: HashSet<u32> = queries.iter().map(|query| query.rva).collect();
-    let callers = call_references(builds.old, &targets);
+    let callers = call_references(&builds.old, &targets);
     let site_queries: Vec<Query> = queries
         .iter()
         .flat_map(|query| {
@@ -49,7 +82,7 @@ pub(crate) fn lines(
         let Some(site) = row.mapped.site.filter(|_| score >= CONFIDENT_SCORE) else {
             continue;
         };
-        let listing = instructions(builds.new, site, INSTRUCTION_BYTES);
+        let listing = instructions(&builds.new, site, INSTRUCTION_BYTES);
         let Some(first) = listing.first() else {
             continue;
         };

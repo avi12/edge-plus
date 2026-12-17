@@ -5,13 +5,46 @@
 //! read off. A site whose own instruction matched exactly in a candidate scoring near 1
 //! is a safe port; anything else is a lead.
 
-use crate::commands::port::Builds;
+use std::path::PathBuf;
+
+use crate::commands::port::{BuildPair, Builds};
 use crate::disasm::shape::Shaper;
 use crate::error::Result;
-use crate::matching::anchors::Query;
+use crate::matching::anchors::{read_queries, Query};
 use crate::matching::fingerprint::FunctionIndex;
 use crate::matching::sides::{MappedSite, SiteMapper, MINIMUM_INDEXED_SIZE};
-use crate::text::format_score;
+use crate::text::{format_score, write_lines};
+
+/// The old-build sites to map.
+#[derive(clap::Args)]
+pub(crate) struct MapSites {
+    /// name<TAB>hexRva per line (old build).
+    #[arg(long)]
+    queries: PathBuf,
+    /// The TSV to write.
+    #[arg(long)]
+    out: PathBuf,
+    /// Known oldRva<TAB>newRva function pairs.
+    #[arg(long)]
+    anchors: Option<PathBuf>,
+    #[command(flatten)]
+    builds: BuildPair,
+    /// Candidate functions tried per site.
+    #[arg(long, default_value_t = 3)]
+    top: usize,
+}
+
+impl MapSites {
+    /// Writes the TSV and prints its row count.
+    pub(crate) fn run(self) -> Result<()> {
+        let builds = self.builds.open_with(self.anchors.as_deref())?;
+        let rows = rows(&builds, &read_queries(&self.queries)?, self.top)?;
+        let lines: Vec<String> = rows.iter().map(MappedRow::line).collect();
+        write_lines(&self.out, &lines)?;
+        println!("{} rows", lines.len());
+        Ok(())
+    }
+}
 
 /// One query's mapped candidates, as written to the TSV.
 pub(crate) struct MappedRow {
@@ -44,13 +77,13 @@ impl MappedRow {
 }
 
 /// Every query's top candidates.
-pub(crate) fn rows(builds: &Builds<'_>, queries: &[Query], top: usize) -> Result<Vec<MappedRow>> {
-    let index = FunctionIndex::build(builds.new, MINIMUM_INDEXED_SIZE);
+pub(crate) fn rows(builds: &Builds, queries: &[Query], top: usize) -> Result<Vec<MappedRow>> {
+    let index = FunctionIndex::build(&builds.new, MINIMUM_INDEXED_SIZE);
     let mapper = SiteMapper {
-        old: builds.old,
-        new: builds.new,
+        old: &builds.old,
+        new: &builds.new,
         index: &index,
-        anchors: builds.anchors,
+        anchors: &builds.anchors,
     };
     let mut shaper = Shaper::new()?;
     let mut rows = Vec::new();

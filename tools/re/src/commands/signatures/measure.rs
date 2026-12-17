@@ -19,7 +19,6 @@
 //! per level (relocation-aware, tolerant), "layered" (tolerant only where strict is
 //! not correct) and "vote" (every window and level pooled, as the DLL resolves).
 
-use std::fs;
 use std::path::{Path, PathBuf};
 use std::time::Instant;
 
@@ -34,7 +33,7 @@ use crate::signatures::code::scanner::{Located, PlacedProbe};
 use crate::signatures::probes::{Signer, DEFAULT_MAXIMUM_LENGTH, SITE_MAXIMUM_LENGTH};
 use crate::signatures::source::offsets::offset_entries;
 use crate::signatures::EntryKind;
-use crate::text::read_source_text;
+use crate::text::{read_source_text, write_text};
 
 /// One build: its image and the entries its own offsets.h verified.
 pub(crate) struct MeasuredBuild {
@@ -120,8 +119,25 @@ fn sign_kind(source: &MeasuredBuild, kind: EntryKind) -> SignedKind {
     }
 }
 
-/// Measures every ordered pair of builds and writes the JSON report.
-pub(crate) fn run(build_specifications: &[String], out: &PathBuf) -> Result<()> {
+/// The builds to measure against each other, and the report to write.
+#[derive(clap::Args)]
+pub(crate) struct MeasureSignatures {
+    /// "label=<msedge.dll>,<offsets.h>", two or more.
+    #[arg(long = "build", value_name = "BUILD", required = true, num_args = 2..)]
+    builds: Vec<String>,
+    /// The JSON report to write.
+    #[arg(long)]
+    out: PathBuf,
+}
+
+impl MeasureSignatures {
+    /// Measures every ordered pair of builds and writes the JSON report.
+    pub(crate) fn run(self) -> Result<()> {
+        measure(&self.builds, &self.out)
+    }
+}
+
+fn measure(build_specifications: &[String], out: &Path) -> Result<()> {
     let builds = build_specifications
         .iter()
         .map(|spec| MeasuredBuild::read(spec))
@@ -161,7 +177,7 @@ pub(crate) fn run(build_specifications: &[String], out: &PathBuf) -> Result<()> 
         ),
         ("pairs", Json::Array(pairs)),
     ]);
-    fs::write(out, report.pretty())?;
+    write_text(out, &report.pretty())?;
     println!("wrote {}", out.display());
     Ok(())
 }

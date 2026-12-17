@@ -48,6 +48,14 @@ pub(crate) fn edge_dll() -> Result<PathBuf> {
         .ok_or_else(|| Error::new(format!("no msedge.dll under {APPLICATION_FOLDER}")))
 }
 
+/// The given dll, else [`edge_dll`].
+pub(crate) fn image_or_default(dll: Option<&Path>) -> Result<PeImage> {
+    match dll {
+        Some(dll) => PeImage::open(dll),
+        None => PeImage::open(&edge_dll()?),
+    }
+}
+
 /// The dll of an installed version.
 pub(crate) fn installed_dll(version: &str) -> PathBuf {
     Path::new(APPLICATION_FOLDER).join(version).join(DLL_NAME)

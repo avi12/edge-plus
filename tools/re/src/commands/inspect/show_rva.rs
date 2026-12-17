@@ -3,18 +3,47 @@
 //! target that holds a C string shows it.
 
 use std::fmt::Write as _;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
+use crate::binary::edge_dll::image_or_default;
 use crate::binary::image::PeImage;
 use crate::disasm::instructions::instructions;
+use crate::error::Result;
+use crate::text::parse_hex_rvas;
 
 const MINIMUM_STRING_LENGTH: usize = 4;
 const MAXIMUM_STRING_LENGTH: usize = 60;
 const FIRST_PRINTABLE: u8 = 0x20;
 const PAST_PRINTABLE: u8 = 0x7F;
 
+/// Raw RVAs to list.
+#[derive(clap::Args)]
+pub(crate) struct ShowRva {
+    /// The RVAs, hex.
+    #[arg(required = true)]
+    rva: Vec<String>,
+    /// The msedge.dll to read (default: the highest installed; `MSEDGE_DLL` overrides).
+    #[arg(long)]
+    dll: Option<PathBuf>,
+    /// Bytes to read at each RVA.
+    #[arg(long, default_value_t = 160)]
+    size: usize,
+}
+
+impl ShowRva {
+    /// Prints the listing.
+    pub(crate) fn run(self) -> Result<()> {
+        let image = image_or_default(self.dll.as_deref())?;
+        print!(
+            "{}",
+            listing(&image, &parse_hex_rvas(&self.rva)?, self.size)
+        );
+        Ok(())
+    }
+}
+
 /// The listing of `size` bytes at each RVA.
-pub(crate) fn run(image: &PeImage, rvas: &[u32], size: usize) -> String {
+fn listing(image: &PeImage, rvas: &[u32], size: usize) -> String {
     let build = build_label(&image.path);
     let mut text = String::new();
     for &start in rvas {

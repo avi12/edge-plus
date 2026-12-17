@@ -22,14 +22,15 @@
 
 use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
-use std::fs;
 use std::path::{Path, PathBuf};
+use std::process::ExitCode;
 use std::time::Instant;
 
 use rayon::prelude::*;
 
 use crate::binary::edge_dll::{file_version, installed_dll};
 use crate::binary::image::PeImage;
+use crate::checkout::{offsets_or_default, signature_table_header, signature_table_or_default};
 use crate::commands::signatures::sign_entry::{sign_entry, Rules, SignedEntry, TableContext};
 use crate::error::{Error, Result};
 use crate::signatures::code::references::{call_references, rip_references};
@@ -41,42 +42,63 @@ use crate::signatures::source::offsets::{
 };
 use crate::signatures::source::usage::usage_features;
 use crate::signatures::EntryKind;
-use crate::text::read_source_text;
+use crate::text::{read_source_text, write_text};
 
 const TABLE_NAMESPACE: &str = "edgeplus::edge155::signatures";
-const SIGNATURE_TABLE_HEADER: &str = "app/dll/src/edge/resolve/signature_table.h";
 /// Data laid out this close to other data is taken to move with it; the step is the
 /// alignment of the objects (pointers, `VectorIcons`).
 const NEIGHBOUR_REACH: i64 = 0x100;
 const NEIGHBOUR_STEP: usize = 8;
 
 /// What to sign and where to write it.
-pub(crate) struct TableOptions {
-    pub(crate) dll: Option<PathBuf>,
-    pub(crate) offsets: PathBuf,
-    pub(crate) key_offsets: Option<PathBuf>,
-    pub(crate) version: Option<String>,
-    pub(crate) out: PathBuf,
-    pub(crate) repository: PathBuf,
+#[derive(clap::Args)]
+pub(crate) struct NewSignatureTable {
+    /// The msedge.dll to sign (default: the pinned build's).
+    #[arg(long)]
+    dll: Option<PathBuf>,
+    /// The offsets.h of that dll (default: the checkout's).
+    #[arg(long)]
+    offsets: Option<PathBuf>,
+    /// The offsets.h whose names and values key the table (default: --offsets).
+    #[arg(long)]
+    key_offsets: Option<PathBuf>,
+    /// The dll's version, for the header (default: its file version).
+    #[arg(long)]
+    version: Option<String>,
+    /// The table to write (default: the checkout's signatures.g.h).
+    #[arg(long)]
+    out: Option<PathBuf>,
+    /// Only verify that the table lists exactly offsets.h's entries; exit 1 when not.
+    #[arg(long = "check")]
+    should_only_check: bool,
 }
 
-/// Exit with failure when the table lists other entries than offsets.h.
-pub(crate) fn check(options: &TableOptions) -> Result<bool> {
-    let labels = (
-        options.offsets.to_string_lossy(),
-        options.out.to_string_lossy(),
-    );
-    is_table_fresh(
-        &read_source_text(&options.offsets)?,
-        &read_source_text(&options.out)?,
-        (&labels.0, &labels.1),
-    )
+impl NewSignatureTable {
+    /// Writes the table, or with `--check` fails when it is stale.
+    pub(crate) fn run(self) -> Result<ExitCode> {
+        let offsets = offsets_or_default(self.offsets.clone());
+        let out = signature_table_or_default(self.out.clone());
+        if !self.should_only_check {
+            write_table(&self, &offsets, &out)?;
+            return Ok(ExitCode::SUCCESS);
+        }
+        let is_fresh = is_table_fresh(
+            &read_source_text(&offsets)?,
+            &read_source_text(&out)?,
+            (&offsets.to_string_lossy(), &out.to_string_lossy()),
+        )?;
+        Ok(if is_fresh {
+            ExitCode::SUCCESS
+        } else {
+            ExitCode::FAILURE
+        })
+    }
 }
 
 /// Signs the dll and writes the table.
-pub(crate) fn run(options: &TableOptions) -> Result<()> {
+fn write_table(options: &NewSignatureTable, offsets: &Path, out: &Path) -> Result<()> {
     let stopwatch = Instant::now();
-    let source_text = read_source_text(&options.offsets)?;
+    let source_text = read_source_text(offsets)?;
     let dll = match &options.dll {
         Some(dll) => dll.clone(),
         None => installed_dll(&pinned_version(&source_text)?),
@@ -89,13 +111,12 @@ pub(crate) fn run(options: &TableOptions) -> Result<()> {
         Some(version) => version.clone(),
         None => file_version(&image)?,
     };
-    let header_path = options.repository.join(SIGNATURE_TABLE_HEADER);
+    let header_path = signature_table_header();
     let bits = FeatureBits::read(
         &read_source_text(&header_path)?,
         &header_path.to_string_lossy(),
     )?;
-    let source_root = options
-        .offsets
+    let source_root = offsets
         .parent()
         .and_then(Path::parent)
         .unwrap_or(Path::new("."));
@@ -112,7 +133,7 @@ pub(crate) fn run(options: &TableOptions) -> Result<()> {
         .into_iter()
         .filter(|entry| keys.contains_key(&entry.name.to_lowercase()))
         .collect();
-    println!("{} entries of {}", entries.len(), options.offsets.display());
+    println!("{} entries of {}", entries.len(), offsets.display());
     let unplaced = unplaced_names(&source_text)?;
     let rules = Rules {
         keys: &keys,
@@ -123,10 +144,10 @@ pub(crate) fn run(options: &TableOptions) -> Result<()> {
     let signed = sign_all(&image, &entries, rules)?;
     print_summary(&signed);
     let text = table_text(&signed, &version);
-    fs::write(&options.out, text)?;
+    write_text(out, &text)?;
     println!(
         "wrote {} in {:.1} s",
-        options.out.display(),
+        out.display(),
         stopwatch.elapsed().as_secs_f64()
     );
     Ok(())
