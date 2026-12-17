@@ -203,7 +203,6 @@
 
   /* Waiting for the list to be empty: no room taken. WinUI's fast motion duration. */
   .empty-line {
-    overflow: hidden;
     height: 0;
     opacity: 0;
   }

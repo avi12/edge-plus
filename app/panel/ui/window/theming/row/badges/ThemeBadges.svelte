@@ -98,7 +98,6 @@
 <style>
   /* Waiting for a first badge: no room taken. */
   .badge-line {
-    overflow: hidden;
     height: 0;
     opacity: 0;
   }
