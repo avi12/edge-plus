@@ -6,15 +6,27 @@ use std::collections::HashSet;
 use regex::Regex;
 
 use crate::error::{Error, Result};
+use crate::text::parse_hex_rva;
 
 const ENTRY_PATTERN: &str = r"inline constexpr uintptr_t\s+(\w+)(\[\])?\s*=\s*(?:kImageBase\s*\+\s*)?(0x[0-9a-fA-F]+|\{[^}]*\})\s*;";
-const HEX_PATTERN: &str = "0x[0-9a-fA-F]+";
+pub(crate) const HEX_PATTERN: &str = "0x[0-9a-fA-F]+";
 /// The `// --- title` banner of offsets.h: the title stops at a parenthesis or the
 /// closing dashes.
 const BANNER_PATTERN: &str = r"(?m)^// --- (.*?)(?: \(.*)?(?: ---)?$";
 /// The parts open `namespace edgeplus::edge155::rva {` (clang-tidy folds the nesting).
 const RVA_NAMESPACE_START: &str = "::rva {";
 const RVA_NAMESPACE_END: &str = "::off {";
+
+/// Where offsets.h's `rva` namespace starts and ends.
+pub(crate) fn rva_namespace(text: &str) -> Result<(usize, usize)> {
+    let start = text
+        .find(RVA_NAMESPACE_START)
+        .ok_or_else(|| Error::new("no `namespace rva {`"))?;
+    let end = text
+        .find(RVA_NAMESPACE_END)
+        .ok_or_else(|| Error::new("no `namespace off {`"))?;
+    Ok((start, end))
+}
 const VERSION_PATTERN: &str =
     r"inline constexpr int kVersion(Major|Minor|Build|Revision)\s*=\s*(\d+);";
 const VERSION_PARTS: [&str; 4] = ["Major", "Minor", "Build", "Revision"];
@@ -31,19 +43,9 @@ pub(crate) struct OffsetEntry {
     pub(crate) section: Option<String>,
 }
 
-fn parse_rva(literal: &str) -> Result<u32> {
-    let digits = literal.get(2..).unwrap_or_default();
-    Ok(u32::from_str_radix(digits, 16)?)
-}
-
 /// Every scalar and array element of offsets.h's `rva` namespace, with its banner.
 pub(crate) fn offset_entries(text: &str) -> Result<Vec<OffsetEntry>> {
-    let start = text
-        .find(RVA_NAMESPACE_START)
-        .ok_or_else(|| Error::new("no `namespace rva {`"))?;
-    let end = text
-        .find(RVA_NAMESPACE_END)
-        .ok_or_else(|| Error::new("no `namespace off {`"))?;
+    let (start, end) = rva_namespace(text)?;
     let banners: Vec<(usize, String)> = Regex::new(BANNER_PATTERN)?
         .captures_iter(text)
         .filter_map(|banner| {
@@ -69,7 +71,7 @@ pub(crate) fn offset_entries(text: &str) -> Result<Vec<OffsetEntry>> {
         if found.get(2).is_none() {
             entries.push(OffsetEntry {
                 name: name.to_owned(),
-                rva: parse_rva(value.as_str())?,
+                rva: parse_hex_rva(value.as_str())?,
                 section,
             });
             continue;
@@ -77,7 +79,7 @@ pub(crate) fn offset_entries(text: &str) -> Result<Vec<OffsetEntry>> {
         for (index, element) in hex.find_iter(value.as_str()).enumerate() {
             entries.push(OffsetEntry {
                 name: format!("{name}[{index}]"),
-                rva: parse_rva(element.as_str())?,
+                rva: parse_hex_rva(element.as_str())?,
                 section: section.clone(),
             });
         }

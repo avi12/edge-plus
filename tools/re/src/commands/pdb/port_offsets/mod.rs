@@ -81,17 +81,18 @@ pub(crate) fn run(options: &PortOptions) -> Result<String> {
         .entries()?
         .into_iter()
         .map(|entry| {
+            let old_rva = u64::from(entry.rva);
             let placed = overrides
                 .get(&entry.name)
                 .cloned()
-                .unwrap_or_else(|| resolver.resolve(entry.value));
+                .unwrap_or_else(|| resolver.resolve(old_rva));
             let label = old
-                .starting_at(entry.value)
+                .starting_at(old_rva)
                 .first()
                 .map_or_default(|symbol| undecorate(&symbol.name));
             Row {
                 name: entry.name,
-                old_rva: entry.value,
+                old_rva,
                 placed,
                 label,
             }

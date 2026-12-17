@@ -6,7 +6,7 @@ use std::fmt::Write as _;
 use crate::binary::image::PeImage;
 use crate::disasm::instructions::instructions;
 use crate::pdb::symbol_table::{NamedSize, SymbolTable};
-use crate::text::limit_text;
+use crate::text::{limit_text, parse_hex};
 
 const SHAPE_BYTES: usize = 96;
 const SHAPE_LENGTH: usize = 12;
@@ -339,7 +339,7 @@ fn vote_confidence(best: &Vote, notes: &mut Vec<String>) -> Confidence {
 pub(crate) fn read_override(specification: &str) -> Option<(String, Placed)> {
     let (name, placement) = specification.split_once('=')?;
     let (rva, why) = placement.split_once(':').unwrap_or((placement, ""));
-    let rva = u64::from_str_radix(rva.get(2..)?, 16).ok()?;
+    let rva = parse_hex(rva).ok()?;
     Some((
         name.to_owned(),
         Placed::new(

@@ -2,24 +2,23 @@
 
 use std::collections::HashMap;
 use std::fmt::Write as _;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use regex::{Captures, Regex};
 
 use crate::commands::pdb::port_offsets::resolve::{format_rva, Method, Placed};
-use crate::error::{Error, Result};
+use crate::error::Result;
 use crate::pdb::dbghelp::undecorate;
 use crate::pdb::symbol_table::SymbolTable;
-use crate::text::{limit_text, offsets_parts, read_source_text, write_lines};
+use crate::signatures::source::offsets::{offset_entries, rva_namespace, OffsetEntry, HEX_PATTERN};
+use crate::text::{
+    limit_text, offsets_parts, parse_hex, read_source_text, write_lines, write_text,
+};
 
 const SCALAR_PATTERN: &str = r"(?s)(inline constexpr uintptr_t\s+)(\w+)(\s*(?:\[\])?\s*=\s*)((?:kImageBase\s*\+\s*)?)(0x[0-9a-fA-F]+)(;)";
 const ARRAY_PATTERN: &str = r"(?s)(inline constexpr uintptr_t\s+)(\w+)\[\]\s*=\s*\{([^}]*)\};";
-const HEX_PATTERN: &str = "0x[0-9a-fA-F]+";
 /// The parts of offsets.h that hold `rva` entries (the file-name prefix).
 const RVA_PART_PREFIX: &str = "rva_";
-const RVA_SECTION_MARKER: &str = "::rva {";
-const RVA_SECTION_END_MARKER: &str = "::off {";
 const SYMBOL_LABEL_LIMIT: usize = 60;
 const TABLE_LABEL_LIMIT: usize = 90;
 const MINIMUM_COMMENT_RVA: u64 = 0x10000;
@@ -33,12 +32,6 @@ pub(crate) struct OffsetsSource {
     section_end: usize,
 }
 
-/// One offsets.h entry: a scalar, or an array element named `name[index]`.
-pub(crate) struct Entry {
-    pub(crate) name: String,
-    pub(crate) value: u64,
-}
-
 /// One entry of the port.
 pub(crate) struct Row {
     pub(crate) name: String,
@@ -48,18 +41,13 @@ pub(crate) struct Row {
 }
 
 fn parse_literal(literal: &str) -> u64 {
-    u64::from_str_radix(literal.get(2..).unwrap_or_default(), 16).unwrap_or(0)
+    parse_hex(literal).unwrap_or(0)
 }
 
 impl OffsetsSource {
     pub(crate) fn read(path: &Path) -> Result<Self> {
         let text = read_source_text(path)?;
-        let section_start = text
-            .find(RVA_SECTION_MARKER)
-            .ok_or_else(|| Error::new("no `namespace rva {`"))?;
-        let section_end = text
-            .find(RVA_SECTION_END_MARKER)
-            .ok_or_else(|| Error::new("no `namespace off {`"))?;
+        let (section_start, section_end) = rva_namespace(&text)?;
         Ok(Self {
             path: path.to_path_buf(),
             text,
@@ -75,29 +63,11 @@ impl OffsetsSource {
     }
 
     /// Every array element, then every scalar, of the `rva` and `addr` namespaces.
-    pub(crate) fn entries(&self) -> Result<Vec<Entry>> {
-        let hex = Regex::new(HEX_PATTERN)?;
-        let mut entries = Vec::new();
-        for array in Regex::new(ARRAY_PATTERN)?.captures_iter(self.section()) {
-            let (Some(name), Some(values)) = (array.get(2), array.get(3)) else {
-                continue;
-            };
-            for (index, element) in hex.find_iter(values.as_str()).enumerate() {
-                entries.push(Entry {
-                    name: format!("{}[{index}]", name.as_str()),
-                    value: parse_literal(element.as_str()),
-                });
-            }
-        }
-        for scalar in Regex::new(SCALAR_PATTERN)?.captures_iter(self.section()) {
-            let (Some(name), Some(value)) = (scalar.get(2), scalar.get(5)) else {
-                continue;
-            };
-            entries.push(Entry {
-                name: name.as_str().to_owned(),
-                value: parse_literal(value.as_str()),
-            });
-        }
+    pub(crate) fn entries(&self) -> Result<Vec<OffsetEntry>> {
+        let (mut entries, scalars): (Vec<_>, Vec<_>) = offset_entries(&self.text)?
+            .into_iter()
+            .partition(|entry| entry.name.ends_with(']'));
+        entries.extend(scalars);
         Ok(entries)
     }
 
@@ -121,8 +91,7 @@ impl OffsetsSource {
                 continue;
             }
             let rewritten = rewrite_values(&read_source_text(&part)?, rows)?;
-            fs::write(&part, rewritten)
-                .map_err(|error| Error::new(format!("{}: {error}", part.display())))?;
+            write_text(&part, &rewritten)?;
         }
         Ok(())
     }

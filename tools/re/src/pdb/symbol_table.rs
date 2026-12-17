@@ -3,10 +3,10 @@
 //! where a name moved and which function owns an address.
 
 use std::collections::{BTreeSet, HashMap};
-use std::fs;
 use std::path::Path;
 
-use crate::error::{Error, Result};
+use crate::error::Result;
+use crate::text::{parse_hex, read_plain_text};
 
 /// A symbol-less region (cold code) would otherwise be "owned" by whatever symbol
 /// precedes it, megabytes away: no owner.
@@ -40,8 +40,7 @@ pub(crate) struct SymbolTable {
 
 impl SymbolTable {
     pub(crate) fn read(path: &Path) -> Result<Self> {
-        let text = fs::read_to_string(path)
-            .map_err(|error| Error::new(format!("{}: {error}", path.display())))?;
+        let text = read_plain_text(path)?;
         let mut by_name: HashMap<String, Vec<Placement>> = HashMap::new();
         let mut by_address: HashMap<u64, Vec<NamedSize>> = HashMap::new();
         let mut distinct = BTreeSet::new();
@@ -51,7 +50,7 @@ impl SymbolTable {
             else {
                 continue;
             };
-            let rva = u64::from_str_radix(rva, 16)?;
+            let rva = parse_hex(rva)?;
             let size: u64 = size.parse()?;
             by_name
                 .entry(name.to_owned())

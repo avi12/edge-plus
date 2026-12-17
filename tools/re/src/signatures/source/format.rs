@@ -10,6 +10,7 @@ use crate::signatures::body::Body;
 use crate::signatures::code::scanner::PlacedProbe;
 use crate::signatures::probes::PROBES_PER_ENTRY;
 use crate::signatures::source::offsets::offset_entries;
+use crate::text::parse_hex_rva;
 
 const TABLE_ENTRY_PATTERN: &str = r#"(?m)^\s*\{0x([0-9a-f]+), "[^"]*", "([^"]+)", \{\{"#;
 const EMPTY_PROBE: &str = r#"{"", 0, 0, 0}"#;
@@ -170,7 +171,7 @@ pub(crate) fn is_table_fresh(
         let (Some(value), Some(name)) = (row.get(1), row.get(2)) else {
             continue;
         };
-        let value = u32::from_str_radix(value.as_str(), 16)?;
+        let value = parse_hex_rva(value.as_str())?;
         found.insert(format!("{} 0x{value:x}", name.as_str()));
     }
     let stale: Vec<&String> = found

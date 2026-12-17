@@ -42,7 +42,8 @@ pub(crate) fn offsets_parts(umbrella: &Path) -> Result<Vec<std::path::PathBuf>> 
         .collect())
 }
 
-fn read_plain_text(path: &Path) -> Result<String> {
+/// A text file without its BOM, CRLF folded to LF.
+pub(crate) fn read_plain_text(path: &Path) -> Result<String> {
     let text = fs::read_to_string(path)
         .map_err(|error| Error::new(format!("{}: {error}", path.display())))?;
     let text = text.strip_prefix(BYTE_ORDER_MARK).unwrap_or(&text);
@@ -88,6 +89,11 @@ pub(crate) fn write_lines(path: &Path, lines: &[String]) -> Result<()> {
         text.push_str(line);
         text.push('\n');
     }
+    write_text(path, &text)
+}
+
+/// `text` written to `path`, as is.
+pub(crate) fn write_text(path: &Path, text: &str) -> Result<()> {
     fs::write(path, text).map_err(|error| Error::new(format!("{}: {error}", path.display())))
 }
 
