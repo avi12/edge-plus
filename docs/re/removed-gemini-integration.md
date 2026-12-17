@@ -4,9 +4,9 @@
 > Copilot is the only assistant. The code lives in git history: the last
 > commit that still has it is `4ee5113`, so `git show 4ee5113:app/dll/src/gemini.h`
 > (and `glic.h`, `share.h`, `glic_host_script.h`, ...) reads it. The reverse
-> engineering below is kept because section 12 (why the chat button's chevron
-> needs `IsConsumerCopilotLabelButtonWithDropdownEnabled` answered "yes") still
-> explains a live hook; every other section describes code that is gone.
+> engineering below is kept as a record only: every section, including section
+> 12's `IsConsumerCopilotLabelButtonWithDropdownEnabled` hook, describes code
+> that is gone.
 
 # Gemini in Chrome (`glic`) and Edge's Copilot button
 

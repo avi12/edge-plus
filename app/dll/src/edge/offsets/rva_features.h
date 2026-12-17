@@ -89,13 +89,6 @@ inline constexpr uintptr_t CopilotDropdownButton_vftables[] = {
     0x12058c80, 0x12058ca0, 0x12058cc0, 0x12058ce0, 0x12058d20,
     0x12058d70, 0x12058d88, 0x12058da0, 0x12058dd0, 0x12058e80,
     0x12058ea0, 0x12058ee0, 0x12058ef8};
-// bool IsConsumerCopilotLabelButtonWithDropdownEnabled(bool): the one question
-// EdgeToolbarView::CreateDiscoverButtonIfNecessary asks (through
-// IsCopilotLabeledButtonWithDropdownEnabled) before building the chevron's
-// split-button container for a personal profile; false builds the bare chat
-// button. See docs/re/removed-gemini-integration.md section 12.
-inline constexpr uintptr_t Copilot_IsConsumerLabelButtonWithDropdownEnabled =
-    0x2a22759;
 // void EdgeToolbarView::CreateDiscoverButtonIfNecessary(this = the toolbar's
 // secondary base, EDGETOOLBAR_discoverBase into the toolbar): builds the chat
 // button, inside a split-button container with its chevron when
