@@ -1,6 +1,6 @@
 <script lang="ts">
   import { createHeldText, Presence } from "#src/window/style/presence.svelte.ts";
-  import { TextBlock } from "winui-svelte/components";
+  import { Border, TextBlock } from "winui-svelte/components";
 
   const LINE_CLASSES = {
     [Presence.IDLE]: "error-line",
@@ -20,9 +20,9 @@
   const lineClass = $derived(LINE_CLASSES[line.name]);
 </script>
 
-<border class={lineClass}>
+<Border class={lineClass}>
   <TextBlock class="error">{line.text}</TextBlock>
-</border>
+</Border>
 
 <style>
   .error {

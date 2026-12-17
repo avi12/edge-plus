@@ -1,5 +1,5 @@
 <script lang="ts">
-  import "#src/window/style/visibility.css";
+  import "../../style/visibility.css";
   import { transparentWhen } from "#src/window/style/visibility.ts";
   import RemoveConfirm from "./RemoveConfirm.svelte";
   import type { ThemeRow } from "#src/protocol.g.ts";

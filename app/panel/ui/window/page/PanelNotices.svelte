@@ -1,11 +1,11 @@
 <script lang="ts">
   import type { View } from "#src/protocol.g.ts";
   import { usePanel } from "#src/window/host/panel.svelte.ts";
-  import "#src/window/style/visibility.css";
+  import "../style/visibility.css";
   import { createHeldText, Presence } from "#src/window/style/presence.svelte.ts";
   import { invisibleWhen } from "#src/window/style/visibility.ts";
   import { pausedNotice } from "#src/window/wording/shared-wording.ts";
-  import { InfoBar, TextBlock } from "winui-svelte/components";
+  import { Border, InfoBar, TextBlock } from "winui-svelte/components";
 
   interface Props {
     view: View;
@@ -31,7 +31,7 @@
   Open Edge to apply changes.
 </TextBlock>
 <InfoBar isClosable={false} isOpen={buildNotice.length > 0} message={buildNotice} severity="Warning" />
-<border class={noticeClass}>
+<Border class={noticeClass}>
   <!-- The bar never closes itself: the click only clears the notice, and the class slides it away. -->
   <InfoBar
     isClosable
@@ -43,7 +43,7 @@
     }}
     severity="Error"
   />
-</border>
+</Border>
 
 <style>
   .open-edge-hint {

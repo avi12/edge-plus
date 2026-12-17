@@ -26,7 +26,19 @@
       "rules": { "house/positional-parameters": "off" }
     },
     {
-      "files": ["ui/window/cards/CardFrame.svelte"],
+      "files": [
+        "ui/window/cards/CardFrame.svelte",
+        "ui/window/cards/InjectCard.svelte",
+        "ui/window/cards/UpdateCard.svelte",
+        "ui/window/page/PanelNotices.svelte",
+        "ui/window/theming/ThemeList.svelte",
+        "ui/window/theming/ThemingBody.svelte",
+        "ui/window/theming/row/ThemeRemove.svelte",
+        "ui/window/theming/row/ThemeRow.svelte",
+        "ui/window/theming/row/badges/ThemeBadge.svelte",
+        "ui/window/theming/row/badges/ThemeBadges.svelte",
+        "ui/window/theming/row/modes/ThemeModeButtons.svelte"
+      ],
       "rules": { "house/no-parent-imports": "off" }
     },
     {

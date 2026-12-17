@@ -6,7 +6,7 @@
   import ThemeRow from "./row/ThemeRow.svelte";
   import type { ColorMode, ThemeRow as Row } from "#src/protocol.g.ts";
   import CardDescription from "#src/window/cards/CardDescription.svelte";
-  import "#src/window/style/visibility.css";
+  import "../style/visibility.css";
   import { createPresence, Presence } from "#src/window/style/presence.svelte.ts";
   import { invisibleWhen } from "#src/window/style/visibility.ts";
   import { untrack } from "svelte";

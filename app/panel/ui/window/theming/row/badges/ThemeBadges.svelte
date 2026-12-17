@@ -1,11 +1,11 @@
 <script lang="ts">
-  import "#src/window/style/badge.css";
+  import "../../../style/badge.css";
   import ThemeBadge from "./ThemeBadge.svelte";
   import { BADGE_TEXT } from "#src/window/theming/row/theme-row-vocabulary.ts";
   import type { ThemeRow } from "#src/protocol.g.ts";
   import { createPresence, Presence, presenceOf } from "#src/window/style/presence.svelte.ts";
   import { ThemeBadgeName } from "#src/window/theming/theme-vocabulary.ts";
-  import { Grid, ProgressRing, StackPanel, TextBlock } from "winui-svelte/components";
+  import { Border, Grid, ProgressRing, StackPanel, TextBlock } from "winui-svelte/components";
 
   // The classes are written out whole, since the stylesheet check reads them at build time.
   const LINE_CLASSES = {
@@ -86,12 +86,12 @@
   {/each}
   <!-- One cell for the ring and the badge, so the ring fades out where "In use" fades in. -->
   <Grid class={slotClass}>
-    <border class={ringClass}>
+    <Border class={ringClass}>
       <ProgressRing class="in-use-spinner" isActive={isWaitingForInUse} />
-    </border>
-    <border class={badgeClass}>
+    </Border>
+    <Border class={badgeClass}>
       <TextBlock class="badge-in-use-text">{BADGE_TEXT.inUse}</TextBlock>
-    </border>
+    </Border>
   </Grid>
 </StackPanel>
 

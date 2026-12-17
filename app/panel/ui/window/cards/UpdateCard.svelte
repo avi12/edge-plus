@@ -1,5 +1,5 @@
 <script lang="ts">
-  import "#src/window/style/accent-button.css";
+  import "../style/accent-button.css";
   import CardDescription from "./CardDescription.svelte";
   import CardFrame from "./CardFrame.svelte";
   import CardTitle from "./CardTitle.svelte";

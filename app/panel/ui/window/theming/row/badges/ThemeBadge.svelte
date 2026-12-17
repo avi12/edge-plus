@@ -1,5 +1,5 @@
 <script lang="ts">
-  import "#src/window/style/badge.css";
+  import "../../../style/badge.css";
   import { BADGE_TEXT } from "#src/window/theming/row/theme-row-vocabulary.ts";
   import { launchOf } from "./theme-launch.ts";
   import type { ThemeBadge, ThemeRow } from "#src/protocol.g.ts";
