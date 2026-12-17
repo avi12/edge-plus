@@ -1,5 +1,5 @@
 <script lang="ts">
-  import "../../style/visibility.css";
+  import "#src/window/style/visibility.css";
   import { transparentWhen } from "#src/window/style/visibility.ts";
   import { createThemePending } from "./theme-pending.svelte.ts";
   import { createThemeReveal } from "./modes/theme-reveal.svelte.ts";

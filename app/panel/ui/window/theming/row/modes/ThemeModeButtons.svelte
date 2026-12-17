@@ -1,5 +1,5 @@
 <script lang="ts">
-  import "../../../style/badge.css";
+  import "#src/window/style/badge.css";
   import { MODE_GLYPH, MODE_TEXT, MODES } from "#src/window/theming/row/theme-row-vocabulary.ts";
   import type { ThemeReveal } from "./theme-reveal.svelte.ts";
   import type { ColorMode, ThemeRow } from "#src/protocol.g.ts";
