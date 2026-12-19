@@ -196,7 +196,6 @@ DWORD WINAPI Init(LPVOID) {
   }
   Log("[unload] edgeplus-split detached");
   FreeLibraryAndExitThread(g_self, 0);
-  return 0;
 }
 
 }  // namespace

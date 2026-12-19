@@ -26,10 +26,20 @@ cd /d "%ROOT%"
 
 echo [1/4] sighmake -^> CMake
 "%SIGHMAKE%" edgeplus-split.buildscript -g cmake || goto :err
+REM sighmake writes /MD whatever runtime_library asks for; the DLL carries its own
+REM runtime, so it never depends on the one Edge happens to ship.
+for %%P in (minhook edgeplus-split inject) do (
+  powershell -NoProfile -Command "$file = '%%P\CMakeLists.txt'; (Get-Content $file) -replace ':/MD>', ':/MT>' | Set-Content $file" || goto :err
+)
 echo [2/4] cmake configure
-"%CM%" -G Ninja -S . -B smninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MAKE_PROGRAM="%NJ%" || goto :err
+"%CM%" -G Ninja -S . -B smninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded -DCMAKE_MAKE_PROGRAM="%NJ%" || goto :err
 echo [3/4] cmake build
 "%CM%" --build smninja || goto :err
+
+dumpbin /nologo /dependents "%ROOT%smninja\edgeplus-split\edgeplus-split.dll" | findstr /i "VCRUNTIME MSVCP" && (
+  echo edgeplus-split.dll depends on the VC++ runtime DLLs; it must link them statically.
+  goto :err
+)
 
 echo [4/4] stage outputs
 if not exist "%ROOT%build" mkdir "%ROOT%build"

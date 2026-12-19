@@ -16,7 +16,8 @@ runtime_library = MultiThreaded
 
 # The injected payload. C++20, no RTTI/EH frills, static CRT so it needs nothing
 # installed in Edge. Links MinHook + version.lib (the build-guard reads the Edge
-# version resource).
+# version resource). sighmake's CMake generator ignores runtime_library: build.cmd
+# switches the generated /MD to /MT and fails if the DLL runtime gets in.
 [project:edgeplus-split]
 type = dll
 sources = src/dllmain.cpp
@@ -24,7 +25,7 @@ includes = src, external/minhook/include
 std = 20
 defines = UNICODE, _UNICODE, WIN32_LEAN_AND_MEAN, NOMINMAX
 runtime_library = MultiThreaded
-cflags = /EHsc /GS-
+cflags = /EHsc /GS- /W4 /WX /permissive-
 libs = version.lib, comctl32.lib
 project_references = minhook
 
@@ -33,5 +34,6 @@ project_references = minhook
 type = exe
 sources = src/inject.cpp
 std = 20
+cflags = /EHsc /W4 /WX /permissive-
 runtime_library = MultiThreaded
 subsystem = Console
