@@ -20,8 +20,6 @@
 #   modernize-use-ranges: its fixer writes std::ranges::sort(range, , comparator) with an empty argument, which does not compile (LLVM 22.1.7)
 #   misc-use-internal-linkage: its fixer adds static to DllMain and wmain, which the loader and the linker find by name
 #   cppcoreguidelines-avoid-non-const-global-variables: the injected DLL keeps its hook originals and state in g_ and o_ globals, named by CLAUDE.md
-#   cppcoreguidelines-pro-type-reinterpret-cast: the DLL binds msedge.dll by RVA and reads fields at reversed offsets, so every Edge pointer is a reinterpret_cast
-#   performance-no-int-to-ptr: the DLL binds msedge.dll by RVA, so every Edge function is an integer-to-pointer cast
 #   bugprone-multi-level-implicit-pointer-conversion: the Edge bindings go through raw offsets and pointer-to-pointer fields
 #   cert-dcl50-cpp: Log() is a printf-style variadic on purpose
 #   modernize-avoid-variadic-functions: Log() is a printf-style variadic on purpose
@@ -33,11 +31,8 @@
 #   readability-identifier-naming.TypeAliasIgnoredRegexp: function-pointer aliases are named after the Edge function they bind, with a _t suffix
 #   readability-identifier-naming.TypedefIgnoredRegexp: function-pointer aliases are named after the Edge function they bind, with a _t suffix
 #   readability-identifier-naming.StaticVariablePrefix: a function-local static is named like a local; g_ marks the globals and CLAUDE.md has no file-static prefix
-#   readability-function-size.NestingThreshold: the hook table, the injected page scripts (raw string literals) and the resolve and split-command sequences are long by design; the Win32 callbacks take the parameters the API defines
-#   readability-function-size.ParameterThreshold: the hook table, the injected page scripts (raw string literals) and the resolve and split-command sequences are long by design; the Win32 callbacks take the parameters the API defines
-#   readability-function-size.LineThreshold: the hook table, the injected page scripts (raw string literals) and the resolve and split-command sequences are long by design; the Win32 callbacks take the parameters the API defines
-#   readability-function-size.StatementThreshold: the hook table, the injected page scripts (raw string literals) and the resolve and split-command sequences are long by design; the Win32 callbacks take the parameters the API defines
-#   readability-function-cognitive-complexity.Threshold: Decide and Run are the two decision tables of the resolver and measure 33 and 34
+#   readability-function-size.NestingThreshold: a loop over panes or code units that branches on what it finds reads best in one piece
+#   readability-function-size.ParameterThreshold: a detour and a Win32 callback take the parameters of the function they stand for, eight for AddNewContents
 #   bugprone-easily-swappable-parameters.MinimumLength: rect and point helpers take their coordinates as adjacent ints
 #   readability-magic-numbers.IgnoredIntegerValues: Edge struct sizes and padding mirror the reversed layouts, and the nibble, channel and decimal-digit masks name themselves
 #   readability-magic-numbers.IgnoredFloatingPointValues: halving and doubling a layout weight
@@ -112,8 +107,6 @@ Checks: >
   -modernize-use-ranges,
   -misc-use-internal-linkage,
   -cppcoreguidelines-avoid-non-const-global-variables,
-  -cppcoreguidelines-pro-type-reinterpret-cast,
-  -performance-no-int-to-ptr,
   -bugprone-multi-level-implicit-pointer-conversion,
   -cert-dcl50-cpp,
   -modernize-avoid-variadic-functions,
@@ -122,11 +115,11 @@ HeaderFilterRegex: 'dll[/\\](src|test)[/\\].*\.h$'
 WarningsAsErrors: '*'
 FormatStyle: file
 CheckOptions:
-  readability-function-cognitive-complexity.Threshold: '35'
-  readability-function-size.LineThreshold: '270'
-  readability-function-size.StatementThreshold: '270'
+  readability-function-cognitive-complexity.Threshold: '25'
+  readability-function-size.LineThreshold: '80'
+  readability-function-size.StatementThreshold: '80'
   readability-function-size.ParameterThreshold: '8'
-  readability-function-size.NestingThreshold: '6'
+  readability-function-size.NestingThreshold: '4'
   readability-magic-numbers.IgnoredIntegerValues: '1;2;3;4;7;8;10;15;16;24;32;64;100;1000;65535;4278190080'
   readability-magic-numbers.IgnorePowersOf2IntegerValues: true
   readability-magic-numbers.IgnoreBitFieldsWidths: true
