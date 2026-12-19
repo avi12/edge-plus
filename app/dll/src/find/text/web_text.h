@@ -46,10 +46,23 @@ namespace edgeplus::web_text {
          StartsWithIgnoreCase(url, "file://");
 }
 
+// A character no short escape stands for: as it is, or \u00XX for a control byte.
+inline void AppendJsCharacter(std::string* literal, char character) {
+  constexpr unsigned char kFirstPrintable = 0x20;
+  const auto byte = static_cast<unsigned char>(character);
+  const bool isControlByte = byte < kFirstPrintable;
+  if (!isControlByte) {
+    *literal += character;
+    return;
+  }
+  char escape[8];
+  std::snprintf(escape, sizeof(escape), "\\u%04x", byte);
+  *literal += escape;
+}
+
 [[nodiscard]] inline std::string JsStringLiteral(std::string_view utf8) {
   std::string literal = "\"";
   for (const char character : utf8) {
-    const unsigned char byte = static_cast<unsigned char>(character);
     switch (character) {
       case '"':
         literal += "\\\"";
@@ -66,17 +79,8 @@ namespace edgeplus::web_text {
       case '\t':
         literal += "\\t";
         break;
-      default: {
-        constexpr unsigned char kFirstPrintable = 0x20;
-        const bool isControlByte = byte < kFirstPrintable;
-        if (isControlByte) {
-          char escape[8];
-          std::snprintf(escape, sizeof(escape), "\\u%04x", byte);
-          literal += escape;
-        } else {
-          literal += character;
-        }
-      }
+      default:
+        AppendJsCharacter(&literal, character);
     }
   }
   literal += "\"";

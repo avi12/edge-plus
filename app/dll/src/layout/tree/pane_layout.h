@@ -31,6 +31,27 @@ struct SpanShare {
   return static_cast<float>(share.freeSpan) * (weight / share.freeWeight);
 }
 
+// Pins every free pane whose proportional length is under `minLength`. Whether
+// there was one.
+[[nodiscard]] inline bool PinShortPanes(std::span<const float> weights,
+                                        int minLength, SpanShare* share) {
+  const bool hasFreeWeight = share->freeWeight > 0.f;
+  if (!hasFreeWeight) {
+    return false;
+  }
+  bool hasNewPin = false;
+  for (size_t i = 0; i < weights.size(); i++) {
+    const bool shouldPin =
+        !share->isPinned[i] &&
+        FreeLength(*share, weights[i]) < static_cast<float>(minLength);
+    if (shouldPin) {
+      share->isPinned[i] = true;
+      hasNewPin = true;
+    }
+  }
+  return hasNewPin;
+}
+
 // Water-fill: pin to `minLength` only the panes whose proportional length
 // would fall below it; the rest keep their exact ratio of what the pinned ones
 // leave. Each round can push another pane under, so it repeats until none is.
@@ -50,20 +71,7 @@ struct SpanShare {
       }
     }
     share.freeSpan = span - minLength * pinnedCount;
-    bool hasNewPin = false;
-    const bool hasFreeWeight = share.freeWeight > 0.f;
-    if (hasFreeWeight) {
-      for (size_t i = 0; i < count; i++) {
-        const bool shouldPin =
-            !share.isPinned[i] &&
-            FreeLength(share, weights[i]) < static_cast<float>(minLength);
-        if (shouldPin) {
-          share.isPinned[i] = true;
-          hasNewPin = true;
-        }
-      }
-    }
-    if (!hasNewPin) {
+    if (!PinShortPanes(weights, minLength, &share)) {
       return share;
     }
   }

@@ -71,106 +71,50 @@ inline void OnConfigChanged() {
   QueueConfigApply();
 }
 
-inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
-  const bool isRedrawPages = wparam == CodeOf(Command::kRedrawFollowedPages);
-  if (isRedrawPages) {
-    RefreshThemeColors();
-    return;
-  }
-  const bool isReloadConfig = wparam == CodeOf(Command::kReloadConfig);
-  if (isReloadConfig) {
-    OnConfigChanged();
-    return;
-  }
-  const bool isApplyConfig = wparam == CodeOf(Command::kApplyConfig);
-  if (isApplyConfig) {
-    const bool shouldApply = g_hasPendingConfig && !g_isTornDown;
-    if (shouldApply) {
-      ApplyConfig(hwnd, g_pendingConfig);
+// The commands that serve theming and the DLL itself, so they run with the
+// split off too. Whether `command` was one.
+inline bool RunServiceCommand(HWND hwnd, Command command) {
+  switch (command) {
+    case Command::kRedrawFollowedPages:
+      RefreshThemeColors();
+      return true;
+    case Command::kReloadConfig:
+      OnConfigChanged();
+      return true;
+    case Command::kApplyConfig: {
+      const bool shouldApply = g_hasPendingConfig && !g_isTornDown;
+      if (shouldApply) {
+        ApplyConfig(hwnd, g_pendingConfig);
+      }
+      return true;
     }
-    return;
+    case Command::kApplyTheme:
+      ApplyForCurrentOsMode(hwnd);
+      return true;
+    case Command::kTeardown:
+      Teardown(hwnd);
+      return true;
+    default:
+      return false;
   }
-  const bool isApplyTheme = wparam == CodeOf(Command::kApplyTheme);
-  if (isApplyTheme) {
-    ApplyForCurrentOsMode(hwnd);
-    return;
-  }
-  const bool isTeardown = wparam == CodeOf(Command::kTeardown);
-  if (isTeardown) {
-    Teardown(hwnd);
-    return;
-  }
-  // With the split off, the DLL stays loaded for theming alone.
-  if (!SplitActive()) {
-    return;
-  }
+}
+
+// The commands that carry an operand in their code (channel.h's `...Base`
+// ranges, which no single code falls in). Whether `wparam` was one.
+inline bool RunIndexedCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
   const bool isMenuArrow =
       IsInRange(wparam, Command::kMenuArrowBase, channel::kDirectionCount);
   if (isMenuArrow) {
     menu::RunArrow(
         static_cast<Direction>(OperandOf(wparam, Command::kMenuArrowBase)));
-    return;
+    return true;
   }
   const bool isDirectionalAdd =
       IsInRange(wparam, Command::kAddPaneBase, channel::kDirectionCount);
   if (isDirectionalAdd) {
     AddPaneByCommand(
         hwnd, static_cast<Direction>(OperandOf(wparam, Command::kAddPaneBase)));
-    return;
-  }
-  switch (static_cast<Command>(wparam)) {
-    case Command::kSwap:
-      split_ops::SwapActive(edge::McvForWindow(hwnd));
-      return;
-    case Command::kEnsureGrips:
-      EnsureGripsByCommand(hwnd);
-      return;
-    case Command::kDumpTabRows:
-      tabrows::Dump(edge::McvForWindow(hwnd));
-      return;
-    case Command::kDumpColours:
-      colour_dump::Dump(edge::McvForWindow(hwnd));
-      return;
-    case Command::kTraceColours:
-      colour_dump::Trace(lparam != 0);
-      return;
-    case Command::kForceSkinTone:
-      ForceSkinTone(hwnd, lparam);
-      return;
-    case Command::kForceCyberpunkSkin:
-      ApplyCyberpunkSkin(true);
-      NotifyColoursChanged(hwnd);
-      return;
-    case Command::kEndPreviewDetach:
-      tabrows::SetDetachPreview(tabrows::kNoDetachPreview);
-      return;
-    case Command::kTabDrop:
-      tabdrag::ApplyDrop();
-      return;
-    case Command::kGripMoveTo:
-      tabdrag::SimulateGripMove(channel::PointOf(lparam));
-      return;
-    case Command::kGripRelease:
-      tabdrag::SimulateGripEnd(edge155::off::TABDRAG_end_complete);
-      return;
-    case Command::kGripEscape:
-      tabdrag::SimulateGripEnd(edge155::off::TABDRAG_end_cancel);
-      return;
-    case Command::kTabPress:
-      tabdrag::SimulateTabPress(edge::McvForWindow(hwnd),
-                                static_cast<int>(lparam));
-      return;
-    case Command::kHoldAlt:
-      tabdrag::g_isScriptedAltHeld = lparam != 0;
-      return;
-    case Command::kLinkPane:
-      links::OpenLinkPane();
-      return;
-    case Command::kCloseOfferPane:
-      offer::CloseOfferPane();
-      return;
-    default:
-      break;
+    return true;
   }
   const bool isPreviewDetach = IsInRange(wparam, Command::kPreviewDetachBase,
                                          channel::kShowBarPaneLimit);
@@ -178,7 +122,7 @@ inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
     drag::ShowDetachInTabList(edge::McvForWindow(hwnd),
                               OperandOf(wparam, Command::kPreviewDetachBase),
                               dock::Zone::kDetach);
-    return;
+    return true;
   }
   const bool isGripPress =
       IsInRange(wparam, Command::kGripPressBase, channel::kShowBarPaneLimit);
@@ -186,15 +130,114 @@ inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
     tabdrag::SimulateGripPress(edge::McvForWindow(hwnd),
                                OperandOf(wparam, Command::kGripPressBase),
                                channel::PointOf(lparam));
-    return;
+    return true;
   }
   const bool isShowBar =
       IsInRange(wparam, Command::kShowBarBase, channel::kShowBarPaneLimit);
   if (isShowBar) {
     ShowBarByCommand(hwnd, OperandOf(wparam, Command::kShowBarBase));
+    return true;
+  }
+  return false;
+}
+
+// The split's commands of one code each. Whether `command` was one.
+inline bool RunSplitCommand(HWND hwnd, Command command, LPARAM lparam) {
+  switch (command) {
+    case Command::kSwap:
+      split_ops::SwapActive(edge::McvForWindow(hwnd));
+      return true;
+    case Command::kEnsureGrips:
+      EnsureGripsByCommand(hwnd);
+      return true;
+    case Command::kDumpTabRows:
+      tabrows::Dump(edge::McvForWindow(hwnd));
+      return true;
+    case Command::kDumpColours:
+      colour_dump::Dump(edge::McvForWindow(hwnd));
+      return true;
+    case Command::kTraceColours:
+      colour_dump::Trace(lparam != 0);
+      return true;
+    case Command::kForceSkinTone:
+      ForceSkinTone(hwnd, lparam);
+      return true;
+    case Command::kForceCyberpunkSkin:
+      ApplyCyberpunkSkin(true);
+      NotifyColoursChanged(hwnd);
+      return true;
+    case Command::kEndPreviewDetach:
+      tabrows::SetDetachPreview(tabrows::kNoDetachPreview);
+      return true;
+    case Command::kTabDrop:
+      tabdrag::ApplyDrop();
+      return true;
+    case Command::kGripMoveTo:
+      tabdrag::SimulateGripMove(channel::PointOf(lparam));
+      return true;
+    case Command::kGripRelease:
+      tabdrag::SimulateGripEnd(edge155::off::TABDRAG_end_complete);
+      return true;
+    case Command::kGripEscape:
+      tabdrag::SimulateGripEnd(edge155::off::TABDRAG_end_cancel);
+      return true;
+    case Command::kTabPress:
+      tabdrag::SimulateTabPress(edge::McvForWindow(hwnd),
+                                static_cast<int>(lparam));
+      return true;
+    case Command::kHoldAlt:
+      tabdrag::g_isScriptedAltHeld = lparam != 0;
+      return true;
+    case Command::kLinkPane:
+      links::OpenLinkPane();
+      return true;
+    case Command::kCloseOfferPane:
+      offer::CloseOfferPane();
+      return true;
+    default:
+      return false;
+  }
+}
+
+inline void RunCommand(HWND hwnd, WPARAM wparam, LPARAM lparam) {
+  const auto command = static_cast<Command>(wparam);
+  // With the split off, the DLL stays loaded for theming alone.
+  const bool isDone = RunServiceCommand(hwnd, command) || !SplitActive();
+  if (isDone) {
     return;
   }
-  CreateOrGrowByCommand(hwnd, wparam);
+  const bool isHandled = RunIndexedCommand(hwnd, wparam, lparam) ||
+                         RunSplitCommand(hwnd, command, lparam);
+  if (!isHandled) {
+    CreateOrGrowByCommand(hwnd, wparam);
+  }
+}
+
+// The DLL's timers on the browser window (channel.h's WindowTimer). Whether
+// `timerId` was one of them.
+inline bool RunTimer(HWND hwnd, WPARAM timerId) {
+  switch (static_cast<channel::WindowTimer>(timerId)) {
+    case channel::WindowTimer::kAnimationFrame:
+      anim::Tick();
+      return true;
+    case channel::WindowTimer::kFindPoll:
+      find::Tick();
+      return true;
+    case channel::WindowTimer::kReadingPoll:
+      reading_mode::Poll();
+      return true;
+    case channel::WindowTimer::kRemixPoll:
+      remix_skin_mode::Poll();
+      return true;
+    case channel::WindowTimer::kRenderNudge:
+      split_ops::SyncPanesToMembers(edge::McvForWindow(hwnd));
+      repaint::NudgeAll();
+      return true;
+    case channel::WindowTimer::kThemeRepaint:
+      theme::Repaint(hwnd);
+      return true;
+  }
+  return false;
 }
 
 inline LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wparam,
@@ -212,40 +255,8 @@ inline LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wparam,
     drag::Cancel();
     return 0;
   }
-  const bool isAnimationFrame = message == WM_TIMER && wparam == anim::kTimerId;
-  if (isAnimationFrame) {
-    anim::Tick();
-    return 0;
-  }
-  const bool isFindPoll = message == WM_TIMER && wparam == find::kTimerId;
-  if (isFindPoll) {
-    find::Tick();
-    return 0;
-  }
-  const bool isReadingPoll =
-      message == WM_TIMER &&
-      wparam == channel::TimerIdOf(channel::WindowTimer::kReadingPoll);
-  if (isReadingPoll) {
-    reading_mode::Poll();
-    return 0;
-  }
-  const bool isRemixPoll =
-      message == WM_TIMER &&
-      wparam == channel::TimerIdOf(channel::WindowTimer::kRemixPoll);
-  if (isRemixPoll) {
-    remix_skin_mode::Poll();
-    return 0;
-  }
-  const bool isRenderNudge = message == WM_TIMER && wparam == repaint::kTimerId;
-  if (isRenderNudge) {
-    split_ops::SyncPanesToMembers(edge::McvForWindow(hwnd));
-    repaint::NudgeAll();
-    return 0;
-  }
-  const bool isThemeRepaint =
-      message == WM_TIMER && wparam == theme::kRepaintTimerId;
-  if (isThemeRepaint) {
-    theme::Repaint(hwnd);
+  const bool isOurTimer = message == WM_TIMER && RunTimer(hwnd, wparam);
+  if (isOurTimer) {
     return 0;
   }
   const bool isOurHotKey = message == WM_HOTKEY && HasBinding(wparam);

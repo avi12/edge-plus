@@ -65,6 +65,23 @@ inline const VectorIcon* Build(const char* name,
   return vectorIcon;
 }
 
+// A dot of radius 1: its right-most point, then two half arcs (rx ry rotation
+// large-arc sweep dx dy) around it.
+inline void AppendDot(std::vector<PathElement>* path, float centerX,
+                      float centerY) {
+  constexpr float kDotRadius = 1.f;
+  path->push_back(CommandElement(edge155::off::ICON_MOVE_TO));
+  path->push_back(ArgumentElement(centerX + kDotRadius));
+  path->push_back(ArgumentElement(centerY));
+  for (const float deltaX : {-2.f, 2.f}) {
+    path->push_back(CommandElement(edge155::off::ICON_R_ARC_TO));
+    for (const float argument : {1.f, 1.f, 0.f, 1.f, 1.f, deltaX, 0.f}) {
+      path->push_back(ArgumentElement(argument));
+    }
+  }
+  path->push_back(CommandElement(edge155::off::ICON_CLOSE));
+}
+
 // Drawn like Edge's ⋯ icon.
 inline const VectorIcon* Grip() {
   static const VectorIcon* icon = [] {
@@ -74,7 +91,6 @@ inline const VectorIcon* Grip() {
     constexpr float kFirstCenterX = 6.f;
     constexpr float kFirstCenterY = 4.f;
     constexpr float kDotSpacing = 4.f;
-    constexpr float kDotRadius = 1.f;
     std::vector<PathElement> path{
         CommandElement(edge155::off::ICON_CANVAS_DIMENSIONS),
         ArgumentElement(kCanvasSize)};
@@ -84,18 +100,7 @@ inline const VectorIcon* Grip() {
             kFirstCenterX + kDotSpacing * static_cast<float>(iColumn);
         const float centerY =
             kFirstCenterY + kDotSpacing * static_cast<float>(iRow);
-        // The dot's right-most point, then two half arcs (rx ry rotation
-        // large-arc sweep dx dy) around it.
-        path.push_back(CommandElement(edge155::off::ICON_MOVE_TO));
-        path.push_back(ArgumentElement(centerX + kDotRadius));
-        path.push_back(ArgumentElement(centerY));
-        for (const float deltaX : {-2.f, 2.f}) {
-          path.push_back(CommandElement(edge155::off::ICON_R_ARC_TO));
-          for (const float argument : {1.f, 1.f, 0.f, 1.f, 1.f, deltaX, 0.f}) {
-            path.push_back(ArgumentElement(argument));
-          }
-        }
-        path.push_back(CommandElement(edge155::off::ICON_CLOSE));
+        AppendDot(&path, centerX, centerY);
       }
     }
     return Build("kEdgePlusPaneGripIcon", path);
@@ -189,17 +194,14 @@ inline const VectorIcon* QuarterTurn(const VectorIcon* source,
         out.push_back(arguments[0]);
         break;
       case edge155::off::ICON_MOVE_TO:
-      case edge155::off::ICON_LINE_TO: {
+        startX = ArgumentOf(arguments[0]);
+        startY = ArgumentOf(arguments[1]);
+        [[fallthrough]];
+      case edge155::off::ICON_LINE_TO:
         currentX = ArgumentOf(arguments[0]);
         currentY = ArgumentOf(arguments[1]);
-        const bool isMove = command == edge155::off::ICON_MOVE_TO;
-        if (isMove) {
-          startX = currentX;
-          startY = currentY;
-        }
         appendPoint(command, currentX, currentY);
         break;
-      }
       case edge155::off::ICON_V_LINE_TO:
         currentY = ArgumentOf(arguments[0]);
         appendPoint(edge155::off::ICON_LINE_TO, currentX, currentY);

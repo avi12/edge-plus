@@ -28,22 +28,7 @@
 
 namespace edgeplus::remix_selector {
 
-// `pairText` is remix_colors::FormatPair of the saved pair: what the section
-// opens on when it edits a stored remix. A new appearance opens on no colour.
-[[nodiscard]] inline std::string SelectorScript(bool isSkinned,
-                                                std::string_view pairText) {
-  std::string script = "(function () { var css = ";
-  script += web_text::JsStringLiteral(SelectorStyleFor(isSkinned));
-  script += "; var seed = " + web_text::JsStringLiteral(pairText);
-  script += "; var labels = {light: " + web_text::JsStringLiteral(kLightLabel);
-  script += ", dark: " + web_text::JsStringLiteral(kDarkLabel) + "};";
-  script += " var groupLabel = " + web_text::JsStringLiteral(kSelectorLabel);
-  script += "; var groupClass = " + web_text::JsStringLiteral(kSelectorClass);
-  script +=
-      "; var styleClass = " + web_text::JsStringLiteral(kSelectorStyleClass);
-  script += "; var key = " + web_text::JsStringLiteral(kSelectorStateKey);
-  script += SelectorNames();
-  script += R"JS(;
+inline constexpr char kSelectorJs[] = R"JS(;
     function parseOne(text) {
       var found = /^(\d+),(\d+)$/.exec(text || "");
       return found ? {h: Number(found[1]), i: Number(found[2])} : null;
@@ -233,9 +218,8 @@ namespace edgeplus::remix_selector {
       return group;
     }
 )JS";
-  script += remix_selector_leave::SelectorLeaveScript();
-  script += remix_selector_reset::SelectorResetScript();
-  script += R"JS(
+
+inline constexpr char kSelectorMountJs[] = R"JS(
     function visit(root) {
       var button = root.querySelector(".lights-button");
       var picker = root.querySelector(".color-picker");
@@ -296,6 +280,26 @@ namespace edgeplus::remix_selector {
     if (!isAnyShown) { state.wasShown = false; }
     if (previewNow() !== state.publishedPreview) { publish(); }
   })();)JS";
+
+// `pairText` is remix_colors::FormatPair of the saved pair: what the section
+// opens on when it edits a stored remix. A new appearance opens on no colour.
+[[nodiscard]] inline std::string SelectorScript(bool isSkinned,
+                                                std::string_view pairText) {
+  std::string script = "(function () { var css = ";
+  script += web_text::JsStringLiteral(SelectorStyleFor(isSkinned));
+  script += "; var seed = " + web_text::JsStringLiteral(pairText);
+  script += "; var labels = {light: " + web_text::JsStringLiteral(kLightLabel);
+  script += ", dark: " + web_text::JsStringLiteral(kDarkLabel) + "};";
+  script += " var groupLabel = " + web_text::JsStringLiteral(kSelectorLabel);
+  script += "; var groupClass = " + web_text::JsStringLiteral(kSelectorClass);
+  script +=
+      "; var styleClass = " + web_text::JsStringLiteral(kSelectorStyleClass);
+  script += "; var key = " + web_text::JsStringLiteral(kSelectorStateKey);
+  script += SelectorNames();
+  script += kSelectorJs;
+  script += remix_selector_leave::SelectorLeaveScript();
+  script += remix_selector_reset::SelectorResetScript();
+  script += kSelectorMountJs;
   return script;
 }
 

@@ -14,6 +14,7 @@
 #include <cstdint>
 #include <functional>
 #include <map>
+#include <optional>
 #include <span>
 #include <vector>
 #include "edge/resolve/build_relation.h"
@@ -105,82 +106,104 @@ inline constexpr uint32_t kPercent = 100;
   return relation == edge_build::Relation::kOtherBuild;
 }
 
-// hitsPerProbe[i]: the addresses (RVAs) probe i of the entry matched. isPlausible
-// says whether an address is somewhere the entry could be (a function start of
-// about the right size; for a site, any code).
-[[nodiscard]] inline Verdict Decide(
-    const signatures::Entry& entry,
-    std::span<const std::vector<uintptr_t>> hitsPerProbe,
-    edge_build::Relation relation,
-    const std::function<bool(uintptr_t)>& isPlausible) {
-  constexpr uint8_t kFirstWindow = 1;
-  constexpr uint8_t kSecondWindow = 2;
-  constexpr uint8_t kBothWindows = kFirstWindow | kSecondWindow;
+// hitsPerProbe[i]: the addresses (RVAs) probe i of the entry matched.
+using HitsPerProbe = std::span<const std::vector<uintptr_t>>;
 
-  std::vector<uintptr_t> firstWindowHits;
-  bool isSigned = false;
+[[nodiscard]] constexpr bool IsFirstWindow(
+    const signatures::Probe& probe) noexcept {
+  return probe.offset == 0;
+}
+
+// The address the opening names: its only hit, or its copy by rank.
+[[nodiscard]] inline std::optional<uintptr_t> FirstWindowCandidate(
+    const signatures::Probe& probe, std::vector<uintptr_t> hits,
+    edge_build::Relation relation) {
+  const bool hasExpectedCount = hits.size() == probe.total;
+  const bool isOrdinalPick = probe.total > 1;
+  const bool isTrusted = !isOrdinalPick || TrustsOrdinals(relation);
+  const bool isNamingOne = hasExpectedCount && isTrusted;
+  if (!isNamingOne) {
+    return std::nullopt;
+  }
+  std::ranges::sort(hits);
+  return hits[probe.ordinal];
+}
+
+// The function start a window further in names: its only hit, moved back.
+[[nodiscard]] inline std::optional<uintptr_t> SecondWindowCandidate(
+    const signatures::Probe& probe, std::span<const uintptr_t> hits) {
+  const bool isNamingOne = hits.size() == 1 && hits[0] >= probe.offset;
+  if (!isNamingOne) {
+    return std::nullopt;
+  }
+  return hits[0] - probe.offset;
+}
+
+// Whether the entry's opening matched at `candidate`, alone or among others.
+[[nodiscard]] inline bool IsOpeningAt(const signatures::Entry& entry,
+                                      HitsPerProbe hitsPerProbe,
+                                      uintptr_t candidate) {
   for (size_t i = 0; i < entry.probes.size(); i++) {
     const signatures::Probe& probe = entry.probes[i];
-    if (signatures::IsEmpty(probe)) {
-      continue;
-    }
-    isSigned = true;
-    const bool isFirstWindow = probe.offset == 0;
-    if (isFirstWindow) {
-      firstWindowHits.insert(firstWindowHits.end(), hitsPerProbe[i].begin(),
-                             hitsPerProbe[i].end());
+    const bool isOpening = !signatures::IsEmpty(probe) && IsFirstWindow(probe);
+    const std::vector<uintptr_t>& hits = hitsPerProbe[i];
+    const bool isHit =
+        isOpening && std::ranges::find(hits, candidate) != hits.end();
+    if (isHit) {
+      return true;
     }
   }
-  if (!isSigned) {
-    return {Status::kUnsigned, 0, false};
-  }
+  return false;
+}
 
+// The windows of an entry that name an address, as bits.
+inline constexpr uint8_t kFirstWindow = 1;
+inline constexpr uint8_t kSecondWindow = 2;
+inline constexpr uint8_t kBothWindows = kFirstWindow | kSecondWindow;
+
+// Every address a window names, with the windows that name it.
+[[nodiscard]] inline std::map<uintptr_t, uint8_t> WindowsByCandidate(
+    const signatures::Entry& entry, HitsPerProbe hitsPerProbe,
+    edge_build::Relation relation,
+    const std::function<bool(uintptr_t)>& isPlausible) {
   std::map<uintptr_t, uint8_t> windowsByCandidate;
   for (size_t i = 0; i < entry.probes.size(); i++) {
     const signatures::Probe& probe = entry.probes[i];
     if (signatures::IsEmpty(probe)) {
       continue;
     }
-    std::vector<uintptr_t> hits(hitsPerProbe[i].begin(), hitsPerProbe[i].end());
-    std::sort(hits.begin(), hits.end());
-    const bool isFirstWindow = probe.offset == 0;
-    if (isFirstWindow) {
-      const bool hasExpectedCount = hits.size() == probe.total;
-      if (!hasExpectedCount) {
-        continue;
-      }
-      const bool isOrdinalPick = probe.total > 1;
-      const bool isUntrustedPick = isOrdinalPick && !TrustsOrdinals(relation);
-      if (isUntrustedPick) {
-        continue;
-      }
-      const uintptr_t candidate = hits[probe.ordinal];
-      if (isPlausible(candidate)) {
-        windowsByCandidate[candidate] |= kFirstWindow;
-      }
+    const bool isFirstWindow = IsFirstWindow(probe);
+    const std::optional<uintptr_t> candidate =
+        isFirstWindow ? FirstWindowCandidate(probe, hitsPerProbe[i], relation)
+                      : SecondWindowCandidate(probe, hitsPerProbe[i]);
+    const bool isUsable = candidate && isPlausible(*candidate);
+    if (!isUsable) {
       continue;
     }
-    const bool isUnique = hits.size() == 1;
-    if (!isUnique) {
-      continue;
-    }
-    const bool isBeforeFunction = hits[0] < probe.offset;
-    if (isBeforeFunction) {
-      continue;
-    }
-    const uintptr_t candidate = hits[0] - probe.offset;
-    if (!isPlausible(candidate)) {
-      continue;
-    }
-    windowsByCandidate[candidate] |= kSecondWindow;
-    const bool isAlsoFirstWindowHit =
-        std::find(firstWindowHits.begin(), firstWindowHits.end(), candidate) !=
-        firstWindowHits.end();
-    if (isAlsoFirstWindowHit) {
-      windowsByCandidate[candidate] |= kFirstWindow;
+    uint8_t& windows = windowsByCandidate[*candidate];
+    windows |= isFirstWindow ? kFirstWindow : kSecondWindow;
+    if (IsOpeningAt(entry, hitsPerProbe, *candidate)) {
+      windows |= kFirstWindow;
     }
   }
+  return windowsByCandidate;
+}
 
+// isPlausible says whether an address is somewhere the entry could be (a
+// function start of about the right size; for a site, any code).
+[[nodiscard]] inline Verdict Decide(
+    const signatures::Entry& entry, HitsPerProbe hitsPerProbe,
+    edge_build::Relation relation,
+    const std::function<bool(uintptr_t)>& isPlausible) {
+  const bool isUnsigned =
+      std::ranges::all_of(entry.probes, [](const signatures::Probe& probe) {
+        return signatures::IsEmpty(probe);
+      });
+  if (isUnsigned) {
+    return {Status::kUnsigned, 0, false};
+  }
+  const std::map<uintptr_t, uint8_t> windowsByCandidate =
+      WindowsByCandidate(entry, hitsPerProbe, relation, isPlausible);
   if (windowsByCandidate.empty()) {
     return {Status::kMissing, 0, false};
   }

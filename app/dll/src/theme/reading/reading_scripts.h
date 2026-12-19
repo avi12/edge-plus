@@ -26,21 +26,7 @@ inline constexpr char kPaneJs[] = R"JS(
       return host && host.shadowRoot;
     })JS";
 
-// Answers `ok`, or `ok US light US dark` when a theme was picked since the last
-// run. `isDark` is Windows' mode: the side the switch opens on, and the side
-// whose pick the page itself applies.
-[[nodiscard]] inline std::string DecorateScript(
-    bool isDark, const reading_themes::Choices& choices) {
-  std::string script = "(function () {\n  var config = {mode: ";
-  script += web_text::JsStringLiteral(isDark ? "dark" : "light");
-  script += ", light: " + std::to_string(static_cast<int>(choices.light));
-  script += ", dark: " + std::to_string(static_cast<int>(choices.dark));
-  script += ", group: " + web_text::JsStringLiteral(kGroupLabel);
-  script += ", lightLabel: " + web_text::JsStringLiteral(kLightLabel);
-  script += ", darkLabel: " + web_text::JsStringLiteral(kDarkLabel);
-  script += "};\n  var key = " + web_text::JsStringLiteral(kStateKey) + ";";
-  script += kPaneJs;
-  script += R"JS(
+inline constexpr char kDecorateJs[] = R"JS(
     var state = window[key] ||
         (window[key] = {side: null, pending: false, wired: new WeakSet()});
     if (!state.pending) { state.light = config.light; state.dark = config.dark; }
@@ -238,6 +224,22 @@ inline constexpr char kPaneJs[] = R"JS(
     }
     if (!state.pending) {
       return )JS";
+
+// Answers `ok`, or `ok US light US dark` when a theme was picked since the last
+// run. `isDark` is Windows' mode: the side the switch opens on, and the side
+// whose pick the page itself applies.
+[[nodiscard]] inline std::string DecorateScript(
+    bool isDark, const reading_themes::Choices& choices) {
+  std::string script = "(function () {\n  var config = {mode: ";
+  script += web_text::JsStringLiteral(isDark ? "dark" : "light");
+  script += ", light: " + std::to_string(static_cast<int>(choices.light));
+  script += ", dark: " + std::to_string(static_cast<int>(choices.dark));
+  script += ", group: " + web_text::JsStringLiteral(kGroupLabel);
+  script += ", lightLabel: " + web_text::JsStringLiteral(kLightLabel);
+  script += ", darkLabel: " + web_text::JsStringLiteral(kDarkLabel);
+  script += "};\n  var key = " + web_text::JsStringLiteral(kStateKey) + ";";
+  script += kPaneJs;
+  script += kDecorateJs;
   script += web_text::JsOkAnswer();
   script += R"JS(;
     }

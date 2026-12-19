@@ -106,13 +106,9 @@ inline void InstallPermissionHooks() {
           &remote_debugging::o_answer, "remote debugging dialog (answered)");
 }
 
-[[nodiscard]] inline bool InstallAll() {
+// The grown split itself: its panes, their layout and the dividers.
+inline void InstallSplitViewHooks() {
   using edge155::signatures::Feature;
-  const bool isInitialized = MH_Initialize() == MH_OK;
-  if (!isInitialized) {
-    Log("[err] MH_Initialize failed");
-    return false;
-  }
   Install(Feature::kSplit,
           edge155::rva::MultiContentsView_SetWebContentsAtIndex,
           reinterpret_cast<void*>(h_setwc), &o_setwc, "SetWebContentsAtIndex");
@@ -136,8 +132,7 @@ inline void InstallPermissionHooks() {
   // function's first five bytes (158.0.4370.45 has no prologue before it), so
   // the NOPs must be what MinHook relocates. NOPed afterwards they overwrite
   // its jump and crash Edge.
-  const bool isSplitAvailable = availability::IsAvailable(Feature::kSplit);
-  if (isSplitAvailable) {
+  if (availability::IsAvailable(Feature::kSplit)) {
     NopCheckJump(edge155::rva::SetActiveIndex_index_jae,
                  "SetActiveIndex index check");
   }
@@ -163,9 +158,69 @@ inline void InstallPermissionHooks() {
           reinterpret_cast<void*>(h_divider_capture_lost),
           &o_divider_capture_lost,
           "EdgeTwoDimensionalResizeArea::OnMouseCaptureLost");
+}
+
+// A pane's ⋯ menu and the split entries of a tab's menu.
+inline void InstallPaneMenuHooks() {
+  using edge155::signatures::Feature;
   Install(Feature::kSplit, edge155::rva::SplitWindowControlMenu_BuildMenuModel,
           reinterpret_cast<void*>(menu::h_build), &menu::o_build,
           "SplitWindowControlMenu::BuildMenuModel");
+  Install(Feature::kSplit, edge155::rva::MenuItemView_CalculateProposedLayout,
+          reinterpret_cast<void*>(menu::h_row_layout), &menu::o_row_layout,
+          "MenuItemView::CalculateProposedLayout");
+  Install(Feature::kSplit, edge155::rva::SplitWindowControlMenu_PopulateMenu,
+          reinterpret_cast<void*>(menu::h_populate), &menu::o_populate,
+          "SplitWindowControlMenu::PopulateMenu");
+  Install(Feature::kSplit,
+          edge155::rva::SplitWindowControlMenu_ShouldExecuteWithoutClosing,
+          reinterpret_cast<void*>(menu::h_should_execute),
+          &menu::o_should_execute,
+          "SplitWindowControlMenu::ShouldExecuteCommandWithoutClosingMenu");
+  Install(Feature::kSplit, edge155::rva::SplitWindowControlMenu_ExecuteCommand,
+          reinterpret_cast<void*>(menu::h_control_exec), &menu::o_control_exec,
+          "SplitWindowControlMenu::ExecuteCommand");
+  Install(Feature::kSplit, edge155::rva::ControlButtons_ToggleContextMenu,
+          reinterpret_cast<void*>(menu::h_toggle), &menu::o_toggle,
+          "ControlButtons::ToggleContextMenu");
+  Install(Feature::kSplit, edge155::rva::SplitTabMenuModel_ctor,
+          reinterpret_cast<void*>(menu::h_ctor), &menu::o_ctor,
+          "SplitTabMenuModel::ctor");
+  Install(Feature::kSplit, edge155::rva::SplitTabMenuModel_ExecuteCommand,
+          reinterpret_cast<void*>(menu::h_exec), &menu::o_exec,
+          "SplitTabMenuModel::ExecuteCommand");
+  Install(Feature::kSplit,
+          edge155::rva::WebUISplitTabsControl_HandleContextMenu,
+          reinterpret_cast<void*>(menu::h_handle_ctx), &menu::o_handle_ctx,
+          "WebUISplitTabsControl::HandleContextMenu");
+}
+
+// The buttons on a pane's hover bar, pressed, dragged or clicked.
+inline void InstallPaneControlHooks() {
+  using edge155::signatures::Feature;
+  Install(Feature::kSplit, edge155::rva::ControlButtons_HandleButtonClick,
+          reinterpret_cast<void*>(h_button_click), &o_button_click,
+          "ControlButtons::HandleButtonClick");
+  Install(Feature::kSplit, edge155::rva::Button_OnMousePressed,
+          reinterpret_cast<void*>(h_pressed), &o_pressed,
+          "Button::OnMousePressed");
+  Install(Feature::kSplit, edge155::rva::Button_OnMouseDragged,
+          reinterpret_cast<void*>(h_dragged), &o_dragged,
+          "Button::OnMouseDragged");
+  Install(Feature::kSplit, edge155::rva::Button_OnMouseReleased,
+          reinterpret_cast<void*>(h_released), &o_released,
+          "Button::OnMouseReleased");
+  Install(Feature::kSplit, edge155::rva::Button_OnMouseCaptureLost,
+          reinterpret_cast<void*>(h_capture_lost), &o_capture_lost,
+          "Button::OnMouseCaptureLost");
+  Install(Feature::kSplit, edge155::rva::SplitWindowController_DoAction,
+          reinterpret_cast<void*>(collapse::h_do_action),
+          &collapse::o_do_action, "DoActionToSplitWindow");
+}
+
+// What a pane opens: its links, and the page that offers it a tab.
+inline void InstallSplitPageHooks() {
+  using edge155::signatures::Feature;
   Install(
       Feature::kSplit,
       edge155::rva::BrowserWebContentsDelegate_ShouldOverrideNewWindowCreation,
@@ -205,6 +260,38 @@ inline void InstallPermissionHooks() {
           edge155::rva::SplitWindowStartingUIHandler_CloseSplitWindow,
           reinterpret_cast<void*>(offer::h_close_page), &offer::o_close_page,
           "SplitWindowStartingUIHandler::CloseSplitWindow");
+}
+
+// Tabs dragged to and from the split, and the split's rows in the tab list.
+inline void InstallTabStripHooks() {
+  using edge155::signatures::Feature;
+  Install(Feature::kSplit, edge155::rva::TabDragController_ContinueDragging,
+          reinterpret_cast<void*>(tabdrag::h_continue_dragging),
+          &tabdrag::o_continue_dragging, "TabDragController::ContinueDragging");
+  Install(Feature::kSplit, edge155::rva::TabDragController_EndDrag,
+          reinterpret_cast<void*>(tabdrag::h_end_drag), &tabdrag::o_end_drag,
+          "TabDragController::EndDrag");
+  Install(Feature::kSplit, edge155::rva::EventTracker_OnEvent,
+          reinterpret_cast<void*>(tabdrag::h_tracker_event),
+          &tabdrag::o_tracker_event, "EventTracker::OnEvent");
+  Install(Feature::kSplit,
+          edge155::rva::TabStripLayoutHelper_CalculateIdealBounds,
+          reinterpret_cast<void*>(tabrows::h_calculate_ideal_bounds),
+          &tabrows::o_calculate_ideal_bounds,
+          "TabStripLayoutHelper::CalculateIdealBounds");
+  Install(Feature::kSplit,
+          edge155::rva::EdgeTabDragContextImpl_CalculateBoundsForDraggedViews,
+          reinterpret_cast<void*>(tabrows::h_dragged_bounds),
+          &tabrows::o_dragged_bounds,
+          "EdgeTabDragContextImpl::CalculateBoundsForDraggedViews");
+  Install(Feature::kSplit, edge155::rva::Tab_IsActive,
+          reinterpret_cast<void*>(tabrows::h_is_active), &tabrows::o_is_active,
+          "Tab::IsActive (detach preview)");
+}
+
+// The Cyberpunk skin: tab shapes, frames, font and ink, the omnibox, menus.
+inline void InstallSkinHooks() {
+  using edge155::signatures::Feature;
   Install(Feature::kCyberpunkSkin, edge155::rva::EdgeTabStyleViews_GetPath,
           reinterpret_cast<void*>(tab_shape::h_get_path),
           &tab_shape::o_get_path, "EdgeTabStyleViews::GetPath");
@@ -247,60 +334,14 @@ inline void InstallPermissionHooks() {
           reinterpret_cast<void*>(menu_border::h_get_insets),
           &menu_border::o_get_insets,
           "BubbleBorder::GetInsets (menu border's top edge)");
-  Install(Feature::kSplit, edge155::rva::TabDragController_ContinueDragging,
-          reinterpret_cast<void*>(tabdrag::h_continue_dragging),
-          &tabdrag::o_continue_dragging, "TabDragController::ContinueDragging");
-  Install(Feature::kSplit, edge155::rva::TabDragController_EndDrag,
-          reinterpret_cast<void*>(tabdrag::h_end_drag), &tabdrag::o_end_drag,
-          "TabDragController::EndDrag");
-  Install(Feature::kSplit, edge155::rva::EventTracker_OnEvent,
-          reinterpret_cast<void*>(tabdrag::h_tracker_event),
-          &tabdrag::o_tracker_event, "EventTracker::OnEvent");
-  Install(Feature::kSplit, edge155::rva::MenuItemView_CalculateProposedLayout,
-          reinterpret_cast<void*>(menu::h_row_layout), &menu::o_row_layout,
-          "MenuItemView::CalculateProposedLayout");
-  Install(Feature::kSplit, edge155::rva::SplitWindowControlMenu_PopulateMenu,
-          reinterpret_cast<void*>(menu::h_populate), &menu::o_populate,
-          "SplitWindowControlMenu::PopulateMenu");
-  Install(Feature::kSplit,
-          edge155::rva::SplitWindowControlMenu_ShouldExecuteWithoutClosing,
-          reinterpret_cast<void*>(menu::h_should_execute),
-          &menu::o_should_execute,
-          "SplitWindowControlMenu::ShouldExecuteCommandWithoutClosingMenu");
-  Install(Feature::kSplit, edge155::rva::SplitWindowControlMenu_ExecuteCommand,
-          reinterpret_cast<void*>(menu::h_control_exec), &menu::o_control_exec,
-          "SplitWindowControlMenu::ExecuteCommand");
-  Install(Feature::kSplit, edge155::rva::ControlButtons_ToggleContextMenu,
-          reinterpret_cast<void*>(menu::h_toggle), &menu::o_toggle,
-          "ControlButtons::ToggleContextMenu");
-  Install(Feature::kSplit, edge155::rva::ControlButtons_HandleButtonClick,
-          reinterpret_cast<void*>(h_button_click), &o_button_click,
-          "ControlButtons::HandleButtonClick");
-  Install(Feature::kSplit, edge155::rva::Button_OnMousePressed,
-          reinterpret_cast<void*>(h_pressed), &o_pressed,
-          "Button::OnMousePressed");
-  Install(Feature::kSplit, edge155::rva::Button_OnMouseDragged,
-          reinterpret_cast<void*>(h_dragged), &o_dragged,
-          "Button::OnMouseDragged");
-  Install(Feature::kSplit, edge155::rva::Button_OnMouseReleased,
-          reinterpret_cast<void*>(h_released), &o_released,
-          "Button::OnMouseReleased");
-  Install(Feature::kSplit, edge155::rva::Button_OnMouseCaptureLost,
-          reinterpret_cast<void*>(h_capture_lost), &o_capture_lost,
-          "Button::OnMouseCaptureLost");
-  Install(Feature::kSplit, edge155::rva::SplitWindowController_DoAction,
-          reinterpret_cast<void*>(collapse::h_do_action),
-          &collapse::o_do_action, "DoActionToSplitWindow");
-  Install(Feature::kSplit, edge155::rva::SplitTabMenuModel_ctor,
-          reinterpret_cast<void*>(menu::h_ctor), &menu::o_ctor,
-          "SplitTabMenuModel::ctor");
-  Install(Feature::kSplit, edge155::rva::SplitTabMenuModel_ExecuteCommand,
-          reinterpret_cast<void*>(menu::h_exec), &menu::o_exec,
-          "SplitTabMenuModel::ExecuteCommand");
-  Install(Feature::kSplit,
-          edge155::rva::WebUISplitTabsControl_HandleContextMenu,
-          reinterpret_cast<void*>(menu::h_handle_ctx), &menu::o_handle_ctx,
-          "WebUISplitTabsControl::HandleContextMenu");
+  Install(Feature::kCyberpunkSkin, edge155::rva::ColorProvider_GetColor,
+          reinterpret_cast<void*>(h_getuicolor), &o_getuicolor,
+          "ui::ColorProvider::GetColor (selected-tab ink)");
+}
+
+// Theming: which theme Edge wears and the colours it takes from it.
+inline void InstallThemingHooks() {
+  using edge155::signatures::Feature;
   Install(Feature::kTheming, edge155::rva::ThemeService_RemoveUnusedThemes,
           reinterpret_cast<void*>(h_remove_unused_themes),
           &o_remove_unused_themes, "ThemeService::RemoveUnusedThemes");
@@ -314,38 +355,42 @@ inline void InstallPermissionHooks() {
   Install(Feature::kTheming, edge155::rva::BrowserThemePack_GetColor,
           reinterpret_cast<void*>(h_getcolor), &o_getcolor,
           "BrowserThemePack::GetColor (vertical-tab recolour)");
-  Install(Feature::kCyberpunkSkin, edge155::rva::ColorProvider_GetColor,
-          reinterpret_cast<void*>(h_getuicolor), &o_getuicolor,
-          "ui::ColorProvider::GetColor (selected-tab ink)");
   Install(Feature::kTheming, edge155::rva::EdgeTab_UpdateForegroundColors,
           reinterpret_cast<void*>(h_update_foreground), &o_update_foreground,
           "EdgeTab::UpdateForegroundColors (selected-tab ink)");
-  InstallPermissionHooks();
-  // Safety patches on Edge's 2-pane CHECKs. Never restored on unload: they point
-  // at nothing of ours, and a split still grown past two when this DLL unloads
-  // would otherwise hit a CHECK as soon as Edge touches pane 3+.
-  if (isSplitAvailable) {
-    const std::array<uint8_t, 1> previousGuard =
-        edge::PatchCode(edge155::rva::SetWebContentsAtIndex_guard_imm,
-                        std::array<uint8_t, 1>{edge::kLiftedIndexCap});
-    Log("[patch] SetWebContentsAtIndex guard %u -> 0x%x", previousGuard[0],
-        edge::kLiftedIndexCap);
-    NopCheckJump(edge155::rva::SplitA11yLabel_paneidx_jne,
-                 "a11y pane-index check");
+}
+
+// Safety patches on Edge's 2-pane CHECKs. Never restored on unload: they point
+// at nothing of ours, and a split still grown past two when this DLL unloads
+// would otherwise hit a CHECK as soon as Edge touches pane 3+.
+inline void LiftPaneCountChecks() {
+  const std::array<uint8_t, 1> previousGuard =
+      edge::PatchCode(edge155::rva::SetWebContentsAtIndex_guard_imm,
+                      std::array<uint8_t, 1>{edge::kLiftedIndexCap});
+  Log("[patch] SetWebContentsAtIndex guard %u -> 0x%x", previousGuard[0],
+      edge::kLiftedIndexCap);
+  NopCheckJump(edge155::rva::SplitA11yLabel_paneidx_jne,
+               "a11y pane-index check");
+}
+
+[[nodiscard]] inline bool InstallAll() {
+  using edge155::signatures::Feature;
+  const bool isInitialized = MH_Initialize() == MH_OK;
+  if (!isInitialized) {
+    Log("[err] MH_Initialize failed");
+    return false;
   }
-  Install(Feature::kSplit,
-          edge155::rva::TabStripLayoutHelper_CalculateIdealBounds,
-          reinterpret_cast<void*>(tabrows::h_calculate_ideal_bounds),
-          &tabrows::o_calculate_ideal_bounds,
-          "TabStripLayoutHelper::CalculateIdealBounds");
-  Install(Feature::kSplit,
-          edge155::rva::EdgeTabDragContextImpl_CalculateBoundsForDraggedViews,
-          reinterpret_cast<void*>(tabrows::h_dragged_bounds),
-          &tabrows::o_dragged_bounds,
-          "EdgeTabDragContextImpl::CalculateBoundsForDraggedViews");
-  Install(Feature::kSplit, edge155::rva::Tab_IsActive,
-          reinterpret_cast<void*>(tabrows::h_is_active), &tabrows::o_is_active,
-          "Tab::IsActive (detach preview)");
+  InstallSplitViewHooks();
+  InstallPaneMenuHooks();
+  InstallPaneControlHooks();
+  InstallSplitPageHooks();
+  InstallTabStripHooks();
+  InstallSkinHooks();
+  InstallThemingHooks();
+  InstallPermissionHooks();
+  if (availability::IsAvailable(Feature::kSplit)) {
+    LiftPaneCountChecks();
+  }
   // A feature with an address this Edge build could not place stays out
   // entirely (resolve.h); the hooks above skip theirs one by one.
   if (availability::IsAvailable(Feature::kEnhancedFind)) {
@@ -372,7 +417,8 @@ inline void RemoveAll() {
   // they are removed again in case it could not run.
   control::Remove();
   protocol_handlers::Remove();
-  MH_DisableHook(MH_ALL_HOOKS);  // the safety patches stay (see InstallAll)
+  MH_DisableHook(
+      MH_ALL_HOOKS);  // the safety patches stay (see LiftPaneCountChecks)
   MH_Uninitialize();
 }
 

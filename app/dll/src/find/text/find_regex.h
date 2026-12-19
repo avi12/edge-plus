@@ -45,6 +45,16 @@ enum class PatternProblem {
   return character == '*' || character == '+' || character == '{';
 }
 
+// Whether the group closed at `closing` is repeated though its body, ending in a
+// repeat, repeats already.
+[[nodiscard]] inline constexpr bool IsNestedRepeat(std::string_view pattern,
+                                                   size_t closing,
+                                                   bool isBodyRepeating) {
+  const size_t next = closing + 1;
+  return isBodyRepeating && next < pattern.size() &&
+         StartsRepeat(pattern[next]);
+}
+
 // Check a regular expression's shape before a page runs it. The page's own
 // RegExp has the last word on syntax; this refuses what it would only report
 // after the page had already started (a group left open is reported by the
@@ -87,10 +97,7 @@ enum class PatternProblem {
       }
       const bool isBodyRepeating = groupEndsInRepeat.back();
       groupEndsInRepeat.pop_back();
-      const bool isRepeatedNext =
-          i + 1 < pattern.size() && StartsRepeat(pattern[i + 1]);
-      const bool isNestedRepeat = isBodyRepeating && isRepeatedNext;
-      if (isNestedRepeat) {
+      if (IsNestedRepeat(pattern, i, isBodyRepeating)) {
         return PatternProblem::kNestedRepeat;
       }
       isPreviousRepeat = false;

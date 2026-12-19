@@ -24,27 +24,7 @@ inline constexpr char kPdfContentType[] = "application/pdf";
 inline constexpr int kScrollTopMargin = 110;
 inline constexpr int kScrollBottomMargin = 40;
 
-// Defined once per page. `collect` walks the visible text into one string (a
-// newline between blocks, whitespace squeezed as the page shows it) with a map
-// back to the text nodes, which `rangeFor` turns offsets into a Range through.
-inline std::string Helpers() {
-  std::string script = R"JS(
-  var fx = window.__fxFind;
-  if (!fx) {
-    fx = window.__fxFind = { ranges: [], units: [], sheet: null, styleElement: null };
-    var matchName = ")JS";
-  script += kMatchHighlight;
-  script += R"JS(";
-    var currentName = ")JS";
-  script += kCurrentHighlight;
-  script += R"JS(";
-    var skipTags = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1 };
-    var css = "::highlight(" + matchName + "){background-color:)JS";
-  script += kMatchColor;
-  script += R"JS(;color:#000}" +
-              "::highlight(" + currentName + "){background-color:)JS";
-  script += kCurrentColor;
-  script += R"JS(;color:#000}";
+inline constexpr char kHighlightJs[] = R"JS(;color:#000}";
 
     fx.ensureStyle = function () {
       if (fx.sheet || fx.styleElement) {
@@ -100,10 +80,8 @@ inline std::string Helpers() {
       CSS.highlights.set(currentName, current);
       var box = range.getBoundingClientRect();
       var isClear = box.top >= )JS";
-  script += std::to_string(kScrollTopMargin);
-  script += R"JS( && box.bottom <= window.innerHeight - )JS";
-  script += std::to_string(kScrollBottomMargin);
-  script += R"JS(;
+
+inline constexpr char kCollectJs[] = R"JS(;
       if (!isClear) {
         var node = range.startContainer;
         var element = node.nodeType === 1 ? node : node.parentElement;
@@ -193,8 +171,8 @@ inline std::string Helpers() {
         map.origin.push(origin);
         map.text += piece;
         if (map.text.length > )JS";
-  script += std::to_string(kMaxSearchChars);
-  script += R"JS() {
+
+inline constexpr char kRangesJs[] = R"JS() {
           break;
         }
       }
@@ -249,6 +227,34 @@ inline std::string Helpers() {
     };
   }
 )JS";
+
+// Defined once per page. `collect` walks the visible text into one string (a
+// newline between blocks, whitespace squeezed as the page shows it) with a map
+// back to the text nodes, which `rangeFor` turns offsets into a Range through.
+inline std::string Helpers() {
+  std::string script = R"JS(
+  var fx = window.__fxFind;
+  if (!fx) {
+    fx = window.__fxFind = { ranges: [], units: [], sheet: null, styleElement: null };
+    var matchName = ")JS";
+  script += kMatchHighlight;
+  script += R"JS(";
+    var currentName = ")JS";
+  script += kCurrentHighlight;
+  script += R"JS(";
+    var skipTags = { SCRIPT: 1, STYLE: 1, NOSCRIPT: 1, TEMPLATE: 1 };
+    var css = "::highlight(" + matchName + "){background-color:)JS";
+  script += kMatchColor;
+  script += R"JS(;color:#000}" +
+              "::highlight(" + currentName + "){background-color:)JS";
+  script += kCurrentColor;
+  script += kHighlightJs;
+  script += std::to_string(kScrollTopMargin);
+  script += R"JS( && box.bottom <= window.innerHeight - )JS";
+  script += std::to_string(kScrollBottomMargin);
+  script += kCollectJs;
+  script += std::to_string(kMaxSearchChars);
+  script += kRangesJs;
   return script;
 }
 
