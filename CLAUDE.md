@@ -133,6 +133,12 @@ choice:
   `web_contents.h`, `scripts.h`, `theming.h` and so on), and `offsets.h` is the
   only place an RVA or offset is written. A user includes the area it reaches,
   never all of them.
+- Bits are reinterpreted only in `core/address.h` (`FromAddress`, `AddressOf`,
+  `PointerCast`, and the `LPARAM` pair `FromParameter` / `ToParameter`), never with
+  a `reinterpret_cast`. `Install` and `HookAt` take the detour and its original as
+  one function type, so a detour with the wrong signature does not compile.
+- A long page script is a named raw-string constant; the function only joins the
+  pieces. Functions stay within 80 lines and a cognitive complexity of 25.
 - Pure logic (no Edge, no Win32) lives in its own header with a unit test under
   `test/` (`pane_tree.h`, `dock.h`, `motion.h`).
 - West const: `const Rect rect`, never `Rect const rect`.
@@ -249,7 +255,10 @@ side and must match the DLL's (`app/dll/src/{config.h,dllmain.cpp,log.h}`).
 # Native split: build and test
 
 - Build: `app/dll/build.cmd`. Unit tests: `app/dll/test/run.cmd`
-  (every `*_test.cpp`).
+  (every `*_test.cpp`). Both compile at
+  `/W4 /WX /permissive-`. The DLL links the C++ runtime statically, and
+  `build.cmd` fails if it ever imports `VCRUNTIME` or `MSVCP`. A test uses the
+  shared harness `test/check.h` (`Check`, `RunAll`).
 - Test only against a throwaway Edge launched with its own `--user-data-dir`
   marker, and select it **only by that marker** — never by process name, start
   time or "the oldest msedge" (Avi's real Edge is running). Kill it the same way.
