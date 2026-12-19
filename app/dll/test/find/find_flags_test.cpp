@@ -1,23 +1,14 @@
 // Unit tests for find_flags.h.
-#include <cstdio>
 #include <string>
+#include "check.h"
 #include "find/text/find_flags.h"
 #include "find/text/find_text.h"
 
-using namespace edgeplus::find_flags;
+namespace edgeplus::find_flags {
+
+using test::Check;
 
 namespace {
-
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 static_assert(IsDefaultOn(Flag::kMultiline) && !IsDefaultOn(Flag::kSticky));
 
@@ -133,18 +124,13 @@ void CheckDecoration() {
 
 }  // namespace
 
+}  // namespace edgeplus::find_flags
+
 int main() {
-  try {
-    CheckTable();
-    CheckDefaults();
-    CheckLetters();
-    CheckExclusive();
-    CheckMerge();
-    CheckScriptFlags();
-    CheckDecoration();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll(
+      {&edgeplus::find_flags::CheckTable, &edgeplus::find_flags::CheckDefaults,
+       &edgeplus::find_flags::CheckLetters,
+       &edgeplus::find_flags::CheckExclusive, &edgeplus::find_flags::CheckMerge,
+       &edgeplus::find_flags::CheckScriptFlags,
+       &edgeplus::find_flags::CheckDecoration});
 }

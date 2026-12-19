@@ -1,23 +1,13 @@
 // Unit tests for reading_themes.h.
-#include <cstdio>
 #include <cstring>
+#include "check.h"
 #include "theme/reading/reading_themes.h"
 
-using namespace edgeplus::reading_themes;
+namespace edgeplus::reading_themes {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 void RunChecks() {
   Check(kThemes.size() == 12, "the grid offers twelve themes");
@@ -71,12 +61,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::reading_themes
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::reading_themes::RunChecks});
 }

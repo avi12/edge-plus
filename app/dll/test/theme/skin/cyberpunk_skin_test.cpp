@@ -1,26 +1,16 @@
 // Unit tests for cyberpunk_skin.h.
-#include <cstdio>
+#include "check.h"
 #include "theme/skin/cyberpunk_skin.h"
 
-using namespace edgeplus::cyberpunk_skin;
+namespace edgeplus::cyberpunk_skin {
+
 using edgeplus::theme_tone::Argb;
 using edgeplus::theme_tone::ContrastRatio;
 using edgeplus::theme_tone::kReadableContrast;
 using edgeplus::theme_tone::Tone;
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 // The 2077 themes' rails and idle titles.
 constexpr Argb kDarkRail = 0xff05080c;
@@ -97,12 +87,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::cyberpunk_skin
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::cyberpunk_skin::RunChecks});
 }

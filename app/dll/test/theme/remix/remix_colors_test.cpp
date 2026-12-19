@@ -1,24 +1,14 @@
 // Unit tests for remix_colors.h.
-#include <cstdio>
 #include <string>
+#include "check.h"
 #include "theme/remix/remix_colors.h"
 
-using namespace edgeplus::remix_colors;
+namespace edgeplus::remix_colors {
+
 using edgeplus::theme_tone::Tone;
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 void RunChecks() {
   Pair pair;
@@ -86,12 +76,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::remix_colors
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::remix_colors::RunChecks});
 }

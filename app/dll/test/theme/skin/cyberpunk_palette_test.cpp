@@ -1,25 +1,17 @@
 // Unit tests for cyberpunk_palette.h: the kit's colour rules, as numbers.
-#include <cstdio>
+#include "check.h"
 #include "theme/skin/cyberpunk_palette.h"
 
-using namespace edgeplus::cyberpunk_palette;
+namespace edgeplus::cyberpunk_palette {
+
 using edgeplus::theme_tone::Argb;
 using edgeplus::theme_tone::ContrastRatio;
 using edgeplus::theme_tone::kReadableContrast;
 using edgeplus::theme_tone::Luma;
 using edgeplus::theme_tone::Tone;
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-void Check(bool isOk, const char* what) {
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 constexpr Tone kTones[] = {Tone::kDark, Tone::kLight};
 constexpr Role kTextRoles[] = {Role::kForeground, Role::kForegroundMuted,
@@ -82,14 +74,11 @@ void RunWashAndUnknown() {
 
 }  // namespace
 
+}  // namespace edgeplus::cyberpunk_palette
+
 int main() {
-  try {
-    RunTextReadsOnThePanel();
-    RunKitRules();
-    RunWashAndUnknown();
-  } catch (const CheckFailed&) {
-    return 1;
-  }
-  std::printf("cyberpunk_palette_test: all checks passed\n");
-  return 0;
+  return edgeplus::test::RunAll(
+      {&edgeplus::cyberpunk_palette::RunTextReadsOnThePanel,
+       &edgeplus::cyberpunk_palette::RunKitRules,
+       &edgeplus::cyberpunk_palette::RunWashAndUnknown});
 }

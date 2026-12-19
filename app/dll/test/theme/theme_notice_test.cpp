@@ -1,22 +1,12 @@
 // Unit tests for theme_notice.h.
-#include <cstdio>
+#include "check.h"
 #include "theme/theme_notice.h"
 
-using namespace edgeplus::theme_notice;
+namespace edgeplus::theme_notice {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 constexpr std::string_view kLight = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 constexpr std::string_view kDark = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -48,12 +38,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::theme_notice
+
 int main() {
-  try {
-    RunChecks();
-  } catch (const CheckFailed&) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::theme_notice::RunChecks});
 }

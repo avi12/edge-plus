@@ -1,25 +1,15 @@
 // Unit tests for ask_text.h.
-#include <cstdio>
 #include <string>
 #include <vector>
+#include "check.h"
 #include "assistant/ask_reply.h"
 #include "assistant/ask_text.h"
 
-using namespace edgeplus::ask_text;
+namespace edgeplus::ask_text {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 // The fields joined by the field separator (a hex escape would swallow the
 // digit after it).
@@ -212,18 +202,12 @@ void CheckAccumulate() {
 
 }  // namespace
 
+}  // namespace edgeplus::ask_text
+
 int main() {
-  try {
-    CheckPageParagraphs();
-    CheckPrepare();
-    CheckSentences();
-    CheckPlan();
-    CheckReply();
-    CheckAnswer();
-    CheckAccumulate();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll(
+      {&edgeplus::ask_text::CheckPageParagraphs,
+       &edgeplus::ask_text::CheckPrepare, &edgeplus::ask_text::CheckSentences,
+       &edgeplus::ask_text::CheckPlan, &edgeplus::ask_text::CheckReply,
+       &edgeplus::ask_text::CheckAnswer, &edgeplus::ask_text::CheckAccumulate});
 }

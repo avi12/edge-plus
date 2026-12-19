@@ -2,7 +2,7 @@
 #include <cstdio>
 #include "edge/geom.h"
 
-using namespace edgeplus;
+namespace edgeplus {
 
 static_assert(Union(Rect{0, 0, 10, 10}, Rect{20, 5, 10, 10}) ==
                   Rect{0, 0, 30, 15},
@@ -16,6 +16,8 @@ static_assert(GrowVertically(Rect{0, 10, 5, 20}, 3) == Rect{0, 7, 5, 26},
 static_assert(Contains(GrowVertically(Rect{0, 10, 5, 20}, 3), Point{2, 8}) &&
                   !Contains(Rect{0, 10, 5, 20}, Point{2, 8}),
               "a point just above the rows is within reach");
+
+}  // namespace edgeplus
 
 int main() {
   std::printf("OK: 5 checks passed\n");

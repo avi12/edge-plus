@@ -1,22 +1,12 @@
 // Unit tests for theme_tone.h.
-#include <cstdio>
+#include "check.h"
 #include "theme/theme_tone.h"
 
-using namespace edgeplus::theme_tone;
+namespace edgeplus::theme_tone {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 constexpr Argb kBlack = 0xff000000;
 constexpr Argb kWhite = 0xffffffff;
@@ -74,12 +64,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::theme_tone
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::theme_tone::RunChecks});
 }

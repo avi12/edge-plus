@@ -85,6 +85,8 @@ if ($hasCppInScope) {
     [string[]] $includes = (Get-BuildSetting 'project:edgeplus-split' 'includes') -split ',' |
         ForEach-Object { '/I"' + (Join-Path $nativeDir ($_.Trim() -replace '/', '\')) + '"' }
     [string] $clangArgs = "--driver-mode=cl /EHsc /std:c++$standard " + (($defines + $includes) -join ' ')
+    # The unit tests' shared harness (test\check.h).
+    $clangArgs += ' /I"' + (Join-Path $nativeDir 'test') + '"'
     [string] $tidyFlags = if ($Fix) { '--fix --fix-errors' } else { '' }
 
     Write-Host "[lint] clang-tidy ($($units.Count) translation units)"

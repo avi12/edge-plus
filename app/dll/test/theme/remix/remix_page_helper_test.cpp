@@ -1,25 +1,16 @@
 // Unit tests for remix_page_helper.h.
-#include <cstdio>
 #include <string>
+#include "check.h"
 #include "theme/remix/remix_page_helper.h"
 #include "theme/remix/remix_helper_script.h"
 
+namespace edgeplus {
+
 using edgeplus::remix_page_helper::kHelperScript;
 using edgeplus::remix_page_helper::PairLiteral;
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 void RunPairLiteralChecks() {
   edgeplus::remix_colors::Pair pair;
@@ -46,13 +37,9 @@ void RunNoColourChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus
+
 int main() {
-  try {
-    RunPairLiteralChecks();
-    RunNoColourChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll(
+      {&edgeplus::RunPairLiteralChecks, &edgeplus::RunNoColourChecks});
 }

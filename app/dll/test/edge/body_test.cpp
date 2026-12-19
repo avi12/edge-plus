@@ -1,25 +1,15 @@
 // Unit tests for body.h.
 #include <array>
-#include <cstdio>
 #include <vector>
+#include "check.h"
 #include "edge/resolve/body.h"
 
-using namespace edgeplus;
+namespace edgeplus {
+
 using edgeplus::edge155::signatures::Body;
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 // `call rel32; mov eax, [rcx+0x950]; ret`: the call's target moves between
 // builds, the field offset is what the body vouches for.
@@ -68,12 +58,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::RunChecks});
 }

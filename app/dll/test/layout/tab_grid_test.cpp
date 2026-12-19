@@ -1,24 +1,14 @@
 // Unit tests for tab_grid.h.
-#include <cstdio>
 #include <vector>
+#include "check.h"
 #include "layout/tree/pane_edits.h"
 #include "layout/tree/tab_grid.h"
 
-using namespace edgeplus;
-using namespace edgeplus::tab_grid;
+namespace edgeplus::tab_grid {
+
+using test::Check;
 
 namespace {
-
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 using Sizes = std::vector<int>;
 
@@ -61,12 +51,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::tab_grid
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::tab_grid::RunChecks});
 }

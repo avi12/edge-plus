@@ -1,10 +1,13 @@
 // Unit tests for followed_pages.h.
-#include <cstdio>
+#include "check.h"
 #include "theme/follow/followed_pages.h"
+
+namespace edgeplus {
 
 using edgeplus::followed_pages::IsAnyOn;
 using edgeplus::followed_pages::IsRemixPage;
 using edgeplus::followed_pages::Switches;
+using test::Check;
 
 namespace {
 constexpr Switches kWebUiOnly{true, false};
@@ -17,18 +20,6 @@ bool Follows(const char* url) {
 }  // namespace
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 void RunChecks() {
   Check(Follows("edge://settings"), "settings, bare");
@@ -68,13 +59,9 @@ void RunRemixChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus
+
 int main() {
-  try {
-    RunChecks();
-    RunRemixChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll(
+      {&edgeplus::RunChecks, &edgeplus::RunRemixChecks});
 }

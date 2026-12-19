@@ -1,27 +1,17 @@
 // Unit tests for pane_neighbours.h.
-#include <cstdio>
 #include <string>
 #include <vector>
+#include "check.h"
 #include "layout/tree/pane_edits.h"
 #include "layout/tree/pane_layout.h"
 #include "layout/tree/pane_neighbours.h"
 #include "layout/tree/pane_tree.h"
 
-using namespace edgeplus;
+namespace edgeplus {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what, const std::string& got = "") {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s %s\n", what, got.c_str());
-    throw CheckFailed{};
-  }
-}
 
 void RunChecks() {
   // Directional neighbour (pane focus): the pane on each side, by on-screen
@@ -51,12 +41,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::RunChecks});
 }

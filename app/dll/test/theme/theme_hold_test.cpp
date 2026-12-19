@@ -1,21 +1,12 @@
 // Unit tests for theme_hold.h.
-#include <cstdio>
+#include "check.h"
 #include "theme/theme_hold.h"
 
-using namespace edgeplus::theme_hold;
+namespace edgeplus::theme_hold {
+
+using test::Check;
 
 namespace {
-
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 constexpr std::string_view kHeld = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
 constexpr std::string_view kOther = "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb";
@@ -33,12 +24,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::theme_hold
+
 int main() {
-  try {
-    RunChecks();
-  } catch (const CheckFailed&) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::theme_hold::RunChecks});
 }

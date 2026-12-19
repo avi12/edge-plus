@@ -1,9 +1,11 @@
 // Unit tests for remix_call.h.
-#include <cstdio>
 #include <string>
 #include <string_view>
 #include <vector>
+#include "check.h"
 #include "theme/remix/remix_call.h"
+
+namespace edgeplus {
 
 using edgeplus::remix_call::FindThemeCall;
 using edgeplus::remix_call::IsKnownDarkmode;
@@ -13,20 +15,9 @@ using edgeplus::remix_call::SplitArguments;
 using edgeplus::remix_call::TextOf;
 using edgeplus::remix_call::ThemeCall;
 using edgeplus::remix_call::Unquoted;
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 std::string Wrap(const std::string& call) {
   return "(function() { try { " + call +
@@ -102,14 +93,10 @@ void RunQuoteChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus
+
 int main() {
-  try {
-    RunFindChecks();
-    RunSplitChecks();
-    RunQuoteChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::RunFindChecks,
+                                 &edgeplus::RunSplitChecks,
+                                 &edgeplus::RunQuoteChecks});
 }

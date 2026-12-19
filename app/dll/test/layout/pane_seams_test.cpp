@@ -1,27 +1,17 @@
 // Unit tests for pane_seams.h.
-#include <cstdio>
 #include <string>
 #include <vector>
+#include "check.h"
 #include "layout/tree/pane_edits.h"
 #include "layout/tree/pane_layout.h"
 #include "layout/tree/pane_seams.h"
 #include "layout/tree/pane_tree.h"
 
-using namespace edgeplus;
+namespace edgeplus {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what, const std::string& got = "") {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s %s\n", what, got.c_str());
-    throw CheckFailed{};
-  }
-}
 
 std::string Layout(const Node& root, int width, int height) {
   std::vector<LeafRect> leaves;
@@ -112,12 +102,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::RunChecks});
 }

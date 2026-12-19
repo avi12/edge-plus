@@ -1,25 +1,14 @@
 // Unit tests for dock.h.
-#include <cstdio>
 #include <string>
 #include <vector>
+#include "check.h"
 #include "layout/tree/dock.h"
 
-using namespace edgeplus;
-using namespace edgeplus::dock;
+namespace edgeplus::dock {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 static_assert(DiagonalEdge(0.1f, 0.5f) == Direction::kLeft);
 static_assert(DiagonalEdge(0.5f, 0.9f) == Direction::kDown);
@@ -174,12 +163,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::dock
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::dock::RunChecks});
 }

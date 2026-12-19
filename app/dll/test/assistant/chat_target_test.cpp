@@ -1,24 +1,13 @@
 // Unit tests for chat_target.h.
-#include <cstdio>
 #include <cstring>
+#include "check.h"
 #include "assistant/chat_target.h"
 
-using namespace edgeplus;
-using namespace edgeplus::chat_target;
+namespace edgeplus::chat_target {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 bool IsFilled(const char* text) {
   return (text != nullptr) && text[0] != '\0';
@@ -39,12 +28,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::chat_target
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::chat_target::RunChecks});
 }

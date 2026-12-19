@@ -1,23 +1,13 @@
 // Unit tests for pane_tree.h.
-#include <cstdio>
+#include "check.h"
 #include "layout/tree/pane_edits.h"
 #include "layout/tree/pane_tree.h"
 
-using namespace edgeplus;
+namespace edgeplus {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 void RunChecks() {
   // Leaf count: what LiveTree compares against the panes it must tile.
@@ -57,12 +47,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::RunChecks});
 }

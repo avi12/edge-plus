@@ -1,24 +1,14 @@
 // Unit tests for remix_skin.h.
-#include <cstdio>
 #include <string>
+#include "check.h"
 #include "theme/remix/pages/remix_skin.h"
 
-using namespace edgeplus::remix_skin;
+namespace edgeplus::remix_skin {
+
 using edgeplus::theme_tone::Tone;
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 bool Has(const std::string& text, const std::string& part) {
   return text.find(part) != std::string::npos;
@@ -83,12 +73,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::remix_skin
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::remix_skin::RunChecks});
 }

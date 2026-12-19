@@ -1,28 +1,19 @@
 // Unit tests for remix_arguments.h.
-#include <cstdio>
 #include <string>
+#include "check.h"
 #include "theme/remix/remix_arguments.h"
 #include "theme/remix/remix_helper_script.h"
+
+namespace edgeplus {
 
 using edgeplus::remix_arguments::Outcome;
 using edgeplus::remix_arguments::WithColour;
 using edgeplus::remix_arguments::WithPageAwareTheme;
 using edgeplus::remix_page_helper::kHelperScript;
 using edgeplus::remix_page_helper::kRequestCall;
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 std::string Wrap(const std::string& call) {
   return "(function() { try { " + call +
@@ -137,15 +128,10 @@ void RunNoColourChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus
+
 int main() {
-  try {
-    RunColourChecks();
-    RunPageAwareChecks();
-    RunNoColourChecks();
-    RunLoadShapeChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll(
+      {&edgeplus::RunColourChecks, &edgeplus::RunPageAwareChecks,
+       &edgeplus::RunNoColourChecks, &edgeplus::RunLoadShapeChecks});
 }

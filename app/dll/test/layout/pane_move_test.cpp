@@ -2,32 +2,22 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
-#include <cstdio>
 #include <random>
 #include <string>
 #include <utility>
 #include <vector>
+#include "check.h"
 #include "layout/tree/pane_edits.h"
 #include "layout/tree/pane_layout.h"
 #include "layout/tree/pane_moves.h"
 #include "layout/tree/pane_normalize.h"
 #include "layout/tree/pane_tree.h"
 
-using namespace edgeplus;
+namespace edgeplus {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what, const std::string& got = "") {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s %s\n", what, got.c_str());
-    throw CheckFailed{};
-  }
-}
 
 // H[0(1) 1(1) V[2(1) 3(1)](1)] — axis, leaves and slot weights.
 std::string Dump(const Node& node) {
@@ -324,12 +314,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::RunChecks});
 }

@@ -1,26 +1,16 @@
 // Unit tests for remix_wheel_bridge.h, and that the colour selector
 // (remix_selector.h) asks it in the same words.
-#include <cstdio>
 #include <string>
+#include "check.h"
 #include "theme/remix/pages/remix_selector.h"
 #include "theme/remix/pages/remix_wheel_bridge.h"
 
-using namespace edgeplus::remix_wheel_bridge;
+namespace edgeplus::remix_wheel_bridge {
+
 using edgeplus::remix_selector::SelectorScript;
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 void RunChecks() {
   const std::string bridge = WheelBridgeScript();
@@ -54,12 +44,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::remix_wheel_bridge
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::remix_wheel_bridge::RunChecks});
 }

@@ -1,22 +1,12 @@
 // Unit tests for menu_border_insets.h.
-#include <cstdio>
+#include "check.h"
 #include "chrome/menu/menu_border_insets.h"
 
-using namespace edgeplus::menu_border_insets;
+namespace edgeplus::menu_border_insets {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 void RunChecks() {
   const Insets menuAsEdgeSizesIt{0, 12, 28, 12};
@@ -60,12 +50,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::menu_border_insets
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::menu_border_insets::RunChecks});
 }

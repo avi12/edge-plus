@@ -1,25 +1,17 @@
 // Unit tests for colour_roles.h: the table that says which Edge colours the
 // Cyberpunk skin takes over.
-#include <cstdio>
 #include <exception>
 #include <set>
 #include <string>
+#include "check.h"
 #include "chrome/colours/colour_roles.h"
 
-using namespace edgeplus::colour_roles;
+namespace edgeplus::colour_roles {
+
 using edgeplus::cyberpunk_palette::Role;
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-void Check(bool isOk, const char* what) {
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 void RunTableChecks() {
   std::set<std::string> seen;
@@ -48,16 +40,10 @@ void RunTabsStayWithTheTabSkin() {
 
 }  // namespace
 
+}  // namespace edgeplus::colour_roles
+
 int main() {
-  try {
-    RunTableChecks();
-    RunTabsStayWithTheTabSkin();
-  } catch (const CheckFailed&) {
-    return 1;
-  } catch (const std::exception&) {
-    // The table checks allocate strings.
-    return 1;
-  }
-  std::printf("colour_roles_test: all checks passed\n");
-  return 0;
+  return edgeplus::test::RunAll(
+      {&edgeplus::colour_roles::RunTableChecks,
+       &edgeplus::colour_roles::RunTabsStayWithTheTabSkin});
 }

@@ -1,27 +1,16 @@
 // Unit tests for resolution.h and build_relation.h.
-#include <cstdio>
 #include <vector>
+#include "check.h"
 #include "edge/resolve/resolution.h"
 
-using namespace edgeplus;
-using namespace edgeplus::resolution;
+namespace edgeplus::resolution {
+
 using edgeplus::edge155::signatures::Entry;
 using edgeplus::edge155::signatures::EntryKind;
 using edgeplus::edge_build::Relation;
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 using Hits = std::vector<uintptr_t>;
 
@@ -146,18 +135,15 @@ void AnEntryWithoutProbesIsUnsigned() {
 
 }  // namespace
 
+}  // namespace edgeplus::resolution
+
 int main() {
-  try {
-    BothWindowsAgreeIsStrongEverywhere();
-    OneWindowIsBelievedOnlyWhereItIsSafe();
-    DisagreeingWindowsAreAConflict();
-    TheGuardDropsImplausibleHits();
-    CopiesAreToldApartByOrdinal();
-    ASecondWindowRescuesAmbiguousOpening();
-    AnEntryWithoutProbesIsUnsigned();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll(
+      {&edgeplus::resolution::BothWindowsAgreeIsStrongEverywhere,
+       &edgeplus::resolution::OneWindowIsBelievedOnlyWhereItIsSafe,
+       &edgeplus::resolution::DisagreeingWindowsAreAConflict,
+       &edgeplus::resolution::TheGuardDropsImplausibleHits,
+       &edgeplus::resolution::CopiesAreToldApartByOrdinal,
+       &edgeplus::resolution::ASecondWindowRescuesAmbiguousOpening,
+       &edgeplus::resolution::AnEntryWithoutProbesIsUnsigned});
 }

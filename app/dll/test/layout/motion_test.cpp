@@ -1,24 +1,13 @@
 // Unit tests for motion.h.
-#include <cstdio>
 #include <vector>
+#include "check.h"
 #include "layout/motion.h"
 
-using namespace edgeplus;
-using namespace edgeplus::motion;
+namespace edgeplus::motion {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 static_assert(Ease(0.0) == 0.0 && Ease(1.0) == 1.0);
 static_assert(Same(Rect{1, 2, 3, 4}, Rect{1, 2, 3, 4}));
@@ -91,12 +80,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::motion
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::motion::RunChecks});
 }

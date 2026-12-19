@@ -1,23 +1,12 @@
 // Unit tests for tab_edge.h.
-#include <cstdio>
+#include "check.h"
 #include "chrome/tabs/tab_edge.h"
 
-using namespace edgeplus;
-using namespace edgeplus::tab_edge;
+namespace edgeplus::tab_edge {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 void RunChecks() {
   Check(LeadingSide(false) == Side::kLeft && LeadingSide(true) == Side::kRight,
@@ -41,12 +30,8 @@ void RunChecks() {
 
 }  // namespace
 
+}  // namespace edgeplus::tab_edge
+
 int main() {
-  try {
-    RunChecks();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll({&edgeplus::tab_edge::RunChecks});
 }

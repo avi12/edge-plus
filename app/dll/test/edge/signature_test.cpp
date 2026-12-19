@@ -1,24 +1,14 @@
 // Unit tests for signature.h.
 #include <algorithm>
-#include <cstdio>
 #include <vector>
+#include "check.h"
 #include "edge/resolve/signature.h"
 
-using namespace edgeplus::signature;
+namespace edgeplus::signature {
+
+using test::Check;
 
 namespace {
-
-// A failed check ends the run: the checks after it read results it vouched for.
-struct CheckFailed {};
-
-int g_checks = 0;
-void Check(bool isOk, const char* what) {
-  g_checks++;
-  if (!isOk) {
-    std::printf("FAIL: %s\n", what);
-    throw CheckFailed{};
-  }
-}
 
 Pattern Must(const char* text) {
   const std::optional<Pattern> pattern = Parse(text);
@@ -111,16 +101,13 @@ void ScannerStopsAtTheEdges() {
 
 }  // namespace
 
+}  // namespace edgeplus::signature
+
 int main() {
-  try {
-    ParseReadsBytesAndWildcards();
-    LongestRunIsTheScanKey();
-    ScanHonoursTheMask();
-    MultiScannerFindsEveryCopy();
-    ScannerStopsAtTheEdges();
-  } catch (...) {
-    return 1;
-  }
-  std::printf("OK: %d checks passed\n", g_checks);
-  return 0;
+  return edgeplus::test::RunAll(
+      {&edgeplus::signature::ParseReadsBytesAndWildcards,
+       &edgeplus::signature::LongestRunIsTheScanKey,
+       &edgeplus::signature::ScanHonoursTheMask,
+       &edgeplus::signature::MultiScannerFindsEveryCopy,
+       &edgeplus::signature::ScannerStopsAtTheEdges});
 }
