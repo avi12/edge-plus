@@ -3,6 +3,7 @@
 #pragma once
 #include <windows.h>
 #include <cstring>
+#include "core/address.h"
 
 namespace edgeplus::control {
 
@@ -28,11 +29,11 @@ inline void ForEachBrowserWindow(Visit visit) {
   EnumWindows(
       [](HWND hwnd, LPARAM context) -> BOOL {
         if (IsOurBrowserClassWindow(hwnd)) {
-          (*reinterpret_cast<Visit*>(context))(hwnd);
+          (*FromParameter<Visit*>(context))(hwnd);
         }
         return TRUE;
       },
-      reinterpret_cast<LPARAM>(&visit));
+      ToParameter(&visit));
 }
 
 }  // namespace edgeplus::control

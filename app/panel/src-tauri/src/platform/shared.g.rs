@@ -37,10 +37,10 @@ pub(crate) const WEAR_FIELD_COUNT: u32 = 3;
 // app/dll/src/core/wear_report.h:31
 pub(crate) const WEAR_FILE_RELATIVE_PATH: &str = "\\EdgePlus\\edgeplus-wear.bin";
 
-// app/dll/src/dllmain.cpp:35
+// app/dll/src/dllmain.cpp:37
 pub(crate) const UNLOAD_EVENT: &str = "Local\\edgeplus-split-unload";
 
-// app/dll/src/dllmain.cpp:38
+// app/dll/src/dllmain.cpp:40
 pub(crate) const CONFIG_EVENT: &str = "Local\\edgeplus-config-changed";
 
 // app/dll/src/edge/offsets.h:16

@@ -80,8 +80,8 @@ inline FontHandle MakeFontList(const ShortString& family, int pixelSize) {
 // Through the label's own virtual, as EdgeTab::EdgeTab sets the title's font.
 inline void LabelSetFontList(void* label, const FontHandle& fontList) {
   using Fn = void(__fastcall*)(void*, const FontHandle*);
-  reinterpret_cast<Fn>(VirtualFunction(
-      label, edge155::off::LABEL_vtbl_SetFontList))(label, &fontList);
+  VirtualFunction<Fn>(label, edge155::off::LABEL_vtbl_SetFontList)(label,
+                                                                   &fontList);
 }
 
 }  // namespace edgeplus::edge

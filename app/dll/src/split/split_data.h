@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <cstring>
 #include <span>
+#include "core/address.h"
 #include "edge/api/binding.h"
 #include "edge/api/split/split_model.h"
 #include "edge/api/split/split_view.h"
@@ -40,8 +41,8 @@ enum class AddToSplitFlag : int {
 
 inline void LogFault(const char* primitive,
                      const EXCEPTION_POINTERS* exceptionInfo) {
-  const auto faultAddress = reinterpret_cast<uintptr_t>(
-      exceptionInfo->ExceptionRecord->ExceptionAddress);
+  const auto faultAddress =
+      AddressOf(exceptionInfo->ExceptionRecord->ExceptionAddress);
   Log("[split] %s faulted code=0x%lx at rva 0x%llx", primitive,
       exceptionInfo->ExceptionRecord->ExceptionCode,
       static_cast<unsigned long long>(faultAddress - edge::g_base));
@@ -78,7 +79,7 @@ inline bool SafeAddToSplit(void* tsm, void* outId, void* splitId,
     const uintptr_t moduleStart = edge::g_base;
     const uintptr_t moduleEnd = edge::g_base + 0x0c000000;
     const auto* stackSlots =
-        reinterpret_cast<const uintptr_t*>(exceptionInfo->ContextRecord->Rsp);
+        FromAddress<const uintptr_t*>(exceptionInfo->ContextRecord->Rsp);
     int loggedCount = 0;
     for (int i = 0;
          i < kStackScanSlots && loggedCount < kMaxLoggedReturnAddresses; i++) {
@@ -112,7 +113,7 @@ inline bool AddAsNewSplit(void* tsm, std::span<int> memberIndices, void* visual,
 // SplitTabVisualData is 16 bytes, {int layout @+0, double ratio @+8}; zeroed
 // with an even ratio it is what Edge's default ctor builds.
 inline void SetEvenRatio(uint8_t* visual) {
-  *reinterpret_cast<double*>(visual + 8) = kEvenSplitRatio;
+  *PointerCast<double*>(visual + 8) = kEvenSplitRatio;
 }
 
 // SplitTabLayout, the visual's layout and the split view's orientation
@@ -124,7 +125,7 @@ enum class SplitLayout : int32_t {
 };
 
 inline void SetLayout(uint8_t* visual, SplitLayout layout) {
-  *reinterpret_cast<int32_t*>(visual) = static_cast<int32_t>(layout);
+  *PointerCast<int32_t*>(visual) = static_cast<int32_t>(layout);
 }
 
 // What a split keeps when it is re-created under a new id: its visual
@@ -144,7 +145,7 @@ inline SplitSettings ReadSettings(void* tsm, void* splitToken) {
     return settings;
   }
   // SplitTabData+8 is the live visual: keep its orientation and ratio.
-  std::memcpy(settings.visual, reinterpret_cast<uint8_t*>(splitData) + 8,
+  std::memcpy(settings.visual, PointerCast<uint8_t*>(splitData) + 8,
               sizeof(settings.visual));
   settings.isLinkMode =
       edge::Field<bool>(splitData, edge155::off::SPLITDATA_link_mode);

@@ -2,6 +2,7 @@
 // event's click count and location.
 #pragma once
 #include <cstdint>
+#include "core/address.h"
 #include "edge/api/binding.h"
 #include "edge/geom.h"
 #include "edge/offsets.h"
@@ -23,9 +24,8 @@ inline int KeyEventCode(void* keyEvent) {
 
 // Where a mouse event happened, in the window's DIPs (its root location).
 inline Point EventRootLocation(const void* event) {
-  const auto* location =
-      reinterpret_cast<const float*>(reinterpret_cast<const uint8_t*>(event) +
-                                     edge155::off::EVENT_root_location);
+  const auto* location = PointerCast<const float*>(
+      SubobjectAt(event, edge155::off::EVENT_root_location));
   return Point{static_cast<int32_t>(location[0]),
                static_cast<int32_t>(location[1])};
 }

@@ -10,6 +10,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include "core/address.h"
 #include "edge/api/ui/fonts.h"
 #include "edge/api/tabs/tab_objects.h"
 #include "theme/skin/cyberpunk_skin.h"
@@ -33,7 +34,7 @@ inline constinit int g_monoPixelSize = 0;
 inline int CALLBACK NoteFamilyFound(const LOGFONTW* /*font*/,
                                     const TEXTMETRICW* /*metrics*/,
                                     DWORD /*fontType*/, LPARAM found) {
-  *reinterpret_cast<bool*>(found) = true;
+  *FromParameter<bool*>(found) = true;
   return 0;
 }
 
@@ -44,8 +45,8 @@ inline bool IsFamilyInstalled(std::string_view family) {
   wcsncpy_s(query.lfFaceName, wideFamily.c_str(), _TRUNCATE);
   bool isFound = false;
   HDC screen = GetDC(nullptr);
-  EnumFontFamiliesExW(screen, &query, NoteFamilyFound,
-                      reinterpret_cast<LPARAM>(&isFound), 0);
+  EnumFontFamiliesExW(screen, &query, NoteFamilyFound, ToParameter(&isFound),
+                      0);
   ReleaseDC(nullptr, screen);
   return isFound;
 }

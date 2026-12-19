@@ -17,10 +17,10 @@ inline void* ContainerControlButtons(void* container) {
 // out of `*ownedBar` and nulls it.
 inline void ContainerSetControlButtons(void* container, void** ownedBar) {
   void* buttonsInterface =
-      reinterpret_cast<uint8_t*>(container) + edge155::off::ECCV_buttons_iface;
+      SubobjectAt(container, edge155::off::ECCV_buttons_iface);
   using Fn = void(__fastcall*)(void*, void**);
-  reinterpret_cast<Fn>(VirtualFunction(
-      buttonsInterface, edge155::off::ECCV_vtbl_SetControlButtons))(
+  VirtualFunction<Fn>(buttonsInterface,
+                      edge155::off::ECCV_vtbl_SetControlButtons)(
       buttonsInterface, ownedBar);
 }
 

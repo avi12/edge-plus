@@ -3,6 +3,7 @@
 #pragma once
 #include <windows.h>
 #include <string>
+#include "core/address.h"
 #include "core/handles.h"
 #include "edge/api/ui/events.h"
 #include "edge/api/strings.h"
@@ -35,7 +36,7 @@ inline std::string ClipboardText() {
   const handles::GlobalMemoryLock data{GetClipboardData(CF_UNICODETEXT)};
   const auto* wide = static_cast<const wchar_t*>(data.Data());
   if (wide) {
-    text = TextOf(edge::U16View{reinterpret_cast<const char16_t*>(wide),
+    text = TextOf(edge::U16View{PointerCast<const char16_t*>(wide),
                                 std::char_traits<wchar_t>::length(wide)});
   }
   return text;

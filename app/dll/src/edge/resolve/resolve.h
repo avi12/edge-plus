@@ -15,6 +15,7 @@
 #include <optional>
 #include <span>
 #include <vector>
+#include "core/address.h"
 #include "core/log.h"
 #include "edge/resolve/availability.h"
 #include "edge/resolve/body.h"
@@ -220,7 +221,7 @@ inline void Apply(std::span<const PlacedEntry> placed,
   for (const signatures::Entry& entry : signatures::kEntries) {
     probeIds.push_back(AddProbes(entry, &scanner));
   }
-  const CodeView code(*image, reinterpret_cast<HMODULE>(base));
+  const CodeView code(*image, FromAddress<HMODULE>(base));
   Log("[resolve] searching msedge.dll's code %s",
       code.IsFromDisk() ? "as the file on disk has it" : "in memory");
   scanner.Scan(code.Text());

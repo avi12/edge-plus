@@ -4,6 +4,7 @@
 #pragma once
 #include <cstdint>
 #include <optional>
+#include "core/address.h"
 #include "edge/api/binding.h"
 #include "edge/api/strings.h"
 #include "edge/api/window/browser.h"
@@ -66,7 +67,7 @@ inline const void* ThemeIdString(const char* themeId) {
   const bool isHeapString = IsLongString(storage);
   if (isHeapString) {
     storage[1] = 0;
-    *reinterpret_cast<char*>(storage[0]) = kNul;
+    *FromAddress<char*>(storage[0]) = kNul;
   } else {
     storage[0] = storage[1] = storage[2] = 0;
   }
@@ -98,15 +99,15 @@ inline InstalledExtension ExtensionById(void* profile, const char* themeId) {
   }
   using GetByIdFn = void*(__fastcall*)(void*, const void*);
   const auto getById = Callable<GetByIdFn>(edge155::rva::ExtensionSet_GetByID);
-  void* disabled = getById(reinterpret_cast<uint8_t*>(registry) +
-                               edge155::off::REGISTRY_disabled_set,
-                           ThemeIdString(themeId));
+  void* disabled =
+      getById(SubobjectAt(registry, edge155::off::REGISTRY_disabled_set),
+              ThemeIdString(themeId));
   if (disabled) {
     return {disabled, ExtensionState::kDisabled};
   }
-  void* enabled = getById(
-      reinterpret_cast<uint8_t*>(registry) + edge155::off::REGISTRY_enabled_set,
-      ThemeIdString(themeId));
+  void* enabled =
+      getById(SubobjectAt(registry, edge155::off::REGISTRY_enabled_set),
+              ThemeIdString(themeId));
   if (!enabled) {
     return {};
   }
@@ -179,8 +180,7 @@ inline void ThemeSetFromExtension(void* themeService, void* extension) {
 inline void ThemeUseDefault(void* themeService) {
   using Fn = void(__fastcall*)(void*);
   Callable<Fn>(edge155::rva::ThemeService_UseDefaultTheme)(
-      reinterpret_cast<uint8_t*>(themeService) +
-      edge155::off::THEMESERVICE_use_default_this);
+      SubobjectAt(themeService, edge155::off::THEMESERVICE_use_default_this));
 }
 
 // A color the profile's active theme extension sets, read from its theme pack.
@@ -212,8 +212,7 @@ inline theme_tone::Tone ThemeTone(void* themeService) {
 inline void NotifyColorProviderChanged(void* webContents) {
   using Fn = void(__fastcall*)(void*);
   Callable<Fn>(edge155::rva::WebContentsImpl_OnColorProviderChanged)(
-      reinterpret_cast<uint8_t*>(webContents) +
-      edge155::off::WEBCONTENTS_color_observer);
+      SubobjectAt(webContents, edge155::off::WEBCONTENTS_color_observer));
 }
 
 }  // namespace edgeplus::edge

@@ -13,6 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <vector>
+#include "core/address.h"
 #include "MinHook.h"
 #include "core/config.h"
 #include "edge/api/binding.h"
@@ -109,7 +110,7 @@ inline void SetActive(bool isActive) {
   g_isActive = isActive;
   g_doneModel = nullptr;
   if (isActive) {
-    edge::SetRphDoneSlot(reinterpret_cast<void*>(OnDoneButtonClicked));
+    edge::SetRphDoneSlot(PointerCast<void*>(OnDoneButtonClicked));
   } else {
     edge::RestoreRphDoneSlot();
   }

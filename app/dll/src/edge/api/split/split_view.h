@@ -4,6 +4,7 @@
 #pragma once
 #include <algorithm>
 #include <cstdint>
+#include "core/address.h"
 #include "edge/api/binding.h"
 #include "edge/api/window/browser.h"
 #include "edge/api/split/split_model.h"
@@ -41,7 +42,7 @@ inline void ContentsWebViewSetContents(void* contentsWebView,
 
 // The container vector OBJECT begins at this address (pass to ContainersEmplaceBack).
 inline void* McvContainerVector(void* mcv) {
-  return reinterpret_cast<uint8_t*>(mcv) + edge155::off::MCV_containers_data;
+  return SubobjectAt(mcv, edge155::off::MCV_containers_data);
 }
 // The vector's begin pointer: an array of ContentsContainerView*.
 inline void** McvContainers(void* mcv) {
@@ -63,7 +64,7 @@ inline uint32_t McvOrientation(void* mcv) {
 // CalculateProposedLayout runs on the LayoutManagerBase subobject embedded at
 // MCV_layout_base.
 inline void* McvFromLayoutBase(void* layoutBase) {
-  return reinterpret_cast<uint8_t*>(layoutBase) - edge155::off::MCV_layout_base;
+  return PointerCast<uint8_t*>(layoutBase) - edge155::off::MCV_layout_base;
 }
 
 // Build an EdgeMultiContentsResizeArea for `mcv` in `view` (EdgeResizeArea_size

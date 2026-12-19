@@ -12,8 +12,7 @@ namespace edgeplus::edge {
 // whose chat-button field is the button.
 inline void* ToolbarOfChatButton(void* button) {
   for (void* view = ViewParent(button); view; view = ViewParent(view)) {
-    const void* field =
-        reinterpret_cast<uint8_t*>(view) + edge155::off::EDGETOOLBAR_chatButton;
+    const void* field = SubobjectAt(view, edge155::off::EDGETOOLBAR_chatButton);
     const bool isOwner =
         IsReadable(field, sizeof(void*)) &&
         Field<void*>(view, edge155::off::EDGETOOLBAR_chatButton) == button;
@@ -34,8 +33,7 @@ inline bool RebuildChatButton(void* toolbar) {
   void* oldParent = ViewParent(oldButton);
   using Fn = void(__fastcall*)(void*);
   Callable<Fn>(edge155::rva::EdgeToolbarView_CreateDiscoverButtonIfNecessary)(
-      reinterpret_cast<uint8_t*>(toolbar) +
-      edge155::off::EDGETOOLBAR_discoverBase);
+      SubobjectAt(toolbar, edge155::off::EDGETOOLBAR_discoverBase));
   const bool isRebuilt =
       Field<void*>(toolbar, edge155::off::EDGETOOLBAR_chatButton) != oldButton;
   const bool hasMovedParent = isRebuilt && (oldParent != nullptr);

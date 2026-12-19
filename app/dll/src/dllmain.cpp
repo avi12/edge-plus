@@ -3,6 +3,7 @@
 // is gated on count > 2, so a stock two-pane split is untouched.
 #include <windows.h>
 #include <optional>
+#include "core/address.h"
 #include "edge/resolve/availability.h"
 #include "edge/api/binding.h"
 #include "edge/api/page/scripts.h"
@@ -23,6 +24,7 @@ namespace verify = edgeplus::verify;
 namespace handles = edgeplus::handles;
 namespace control = edgeplus::control;
 namespace hooks = edgeplus::hooks;
+using edgeplus::FromAddress;
 using edgeplus::Log;
 
 namespace {
@@ -151,7 +153,7 @@ DWORD WINAPI Init(LPVOID) {
   }
   edge::Bind(edgeModule);
   Log("[init] edgeplus-split loaded. %ls base=%p", edge155::kModule,
-      reinterpret_cast<void*>(edge::g_base));
+      FromAddress<void*>(edge::g_base));
 
   if (!Admit()) {
     Log("[verify] FAILED - refusing to hook (unknown Edge build, or code that "

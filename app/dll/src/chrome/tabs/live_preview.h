@@ -10,6 +10,7 @@
 #include <intrin.h>
 #include <cstring>
 #include <array>
+#include "core/address.h"
 #include "core/config.h"
 #include "edge/api/binding.h"
 #include "core/log.h"
@@ -43,8 +44,8 @@ inline void __fastcall h_stop_capture(void* tracker) {
   };
   for (const uintptr_t site : sites) {
     const void* const address = edge::At(site);
-    const bool isSite = (address != nullptr) &&
-                        reinterpret_cast<uintptr_t>(address) == returnAddress;
+    const bool isSite =
+        (address != nullptr) && AddressOf(address) == returnAddress;
     if (isSite) {
       const bool isRdiCopy =
           std::memcmp(address, edge155::off::INLINEDSTOP_tail,

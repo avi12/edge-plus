@@ -23,8 +23,8 @@ inline void AnswerConnection(void** callback, ConnectionResult result) {
   }
   *callback = nullptr;
   using Invoke_t = void(__fastcall*)(void*, int32_t);
-  const auto invoke = reinterpret_cast<Invoke_t>(
-      Field<void*>(bindState, edge155::off::BIND_STATE_invoke));
+  const auto invoke =
+      Field<Invoke_t>(bindState, edge155::off::BIND_STATE_invoke);
   invoke(bindState, static_cast<int32_t>(result));
   Callable<void(__fastcall*)(void**)>(edge155::rva::CallbackHolder_Release)(
       &bindState);

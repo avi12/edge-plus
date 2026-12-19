@@ -65,8 +65,8 @@ inline bool IsVerticalTabView(void* view) {
     return false;
   }
   using Mode_t = uint32_t(__fastcall*)(void*);
-  const uint32_t mode = reinterpret_cast<Mode_t>(VirtualFunction(
-      controller, edge155::off::LAYOUT_mode_slot * sizeof(void*)))(controller);
+  const uint32_t mode = VirtualFunction<Mode_t>(
+      controller, edge155::off::LAYOUT_mode_slot * sizeof(void*))(controller);
   const bool isVerticalMode = mode - edge155::off::LAYOUT_vertical_first <
                               edge155::off::LAYOUT_vertical_count;
   return isVerticalMode;
@@ -80,8 +80,8 @@ inline bool IsTheActiveTabObject(void* tabObject) {
     return false;
   }
   using Fn = bool(__fastcall*)(void*, void*);
-  return reinterpret_cast<Fn>(VirtualFunction(
-      controller, edge155::off::SLOTCONTROLLER_vtbl_IsActiveTab))(
+  return VirtualFunction<Fn>(controller,
+                             edge155::off::SLOTCONTROLLER_vtbl_IsActiveTab)(
       controller, TabViewOfObject(tabObject));
 }
 

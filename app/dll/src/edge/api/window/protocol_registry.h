@@ -4,6 +4,7 @@
 #pragma once
 #include <windows.h>
 #include <cstdint>
+#include "core/address.h"
 #include "edge/api/binding.h"
 #include "edge/offsets.h"
 
@@ -16,9 +17,8 @@ inline void** RphDoneSlotAddress() {
   if (!vtable) {
     return nullptr;
   }
-  return reinterpret_cast<void**>(
-      static_cast<uint8_t*>(vtable) +
-      edge155::off::BubbleModel_OnDoneButtonClicked_slot);
+  return &Field<void*>(vtable,
+                       edge155::off::BubbleModel_OnDoneButtonClicked_slot);
 }
 
 inline void* RphDoneSlot() {
@@ -43,7 +43,7 @@ inline void SetRphDoneSlot(void* function) {
   }
   DWORD oldProtection = 0;
   if (VirtualProtect(address, sizeof(void*), PAGE_READWRITE, &oldProtection)) {
-    *reinterpret_cast<void**>(address) = function;
+    *address = function;
     VirtualProtect(address, sizeof(void*), oldProtection, &oldProtection);
   }
 }

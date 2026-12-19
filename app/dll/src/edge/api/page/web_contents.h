@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <string>
 #include <vector>
+#include "core/address.h"
 #include "edge/api/binding.h"
 #include "edge/api/strings.h"
 #include "edge/offsets.h"
@@ -38,8 +39,7 @@ inline void ReloadPage(void* webContents,
                        int32_t reloadType = edge155::off::RELOADTYPE_normal) {
   using Fn = void(__fastcall*)(void*, int32_t, bool);
   Callable<Fn>(edge155::rva::NavigationControllerImpl_Reload)(
-      reinterpret_cast<uint8_t*>(webContents) +
-          edge155::off::WEBCONTENTS_controller,
+      SubobjectAt(webContents, edge155::off::WEBCONTENTS_controller),
       reloadType, false);
 }
 
@@ -72,9 +72,9 @@ inline std::string TabUrl(void* webContents) {
 // The URL `webContents` shows (the pending one during a navigation), in UTF-8.
 inline std::string VisibleUrl(void* webContents) {
   using UrlFn = const void*(__fastcall*)(void*);
-  return GurlText(reinterpret_cast<UrlFn>(VirtualFunction(
-      webContents, edge155::off::WEBCONTENTS_get_visible_url_slot))(
-      webContents));
+  return GurlText(VirtualFunction<UrlFn>(
+      webContents,
+      edge155::off::WEBCONTENTS_get_visible_url_slot)(webContents));
 }
 
 inline void* PrimaryMainFrame(void* webContents) {
@@ -119,7 +119,7 @@ inline std::vector<void*> FramesOf(void* webContents) {
   };
   std::vector<void*> frames;
   const FunctionRef collector{
-      &frames, reinterpret_cast<void*>(+[](void* object, void* frame) {
+      &frames, PointerCast<void*>(+[](void* object, void* frame) {
         static_cast<std::vector<void*>*>(object)->push_back(frame);
       })};
   using Fn = void(__fastcall*)(void*, const FunctionRef*);

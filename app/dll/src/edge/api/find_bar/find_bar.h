@@ -122,8 +122,8 @@ inline void* FindBarViewOfKeyController(void* controller) {
 inline void FindBarSetLabel(void* findBarView, U16View text) {
   void* label = FindBarCountLabel(findBarView);
   using Fn = void(__fastcall*)(void*, const U16View*);
-  reinterpret_cast<Fn>(VirtualFunction(
-      label, edge155::off::FINDBARLABEL_set_text_vtable_offset))(label, &text);
+  VirtualFunction<Fn>(label, edge155::off::FINDBARLABEL_set_text_vtable_offset)(
+      label, &text);
 }
 
 }  // namespace edgeplus::edge

@@ -4,6 +4,7 @@
 #pragma once
 #include <cstdint>
 #include <optional>
+#include "core/address.h"
 #include "edge/api/binding.h"
 #include "edge/api/strings.h"
 #include "edge/geom.h"
@@ -175,13 +176,13 @@ inline Rect* ProposedChildBounds(void* proposedLayout, const void* child) {
   uint8_t* inlineEntries =
       static_cast<uint8_t*>(proposedLayout) + edge155::off::PL_child_entries;
   uint8_t* entries =
-      isOnHeap ? *reinterpret_cast<uint8_t**>(inlineEntries) : inlineEntries;
+      isOnHeap ? *PointerCast<uint8_t**>(inlineEntries) : inlineEntries;
   for (size_t i = 0; i < count; i++) {
     uint8_t* entry = entries + i * edge155::off::CL_stride;
     const bool isChildEntry =
         Field<void*>(entry, edge155::off::CL_child) == child;
     if (isChildEntry) {
-      return reinterpret_cast<Rect*>(entry + edge155::off::CL_bounds);
+      return PointerCast<Rect*>(entry + edge155::off::CL_bounds);
     }
   }
   return nullptr;

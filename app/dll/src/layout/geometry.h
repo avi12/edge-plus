@@ -78,8 +78,7 @@ inline void* TilePanes(void* mcv, void* out, int width, int height, int panes,
   }
   anim::Apply(mcv, placed, shouldSnap);
 
-  void* childLayouts =
-      reinterpret_cast<uint8_t*>(out) + edge155::off::PL_child_layouts;
+  void* childLayouts = edge::SubobjectAt(out, edge155::off::PL_child_layouts);
   void** containers = edge::McvContainers(mcv);
   for (const LeafRect& leafRect : placed) {
     void* container = containers[leafRect.leaf];

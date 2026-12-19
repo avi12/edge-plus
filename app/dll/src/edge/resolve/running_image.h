@@ -8,6 +8,7 @@
 #include <cstring>
 #include <optional>
 #include <span>
+#include "core/address.h"
 #include "core/handles.h"
 #include "edge/resolve/resolution.h"
 #include "edge/resolve/signature.h"
@@ -31,13 +32,13 @@ struct Image {
 inline constexpr char kTextSectionName[] = ".text";
 
 [[nodiscard]] inline std::optional<Image> ReadImage(uintptr_t base) {
-  const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+  const auto* dos = FromAddress<const IMAGE_DOS_HEADER*>(base);
   const bool hasDosSignature = dos->e_magic == IMAGE_DOS_SIGNATURE;
   if (!hasDosSignature) {
     return std::nullopt;
   }
   const auto* ntHeaders =
-      reinterpret_cast<const IMAGE_NT_HEADERS64*>(base + dos->e_lfanew);
+      FromAddress<const IMAGE_NT_HEADERS64*>(base + dos->e_lfanew);
   const bool hasNtSignature = ntHeaders->Signature == IMAGE_NT_SIGNATURE;
   if (!hasNtSignature) {
     return std::nullopt;
@@ -49,7 +50,7 @@ inline constexpr char kTextSectionName[] = ".text";
   const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(ntHeaders);
   for (WORD i = 0; i < ntHeaders->FileHeader.NumberOfSections; i++) {
     const bool isText =
-        std::strncmp(reinterpret_cast<const char*>(section[i].Name),
+        std::strncmp(PointerCast<const char*>(section[i].Name),
                      kTextSectionName, IMAGE_SIZEOF_SHORT_NAME) == 0;
     if (isText) {
       image.textRva = section[i].VirtualAddress;
@@ -60,8 +61,8 @@ inline constexpr char kTextSectionName[] = ".text";
   }
   const IMAGE_DATA_DIRECTORY& exceptions =
       ntHeaders->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_EXCEPTION];
-  image.functions = reinterpret_cast<const RUNTIME_FUNCTION*>(
-      base + exceptions.VirtualAddress);
+  image.functions =
+      FromAddress<const RUNTIME_FUNCTION*>(base + exceptions.VirtualAddress);
   image.functionCount = exceptions.Size / sizeof(RUNTIME_FUNCTION);
   const bool isUsable = image.textSize != 0 && image.functionCount != 0;
   return isUsable ? std::optional<Image>(image) : std::nullopt;
@@ -82,7 +83,7 @@ class CodeView {
     }
     if (!view_) {
       text_ = std::span<const uint8_t>(
-          reinterpret_cast<const uint8_t*>(image.base + image.textRva),
+          FromAddress<const uint8_t*>(image.base + image.textRva),
           image.textSize);
     }
   }
@@ -123,7 +124,7 @@ class CodeView {
       return;
     }
     const auto* dos = static_cast<const IMAGE_DOS_HEADER*>(view);
-    const auto* ntHeaders = reinterpret_cast<const IMAGE_NT_HEADERS64*>(
+    const auto* ntHeaders = PointerCast<const IMAGE_NT_HEADERS64*>(
         static_cast<const uint8_t*>(view) + dos->e_lfanew);
     const bool isSameBuild =
         ntHeaders->FileHeader.TimeDateStamp == image.timestamp &&
@@ -170,14 +171,14 @@ class CodeView {
   constexpr uint8_t kModRmRipForm = 0x05;
   constexpr uintptr_t kDisplacementSize = 4;
   const auto* modRm =
-      reinterpret_cast<const uint8_t*>(image.base + displacementRva - 1);
+      FromAddress<const uint8_t*>(image.base + displacementRva - 1);
   const bool isRipForm = (*modRm & kModRmRipMask) == kModRmRipForm;
   if (!isRipForm) {
     return std::nullopt;
   }
   int32_t displacement = 0;
   std::memcpy(&displacement,
-              reinterpret_cast<const void*>(image.base + displacementRva),
+              FromAddress<const void*>(image.base + displacementRva),
               sizeof(displacement));
   const uintptr_t target =
       displacementRva + kDisplacementSize + extraBytes +
@@ -196,14 +197,14 @@ class CodeView {
   constexpr uint8_t kJumpOpcode = 0xE9;
   constexpr uintptr_t kDisplacementSize = 4;
   const uint8_t opcode =
-      *reinterpret_cast<const uint8_t*>(image.base + displacementRva - 1);
+      *FromAddress<const uint8_t*>(image.base + displacementRva - 1);
   const bool isRelativeBranch = opcode == kCallOpcode || opcode == kJumpOpcode;
   if (!isRelativeBranch) {
     return std::nullopt;
   }
   int32_t displacement = 0;
   std::memcpy(&displacement,
-              reinterpret_cast<const void*>(image.base + displacementRva),
+              FromAddress<const void*>(image.base + displacementRva),
               sizeof(displacement));
   const uintptr_t target =
       displacementRva + kDisplacementSize +
@@ -226,7 +227,7 @@ class CodeView {
   const std::optional<signature::Pattern> opening =
       signature::Parse(entry.targetPattern);
   const std::span<const uint8_t> code(
-      reinterpret_cast<const uint8_t*>(image.base + target),
+      FromAddress<const uint8_t*>(image.base + target),
       opening ? opening->bytes.size() : 0);
   const bool isOpeningAsSigned =
       !opening || signature::MatchesAt(code, 0, *opening);

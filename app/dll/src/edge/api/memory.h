@@ -3,6 +3,7 @@
 // a raw_ptr takes.
 #pragma once
 #include <cstdint>
+#include "core/address.h"
 #include "edge/api/binding.h"
 #include "edge/offsets.h"
 
@@ -17,8 +18,8 @@ inline void AcquireRawPointerReference(void* pointee) {
     return;
   }
   const uint64_t poolBase = *poolBaseGlobal;
-  const bool isInPool = (reinterpret_cast<uint64_t>(pointee) &
-                         edge155::rva::BRP_pool_mask) == poolBase;
+  const bool isInPool =
+      (AddressOf(pointee) & edge155::rva::BRP_pool_mask) == poolBase;
   if (!isInPool) {
     return;
   }

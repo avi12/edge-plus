@@ -38,8 +38,7 @@ inline SplitIndexVec MakeIndexVec(std::span<const int32_t> indices) {
 
 inline bool TabIsSplit(void* tab) {
   using Fn = bool(__fastcall*)(void*);
-  return reinterpret_cast<Fn>(
-      VirtualFunction(tab, edge155::off::TABMODEL_vtbl_IsSplit))(tab);
+  return VirtualFunction<Fn>(tab, edge155::off::TABMODEL_vtbl_IsSplit)(tab);
 }
 // A 24-byte optional<SplitTabId>: the Token @0, its has-value bool @0x10.
 struct OptionalSplitId {
@@ -50,8 +49,7 @@ struct OptionalSplitId {
 inline OptionalSplitId TabSplitId(void* tab) {
   OptionalSplitId splitId = {};
   using Fn = void(__fastcall*)(void*, void*);
-  reinterpret_cast<Fn>(VirtualFunction(
-      tab, edge155::off::TABMODEL_vtbl_GetSplit))(tab, &splitId);
+  VirtualFunction<Fn>(tab, edge155::off::TABMODEL_vtbl_GetSplit)(tab, &splitId);
   return splitId;
 }
 inline bool IsSameSplit(void* tab, void* otherTab) {

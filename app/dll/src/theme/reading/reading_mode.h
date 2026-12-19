@@ -7,6 +7,7 @@
 #include <windows.h>
 #include <string>
 #include <vector>
+#include "core/address.h"
 #include "core/channel.h"
 #include "core/config.h"
 #include "edge/api/page/scripts.h"
@@ -41,15 +42,14 @@ inline constinit reading_themes::Choices g_choices{};
   const std::string bytes = data_file::ReadWhole(
       kChoicesRelativePath, reading_themes::kChoicesFileSize);
   return reading_themes::ChoicesFromBytes(
-      std::span(reinterpret_cast<const uint8_t*>(bytes.data()), bytes.size()));
+      std::span(PointerCast<const uint8_t*>(bytes.data()), bytes.size()));
 }
 
 inline void SaveChoices(const reading_themes::Choices& choices) {
   const auto bytes = reading_themes::BytesOf(choices);
   const bool isSaved = data_file::WriteWhole(
       kChoicesRelativePath,
-      std::string_view(reinterpret_cast<const char*>(bytes.data()),
-                       bytes.size()));
+      std::string_view(PointerCast<const char*>(bytes.data()), bytes.size()));
   if (!isSaved) {
     Log("[reading] could not save the choices");
   }

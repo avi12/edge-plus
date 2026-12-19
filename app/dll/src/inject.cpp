@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include "core/address.h"
 #include "core/handles.h"
 
 namespace {
@@ -85,7 +86,7 @@ int wmain(int argc, wchar_t** argv) {
 
   // kernel32 is mapped at the same address in every process, so our
   // LoadLibraryW is a valid start address in the target too.
-  auto loadLibrary = reinterpret_cast<LPTHREAD_START_ROUTINE>(
+  auto loadLibrary = edgeplus::PointerCast<LPTHREAD_START_ROUTINE>(
       GetProcAddress(GetModuleHandleW(kKernelModule), kLoadLibraryExport));
   const UniqueHandle thread{
       CreateRemoteThread(process.Get(), nullptr, 0, loadLibrary,

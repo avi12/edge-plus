@@ -1,13 +1,14 @@
 // tab_list.h - a browser window's tabs by id, as the enhanced find reads them.
 #pragma once
 #include <string>
+#include "core/address.h"
 #include "edge/api/split/split_view.h"
 #include "edge/api/tabs/tab_strip.h"
 
 namespace edgeplus::tab_list {
 
 inline std::string TabIdOf(void* contents) {
-  return std::to_string(reinterpret_cast<uintptr_t>(contents));
+  return std::to_string(AddressOf(contents));
 }
 
 // Null if it was closed.

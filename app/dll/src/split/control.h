@@ -4,6 +4,7 @@
 #pragma once
 #include <windows.h>
 #include <cstring>
+#include "core/address.h"
 #include "chrome/colours/colour_dump.h"
 #include "chrome/pane/drag.h"
 #include "chrome/pane/menu.h"
@@ -275,8 +276,7 @@ inline LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wparam,
   // message first (it updates its own native theme), so defer via the channel.
   const bool isColorSchemeChange =
       message == WM_SETTINGCHANGE && lparam != 0 &&
-      wcscmp(reinterpret_cast<const wchar_t*>(lparam), kColorSchemeSetting) ==
-          0;
+      wcscmp(FromParameter<const wchar_t*>(lparam), kColorSchemeSetting) == 0;
   if (isColorSchemeChange) {
     channel::Post(CodeOf(Command::kApplyTheme));
   }
@@ -286,8 +286,7 @@ inline LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wparam,
   const bool isClosing = message == WM_NCDESTROY;
   if (isClosing) {
     WNDPROC originalProcedure = g_originalProcedure;
-    SetWindowLongPtrW(hwnd, GWLP_WNDPROC,
-                      reinterpret_cast<LONG_PTR>(originalProcedure));
+    SetWindowLongPtrW(hwnd, GWLP_WNDPROC, ToParameter(originalProcedure));
     anim::Remove();
     // Its hot-keys went with it; the next window registers them again.
     g_hasHotKeys = false;
@@ -299,7 +298,7 @@ inline LRESULT CALLBACK WindowProcedure(HWND hwnd, UINT message, WPARAM wparam,
 
 // `excluded` (an LPARAM-packed HWND) is a window that is closing.
 inline BOOL CALLBACK FindBrowserWindow(HWND hwnd, LPARAM excluded) {
-  const bool isExcluded = hwnd == reinterpret_cast<HWND>(excluded);
+  const bool isExcluded = hwnd == FromParameter<HWND>(excluded);
   if (isExcluded) {
     return TRUE;
   }
@@ -327,14 +326,14 @@ inline BOOL CALLBACK FindBrowserWindow(HWND hwnd, LPARAM excluded) {
 // it; false when Edge has none open.
 inline bool AdoptBrowserWindow(HWND excluded) {
   channel::g_window = nullptr;
-  EnumWindows(FindBrowserWindow, reinterpret_cast<LPARAM>(excluded));
+  EnumWindows(FindBrowserWindow, ToParameter(excluded));
   HWND hwnd = channel::g_window;
   if (!hwnd) {
     Log("[control] no browser window to subclass");
     return false;
   }
-  g_originalProcedure = reinterpret_cast<WNDPROC>(SetWindowLongPtrW(
-      hwnd, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(WindowProcedure)));
+  g_originalProcedure = FromParameter<WNDPROC>(
+      SetWindowLongPtrW(hwnd, GWLP_WNDPROC, ToParameter(WindowProcedure)));
   Log("[control] subclassed hwnd=%p msg=%u", hwnd, channel::g_message);
   anim::Install(hwnd);
   // Read the panel's current config from disk now, so a DLL injected into an
@@ -359,8 +358,7 @@ inline void Remove() {
   if (isSubclassed) {
     SendMessageTimeoutW(hwnd, channel::g_message, CodeOf(Command::kTeardown), 0,
                         SMTO_BLOCK, kTeardownTimeoutMs, nullptr);
-    SetWindowLongPtrW(hwnd, GWLP_WNDPROC,
-                      reinterpret_cast<LONG_PTR>(g_originalProcedure));
+    SetWindowLongPtrW(hwnd, GWLP_WNDPROC, ToParameter(g_originalProcedure));
   }
   g_hasHotKeys = false;
   channel::g_window = nullptr;

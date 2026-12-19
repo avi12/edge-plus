@@ -27,26 +27,26 @@ inline void* DragContext(void* controller) {
 }
 inline void* DragContextTabStripModel(void* context) {
   using ModelFn = void*(__fastcall*)(void*);
-  return reinterpret_cast<ModelFn>(VirtualFunction(
-      context, edge155::off::DRAGCONTEXT_vtbl_GetTabStripModel))(context);
+  return VirtualFunction<ModelFn>(
+      context, edge155::off::DRAGCONTEXT_vtbl_GetTabStripModel)(context);
 }
 inline void* DragContextTabFor(void* context, void* webContents) {
   using TabFn = void*(__fastcall*)(void*, void*);
-  return reinterpret_cast<TabFn>(VirtualFunction(
-      context, edge155::off::DRAGCONTEXT_vtbl_GetTabForContents))(context,
-                                                                  webContents);
+  return VirtualFunction<TabFn>(
+      context, edge155::off::DRAGCONTEXT_vtbl_GetTabForContents)(context,
+                                                                 webContents);
 }
 // The drag running in this strip, or null.
 inline void* DragContextController(void* context) {
   using ControllerFn = void*(__fastcall*)(void*);
-  return reinterpret_cast<ControllerFn>(VirtualFunction(
-      context, edge155::off::DRAGCONTEXT_vtbl_GetDragController))(context);
+  return VirtualFunction<ControllerFn>(
+      context, edge155::off::DRAGCONTEXT_vtbl_GetDragController)(context);
 }
 // Ends the strip's drag as its own mouse handlers do; frees the controller.
 inline void DragContextEndDrag(void* context, int reason) {
   using EndFn = void(__fastcall*)(void*, int);
-  reinterpret_cast<EndFn>(VirtualFunction(
-      context, edge155::off::DRAGCONTEXT_vtbl_EndDrag))(context, reason);
+  VirtualFunction<EndFn>(context, edge155::off::DRAGCONTEXT_vtbl_EndDrag)(
+      context, reason);
 }
 
 // The TabStrip of a window's tab list, vertical or not.
@@ -93,12 +93,12 @@ inline void StartTabDrag(void* tabView, Point grabPoint) {
   // MaybeStartDrag destroys its by-value selection itself.
   alignas(16) uint8_t selection[edge155::off::LISTSELECTIONMODEL_size] = {};
   using SelectionFn = void*(__fastcall*)(void*, void*);
-  reinterpret_cast<SelectionFn>(VirtualFunction(
-      controller, edge155::off::SLOTCONTROLLER_vtbl_GetSelectionModel))(
+  VirtualFunction<SelectionFn>(
+      controller, edge155::off::SLOTCONTROLLER_vtbl_GetSelectionModel)(
       controller, selection);
   using StartFn = void(__fastcall*)(void*, void*, const void*, void*);
-  reinterpret_cast<StartFn>(VirtualFunction(
-      controller, edge155::off::SLOTCONTROLLER_vtbl_MaybeStartDrag))(
+  VirtualFunction<StartFn>(controller,
+                           edge155::off::SLOTCONTROLLER_vtbl_MaybeStartDrag)(
       controller, tabView, event, selection);
   using DtorFn = void(__fastcall*)(void*);
   Callable<DtorFn>(edge155::rva::Event_dtor)(event);

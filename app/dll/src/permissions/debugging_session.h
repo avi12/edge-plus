@@ -4,6 +4,7 @@
 // not told apart. UI thread only.
 #pragma once
 #include <windows.h>
+#include "core/address.h"
 #include "core/log.h"
 #include "edge/api/window/browser.h"
 #include "split/control/browser_windows.h"
@@ -35,7 +36,7 @@ inline BOOL CALLBACK FindBrowserWindow(HWND window, LPARAM lparam) {
   if (!isBrowserWindow) {
     return TRUE;
   }
-  *reinterpret_cast<bool*>(lparam) = true;
+  *FromParameter<bool*>(lparam) = true;
   return FALSE;
 }
 
@@ -46,7 +47,7 @@ inline void CALLBACK OnWindowDestroyed(HWINEVENTHOOK, DWORD, HWND, LONG object,
     return;
   }
   bool hasBrowserWindow = false;
-  EnumWindows(FindBrowserWindow, reinterpret_cast<LPARAM>(&hasBrowserWindow));
+  EnumWindows(FindBrowserWindow, ToParameter(&hasBrowserWindow));
   if (!hasBrowserWindow) {
     End();
   }

@@ -12,6 +12,7 @@
 #include <cstring>
 #include <span>
 #include <type_traits>
+#include "core/address.h"
 #include "MinHook.h"
 #include "core/log.h"
 #include "edge/resolve/translation.h"
@@ -22,7 +23,7 @@ namespace edgeplus::edge {
 inline constinit uintptr_t g_base = 0;
 
 inline bool Bind(HMODULE module) {
-  g_base = reinterpret_cast<uintptr_t>(module);
+  g_base = AddressOf(module);
   return g_base != 0;
 }
 
@@ -37,7 +38,7 @@ inline uintptr_t Rva(uintptr_t pinnedRva) {
 inline void* At(uintptr_t pinnedRva) {
   const uintptr_t rva = Rva(pinnedRva);
   const bool isResolved = rva != translation::kUnresolved;
-  return isResolved ? reinterpret_cast<void*>(g_base + rva) : nullptr;
+  return isResolved ? FromAddress<void*>(g_base + rva) : nullptr;
 }
 
 // A function of offsets.h as a typed pointer: where the running build has it,
@@ -68,7 +69,7 @@ inline Function Callable(uintptr_t pinnedRva) {
   if (!address) {
     return &UnresolvedStub<Function>::Call;
   }
-  return reinterpret_cast<Function>(address);
+  return PointerCast<Function>(address);
 }
 
 // MH_EnableHook for one entry of offsets.h. Never pass it At()'s answer
@@ -87,10 +88,11 @@ struct HookSite {
   void** original;
 };
 
-template <class Detour, class Original>
-inline HookSite HookAt(uintptr_t pinnedRva, Detour detour, Original* original) {
-  return {pinnedRva, reinterpret_cast<void*>(detour),
-          reinterpret_cast<void**>(original)};
+// A detour whose signature is not its original's does not compile.
+template <class Function>
+inline HookSite HookAt(uintptr_t pinnedRva, Function* detour,
+                       Function** original) {
+  return {pinnedRva, PointerCast<void*>(detour), PointerCast<void**>(original)};
 }
 
 // Switches every hook of the set on (again after the split's MH_ALL_HOOKS
@@ -151,25 +153,32 @@ inline std::array<uint8_t, ByteCount> PatchCode(
 // helpers of the other edge/api headers.
 template <class T>
 inline T& Field(void* object, uintptr_t offset) {
-  return *reinterpret_cast<T*>(reinterpret_cast<uint8_t*>(object) + offset);
+  return *FromAddress<T*>(AddressOf(object) + offset);
 }
 // The same field of an object we may only read.
 template <class T>
 inline const T& Field(const void* object, uintptr_t offset) {
-  return *reinterpret_cast<const T*>(reinterpret_cast<const uint8_t*>(object) +
-                                     offset);
+  return *FromAddress<const T*>(AddressOf(object) + offset);
+}
+
+// The part of an Edge object at `offset`: a base or a member handed on whole.
+inline void* SubobjectAt(void* object, uintptr_t offset) {
+  return static_cast<uint8_t*>(object) + offset;
+}
+inline const void* SubobjectAt(const void* object, uintptr_t offset) {
+  return static_cast<const uint8_t*>(object) + offset;
 }
 
 // The function in `object`'s vtable at `slotOffset`. offsets.h records a vtable
 // slot as the byte offset the disassembly indexes it by, not as a slot number.
-inline void* VirtualFunction(void* object, uintptr_t slotOffset) {
-  void* const* vtable = *reinterpret_cast<void* const**>(object);
-  return vtable[slotOffset / sizeof(void*)];
+template <PointerType Function>
+inline Function VirtualFunction(void* object, uintptr_t slotOffset) {
+  return Field<Function>(Field<void*>(object, 0), slotOffset);
 }
 
 // Where `object`'s vtable sits in msedge.dll, to name its class from the PDB.
 inline uintptr_t VtableRva(void* object) {
-  return reinterpret_cast<uintptr_t>(Field<void*>(object, 0)) - g_base;
+  return Field<uintptr_t>(object, 0) - g_base;
 }
 
 // Whether `object`'s vtable is one of `pinnedVtables` (offsets.h vftable
@@ -187,9 +196,9 @@ inline bool HasVtable(void* object, uintptr_t pinnedVtable) {
 inline bool IsReadable(const void* address, size_t size) {
   MEMORY_BASIC_INFORMATION info{};
   const bool isQueried = VirtualQuery(address, &info, sizeof(info)) != 0;
-  const uint8_t* end = reinterpret_cast<const uint8_t*>(address) + size;
+  const uint8_t* end = PointerCast<const uint8_t*>(address) + size;
   const uint8_t* regionEnd =
-      reinterpret_cast<const uint8_t*>(info.BaseAddress) + info.RegionSize;
+      PointerCast<const uint8_t*>(info.BaseAddress) + info.RegionSize;
   const bool isMapped = info.State == MEM_COMMIT &&
                         (info.Protect & (PAGE_NOACCESS | PAGE_GUARD)) == 0;
   return isQueried && isMapped && end <= regionEnd;

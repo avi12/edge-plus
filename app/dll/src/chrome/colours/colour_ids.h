@@ -15,6 +15,7 @@
 #include <cstring>
 #include <string_view>
 #include <vector>
+#include "core/address.h"
 #include "chrome/colours/colour_ids_stripped.g.h"
 #include "chrome/colours/colour_roles.h"
 #include "core/log.h"
@@ -73,9 +74,9 @@ struct Span {
 
 [[nodiscard]] inline std::vector<Span> ReadOnlyData(uintptr_t base) {
   std::vector<Span> spans;
-  const auto* dos = reinterpret_cast<const IMAGE_DOS_HEADER*>(base);
+  const auto* dos = FromAddress<const IMAGE_DOS_HEADER*>(base);
   const auto* ntHeaders =
-      reinterpret_cast<const IMAGE_NT_HEADERS64*>(base + dos->e_lfanew);
+      FromAddress<const IMAGE_NT_HEADERS64*>(base + dos->e_lfanew);
   const IMAGE_SECTION_HEADER* section = IMAGE_FIRST_SECTION(ntHeaders);
   for (WORD i = 0; i < ntHeaders->FileHeader.NumberOfSections; i++) {
     const DWORD flags = section[i].Characteristics;
@@ -92,14 +93,13 @@ struct Span {
     uintptr_t cursor = begin;
     while (cursor < end) {
       MEMORY_BASIC_INFORMATION region{};
-      const bool isQueried = VirtualQuery(reinterpret_cast<void*>(cursor),
-                                          &region, sizeof(region)) != 0;
+      const bool isQueried = VirtualQuery(FromAddress<void*>(cursor), &region,
+                                          sizeof(region)) != 0;
       if (!isQueried) {
         break;
       }
-      const uintptr_t regionEnd = std::min(
-          reinterpret_cast<uintptr_t>(region.BaseAddress) + region.RegionSize,
-          end);
+      const uintptr_t regionEnd =
+          std::min(AddressOf(region.BaseAddress) + region.RegionSize, end);
       const DWORD readable = PAGE_READONLY | PAGE_READWRITE | PAGE_WRITECOPY;
       const bool isReadable = region.State == MEM_COMMIT &&
                               (region.Protect & readable) != 0 &&
@@ -132,12 +132,12 @@ struct Span {
                                              uint64_t pointer) {
   const bool isNameStart =
       IsInside(spans, pointer, kNamePrefix.size()) &&
-      std::memcmp(reinterpret_cast<const char*>(pointer), kNamePrefix.data(),
+      std::memcmp(FromAddress<const char*>(pointer), kNamePrefix.data(),
                   kNamePrefix.size()) == 0;
   if (!isNameStart) {
     return {};
   }
-  const auto* text = reinterpret_cast<const char*>(pointer);
+  const auto* text = FromAddress<const char*>(pointer);
   size_t length = kNamePrefix.size();
   while (length < kLongestName && IsInside(spans, pointer + length, 1) &&
          text[length] != '\0') {
@@ -154,7 +154,7 @@ struct Span {
     for (uintptr_t iAddress = span.begin;
          iAddress + 2 * sizeof(uint64_t) <= span.end;
          iAddress += kEntryAlignment) {
-      const auto* entry = reinterpret_cast<const uint64_t*>(iAddress);
+      const auto* entry = FromAddress<const uint64_t*>(iAddress);
       const uint64_t idPlusOne = entry[1];
       const bool isIdShaped = idPlusOne >= 1 && idPlusOne <= kMaxId;
       if (!isIdShaped) {
@@ -175,8 +175,7 @@ inline void Resolve() {
   if (g_isResolved) {
     return;
   }
-  const auto base =
-      reinterpret_cast<uintptr_t>(GetModuleHandleW(edge155::kModule));
+  const auto base = AddressOf(GetModuleHandleW(edge155::kModule));
   const bool hasNoBase = base == 0;
   if (hasNoBase) {
     return;

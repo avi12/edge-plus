@@ -14,6 +14,7 @@
 #include <commctrl.h>
 #include <algorithm>
 #include <vector>
+#include "core/address.h"
 #include "core/config.h"
 #include "core/log.h"
 #include "edge/api/binding.h"
@@ -74,7 +75,8 @@ inline LRESULT CALLBACK DialogProcedure(HWND dialog, UINT message,
   const bool isGone = message == WM_NCDESTROY;
   if (isGone) {
     const auto prompt = FindByDialog(dialog);
-    if (prompt != Prompts().end()) {
+    const bool isKnown = prompt != Prompts().end();
+    if (isKnown) {
       Forget(prompt);
     }
     return DefSubclassProc(dialog, message, wparam, lparam);
@@ -100,7 +102,8 @@ inline constinit Answer_t o_answer = nullptr;
 inline void __fastcall h_answer(void* controller, int32_t result) {
   const auto prompt =
       std::ranges::find(Prompts(), controller, &Prompt::controller);
-  if (prompt != Prompts().end()) {
+  const bool isKnown = prompt != Prompts().end();
+  if (isKnown) {
     Forget(prompt);
   }
   o_answer(controller, result);
@@ -125,14 +128,13 @@ inline void AddButton(Prompt& prompt) {
 }
 
 inline BOOL CALLBACK CollectWindow(HWND window, LPARAM lparam) {
-  reinterpret_cast<std::vector<HWND>*>(lparam)->push_back(window);
+  FromParameter<std::vector<HWND>*>(lparam)->push_back(window);
   return TRUE;
 }
 
 [[nodiscard]] inline std::vector<HWND> ThreadWindows() {
   std::vector<HWND> windows;
-  EnumThreadWindows(GetCurrentThreadId(), CollectWindow,
-                    reinterpret_cast<LPARAM>(&windows));
+  EnumThreadWindows(GetCurrentThreadId(), CollectWindow, ToParameter(&windows));
   return windows;
 }
 

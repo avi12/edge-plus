@@ -229,7 +229,7 @@ inline void Move(Point rootLocation) {
   } else {
     overlay::Hide();
   }
-  SetCursor(LoadCursorW(nullptr, reinterpret_cast<LPCWSTR>(IDC_SIZEALL)));
+  SetCursor(LoadCursorW(nullptr, IDC_SIZEALL));
 }
 
 inline void Release() {

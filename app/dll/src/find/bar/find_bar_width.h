@@ -3,6 +3,7 @@
 #pragma once
 #include <windows.h>
 #include <algorithm>
+#include "core/address.h"
 #include "find/search/find_poll.h"
 #include "find/find_session.h"
 
@@ -25,7 +26,7 @@ inline HWND BarWindowOf(HWND browserWindow) {
   EnumThreadWindows(
       GetCurrentThreadId(),
       [](HWND candidate, LPARAM parameter) -> BOOL {
-        auto* inner = reinterpret_cast<Search*>(parameter);
+        auto* inner = FromParameter<Search*>(parameter);
         RECT candidateRect{};
         RECT browserRect{};
         GetWindowRect(candidate, &candidateRect);
@@ -40,7 +41,7 @@ inline HWND BarWindowOf(HWND browserWindow) {
         }
         return isBar ? FALSE : TRUE;
       },
-      reinterpret_cast<LPARAM>(&search));
+      ToParameter(&search));
   return search.found;
 }
 

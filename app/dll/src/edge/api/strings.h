@@ -8,6 +8,7 @@
 #include <memory>
 #include <string_view>
 #include <string>
+#include "core/address.h"
 #include "edge/api/binding.h"
 #include "edge/api/memory.h"
 #include "edge/offsets.h"
@@ -31,11 +32,11 @@ inline std::basic_string_view<Character> LibcxxStringCharacters(
     const void* string) {
   const auto* bytes = static_cast<const uint8_t*>(string);
   if (IsLongString(string)) {
-    return {*reinterpret_cast<const Character* const*>(bytes),
-            *reinterpret_cast<const size_t*>(
-                bytes + edge155::off::U16STRING_long_size)};
+    return {
+        *PointerCast<const Character* const*>(bytes),
+        *PointerCast<const size_t*>(bytes + edge155::off::U16STRING_long_size)};
   }
-  return {reinterpret_cast<const Character*>(bytes),
+  return {PointerCast<const Character*>(bytes),
           bytes[edge155::off::U16STRING_short_size]};
 }
 
@@ -62,22 +63,23 @@ inline void Utf8ToUtf16(U16String* out, std::string_view utf8) {
   const int sourceLength = static_cast<int>(utf8.size());
   const int length =
       MultiByteToWideChar(CP_UTF8, 0, source, sourceLength, nullptr, 0);
-  if (length <= 0) {
+  const bool isUnconvertible = length <= 0;
+  if (isUnconvertible) {
     return;
   }
-  auto* bytes = reinterpret_cast<uint8_t*>(out);
+  auto* bytes = PointerCast<uint8_t*>(out);
   const auto characterCount = static_cast<size_t>(length);
   const bool isInline = characterCount <= kU16InlineCapacity;
   if (isInline) {
     MultiByteToWideChar(CP_UTF8, 0, source, sourceLength,
-                        reinterpret_cast<wchar_t*>(bytes), length);
+                        PointerCast<wchar_t*>(bytes), length);
     bytes[edge155::off::U16STRING_short_size] = static_cast<uint8_t>(length);
     return;
   }
   const size_t capacity = characterCount + 1;
   auto* heap = static_cast<char16_t*>(EdgeNew(capacity * sizeof(char16_t)));
   MultiByteToWideChar(CP_UTF8, 0, source, sourceLength,
-                      reinterpret_cast<wchar_t*>(heap), length);
+                      PointerCast<wchar_t*>(heap), length);
   heap[characterCount] = u'\0';
   const uint64_t capacityAndFlag = capacity | kLongCapacityFlag;
   std::memcpy(bytes, &heap, sizeof(heap));
@@ -126,11 +128,11 @@ inline std::string Utf16ToUtf8(U16View text) {
     return std::string();
   }
   const int length = static_cast<int>(text.length);
-  const int byteCount = WideCharToMultiByte(
-      CP_UTF8, 0, reinterpret_cast<const wchar_t*>(text.data), length, nullptr,
-      0, nullptr, nullptr);
+  const int byteCount =
+      WideCharToMultiByte(CP_UTF8, 0, PointerCast<const wchar_t*>(text.data),
+                          length, nullptr, 0, nullptr, nullptr);
   std::string utf8(static_cast<size_t>(byteCount), '\0');
-  WideCharToMultiByte(CP_UTF8, 0, reinterpret_cast<const wchar_t*>(text.data),
+  WideCharToMultiByte(CP_UTF8, 0, PointerCast<const wchar_t*>(text.data),
                       length, utf8.data(), byteCount, nullptr, nullptr);
   return utf8;
 }
@@ -139,7 +141,7 @@ inline std::string Utf16ToUtf8(U16View text) {
 // it outgrew the inline buffer).
 inline void FreeU16String(U16String* string) {
   if (IsLongString(string)) {
-    EdgeDelete(*reinterpret_cast<void**>(string));
+    EdgeDelete(*PointerCast<void**>(string));
   }
 }
 

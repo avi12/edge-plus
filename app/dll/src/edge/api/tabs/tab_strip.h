@@ -18,8 +18,7 @@ inline void* ActiveTab(void* tsm) {
 // TabModel virtuals, called through the tab's vtable.
 inline void* TabContents(void* tab) {
   using Fn = void*(__fastcall*)(void*);
-  return reinterpret_cast<Fn>(
-      VirtualFunction(tab, edge155::off::TABMODEL_vtbl_GetContents))(tab);
+  return VirtualFunction<Fn>(tab, edge155::off::TABMODEL_vtbl_GetContents)(tab);
 }
 
 inline void* GetTabAtIndexRecursive(void* rootCollection, int index) {

@@ -10,6 +10,7 @@
 #include <string_view>
 #include <string>
 #include <utility>
+#include "core/address.h"
 #include "edge/api/binding.h"
 #include "edge/api/strings.h"
 #include "edge/api/page/web_contents.h"
@@ -129,8 +130,8 @@ inline bool RunScriptInFrame(const void* frame, const std::string& utf8Script,
     auto state = std::make_unique<ScriptCallbackState>();
     using BaseCtor = void*(__fastcall*)(void*, void*, void*);
     Callable<BaseCtor>(edge155::rva::BindStateBase_ctor)(
-        state.get(), reinterpret_cast<void*>(InvokeScriptCallback),
-        reinterpret_cast<void*>(DestroyScriptCallback));
+        state.get(), PointerCast<void*>(InvokeScriptCallback),
+        PointerCast<void*>(DestroyScriptCallback));
     state->done = std::move(done);
     g_liveScriptCallbacks++;
     // Edge owns it from here and frees it through DestroyScriptCallback.

@@ -14,8 +14,9 @@ use crate::text::{read_source_text, OFFSETS_PARTS_FOLDER};
 
 const RVA_USE_PATTERN: &str = r"rva::(\w+)";
 const CALL_PATTERN: &str = r"\b([A-Z]\w+)\(";
-/// hooks.h's `Install(Feature::kX, edge155::rva::Name, reinterpret_cast<void*>(detour)`.
-const TAGGED_INSTALL_PATTERN: &str = r"(?s)Install\(\s*Feature::k(\w+),\s*edge155::rva::(\w+),\s*reinterpret_cast<void\*>\(\s*(?:\w+::)*(\w+)\)";
+/// hooks.h's `Install(Feature::kX, edge155::rva::Name, detour, &original`.
+const TAGGED_INSTALL_PATTERN: &str =
+    r"(?s)Install\(\s*Feature::k(\w+),\s*edge155::rva::(\w+),\s*(?:\w+::)*(\w+),\s*&";
 /// A top-level `inline` function of a binding header, up to its closing brace at the
 /// start of a line.
 const TOP_LEVEL_FUNCTION_PATTERN: &str = r"(?ms)^(?:template\s*<[^>]*>\s*)?(?:\[\[nodiscard\]\]\s*)?inline\s+[^;{]*?\b(\w+)\s*\([^;{]*?\)\s*(?:const\s*)?(?:noexcept\s*)?\{.*?^\}";

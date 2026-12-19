@@ -8,6 +8,7 @@
 #include <cstring>
 #include <initializer_list>
 #include <vector>
+#include "core/address.h"
 #include "edge/api/binding.h"
 #include "edge/api/memory.h"
 #include "layout/tree/pane_tree.h"
@@ -53,11 +54,11 @@ inline const VectorIcon* Build(const char* name,
   const size_t byteCount =
       sizeof(VectorIcon) + sizeof(IconRepresentation) + pathBytes + nameSize;
   auto* block = static_cast<uint8_t*>(edge::EdgeNew(byteCount));
-  auto* vectorIcon = reinterpret_cast<VectorIcon*>(block);
+  auto* vectorIcon = PointerCast<VectorIcon*>(block);
   auto* representation =
-      reinterpret_cast<IconRepresentation*>(block + sizeof(VectorIcon));
+      PointerCast<IconRepresentation*>(block + sizeof(VectorIcon));
   uint8_t* pathCopy = block + sizeof(VectorIcon) + sizeof(IconRepresentation);
-  auto* nameCopy = reinterpret_cast<char*>(pathCopy + pathBytes);
+  auto* nameCopy = PointerCast<char*>(pathCopy + pathBytes);
   memcpy(pathCopy, path.data(), pathBytes);
   memcpy(nameCopy, name, nameSize);
   *representation = IconRepresentation{pathCopy, path.size()};

@@ -6,6 +6,7 @@
 #include <optional>
 #include <span>
 #include <vector>
+#include "core/address.h"
 #include "edge/resolve/availability.h"
 #include "edge/resolve/build_relation.h"
 #include "edge/api/binding.h"
@@ -48,7 +49,7 @@ inline constexpr edge_build::Version kPinnedBuild{
   UINT infoLength = 0;
   const bool hasFixedInfo =
       (VerQueryValueW(versionInfo.data(), kFixedFileInfoBlock,
-                      reinterpret_cast<void**>(&info), &infoLength) != 0) &&
+                      PointerCast<void**>(&info), &infoLength) != 0) &&
       info != nullptr;
   if (!hasFixedInfo) {
     return std::nullopt;
@@ -117,7 +118,7 @@ inline constexpr uint8_t kStockIndexCap = 2;
 
 [[nodiscard]] inline bool BytesAre(uintptr_t rva,
                                    std::span<const uint8_t> expected) {
-  const auto* actual = reinterpret_cast<const uint8_t*>(edge::At(rva));
+  const auto* actual = PointerCast<const uint8_t*>(edge::At(rva));
   if (!actual) {
     return false;
   }

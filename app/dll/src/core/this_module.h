@@ -2,6 +2,7 @@
 // it registers.
 #pragma once
 #include <windows.h>
+#include "core/address.h"
 
 namespace edgeplus {
 
@@ -9,7 +10,7 @@ inline HINSTANCE ThisModule() {
   HMODULE thisModule = nullptr;
   GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
                          GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
-                     reinterpret_cast<LPCWSTR>(&ThisModule), &thisModule);
+                     PointerCast<LPCWSTR>(&ThisModule), &thisModule);
   return thisModule;
 }
 
