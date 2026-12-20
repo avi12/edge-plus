@@ -2,7 +2,7 @@
 // Single source of truth in code; the prose is docs/re/split-view-abi.md.
 // Every value is a module-relative RVA or a struct field offset verified from the
 // public PDB + disassembly. Re-verify after an Edge update
-// (tools/re/Port-Offsets.ps1, tools/re/README.md).
+// (`edge-re port-offsets`, tools/re/README.md).
 #pragma once
 #include <cstdint>
 
@@ -23,9 +23,8 @@ inline constexpr int kVersionBuild = 4402;
 // @share EdgeVersionRevision
 inline constexpr int kVersionRevision = 55;
 // The feature bits (signatures::Feature) whose entries below were not ported to
-// this build yet: they keep 158.0.4370.45's addresses, so the DLL stands them
-// down (resolve.h) instead of hooking code they do not point at. Protocol
-// handlers, enhanced find and Ask Copilot, and the tab live preview.
+// this build yet: they keep an older build's addresses, so the DLL stands them
+// down (resolve.h) instead of hooking code they do not point at.
 inline constexpr uint16_t kFeaturesAwaitingPort = 0;
 // The preferred load address the PDB and the disassembly are written against.
 inline constexpr uintptr_t kImageBase = 0x180000000;

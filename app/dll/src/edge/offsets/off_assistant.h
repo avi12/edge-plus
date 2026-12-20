@@ -23,7 +23,7 @@ inline constexpr uint8_t VALUE_string_index = 4;
 // globals, so a page cannot see or tamper with our script.
 inline constexpr int kScriptWorldId = 11;
 // The isolated world Create a remix runs its scripts in: the remix executor
-// (0x73f5952, after RemixAction_BuildScript) hands its script to the main
+// (after RemixAction_BuildScript) hands its script to the main
 // frame's ExecuteJavaScriptInIsolatedWorld (RenderFrameHost vtable slot 0x1d0)
 // with world 4. A remix's functions and state (window.__blueprintParams, the
 // Appearance template) live there, so a script that re-applies one runs there.
@@ -40,7 +40,7 @@ inline constexpr uintptr_t LABEL_text_context = 0x380;
 inline constexpr uintptr_t LABEL_text_style = 0x384;
 // views::Label: its full_text_ (std::unique_ptr<gfx::RenderText>), and the
 // RenderText's FontList, as Label::SetFontList and Label::EdgeUpdateFontList
-// (rva 0x30f0c70) read them; and the SetFontList(const FontList&) virtual,
+// read them; and the SetFontList(const FontList&) virtual,
 // which EdgeTab::EdgeTab calls on the tab's title.
 inline constexpr uintptr_t LABEL_render_text = 0x390;
 inline constexpr uintptr_t RENDERTEXT_font_list = 0x48;

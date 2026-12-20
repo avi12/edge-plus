@@ -234,8 +234,8 @@ inline constexpr uintptr_t EdgeToggleButton_GetIsOn = 0x103456da;
 inline constexpr uintptr_t EdgeToggleButton_SetIsOn = 0x103456f6;
 // void views::View::SetEnabled(this, bool).
 inline constexpr uintptr_t View_SetEnabled = 0x115798c;
-// void views::Label::SetText(this, const std::u16string_view*): the store
-// (0x1121e50), then Label's own accessible-name refresh (0x1121d8a, called only
+// void views::Label::SetText(this, const std::u16string_view*): the store,
+// then Label's own accessible-name refresh (called only
 // from Label code beside Label_ctor and using only View calls), so any Label.
 inline constexpr uintptr_t Label_SetText = 0x24b1eb0;
 // views::Label::Label(this, const std::u16string_view* text, int text_context,

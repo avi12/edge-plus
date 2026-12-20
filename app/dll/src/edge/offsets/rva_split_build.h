@@ -57,7 +57,7 @@ inline constexpr uintptr_t View_GetVisible = 0x1032bd8;  // bool (this)
 // (seen: a window with a grown split closed or torn off crashed Edge).
 inline constexpr uintptr_t Containers_emplace_back = 0x2c0d578;
 // MultiContentsView::~MultiContentsView(this), the complete destructor (the
-// deleting one, 0x3314560, calls it): the window closing, a torn-off tab's
+// deleting one calls it): the window closing, a torn-off tab's
 // window included.
 inline constexpr uintptr_t MultiContentsView_dtor = 0x2f40758;
 // base::internal::RawPtrBackupRefImpl<0>::AcquireInternal(uintptr_t), and the

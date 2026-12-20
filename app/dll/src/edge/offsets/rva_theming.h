@@ -147,13 +147,13 @@ inline constexpr uintptr_t EdgeTab_UpdateForegroundColors = 0x274d310;
 // bool Tab::IsActive(this): the tab is the strip's active one. EdgeTab's Tab
 // base is at +0, so an EdgeTab* passes as is.
 inline constexpr uintptr_t Tab_IsActive = 0x10a3b30;
-// EdgeTabStyleViews::PaintInactiveTabBackground (rva 0x250231c) +0x75: the return
+// EdgeTabStyleViews::PaintInactiveTabBackground +0x75: the return
 // address of its call to PaintTabBackground, on the stack whenever a tab other
 // than the active one paints its fill (a hovered one).
 inline constexpr uintptr_t
     EdgeTabStyleViews_PaintInactiveTabBackground_PaintTabBackground_return =
         0x2502391;
-// EdgeTabStyleViews::CalculateTargetColors (rva 0x26136f0) +0xbd / +0xcf: the
+// EdgeTabStyleViews::CalculateTargetColors +0xbd / +0xcf: the
 // return addresses of its two EdgeGetTabBackgroundColor calls (the active and
 // the inactive fill), which it blends into a tab's hover target.
 inline constexpr uintptr_t
@@ -211,7 +211,7 @@ inline constexpr uintptr_t LocationBarView_RefreshBackground_background_return =
     0x2558bfe;
 // void* views::BubbleBorder::GetInsets(this, gfx::Insets* out) const: returns
 // `out`, filled {top, left, bottom, right}. Reached through the border's
-// vtable slot 2 (vtable 0x122a1858, the menu's plain BubbleBorder; two
+// vtable slot 2 (the menu's is a plain BubbleBorder; two
 // subclasses call this one and adjust its answer). Either the explicit insets
 // at +0x50 (when [+0x60] is set), or the shadow's margins less the 1px line.
 // A menu's top comes out 0. See docs/re/cyberpunk-skin.md, "Menu border".

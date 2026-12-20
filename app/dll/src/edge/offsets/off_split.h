@@ -57,8 +57,8 @@ inline constexpr size_t View_size = 0x330;
 inline constexpr uintptr_t STYLEVIEWS_tab = 0x10;
 inline constexpr uintptr_t EDGETAB_view_offset = 0x18;
 // EdgeTab + 0x550: the tab's layout controller. Its virtual at LAYOUT_mode_slot
-// returns the tab layout mode; EdgeTabStyleViews::UseVerticalStyle (rva
-// 0x1190d70) calls the tab vertical for modes LAYOUT_vertical_first through
+// returns the tab layout mode; EdgeTabStyleViews::UseVerticalStyle
+// calls the tab vertical for modes LAYOUT_vertical_first through
 // LAYOUT_vertical_first + LAYOUT_vertical_count - 1.
 inline constexpr uintptr_t EDGETAB_layout_controller = 0x550;
 inline constexpr size_t LAYOUT_mode_slot = 7;

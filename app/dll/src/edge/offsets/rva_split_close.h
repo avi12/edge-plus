@@ -72,7 +72,7 @@ inline constexpr uintptr_t EdgeTabStyleViews_GetPath_rightFoot_return =
 // address: it ends one radius in from the right side, at the tab's bottom.
 inline constexpr uintptr_t EdgeTabStyleViews_GetPath_bottomRightArc_return =
     0xa1e4121;
-// EdgeTabStrip::UpdateDropShadow (rva 0x2a55440) shadows the horizontal strip's
+// EdgeTabStrip::UpdateDropShadow shadows the horizontal strip's
 // active tab, outlined by GetPath (pathType 1) through the call returning to
 // EdgeTabStrip_UpdateDropShadow_activeTabPath_return. When that tab is in a
 // split, it extends the outline by every other tab of TabStrip::GetTabsInSplit
@@ -102,7 +102,7 @@ inline constexpr uintptr_t SkRRect_setRectXY = 0x1077660;
 // rounded group fill in its OnPaint.
 inline constexpr uintptr_t SplitTabView_vftable = 0x123738a8;
 // The return address of SplitTabView::OnPaint's call to Canvas::DrawRoundRect
-// (rva 0x9fc3b30 +0x1cf): the call that paints the group's rounded fill.
+// (+0x1cf): the call that paints the group's rounded fill.
 inline constexpr uintptr_t SplitTabView_OnPaint_DrawRoundRect_return =
     0x7bb83a6;
 // void gfx::Canvas::DrawRoundRect(this, const gfx::Rect*, int radius,
@@ -223,7 +223,7 @@ inline constexpr uintptr_t SplitWindowController_IsStartingPage = 0xfce3320;
 // WebContents* chosen): the starting page's pick. It puts the chosen tab in
 // place of the active split's LAST member (UpdateTabInSplit), where a
 // two-pane split always has its starting page. Slot 26 of the
-// SplitWindowController vtable; its cold body is 0x7aafc8f.
+// SplitWindowController vtable.
 inline constexpr uintptr_t SplitWindowControllerV2_OpenTabInCurrentSplitWindow =
     0xfce2ce0;
 // void SplitWindowStartingUIHandler::GetTabs(this, GetTabsCallback*): the
@@ -305,7 +305,7 @@ inline constexpr uintptr_t ResizeArea2D_OnMouseCaptureLost = 0x10344fc0;
 // --- 2-pane-only CHECK sites that int3 when a split grows past 2 members ---
 // Accessible-label builder: maps a split tab's pane index to a string id
 // (0x3ec4 pane0 / 0x3ec5 pane1) and `cmp eax,1; jne <int3>` crashes at index>=2.
-// `jne 0x43e23e3` (0F 85 rel32, 6 bytes); NOP it so index>=2 falls through to
+// `jne <int3>` (0F 85 rel32, 6 bytes); NOP it so index>=2 falls through to
 // the pane-1 label instead of crashing. a11y text for pane 3+ is cosmetic.
 inline constexpr uintptr_t SplitA11yLabel_paneidx_jne = 0x77871d8;
 // MultiContentsView::SetActiveIndex's `cmp edx,2; jae <int3>` (0F 83 rel32, 6
