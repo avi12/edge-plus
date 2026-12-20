@@ -21,7 +21,7 @@ inline constexpr int kVersionMinor = 0;
 // @share EdgeVersionBuild
 inline constexpr int kVersionBuild = 4402;
 // @share EdgeVersionRevision
-inline constexpr int kVersionRevision = 55;
+inline constexpr int kVersionRevision = 72;
 // The feature bits (signatures::Feature) whose entries below were not ported to
 // this build yet: they keep an older build's addresses, so the DLL stands them
 // down (resolve.h) instead of hooking code they do not point at.
