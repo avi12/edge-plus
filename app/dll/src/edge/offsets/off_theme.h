@@ -9,7 +9,7 @@ namespace edgeplus::edge155::off {
 // (primary `this`) is what writes it; ThemeService::GetThemeSupplier reads the
 // same field as +0x788 because it is a method of the base at +8. Moved from
 // 0x768 in 159 with every field after +0x728 (OnThemeBuiltFromExtension's
-// 0x8c0 became 0x8e8); its one-line getter is at rva 0x114d7610.
+// 0x8c0 became 0x8e8).
 inline constexpr uintptr_t THEMESERVICE_supplier = 0x790;
 // ThemeService::UseDefaultTheme takes its secondary base at +0x10 (it adjusts
 // this - 0x10 itself); the primary `this` there faults.
@@ -46,23 +46,18 @@ inline constexpr int VTABCOLOR_idle_background = 0x27;      // (+1 incognito)
 inline constexpr int VTABCOLOR_tab_text = 0x29;             // (+1 incognito)
 inline constexpr int VTABCOLOR_tab_background_text = 0x2b;  // (+1 incognito)
 // Native ui::ColorIds (ColorProvider's id space, distinct from the pack ids
-// above). A tab's title and close colour: TabStyle::GetTabForegroundColor picks
-// one of four from a [state][window focus] table at rva 0x12ae2a70; a vertical
-// tab always uses the active-state pair, so every title shares it.
-// The active horizontal tab's fill, for a focused and an unfocused window:
-// EdgeTabStyle::GetTabBackgroundColor (rva 0x2921c40) reads 0xaca + 2 * !focused
-// for the active tab (an inactive tab reads 0xacd / 0xace). A vertical tab
-// reads the theme pack's VTABCOLOR ids instead.
-inline constexpr int UICOLOR_active_tab_background_focused = 0xadb;
-inline constexpr int UICOLOR_active_tab_background_unfocused = 0xadd;
-inline constexpr int UICOLOR_tab_foreground_first = 0xaec;
-inline constexpr int UICOLOR_tab_foreground_last = 0xaef;
-// The audio/alert icon of the ACTIVE tab: tabs::GetAlertIndicatorColor (rva
-// 0x2aaf228) indexes [alert kind][active][window focus] tables (rva 0x12c0bea0,
-// 0x12c0bee0); these are their active-tab entries. Seen live (155): a playing
-// tab's speaker was the last one.
-inline constexpr int UICOLOR_active_tab_alert[] = {0xad0, 0xad1, 0xad4, 0xad5,
-                                                   0xc26, 0xc28, 0xc24};
+// above). They move between Edge lines and no address check notices, so read
+// them again from the tables named here (docs/re/port-4402-72.md).
+// A tab's title and close colour: TabStyle::GetTabForegroundColor picks one of
+// six from a [state][window focus] table; a vertical tab always uses the
+// active-state pair, so every title shares it.
+inline constexpr int UICOLOR_tab_foreground_first = 0xaf7;
+inline constexpr int UICOLOR_tab_foreground_last = 0xafc;
+// The audio/alert icon of the ACTIVE tab: tabs::GetAlertIndicatorColor indexes
+// two [alert kind][active][window focus] tables; these are their active-tab
+// entries. Seen live (155): a playing tab's speaker was the last one.
+inline constexpr int UICOLOR_active_tab_alert[] = {
+    0xadb, 0xadc, 0xadf, 0xae0, 0xad7, 0xad8, 0xc34, 0xc36, 0xc32};
 // WebContentsImpl::GetController is a bare `lea rax, [this + 0x280]`.
 inline constexpr uintptr_t WEBCONTENTS_controller = 0x280;
 // content::ReloadType::NORMAL.
