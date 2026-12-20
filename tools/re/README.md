@@ -78,7 +78,7 @@ What the PDB cannot port, and so must be checked by hand each time:
 
 ### When there is no PDB for one side
 
-`--old-dll` / `--new-dll` default to the installed 158 and 159 builds.
+`--old-dll` / `--new-dll` default to the installed 159.0.4402.55 and 159.0.4402.72 builds.
 
 ```bash
 $RE match-functions --queries q.tsv --out m.tsv [--anchors pairs.tsv]   # MinHash look-alikes
