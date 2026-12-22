@@ -35,13 +35,13 @@
   "dependencies": {
     "@microsoft/dynwinrt": "0.1.0-preview.23",
     "svelte": "5.56.7",
-    "winui-svelte": "^0.1.1",
+    "winui-svelte": "^0.2.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.2",
     "@microsoft/dynwinrt-codegen": "0.1.0-preview.23",
-    "@microsoft/winappcli": "0.7.1",
+    "@microsoft/winappcli": "0.8.0",
     "@types/node": "^24.10.0",
     "esbuild": "~0.25.12",
     "fallow": "2.103.0",
@@ -54,7 +54,7 @@
     "stylelint-config-ccb": "^3.32.0",
     "svelte-check": "^4.7.7",
     "typescript": "^6.0.3",
-    "vite": "8.3.4"
+    "vite": "8.4.2"
   },
   "engines": {
     "node": ">=24"

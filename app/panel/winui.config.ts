@@ -7,7 +7,7 @@ import { z } from "zod";
 const PROJECT_ROOT = import.meta.dirname;
 const BUNDLES = ["main", "tray", path.join("window", "worker")];
 const ARCHITECTURE = "x64";
-const RUNTIME_VERSION = "2.2.0";
+const RUNTIME_VERSION = "2.7.0";
 const RUNTIME_PACKAGES = [
   "Microsoft.WindowsAppRuntime.2.msix",
   "Microsoft.WindowsAppRuntime.DDLM.2.msix",
