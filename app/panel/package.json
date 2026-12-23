@@ -33,14 +33,14 @@
     "fallow": "fallow audit --base HEAD"
   },
   "dependencies": {
-    "@microsoft/dynwinrt": "0.1.0-preview.23",
+    "@microsoft/dynwinrt": "0.1.0-preview.24",
     "svelte": "5.56.7",
-    "winui-svelte": "^0.2.0",
+    "winui-svelte": "^0.2.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {
     "@ast-grep/cli": "0.51.2",
-    "@microsoft/dynwinrt-codegen": "0.1.0-preview.23",
+    "@microsoft/dynwinrt-codegen": "0.1.0-preview.24",
     "@microsoft/winappcli": "0.8.0",
     "@types/node": "^24.10.0",
     "esbuild": "~0.25.12",
