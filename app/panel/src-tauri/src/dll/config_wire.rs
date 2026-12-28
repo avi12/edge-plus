@@ -24,6 +24,9 @@ pub(crate) struct DllConfig {
     pub is_reading_theme_active: bool,
     pub is_remix_theme_active: bool,
     pub is_remote_debugging_active: bool,
+    pub is_google_voices_active: bool,
+    pub is_claude_voices_active: bool,
+    pub is_chatgpt_voices_active: bool,
 }
 
 impl DllConfig {
@@ -45,6 +48,9 @@ impl DllConfig {
             is_reading_theme_active: features.is_reading_theme_enabled,
             is_remix_theme_active: features.is_remix_theme_enabled,
             is_remote_debugging_active: features.is_remote_debugging_enabled,
+            is_google_voices_active: features.is_google_voices_enabled,
+            is_claude_voices_active: features.is_claude_voices_enabled,
+            is_chatgpt_voices_active: features.is_chatgpt_voices_enabled,
         }
     }
 }
@@ -71,7 +77,10 @@ pub(crate) const HOLD_ID_OFFSET: usize = HOLD_LENGTH_OFFSET + FIELD_BYTES;
 /// Appended after the hold, so a file written before it still loads as off.
 pub(crate) const REMIX_THEME_ACTIVE_OFFSET: usize = HOLD_ID_OFFSET + ID_CAPACITY;
 pub(crate) const REMOTE_DEBUGGING_ACTIVE_OFFSET: usize = REMIX_THEME_ACTIVE_OFFSET + FIELD_BYTES;
-pub(crate) const SIZE: usize = REMOTE_DEBUGGING_ACTIVE_OFFSET + FIELD_BYTES;
+pub(crate) const GOOGLE_VOICES_ACTIVE_OFFSET: usize = REMOTE_DEBUGGING_ACTIVE_OFFSET + FIELD_BYTES;
+pub(crate) const CLAUDE_VOICES_ACTIVE_OFFSET: usize = GOOGLE_VOICES_ACTIVE_OFFSET + FIELD_BYTES;
+pub(crate) const CHATGPT_VOICES_ACTIVE_OFFSET: usize = CLAUDE_VOICES_ACTIVE_OFFSET + FIELD_BYTES;
+pub(crate) const SIZE: usize = CHATGPT_VOICES_ACTIVE_OFFSET + FIELD_BYTES;
 
 /// What config.h asserts at compile time, from its own counts.
 pub(crate) const SIZE_CONFIG_H_EXPECTS: usize =
@@ -146,6 +155,21 @@ pub(crate) fn encode(config: &DllConfig) -> [u8; SIZE] {
         REMOTE_DEBUGGING_ACTIVE_OFFSET,
         config.is_remote_debugging_active,
     );
+    write_flag(
+        &mut wire,
+        GOOGLE_VOICES_ACTIVE_OFFSET,
+        config.is_google_voices_active,
+    );
+    write_flag(
+        &mut wire,
+        CLAUDE_VOICES_ACTIVE_OFFSET,
+        config.is_claude_voices_active,
+    );
+    write_flag(
+        &mut wire,
+        CHATGPT_VOICES_ACTIVE_OFFSET,
+        config.is_chatgpt_voices_active,
+    );
     wire
 }
 
@@ -199,12 +223,15 @@ mod tests {
             is_reading_theme_active: is_on,
             is_remix_theme_active: is_on,
             is_remote_debugging_active: is_on,
+            is_google_voices_active: is_on,
+            is_claude_voices_active: is_on,
+            is_chatgpt_voices_active: is_on,
         }
     }
 
     #[test]
-    fn the_wire_is_config_hs_248_bytes() {
-        assert_eq!(248, SIZE);
+    fn the_wire_is_config_hs_260_bytes() {
+        assert_eq!(260, SIZE);
         assert_eq!(
             SIZE_CONFIG_H_EXPECTS, SIZE,
             "the layout matches config.h's own counts"
@@ -257,7 +284,34 @@ mod tests {
     }
 
     #[test]
-    fn the_debugging_switch_ends_the_wire() {
+    fn the_chatgpt_voices_switch_ends_the_wire() {
+        let wire = encode(&config("abc", true));
+        assert_eq!(256, CHATGPT_VOICES_ACTIVE_OFFSET);
+        assert_eq!(1, u32_at(&wire, CHATGPT_VOICES_ACTIVE_OFFSET));
+        let defaults = encode(&from_settings(&Settings::default()));
+        assert_eq!(0, u32_at(&defaults, CHATGPT_VOICES_ACTIVE_OFFSET), "off");
+    }
+
+    #[test]
+    fn the_claude_voices_switch_follows_the_google_voices_switch() {
+        let wire = encode(&config("abc", true));
+        assert_eq!(252, CLAUDE_VOICES_ACTIVE_OFFSET);
+        assert_eq!(1, u32_at(&wire, CLAUDE_VOICES_ACTIVE_OFFSET));
+        let defaults = encode(&from_settings(&Settings::default()));
+        assert_eq!(0, u32_at(&defaults, CLAUDE_VOICES_ACTIVE_OFFSET), "off");
+    }
+
+    #[test]
+    fn the_google_voices_switch_follows_the_debugging_switch() {
+        let wire = encode(&config("abc", true));
+        assert_eq!(248, GOOGLE_VOICES_ACTIVE_OFFSET);
+        assert_eq!(1, u32_at(&wire, GOOGLE_VOICES_ACTIVE_OFFSET));
+        let defaults = encode(&from_settings(&Settings::default()));
+        assert_eq!(0, u32_at(&defaults, GOOGLE_VOICES_ACTIVE_OFFSET), "off");
+    }
+
+    #[test]
+    fn the_debugging_switch_follows_the_remix_switch() {
         let wire = encode(&config("abc", true));
         assert_eq!(244, REMOTE_DEBUGGING_ACTIVE_OFFSET);
         assert_eq!(1, u32_at(&wire, REMOTE_DEBUGGING_ACTIVE_OFFSET));

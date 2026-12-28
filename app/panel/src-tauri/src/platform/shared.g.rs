@@ -7,13 +7,13 @@
 // app/dll/src/core/shared/config.h:18
 pub(crate) const WIRE_ID_CAPACITY: u32 = 64;
 
-// app/dll/src/core/shared/config.h:51
-pub(crate) const WIRE_FIELD_COUNT: u32 = 14;
+// app/dll/src/core/shared/config.h:54
+pub(crate) const WIRE_FIELD_COUNT: u32 = 17;
 
-// app/dll/src/core/shared/config.h:53
+// app/dll/src/core/shared/config.h:56
 pub(crate) const WIRE_ID_COUNT: u32 = 3;
 
-// app/dll/src/core/shared/config.h:76
+// app/dll/src/core/shared/config.h:82
 pub(crate) const CONFIG_FILE_RELATIVE_PATH: &str = "\\EdgePlus\\edgeplus-config.bin";
 
 // app/dll/src/core/shared/status.h:19
@@ -37,13 +37,13 @@ pub(crate) const WEAR_FIELD_COUNT: u32 = 3;
 // app/dll/src/core/shared/wear_report.h:31
 pub(crate) const WEAR_FILE_RELATIVE_PATH: &str = "\\EdgePlus\\edgeplus-wear.bin";
 
-// app/dll/src/dllmain.cpp:37
+// app/dll/src/dllmain.cpp:38
 pub(crate) const UNLOAD_EVENT: &str = "Local\\edgeplus-split-unload";
 
-// app/dll/src/dllmain.cpp:40
+// app/dll/src/dllmain.cpp:41
 pub(crate) const CONFIG_EVENT: &str = "Local\\edgeplus-config-changed";
 
-// app/dll/src/dllmain.cpp:56
+// app/dll/src/dllmain.cpp:58
 pub(crate) const UNLOAD_DRAIN_MILLISECONDS: u32 = 5000;
 
 // app/dll/src/edge/offsets.h:16
@@ -90,6 +90,15 @@ pub(crate) const FEATURE_BIT_REMIX_THEME: u32 = 256;
 
 // app/dll/src/edge/resolve/signatures/signature_table.h:36
 pub(crate) const FEATURE_BIT_REMOTE_DEBUGGING: u32 = 512;
+
+// app/dll/src/edge/resolve/signatures/signature_table.h:38
+pub(crate) const FEATURE_BIT_GOOGLE_VOICES: u32 = 1024;
+
+// app/dll/src/edge/resolve/signatures/signature_table.h:41
+pub(crate) const FEATURE_BIT_CLAUDE_VOICES: u32 = 2048;
+
+// app/dll/src/edge/resolve/signatures/signature_table.h:48
+pub(crate) const FEATURE_BIT_CHATGPT_VOICES: u32 = 8192;
 
 // app/dll/src/theme/theme_wear.h:22
 pub(crate) const WEAR_CAUSE_EDGE_PLUS: u32 = 0;

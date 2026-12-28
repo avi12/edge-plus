@@ -111,6 +111,12 @@ fn an_existing_file_loads() {
         }"#;
     let settings = Settings::parse(text);
     assert!(settings.features.is_theming_enabled && settings.features.is_protocol_handlers_enabled);
+    assert!(
+        !settings.features.is_google_voices_enabled
+            && !settings.features.is_claude_voices_enabled
+            && !settings.features.is_chatgpt_voices_enabled,
+        "a switch newer than the file is off"
+    );
     assert_eq!(2, settings.theming.themes.len());
     assert_eq!(ThemeSource::Store, settings.theming.themes[0].source);
     assert_eq!(ThemeSource::Local, settings.theming.themes[1].source);
@@ -135,6 +141,9 @@ fn writes_the_existing_shape() {
         "\"webUiFollowsTheme\"",
         "\"livePreview\"",
         "\"tabSpine\"",
+        "\"googleVoices\": false",
+        "\"claudeVoices\": false",
+        "\"chatgptVoices\": false",
         "\"theming\"",
         "\"themes\"",
         "\"source\": \"local\"",

@@ -47,7 +47,7 @@ mod tests {
     use crate::edge::version::edge_support;
     use crate::platform::settings::Features;
 
-    const DLL_FEATURES: [Feature; 10] = [
+    const DLL_FEATURES: [Feature; 13] = [
         Feature::NativeSplit,
         Feature::Theming,
         Feature::ProtocolHandlers,
@@ -58,6 +58,9 @@ mod tests {
         Feature::ReadingTheme,
         Feature::RemixTheme,
         Feature::RemoteDebugging,
+        Feature::GoogleVoices,
+        Feature::ClaudeVoices,
+        Feature::ChatgptVoices,
     ];
 
     fn version(text: &str) -> FileVersion {

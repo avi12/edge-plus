@@ -45,6 +45,9 @@ inline void Mask(config::Wire* wire) {
       {&config::Wire::remixThemeActive, signatures::Feature::kRemixTheme},
       {&config::Wire::remoteDebuggingActive,
        signatures::Feature::kRemoteDebugging},
+      {&config::Wire::googleVoicesActive, signatures::Feature::kGoogleVoices},
+      {&config::Wire::claudeVoicesActive, signatures::Feature::kClaudeVoices},
+      {&config::Wire::chatgptVoicesActive, signatures::Feature::kChatgptVoices},
   };
   for (const Switch& item : kSwitches) {
     if (!IsAvailable(item.feature)) {

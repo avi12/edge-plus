@@ -31,7 +31,7 @@ const fn feature(feature: Feature) -> CardSlot {
     }
 }
 
-pub(crate) const CARDS: [CardSlot; 14] = [
+pub(crate) const CARDS: [CardSlot; 17] = [
     feature(Feature::NativeSplit),
     feature(Feature::LivePreview),
     feature(Feature::Theming),
@@ -44,6 +44,9 @@ pub(crate) const CARDS: [CardSlot; 14] = [
     feature(Feature::ReadingTheme),
     feature(Feature::RemixTheme),
     feature(Feature::EnhancedFind),
+    feature(Feature::GoogleVoices),
+    feature(Feature::ClaudeVoices),
+    feature(Feature::ChatgptVoices),
     feature(Feature::ProtocolHandlers),
     feature(Feature::RemoteDebugging),
     feature(Feature::QuietDevMode),

@@ -35,6 +35,8 @@
 #include "split/offer.h"
 #include "theme/follow/theme_follow.h"
 #include "theme/remix/remix_darkmode.h"
+#include "voices/edge/online_voices.h"
+#include "voices/edge/voice_detours.h"
 
 namespace edgeplus::hooks {
 
@@ -384,6 +386,10 @@ inline void LiftPaneCountChecks() {
   if (availability::IsAvailable(Feature::kLivePreview)) {
     live_preview::Install();
   }
+  // Claude's and ChatGPT's voices need all that Google's do.
+  if (availability::IsAvailable(Feature::kGoogleVoices)) {
+    voices::Install();
+  }
   control::Install();
   return true;
 }
@@ -393,6 +399,8 @@ inline void RemoveAll() {
   // they are removed again in case it could not run.
   control::Remove();
   protocol_handlers::Remove();
+  // While its hooks still refuse what a reader marks.
+  voices::Remove();
   MH_DisableHook(
       MH_ALL_HOOKS);  // the safety patches stay (see LiftPaneCountChecks)
   MH_Uninitialize();

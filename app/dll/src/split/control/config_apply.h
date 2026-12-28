@@ -27,6 +27,8 @@
 #include "theme/remix/remix_darkmode.h"
 #include "theme/remix/remix_mode.h"
 #include "theme/theme.h"
+#include "voices/edge/online_voices.h"
+#include "voices/edge/voice_detours.h"
 
 namespace edgeplus::control {
 
@@ -64,6 +66,7 @@ inline void SetSplitHooksEnabled(bool isEnabled) {
         edge155::rva::LocationBarView_EdgeCreateRoundRectBackground);
     protocol_handlers::EnableHooks();
     remote_debugging::EnableHooks();
+    voices::EnableHooks();
     find::EnableAll();
     theme_follow::EnableAll();
     remix_darkmode::EnableAll();
@@ -171,6 +174,9 @@ inline void ApplyConfig(HWND hwnd, const config::Wire& wire) {
   });
   guard::Run(Feature::kRemoteDebugging, "remote debugging", [&] {
     remote_debugging::ApplyConfig(wire);
+  });
+  guard::Run(Feature::kGoogleVoices, "read aloud voices", [&] {
+    voices::ApplyConfig(wire);
   });
   guard::Run(Feature::kEnhancedFind, "enhanced find", [&] {
     assistant::RemoveChevron(edge::McvForWindow(hwnd));

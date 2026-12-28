@@ -81,10 +81,18 @@ pub(crate) enum Feature {
     /// `remote_debugging.h`: Edge's remote debugging prompt gains "Allow this
     /// session".
     RemoteDebugging,
+    /// `voices/`: Google's voices join Read Aloud's voice list.
+    GoogleVoices,
+    /// `voices/`: Claude's join them, spoken through the user's own claude.ai
+    /// session.
+    ClaudeVoices,
+    /// `voices/`: and `ChatGPT`'s, spoken through the user's own chatgpt.com
+    /// session.
+    ChatgptVoices,
 }
 
 impl Feature {
-    pub(crate) const ALL: [Self; 11] = [
+    pub(crate) const ALL: [Self; 14] = [
         Self::NativeSplit,
         Self::Theming,
         Self::QuietDevMode,
@@ -96,6 +104,9 @@ impl Feature {
         Self::ReadingTheme,
         Self::RemixTheme,
         Self::RemoteDebugging,
+        Self::GoogleVoices,
+        Self::ClaudeVoices,
+        Self::ChatgptVoices,
     ];
 
     /// Runs inside Edge through the DLL, so it needs the DLL loaded and a build
@@ -137,6 +148,12 @@ pub(crate) struct Features {
     pub is_remix_theme_enabled: bool,
     #[serde(rename = "remoteDebugging")]
     pub is_remote_debugging_enabled: bool,
+    #[serde(rename = "googleVoices")]
+    pub is_google_voices_enabled: bool,
+    #[serde(rename = "claudeVoices")]
+    pub is_claude_voices_enabled: bool,
+    #[serde(rename = "chatgptVoices")]
+    pub is_chatgpt_voices_enabled: bool,
 }
 
 impl Default for Features {
@@ -153,6 +170,9 @@ impl Default for Features {
             is_reading_theme_enabled: false,
             is_remix_theme_enabled: false,
             is_remote_debugging_enabled: false,
+            is_google_voices_enabled: false,
+            is_claude_voices_enabled: false,
+            is_chatgpt_voices_enabled: false,
         }
     }
 }
@@ -182,6 +202,9 @@ impl Features {
             Feature::ReadingTheme => self.is_reading_theme_enabled,
             Feature::RemixTheme => self.is_remix_theme_enabled,
             Feature::RemoteDebugging => self.is_remote_debugging_enabled,
+            Feature::GoogleVoices => self.is_google_voices_enabled,
+            Feature::ClaudeVoices => self.is_claude_voices_enabled,
+            Feature::ChatgptVoices => self.is_chatgpt_voices_enabled,
         }
     }
 
@@ -198,6 +221,9 @@ impl Features {
             Feature::ReadingTheme => &mut self.is_reading_theme_enabled,
             Feature::RemixTheme => &mut self.is_remix_theme_enabled,
             Feature::RemoteDebugging => &mut self.is_remote_debugging_enabled,
+            Feature::GoogleVoices => &mut self.is_google_voices_enabled,
+            Feature::ClaudeVoices => &mut self.is_claude_voices_enabled,
+            Feature::ChatgptVoices => &mut self.is_chatgpt_voices_enabled,
         };
         *switch = is_on;
     }

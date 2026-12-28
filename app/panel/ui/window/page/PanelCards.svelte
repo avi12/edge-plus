@@ -105,6 +105,36 @@
         Open Edge first.
       </CardDescription>
     </FeatureCard>
+    <FeatureCard card={cardOf("googleVoices")} glyph="ReadOutLoud">
+      <CardTitle>{featureTitles.googleVoices}</CardTitle>
+      <CardDescription>
+        Adds Google's voices to Edge's Read Aloud: pick Google under Provider in its voice options. The text
+        being read goes to Google only while a Google voice is picked. When Google can't be reached, the closest
+        Microsoft voice reads on, and the text goes to Microsoft then. Live, no restart. Open Edge first.
+      </CardDescription>
+    </FeatureCard>
+    <FeatureCard card={cardOf("claudeVoices")} glyph="ReadOutLoud">
+      <CardTitle>{featureTitles.claudeVoices}</CardTitle>
+      <CardDescription>
+        Adds the voices of claude.ai to Edge's Read Aloud: pick Claude under Provider in its voice options.
+        Sign in to claude.ai in Edge first.
+        The text being read goes to Anthropic, under your own account, only while a Claude voice is picked, and
+        no tab is opened for it. When Claude can't read, a Microsoft voice reads on, and the text goes to
+        Microsoft then. Unofficial: it can stop working, and Anthropic's terms do not allow automated access.
+        Live, no restart. Open Edge first.
+      </CardDescription>
+    </FeatureCard>
+    <FeatureCard card={cardOf("chatgptVoices")} glyph="ReadOutLoud">
+      <CardTitle>{featureTitles.chatgptVoices}</CardTitle>
+      <CardDescription>
+        Adds the voices of ChatGPT to Edge's Read Aloud: pick ChatGPT under Provider in its voice options.
+        Sign in to chatgpt.com in Edge first.
+        The text being read goes to OpenAI, under your own account, only while a ChatGPT voice is picked, and
+        no tab is opened for it. When ChatGPT can't read, a Microsoft voice reads on, and the text goes to
+        Microsoft then. This uses a private interface that can stop working, and OpenAI's terms may not allow
+        it. Live, no restart. Open Edge first.
+      </CardDescription>
+    </FeatureCard>
     <FeatureCard card={cardOf("protocolHandlers")} glyph="Link">
       <CardTitle>{featureTitles.protocolHandlers}</CardTitle>
       <CardDescription>

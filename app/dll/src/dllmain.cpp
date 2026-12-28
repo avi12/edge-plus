@@ -13,6 +13,7 @@
 #include "edge/resolve/placement/build_relation.h"
 #include "edge/hooks.h"
 #include "edge/resolve/placement/resolve.h"
+#include "voices/edge/online_voices.h"
 
 namespace edge = edgeplus::edge;
 namespace edge155 = edgeplus::edge155;
@@ -42,9 +43,10 @@ constexpr wchar_t kConfigEvent[] = L"Local\\edgeplus-config-changed";
 // In the order of the main loop's handle array.
 enum class WaitedEvent : size_t {
   kUnload,
-  kConfig
+  kConfig,
+  kEngineClosed
 };
-constexpr DWORD kWaitedEventCount = 2;
+constexpr DWORD kWaitedEventCount = 3;
 
 // msedge.dll may still be loading when Init runs.
 constexpr int kModuleWaitAttempts = 100;
@@ -148,6 +150,7 @@ void StayLoaded() {
 void ReleaseEvents() {
   CloseHandle(g_unloadEvent);
   CloseHandle(g_configEvent);
+  CloseHandle(edgeplus::voices::g_engineClosedEvent);
 }
 
 DWORD WINAPI Init(LPVOID) {
@@ -180,7 +183,8 @@ DWORD WINAPI Init(LPVOID) {
   }
   Log("[init] hooks installed; directional-add menu armed");
 
-  const HANDLE events[kWaitedEventCount] = {g_unloadEvent, g_configEvent};
+  const HANDLE events[kWaitedEventCount] = {
+      g_unloadEvent, g_configEvent, edgeplus::voices::g_engineClosedEvent};
   while (true) {
     const DWORD which =
         WaitForMultipleObjects(kWaitedEventCount, events, FALSE, INFINITE);
@@ -188,6 +192,12 @@ DWORD WINAPI Init(LPVOID) {
         which == WAIT_OBJECT_0 + static_cast<DWORD>(WaitedEvent::kConfig);
     if (isConfigChange) {
       control::OnConfigChanged();
+      continue;
+    }
+    const bool isEngineClosed =
+        which == WAIT_OBJECT_0 + static_cast<DWORD>(WaitedEvent::kEngineClosed);
+    if (isEngineClosed) {
+      edgeplus::voices::DestroyClosedEngines();
       continue;
     }
     break;
@@ -204,6 +214,8 @@ DWORD WINAPI Init(LPVOID) {
     ReleaseEvents();
     return 0;
   }
+  // Its threads end here, now that no detour can be using it.
+  edgeplus::voices::Release();
   if (!edge::WaitForScriptCallbacks(kDrainTimeoutMilliseconds)) {
     Log("[unload] script replies still pending; staying loaded");
     StayLoaded();
@@ -230,6 +242,9 @@ BOOL APIENTRY DllMain(HMODULE module, DWORD reason, LPVOID) {
     ResetEvent(g_unloadEvent);
     g_configEvent = CreateEventW(nullptr, /*bManualReset=*/FALSE,
                                  /*bInitialState=*/FALSE, kConfigEvent);
+    edgeplus::voices::g_engineClosedEvent =
+        CreateEventW(nullptr, /*bManualReset=*/FALSE,
+                     /*bInitialState=*/FALSE, /*lpName=*/nullptr);
     // Init waits and hooks, which must not run under the loader lock.
     const handles::UniqueHandle initThread{
         CreateThread(nullptr, 0, Init, nullptr, 0, nullptr)};

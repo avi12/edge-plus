@@ -34,14 +34,17 @@ inline constexpr uint16_t kFeatureBitReadingTheme = 128;
 inline constexpr uint16_t kFeatureBitRemixTheme = 256;
 // @share FeatureBitRemoteDebugging
 inline constexpr uint16_t kFeatureBitRemoteDebugging = 512;
+// @share FeatureBitGoogleVoices
 inline constexpr uint16_t kFeatureBitGoogleVoices = 1024;
 // An entry that Google's voices need has this bit too.
+// @share FeatureBitClaudeVoices
 inline constexpr uint16_t kFeatureBitClaudeVoices = 2048;
 // The "Provider" list in Read Aloud's voice box. It has no switch, so the panel doesn't
 // know it: without it the voices are in one list.
 inline constexpr uint16_t kFeatureBitVoiceProviders = 4096;
 // An entry that Claude's voices need has this bit too: both ask through a hidden
 // page of their site.
+// @share FeatureBitChatgptVoices
 inline constexpr uint16_t kFeatureBitChatgptVoices = 8192;
 inline constexpr uint16_t kEveryFeature = 16383;
 
