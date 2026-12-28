@@ -83,14 +83,18 @@ inline void* PrimaryMainFrame(void* webContents) {
       webContents);
 }
 
-// Whether the tab's page has a running renderer: false for a discarded
-// (asleep) tab, whose page cannot run a script.
-inline bool IsPageLive(void* webContents) {
-  const void* frame = PrimaryMainFrame(webContents);
+// Whether `frame` is one with a running renderer, which can run a script.
+inline bool IsFrameLive(const void* frame) {
   using Fn = bool(__fastcall*)(const void*);
   return (frame != nullptr) &&
          Callable<Fn>(edge155::rva::RenderFrameHostImpl_IsRenderFrameLive)(
              frame);
+}
+
+// Whether the tab's page has a running renderer: false for a discarded
+// (asleep) tab, whose page cannot run a script.
+inline bool IsPageLive(void* webContents) {
+  return IsFrameLive(PrimaryMainFrame(webContents));
 }
 
 // The live pages whose address `isWantedUrl` accepts.

@@ -117,6 +117,23 @@ inline void ExecuteScriptInFrame(const void* frame, std::string_view utf8Script,
       frame, &script.text, callbackSlot, worldId);
 }
 
+// The callback that passes `done` a script's string result on the UI thread, to
+// hand to Edge: Edge owns it from here and frees it through
+// DestroyScriptCallback. Null (no callback) for an empty `done`.
+[[nodiscard]] inline const void* MakeScriptCallback(ScriptDone done) {
+  if (!done) {
+    return nullptr;
+  }
+  auto state = std::make_unique<ScriptCallbackState>();
+  using BaseCtor = void*(__fastcall*)(void*, void*, void*);
+  Callable<BaseCtor>(edge155::rva::BindStateBase_ctor)(
+      state.get(), PointerCast<void*>(InvokeScriptCallback),
+      PointerCast<void*>(DestroyScriptCallback));
+  state->done = std::move(done);
+  g_liveScriptCallbacks++;
+  return state.release();
+}
+
 // Run `utf8Script` in `frame`, in our isolated world, and pass `done` the
 // script's string result on the UI thread later (pass an empty `done` to not
 // wait).
@@ -125,18 +142,7 @@ inline bool RunScriptInFrame(const void* frame, const std::string& utf8Script,
   if (!frame) {
     return false;
   }
-  const void* callbackSlot = nullptr;
-  if (done) {
-    auto state = std::make_unique<ScriptCallbackState>();
-    using BaseCtor = void*(__fastcall*)(void*, void*, void*);
-    Callable<BaseCtor>(edge155::rva::BindStateBase_ctor)(
-        state.get(), PointerCast<void*>(InvokeScriptCallback),
-        PointerCast<void*>(DestroyScriptCallback));
-    state->done = std::move(done);
-    g_liveScriptCallbacks++;
-    // Edge owns it from here and frees it through DestroyScriptCallback.
-    callbackSlot = state.release();
-  }
+  const void* callbackSlot = MakeScriptCallback(std::move(done));
   ExecuteScriptInFrame(frame, utf8Script, &callbackSlot);
   return true;
 }
@@ -155,28 +161,38 @@ inline bool RunScriptUnanswered(void* webContents, std::string_view utf8Script,
   return true;
 }
 
-// Run `utf8Script` in the page's own (main) world of its main frame, never
-// waiting for an answer: only where Edge allows it (a WebUI page), since
-// ExecuteJavaScript CHECKs that and would bring Edge down. False when it is
-// not run.
-inline bool RunMainWorldScriptUnanswered(void* webContents,
-                                         std::string_view utf8Script) {
-  const void* frame = LiveMainFrame(webContents);
-  if (!frame) {
-    return false;
-  }
+// Whether Edge allows a script in the frame's own (main) world: in a WebUI page
+// always, in any page once Edge itself has put a script in one.
+[[nodiscard]] inline bool CanRunInMainWorld(const void* frame) {
   using CanExecuteFn = bool(__fastcall*)(const void*);
-  const bool canExecute = Callable<CanExecuteFn>(
+  return Callable<CanExecuteFn>(
       edge155::rva::RenderFrameHostImpl_CanExecuteJavaScript)(frame);
-  if (!canExecute) {
-    return false;
-  }
+}
+
+// Hand `utf8Script` to Edge to run in the frame's own (main) world, with
+// `callbackSlot` as for ExecuteScriptInFrame. Only where CanRunInMainWorld says
+// yes: ExecuteJavaScript CHECKs that and would bring Edge down.
+inline void ExecuteMainWorldScriptInFrame(const void* frame,
+                                          std::string_view utf8Script,
+                                          const void** callbackSlot) {
   const OwnedU16String script(utf8Script);
-  const void* noCallback = nullptr;
   using ExecuteFn =
       void(__fastcall*)(const void*, const U16String*, const void**);
   Callable<ExecuteFn>(edge155::rva::RenderFrameHostImpl_ExecuteJavaScript)(
-      frame, &script.text, &noCallback);
+      frame, &script.text, callbackSlot);
+}
+
+// Run `utf8Script` in the page's own (main) world of its main frame, never
+// waiting for an answer. False when Edge does not allow it there.
+inline bool RunMainWorldScriptUnanswered(void* webContents,
+                                         std::string_view utf8Script) {
+  const void* frame = LiveMainFrame(webContents);
+  const bool canRun = frame != nullptr && CanRunInMainWorld(frame);
+  if (!canRun) {
+    return false;
+  }
+  const void* noCallback = nullptr;
+  ExecuteMainWorldScriptInFrame(frame, utf8Script, &noCallback);
   return true;
 }
 

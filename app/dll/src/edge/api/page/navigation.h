@@ -2,7 +2,7 @@
 // opening one in a background tab, and a split's starting page.
 #pragma once
 #include <cstdint>
-#include <cstring>
+#include <string_view>
 #include "edge/api/binding.h"
 #include "edge/offsets.h"
 
@@ -14,6 +14,30 @@ inline bool HasOpener(void* webContents) {
   return Callable<OpenerFn>(edge155::rva::WebContentsImpl_HasOpener)(
       webContents);
 }
+
+// A GURL of ours, to hand to Edge by address.
+class OwnedGurl {
+ public:
+  explicit OwnedGurl(std::string_view address) {
+    using GurlFn = void*(__fastcall*)(void*, const void*);
+    Callable<GurlFn>(edge155::rva::GURL_ctor_string)(gurl_, &address);
+  }
+  ~OwnedGurl() {
+    using DtorFn = void(__fastcall*)(void*);
+    Callable<DtorFn>(edge155::rva::GURL_dtor)(gurl_);
+  }
+  OwnedGurl(const OwnedGurl&) = delete;
+  OwnedGurl& operator=(const OwnedGurl&) = delete;
+  OwnedGurl(OwnedGurl&&) = delete;
+  OwnedGurl& operator=(OwnedGurl&&) = delete;
+
+  [[nodiscard]] const void* Get() const {
+    return gurl_;
+  }
+
+ private:
+  alignas(16) uint8_t gurl_[edge155::off::GURL_size] = {};
+};
 
 // Load `url` (a GURL*) in `webContents`, as a link would.
 inline void NavigateTo(void* webContents, const void* url) {
@@ -50,17 +74,8 @@ inline void* AddBackgroundTabForGurl(void* browser, const void* gurl,
       kIsPinned, kNoOptionalInt);
 }
 inline void* AddBackgroundTab(void* browser, const char* url, int index) {
-  const struct {
-    const char* data;
-    size_t size;
-  } urlView = {url, std::strlen(url)};
-  alignas(16) uint8_t gurl[edge155::off::GURL_size] = {};
-  using GurlFn = void*(__fastcall*)(void*, const void*);
-  Callable<GurlFn>(edge155::rva::GURL_ctor_string)(gurl, &urlView);
-  void* webContents = AddBackgroundTabForGurl(browser, gurl, index);
-  using DtorFn = void(__fastcall*)(void*);
-  Callable<DtorFn>(edge155::rva::GURL_dtor)(gurl);
-  return webContents;
+  const OwnedGurl gurl(url);
+  return AddBackgroundTabForGurl(browser, gurl.Get(), index);
 }
 
 // The page Edge's split button opens in its new pane: it offers the window's
