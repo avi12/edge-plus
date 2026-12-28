@@ -1,9 +1,5 @@
-// A page of chatgpt.com as the page script sees it, with a made-up service behind it. Takes scripts as
-// JSON strings, a line each, and answers each with what it gives, as Edge would: at once, with a
-// promise left alone. The tokens are made up; the test looks for them in every answer.
-import { createInterface } from "node:readline";
-import { createContext, runInContext } from "node:vm";
-
+// What the page script finds in a page of chatgpt.com, with a made-up service behind it. The tokens are
+// made up; the test looks for them in every answer.
 const pieceCount = 20;
 const framesPerPiece = 3;
 // 24 kHz mono at 128 kbps.
@@ -146,11 +142,9 @@ async function answer(address, { method = "GET", headers = {}, body, signal, red
   return services[url.pathname]({ ...request, signal });
 }
 
-const world = createContext({
+export const globals = {
   location: { origin: scenario.origin ?? "https://chatgpt.com" },
   fetch: answer,
-  URLSearchParams,
-  AbortController,
   performance: { now: () => clock },
   // For the test: what reached the service, and a minute that goes by.
   reportRequests: () => JSON.stringify(requests),
@@ -158,10 +152,4 @@ const world = createContext({
     clock += 60_000;
     return "";
   },
-});
-
-for await (const line of createInterface({ input: process.stdin })) {
-  const given = runInContext(JSON.parse(line), world);
-  console.log(JSON.stringify(given));
-}
-process.exit();
+};

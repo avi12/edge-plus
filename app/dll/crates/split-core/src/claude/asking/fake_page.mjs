@@ -1,9 +1,4 @@
-// A page of claude.ai as the page script sees it, with a made-up service behind it. Takes scripts as
-// JSON strings, a line each, and answers each with what it gives, as Edge would: at once, with a
-// promise left alone.
-import { createInterface } from "node:readline";
-import { createContext, runInContext } from "node:vm";
-
+// What the page script finds in a page of claude.ai, with a made-up service behind it.
 const packetCount = 60;
 const soundPacket = Uint8Array.of(0x78, 1, 2, 3);
 const organizations = [
@@ -153,20 +148,12 @@ class FakeSocket {
   }
 }
 
-const world = createContext({
+export const globals = {
   location: { origin },
   fetch: scenario.fetch ?? answering(200, organizations),
   WebSocket: FakeSocket,
   URL,
-  URLSearchParams,
-  AbortController,
   btoa,
   performance: { now: () => clock },
   reportSockets: () => JSON.stringify(sockets.map((socket) => socket.report())),
-});
-
-for await (const line of createInterface({ input: process.stdin })) {
-  const answer = runInContext(JSON.parse(line), world);
-  console.log(JSON.stringify(answer));
-}
-process.exit();
+};

@@ -30,9 +30,9 @@ pub(crate) struct NodePage {
 }
 
 impl NodePage {
-    /// `fake_page` is a script beside the sources of a service.
+    /// `fake_page` is a script beside the sources of a service, which exports the page's globals.
     pub(crate) fn open(fake_page: &str, scenario: &str) -> Self {
-        let mut process = node_script::start(fake_page, &[scenario]);
+        let mut process = node_script::start("service_page/fake_page.mjs", &[scenario, fake_page]);
         let pipes = Pipes {
             scripts: process.stdin.take().unwrap(),
             answers: BufReader::new(process.stdout.take().unwrap()),

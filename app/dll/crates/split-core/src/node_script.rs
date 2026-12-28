@@ -9,7 +9,7 @@ use serde::de::DeserializeOwned;
 
 const SOURCES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/src");
 
-/// Starts `script`, whose path begins in the folder of the sources.
+/// Starts `script` in the folder of the sources, where its path begins.
 pub(crate) fn start(script: &str, arguments: &[&str]) -> Child {
     Command::new("node")
         .current_dir(SOURCES)

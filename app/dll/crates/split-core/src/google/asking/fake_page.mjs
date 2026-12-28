@@ -1,9 +1,5 @@
-// A page of gemini.google.com as the page script sees it, with a made-up service behind it. Takes
-// scripts as JSON strings, a line each, and answers each with what it gives, as Edge would: at once,
-// with a promise left alone. The tokens are made up; the test looks for them in every answer.
-import { createInterface } from "node:readline";
-import { createContext, runInContext } from "node:vm";
-
+// What the page script finds in a page of gemini.google.com, with a made-up service behind it. The
+// tokens are made up; the test looks for them in every answer.
 const token = "secret-token-1";
 const appPath = "/app";
 const callPath = "/_/BardChatUi/data/batchexecute";
@@ -65,17 +61,9 @@ async function answer(address, { method = "GET", body, redirect }) {
   return services[url.pathname]();
 }
 
-const world = createContext({
+export const globals = {
   location: { origin: scenario.origin ?? "https://gemini.google.com" },
   fetch: answer,
-  URLSearchParams,
-  AbortController,
   performance,
   reportRequests: () => JSON.stringify(requests),
-});
-
-for await (const line of createInterface({ input: process.stdin })) {
-  const given = runInContext(JSON.parse(line), world);
-  console.log(JSON.stringify(given));
-}
-process.exit();
+};
