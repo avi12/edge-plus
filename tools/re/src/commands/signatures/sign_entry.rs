@@ -7,7 +7,7 @@ use crate::signatures::body::{body, containing_body, Body};
 use crate::signatures::code::decoder::{opening_length, INSTRUCTION_SLACK};
 use crate::signatures::code::references::RipReference;
 use crate::signatures::probes::{
-    target_pattern, Signer, DEFAULT_MAXIMUM_LENGTH, SITE_MAXIMUM_LENGTH,
+    target_pattern, Host, Signer, DEFAULT_MAXIMUM_LENGTH, SITE_MAXIMUM_LENGTH,
 };
 use crate::signatures::source::features::FeatureBits;
 use crate::signatures::source::format::{format_body_mask, format_entry, Row, RowKind};
@@ -50,13 +50,28 @@ pub(crate) struct SignedEntry {
     pub(crate) is_unplaced: bool,
 }
 
-/// What a kind's signing produced, before it is written as a row.
+/// What a kind's signing produced: the written row, and the body it stands on.
 struct Outcome {
     line: String,
     row_kind: RowKind,
-    body: Option<Body>,
     is_signed: bool,
-    is_by_caller: bool,
+    body: Option<Body>,
+}
+
+impl Outcome {
+    /// Writes the row on its body. A row is signed when it has probes.
+    fn new(row: &Row<'_>, body: Option<Body>) -> Self {
+        let row = Row {
+            body: body.as_ref(),
+            ..*row
+        };
+        Self {
+            line: format_entry(&row),
+            row_kind: row.kind,
+            is_signed: !row.probes.is_empty(),
+            body,
+        }
+    }
 }
 
 /// The row of the `index`-th entry.
@@ -111,7 +126,7 @@ pub(crate) fn sign_entry(
         row_kind: signed.row_kind,
         features,
         is_signed: signed.is_signed,
-        is_by_caller: signed.is_by_caller,
+        is_by_caller: signed.row_kind == RowKind::Callee,
         is_unplaced: false,
     }
 }
@@ -142,46 +157,31 @@ impl Request<'_> {
         let probes = self.signer().probes(rva, DEFAULT_MAXIMUM_LENGTH);
         let size = image.function_end(rva).map_or(0, |end| end - rva);
         let body = body(image, rva, size, 0, true);
-        if !probes.is_empty() {
-            let mut row = self.row(RowKind::Function);
-            row.size = size;
-            row.probes = &probes;
-            row.body = body.as_ref();
-            return Outcome {
-                line: format_entry(&row),
-                row_kind: RowKind::Function,
-                body,
-                is_signed: true,
-                is_by_caller: false,
-            };
+        if probes.is_empty() {
+            if let Some(host) = self.signer().find_callee_host(&self.context.callers, rva) {
+                return self.callee(&host, size, body);
+            }
         }
-        let Some(host) = self.signer().find_callee_host(&self.context.callers, rva) else {
-            let mut row = self.row(RowKind::Function);
-            row.size = size;
-            row.body = body.as_ref();
-            return Outcome {
-                line: format_entry(&row),
-                row_kind: RowKind::Function,
-                body,
-                is_signed: false,
-                is_by_caller: false,
-            };
+        let row = Row {
+            size,
+            probes: &probes,
+            ..self.row(RowKind::Function)
         };
-        let pattern = target_pattern(image, rva);
-        let mut row = self.row(RowKind::Callee);
-        row.size = host.size;
-        row.operand_offset = host.operand_offset;
-        row.probes = &host.probes;
-        row.target_size = size;
-        row.target_pattern = &pattern;
-        row.body = body.as_ref();
-        Outcome {
-            line: format_entry(&row),
-            row_kind: RowKind::Callee,
-            body,
-            is_signed: true,
-            is_by_caller: true,
-        }
+        Outcome::new(&row, body)
+    }
+
+    /// A target with no signature of its own, found through a call to it in `host`.
+    fn callee(&self, host: &Host, target_size: u32, body: Option<Body>) -> Outcome {
+        let pattern = target_pattern(self.signer().image, self.entry.rva);
+        let row = Row {
+            size: host.size,
+            operand_offset: host.operand_offset,
+            probes: &host.probes,
+            target_size,
+            target_pattern: &pattern,
+            ..self.row(RowKind::Callee)
+        };
+        Outcome::new(&row, body)
     }
 
     fn site(&self) -> Outcome {
@@ -195,16 +195,11 @@ impl Request<'_> {
             .filter(|probe| probe.offset == 0)
             .collect();
         if !probes.is_empty() {
-            let mut row = self.row(RowKind::Site);
-            row.probes = &probes;
-            row.body = body.as_ref();
-            return Outcome {
-                line: format_entry(&row),
-                row_kind: RowKind::Site,
-                body,
-                is_signed: true,
-                is_by_caller: false,
+            let row = Row {
+                probes: &probes,
+                ..self.row(RowKind::Site)
             };
+            return Outcome::new(&row, body);
         }
         // A leaf thunk has no unwind entry, so it reads as a site; it can still be the
         // target of a call. Its body is its opening, up to its jump.
@@ -215,20 +210,7 @@ impl Request<'_> {
                     u32::try_from(opening_length(opening, THUNK_BODY_LIMIT)).unwrap_or(0);
                 body = crate::signatures::body::body(image, rva, thunk_length, 0, false);
             }
-            let pattern = target_pattern(image, rva);
-            let mut row = self.row(RowKind::Callee);
-            row.size = host.size;
-            row.operand_offset = host.operand_offset;
-            row.probes = &host.probes;
-            row.target_pattern = &pattern;
-            row.body = body.as_ref();
-            return Outcome {
-                line: format_entry(&row),
-                row_kind: RowKind::Callee,
-                body,
-                is_signed: true,
-                is_by_caller: true,
-            };
+            return self.callee(&host, 0, body);
         }
         self.inside(body)
     }
@@ -242,28 +224,15 @@ impl Request<'_> {
         let inside =
             start.map_or_default(|start| self.signer().probes(start, DEFAULT_MAXIMUM_LENGTH));
         let (Some(start), false) = (start, inside.is_empty()) else {
-            let mut row = self.row(RowKind::Site);
-            row.body = body.as_ref();
-            return Outcome {
-                line: format_entry(&row),
-                row_kind: RowKind::Site,
-                body,
-                is_signed: false,
-                is_by_caller: false,
-            };
+            return Outcome::new(&self.row(RowKind::Site), body);
         };
-        let mut row = self.row(RowKind::Inside);
-        row.size = image.function_end(rva).map_or(0, |end| end - start);
-        row.operand_offset = rva - start;
-        row.probes = &inside;
-        row.body = body.as_ref();
-        Outcome {
-            line: format_entry(&row),
-            row_kind: RowKind::Inside,
-            body,
-            is_signed: true,
-            is_by_caller: false,
-        }
+        let row = Row {
+            size: image.function_end(rva).map_or(0, |end| end - start),
+            operand_offset: rva - start,
+            probes: &inside,
+            ..self.row(RowKind::Inside)
+        };
+        Outcome::new(&row, body)
     }
 
     fn data(&self) -> Outcome {
@@ -276,29 +245,17 @@ impl Request<'_> {
             Some((host, -step))
         });
         let Some((host, delta)) = found else {
-            let row = Row::bare(self.pinned, RowKind::Data, self.features, &self.entry.name);
-            return Outcome {
-                line: format_entry(&row),
-                row_kind: RowKind::Data,
-                body: None,
-                is_signed: false,
-                is_by_caller: false,
-            };
+            return Outcome::new(&self.row(RowKind::Data), None);
         };
         let body = body(self.signer().image, host.start, host.size, 0, true);
-        let mut row = self.row(RowKind::Data);
-        row.size = host.size;
-        row.operand_offset = host.operand_offset;
-        row.operand_extra = host.operand_extra;
-        row.probes = &host.probes;
-        row.data_delta = delta;
-        row.body = body.as_ref();
-        Outcome {
-            line: format_entry(&row),
-            row_kind: RowKind::Data,
-            body,
-            is_signed: true,
-            is_by_caller: false,
-        }
+        let row = Row {
+            size: host.size,
+            operand_offset: host.operand_offset,
+            operand_extra: host.operand_extra,
+            probes: &host.probes,
+            data_delta: delta,
+            ..self.row(RowKind::Data)
+        };
+        Outcome::new(&row, body)
     }
 }
