@@ -2,6 +2,7 @@
 // them out again, and the mark by which the DLL knows an utterance of theirs.
 // Pure: strings only.
 #pragma once
+#include <cstdint>
 #include <functional>
 #include <optional>
 #include <span>
@@ -139,15 +140,21 @@ inline constexpr std::string_view kPageLanguageTag = "language";
   return ReaderStateCall("remove");
 }
 
-// What an utterance with this `lang` tells, or none for a text to be read.
-[[nodiscard]] inline std::optional<ReaderNote> ReaderNoteOf(
+// What follows our mark in an utterance's `lang`, or none when it isn't marked.
+[[nodiscard]] inline std::optional<std::string_view> BehindMark(
     std::string_view lang, std::string_view token) {
   const std::string mark = LanguageMark(token);
   const bool isMarked = !token.empty() && lang.starts_with(mark);
   if (!isMarked) {
     return std::nullopt;
   }
-  const std::string_view tag = lang.substr(mark.size());
+  return lang.substr(mark.size());
+}
+
+// What an utterance with this `lang` tells, or none for a text to be read.
+[[nodiscard]] inline std::optional<ReaderNote> ReaderNoteOf(
+    std::string_view lang, std::string_view token) {
+  const std::optional<std::string_view> tag = BehindMark(lang, token);
   if (tag == kPickTag) {
     return ReaderNote::kPick;
   }
@@ -162,12 +169,11 @@ inline constexpr std::string_view kPageLanguageTag = "language";
 // knows the voice by, so what a service names is never read as another's.
 [[nodiscard]] inline std::optional<ChosenVoice> MarkedVoice(
     std::string_view lang, std::string_view token) {
-  const std::string mark = LanguageMark(token);
-  const bool isMarked = !token.empty() && lang.starts_with(mark);
-  if (!isMarked) {
+  const std::optional<std::string_view> marked = BehindMark(lang, token);
+  if (!marked) {
     return std::nullopt;
   }
-  std::string_view named = lang.substr(mark.size());
+  std::string_view named = *marked;
   const bool isPrivatePick = named.starts_with(kPrivatePickTag);
   if (isPrivatePick) {
     named.remove_prefix(kPrivatePickTag.size());
