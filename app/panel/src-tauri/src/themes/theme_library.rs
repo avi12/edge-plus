@@ -78,10 +78,7 @@ fn hold_unless_used(id: &str, assign_to: Option<ColorMode>) {
     if is_used_now {
         theme_hold::release(id);
     }
-    let is_assigned = {
-        let theming = Settings::load().theming;
-        theming.light == id || theming.dark == id
-    };
+    let is_assigned = Settings::load().theming.is_assigned(id);
     let is_unused = !is_used_now && !is_assigned;
     if is_unused {
         theme_hold::hold(id);
