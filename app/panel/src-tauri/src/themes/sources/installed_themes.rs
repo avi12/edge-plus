@@ -9,7 +9,9 @@ use serde_json::Value;
 
 use crate::edge::edge_user_data::read_json;
 use crate::themes::package::extension_id;
-use crate::themes::package::theme_manifest::{MANIFEST_NAME, manifest_keys};
+use crate::themes::package::theme_manifest::{
+    LOCALES_FOLDER, MANIFEST_NAME, MESSAGES_FILE, localized, manifest_keys,
+};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct InstalledTheme {
@@ -17,13 +19,8 @@ pub(crate) struct InstalledTheme {
     pub name: String,
 }
 
-const MESSAGE_PREFIX: &str = "__MSG_";
-const MESSAGE_SUFFIX: &str = "__";
-const MESSAGE_KEY: &str = "message";
 const FALLBACK_LOCALE: &str = "en";
 const EXTENSIONS_FOLDER: &str = "Extensions";
-const LOCALES_FOLDER: &str = "_locales";
-const MESSAGES_FILE: &str = "messages.json";
 const SECURE_PREFERENCES_FILE: &str = "Secure Preferences";
 const VERSION_FOLDER_SEPARATOR: char = '_';
 const VERSION_SEPARATOR: char = '.';
@@ -33,8 +30,8 @@ const ACTIVE_THEME_PATH: [&str; 3] = ["extensions", "theme", "id"];
 /// registered extension's id.
 const REGISTERED_PATH: [&str; 2] = ["extensions", "settings"];
 
-/// None when the manifest is not a theme's. `messages` resolves a
-/// `__MSG_key__` name.
+/// None when the manifest is not a theme's. A message token that `messages`
+/// does not have is shown as it is.
 #[must_use]
 pub(crate) fn theme_name(manifest: Option<&Value>, messages: Option<&Value>) -> Option<String> {
     let manifest = manifest?;
@@ -43,25 +40,7 @@ pub(crate) fn theme_name(manifest: Option<&Value>, messages: Option<&Value>) -> 
         .is_some_and(Value::is_object);
     let name = manifest.get(manifest_keys::NAME).and_then(Value::as_str);
     let name = name.filter(|_| is_theme)?;
-    Some(resolve_message(name, messages))
-}
-
-/// Keys match ignoring case, as Chromium does.
-#[must_use]
-pub(crate) fn resolve_message(text: &str, messages: Option<&Value>) -> String {
-    let key = text
-        .strip_prefix(MESSAGE_PREFIX)
-        .and_then(|rest| rest.strip_suffix(MESSAGE_SUFFIX));
-    let entries = messages.and_then(Value::as_object);
-    let (Some(key), Some(entries)) = (key, entries) else {
-        return text.to_owned();
-    };
-    let key = key.to_lowercase();
-    let message = entries
-        .iter()
-        .filter(|(name, _)| name.to_lowercase() == key)
-        .find_map(|(_, entry)| entry.get(MESSAGE_KEY).and_then(Value::as_str));
-    message.unwrap_or(text).to_owned()
+    Some(localized(name, messages).unwrap_or(name).to_owned())
 }
 
 #[must_use]
@@ -218,24 +197,24 @@ mod tests {
     }
 
     #[test]
-    fn localised_names_resolve_ignoring_key_case() {
-        let messages = json(r#"{"APPNAME":{"message":"Sunset"}}"#);
+    fn a_localised_name_resolves_or_keeps_its_placeholder() {
+        let manifest = json(r#"{"name":"__MSG_appName__","theme":{}}"#);
         assert_eq!(
             Some("Sunset".to_owned()),
             theme_name(
-                Some(&json(r#"{"name":"__MSG_appName__","theme":{}}"#)),
-                Some(&messages)
+                Some(&manifest),
+                Some(&json(r#"{"APPNAME":{"message":"Sunset"}}"#))
             ),
             "a __MSG_ name resolves"
         );
         assert_eq!(
-            "__MSG_gone__",
-            resolve_message("__MSG_gone__", None),
+            Some("__MSG_appName__".to_owned()),
+            theme_name(Some(&manifest), None),
             "no messages keeps the placeholder"
         );
         assert_eq!(
-            "__MSG_gone__",
-            resolve_message("__MSG_gone__", Some(&json(r#"{"x":{"message":"y"}}"#))),
+            Some("__MSG_appName__".to_owned()),
+            theme_name(Some(&manifest), Some(&json(r#"{"x":{"message":"y"}}"#))),
             "an unknown key keeps the placeholder"
         );
     }

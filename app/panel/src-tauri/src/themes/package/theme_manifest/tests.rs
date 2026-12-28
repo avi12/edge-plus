@@ -1,6 +1,19 @@
 use crate::themes::package::manifest;
 use crate::themes::package::theme_manifest::*;
 
+#[test]
+fn a_message_token_is_its_message_and_any_other_text_itself() {
+    let messages = serde_json::json!({ "APPNAME": { "message": "Sunset" } });
+    assert_eq!(Some("Plain"), localized("Plain", None));
+    assert_eq!(
+        Some("Sunset"),
+        localized("__MSG_appName__", Some(&messages)),
+        "the key matches whatever its case"
+    );
+    assert_eq!(None, localized("__MSG_gone__", Some(&messages)));
+    assert_eq!(None, localized("__MSG_appName__", None));
+}
+
 /// A ZIP of `entries`, each a name and its bytes.
 pub(crate) fn zip_of(entries: &[(&str, &[u8])]) -> Vec<u8> {
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));

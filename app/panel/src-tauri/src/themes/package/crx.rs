@@ -12,7 +12,8 @@ use crate::platform::json_text;
 use crate::themes::package::extension_id;
 use crate::themes::package::protobuf::{self, Field, FieldNumber};
 use crate::themes::package::theme_manifest::{
-    MANIFEST_NAME, ThemeFileResult, invalid, manifest_keys,
+    LOCALES_FOLDER, MANIFEST_NAME, MESSAGES_FILE, ThemeFileResult, invalid, localized,
+    manifest_keys,
 };
 use crate::ui::wording;
 
@@ -121,12 +122,6 @@ pub(crate) fn read_proof(bytes: &[u8]) -> ThemeFileResult<CrxProof> {
     })
 }
 
-const MESSAGE_TOKEN_START: &str = "__MSG_";
-const MESSAGE_TOKEN_END: &str = "__";
-const LOCALES_FOLDER: &str = "_locales";
-const MESSAGES_FILE: &str = "messages.json";
-const MESSAGE_FIELD: &str = "message";
-
 pub(crate) fn zip(bytes: &[u8]) -> ThemeFileResult<&[u8]> {
     bytes
         .get(PREAMBLE_LENGTH + header_length(bytes)?..)
@@ -147,20 +142,13 @@ pub(crate) fn read_zip_version(zip_bytes: &[u8]) -> ThemeFileResult<String> {
 pub(crate) fn read_zip_name(zip_bytes: &[u8]) -> Option<String> {
     let manifest = read_manifest(zip_bytes).ok()?;
     let name = manifest.get(manifest_keys::NAME)?.as_str()?.trim();
-    let token_key = name
-        .strip_prefix(MESSAGE_TOKEN_START)
-        .and_then(|rest| rest.strip_suffix(MESSAGE_TOKEN_END));
-    let resolved = match token_key {
-        Some(key) => localized_message(zip_bytes, &manifest, key)?,
-        None => name.to_owned(),
-    };
-    let trimmed = resolved.trim();
-    (!trimmed.is_empty()).then(|| trimmed.to_owned())
+    let messages = read_default_messages(zip_bytes, &manifest);
+    let shown = localized(name, messages.as_ref())?.trim();
+    (!shown.is_empty()).then(|| shown.to_owned())
 }
 
-/// `key` in the messages.json of the manifest's default locale; keys are not
-/// case sensitive.
-fn localized_message(zip_bytes: &[u8], manifest: &Value, key: &str) -> Option<String> {
+/// The messages.json of the manifest's default locale.
+fn read_default_messages(zip_bytes: &[u8], manifest: &Value) -> Option<Value> {
     let locale = manifest.get(manifest_keys::DEFAULT_LOCALE)?.as_str()?;
     let mut archive = ZipArchive::new(Cursor::new(zip_bytes)).ok()?;
     let mut messages = String::new();
@@ -169,12 +157,7 @@ fn localized_message(zip_bytes: &[u8], manifest: &Value, key: &str) -> Option<St
         .ok()?
         .read_to_string(&mut messages)
         .ok()?;
-    let messages: Value = json_text::parse(&messages).ok()?;
-    let (_, entry) = messages
-        .as_object()?
-        .iter()
-        .find(|(name, _)| name.eq_ignore_ascii_case(key))?;
-    entry.get(MESSAGE_FIELD)?.as_str().map(ToOwned::to_owned)
+    json_text::parse(&messages).ok()
 }
 
 fn read_manifest(zip_bytes: &[u8]) -> ThemeFileResult<Value> {

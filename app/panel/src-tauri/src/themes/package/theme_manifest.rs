@@ -24,6 +24,35 @@ pub(crate) mod manifest_keys {
     pub(crate) const DEFAULT_LOCALE: &str = "default_locale";
 }
 
+/// The manifest's texts in one language: `_locales/<locale>/messages.json`.
+pub(crate) const LOCALES_FOLDER: &str = "_locales";
+pub(crate) const MESSAGES_FILE: &str = "messages.json";
+const MESSAGE_TOKEN_START: &str = "__MSG_";
+const MESSAGE_TOKEN_END: &str = "__";
+const MESSAGE_FIELD: &str = "message";
+
+/// A manifest's text as shown: a message token (`__MSG_key__`) is looked up in
+/// `messages`, None when it is not there; any other text is itself. Keys match
+/// ignoring case, as Chromium does.
+#[must_use]
+pub(crate) fn localized<'text>(
+    text: &'text str,
+    messages: Option<&'text Value>,
+) -> Option<&'text str> {
+    let token_key = text
+        .strip_prefix(MESSAGE_TOKEN_START)
+        .and_then(|rest| rest.strip_suffix(MESSAGE_TOKEN_END));
+    let Some(key) = token_key else {
+        return Some(text);
+    };
+    let key = key.to_lowercase();
+    messages?
+        .as_object()?
+        .iter()
+        .filter(|(name, _)| name.to_lowercase() == key)
+        .find_map(|(_, entry)| entry.get(MESSAGE_FIELD).and_then(Value::as_str))
+}
+
 const MAX_THEME_BYTES: u64 = 64 * 1024 * 1024;
 const MAX_IMAGE_BYTES: u64 = 16 * 1024 * 1024;
 const REVISION_PART: usize = 3;
