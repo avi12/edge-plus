@@ -324,7 +324,7 @@ inline BOOL CALLBACK FindBrowserWindow(HWND hwnd, LPARAM excluded) {
 
 // Subclasses a browser window other than `excluded` and points the channel at
 // it; false when Edge has none open.
-inline bool AdoptBrowserWindow(HWND excluded) {
+inline bool SubclassBrowserWindow(HWND excluded) {
   channel::g_window = nullptr;
   EnumWindows(FindBrowserWindow, ToParameter(excluded));
   HWND hwnd = channel::g_window;
@@ -335,7 +335,16 @@ inline bool AdoptBrowserWindow(HWND excluded) {
   g_originalProcedure = FromParameter<WNDPROC>(
       SetWindowLongPtrW(hwnd, GWLP_WNDPROC, ToParameter(WindowProcedure)));
   Log("[control] subclassed hwnd=%p msg=%u", hwnd, channel::g_message);
-  anim::Install(hwnd);
+  return true;
+}
+
+// Moves into a browser window other than `excluded` and applies the config
+// there; false when Edge has none open.
+inline bool AdoptBrowserWindow(HWND excluded) {
+  if (!SubclassBrowserWindow(excluded)) {
+    return false;
+  }
+  anim::Install(channel::g_window);
   // Read the panel's current config from disk now, so a DLL injected into an
   // open Edge doesn't race the panel's WM_COPYDATA.
   QueueConfigApply();
@@ -352,6 +361,12 @@ inline void Install() {
 // Runs on the unload thread: hand the UI-side teardown to the UI thread and wait
 // for it, then restore the original window procedure.
 inline void Remove() {
+  // Every window closed once with Edge still running, and one was opened since:
+  // it holds what the features did, but the channel never moved into it.
+  const bool isWithoutWindow = channel::g_window == nullptr;
+  if (isWithoutWindow) {
+    SubclassBrowserWindow(nullptr);
+  }
   HWND hwnd = channel::g_window;
   const bool isSubclassed =
       (hwnd != nullptr) && (g_originalProcedure != nullptr);
