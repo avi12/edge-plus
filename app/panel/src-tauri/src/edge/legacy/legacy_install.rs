@@ -48,7 +48,12 @@ fn eject_dll() {
         return;
     }
     for pid in edge_native::pids_with_module(DLL_NAME) {
-        edge_native::free_module(pid, DLL_NAME);
+        let is_gone = edge_native::free_module(pid, DLL_NAME);
+        if !is_gone {
+            panel_log::write(
+                "the pre-rename split DLL could not be freed; it stays until Edge restarts",
+            );
+        }
     }
 }
 

@@ -50,7 +50,10 @@ constexpr DWORD kWaitedEventCount = 2;
 constexpr int kModuleWaitAttempts = 100;
 constexpr DWORD kModuleWaitStepMilliseconds = 50;
 
-constexpr DWORD kScriptDrainTimeoutMilliseconds = 5000;
+// The longest wait for each of the two things Edge can still hold of a DLL that
+// leaves. The panel waits for both (dll_sync.rs).
+// @share UnloadDrainMilliseconds
+constexpr DWORD kDrainTimeoutMilliseconds = 5000;
 
 // Set on a throwaway Edge on the pinned build: find every entry by signature
 // anyway and log the ones found anywhere but where offsets.h says, changing
@@ -131,6 +134,15 @@ constexpr wchar_t kForcePatchLineValue[] = L"patch";
   return true;
 }
 
+// Never unmapped again, so that nothing can run into freed code: the panel frees
+// a leftover it finds in Edge (dll_sync.rs), but not one that is pinned.
+void StayLoaded() {
+  HMODULE self = nullptr;
+  GetModuleHandleExW(
+      GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_PIN,
+      edgeplus::PointerCast<LPCWSTR>(&StayLoaded), &self);
+}
+
 // Close the signal events so the panel sees this DLL as gone (a stale leftover
 // it can free), not as one still running.
 void ReleaseEvents() {
@@ -182,19 +194,24 @@ DWORD WINAPI Init(LPVOID) {
   }
   Log("[unload] signalled; removing hooks");
   hooks::RemoveAll();
-  ReleaseEvents();
   // A script reply Edge still holds, or a detour a thread is still inside,
   // would jump into this DLL once it is gone: wait for them to finish, and
-  // stay loaded (harmlessly) if one never does.
-  if (!edge::WaitForScriptCallbacks(kScriptDrainTimeoutMilliseconds)) {
-    Log("[unload] script replies still pending; staying loaded");
+  // stay loaded (harmlessly) if one never does. The events are closed after
+  // that, since the panel frees a DLL without them.
+  if (!edge::WaitForRunningDetours(kDrainTimeoutMilliseconds)) {
+    Log("[unload] a detour is still running; staying loaded");
+    StayLoaded();
+    ReleaseEvents();
     return 0;
   }
-  if (!edge::WaitForRunningDetours(kScriptDrainTimeoutMilliseconds)) {
-    Log("[unload] a detour is still running; staying loaded");
+  if (!edge::WaitForScriptCallbacks(kDrainTimeoutMilliseconds)) {
+    Log("[unload] script replies still pending; staying loaded");
+    StayLoaded();
+    ReleaseEvents();
     return 0;
   }
   Log("[unload] edgeplus-split detached");
+  ReleaseEvents();
   FreeLibraryAndExitThread(g_self, 0);
 }
 

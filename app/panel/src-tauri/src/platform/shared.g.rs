@@ -43,6 +43,9 @@ pub(crate) const UNLOAD_EVENT: &str = "Local\\edgeplus-split-unload";
 // app/dll/src/dllmain.cpp:40
 pub(crate) const CONFIG_EVENT: &str = "Local\\edgeplus-config-changed";
 
+// app/dll/src/dllmain.cpp:56
+pub(crate) const UNLOAD_DRAIN_MILLISECONDS: u32 = 5000;
+
 // app/dll/src/edge/offsets.h:16
 pub(crate) const EDGE_MODULE: &str = "msedge.dll";
 

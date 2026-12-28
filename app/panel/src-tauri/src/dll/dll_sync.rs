@@ -13,12 +13,17 @@ use crate::dll::{dll_channel, dll_status, payload};
 use crate::edge::edge_watch;
 use crate::edge::legacy::legacy_install;
 use crate::edge::version::{edge_install, edge_support};
-use crate::platform::paths;
+use crate::platform::actions::panel_log;
 use crate::platform::service::poll_thread;
 use crate::platform::settings::{self, Features, Settings};
+use crate::platform::{paths, shared};
 
+/// What a DLL that leaves gives a thread still inside one of its detours, and
+/// then a page that still owes it an answer.
+const DRAIN_TIMEOUT: Duration =
+    Duration::from_millis(1).saturating_mul(2 * shared::UNLOAD_DRAIN_MILLISECONDS);
 /// Also how long `legacy_install` waits for the pre-rename DLL.
-pub(crate) const UNLOAD_TIMEOUT: Duration = Duration::from_secs(4);
+pub(crate) const UNLOAD_TIMEOUT: Duration = Duration::from_secs(4).saturating_add(DRAIN_TIMEOUT);
 const LOAD_TIMEOUT: Duration = Duration::from_secs(3);
 pub(crate) const POLL_INTERVAL: Duration = Duration::from_millis(100);
 
@@ -53,9 +58,7 @@ fn apply_to(settings: &Settings, reach: Reach, holders: &[u32]) {
     // The unload event exists exactly while a live DLL does; a module still
     // mapped without it is a stale leftover that would swallow the injection.
     if !dll_channel::is_loaded() {
-        for pid in edge_native::pids_with_module(paths::SPLIT_DLL_NAME) {
-            edge_native::free_module(pid, paths::SPLIT_DLL_NAME);
-        }
+        free_leftovers();
     }
     // After the stale copy is freed: a mapped DLL holds its file open, so the
     // fresh one cannot be written over it until then.
@@ -70,6 +73,19 @@ fn apply_to(settings: &Settings, reach: Reach, holders: &[u32]) {
         let _ = edge_native::inject_into(&missing, &paths::split_dll());
     }
     dll_channel::signal_config_changed();
+}
+
+/// One that Edge still holds something of has pinned itself (dllmain.cpp): it
+/// stays, and no other copy can go into that process.
+fn free_leftovers() {
+    for pid in edge_native::pids_with_module(paths::SPLIT_DLL_NAME) {
+        let is_gone = edge_native::free_module(pid, paths::SPLIT_DLL_NAME);
+        if !is_gone {
+            panel_log::write(
+                "the split DLL could not leave Edge; it stays, switched off, until Edge restarts",
+            );
+        }
+    }
 }
 
 /// A loaded DLL that is not this build's is ejected so the fresh one goes in:

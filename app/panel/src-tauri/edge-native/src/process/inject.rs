@@ -58,19 +58,22 @@ pub fn inject_into(pids: &[u32], dll: &Path) -> usize {
 /// A DLL that unloaded itself but was re-injected meanwhile keeps an extra
 /// reference: hooks gone, unload event closed, yet still mapped, so
 /// `LoadLibrary` would only bump the count and never run `DllMain` again.
-/// `FreeLibrary` is called (up to 16 times) until the module is gone.
-pub fn free_module(pid: u32, module: &str) {
+/// `FreeLibrary` is called (up to 16 times) until the module is gone. Returns
+/// whether it is: a DLL that pinned itself stays until the process ends.
+#[must_use]
+pub fn free_module(pid: u32, module: &str) -> bool {
     for _ in 0..MAX_REFERENCES {
         let Some(base) = module_base(pid, module) else {
-            return;
+            return true;
         };
         let Some(process) = open_process(pid, THREAD_ACCESS) else {
-            return;
+            return false;
         };
         if !run_remote_thread(&process, RemoteFunction::FreeLibrary, base as *const c_void) {
-            return;
+            return false;
         }
     }
+    module_base(pid, module).is_none()
 }
 
 fn inject_one(pid: u32, wide_path: &[u16]) -> bool {
