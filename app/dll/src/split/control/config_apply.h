@@ -12,7 +12,6 @@
 #include "edge/api/binding.h"
 #include "edge/api/window/browser.h"
 #include "edge/resolve/availability.h"
-#include "edge/offsets.h"
 #include "find/find.h"
 #include "layout/state.h"
 #include "permissions/protocol_handlers.h"
@@ -24,54 +23,25 @@
 #include "theme/follow/theme_follow.h"
 #include "theme/reading/reading_mode.h"
 #include "theme/remix/pages/remix_skin_mode.h"
-#include "theme/remix/remix_darkmode.h"
 #include "theme/remix/remix_mode.h"
 #include "theme/theme.h"
 #include "voices/edge/online_voices.h"
-#include "voices/edge/voice_detours.h"
 
 namespace edgeplus::control {
 
-// Turn the split's hooks on or off without disturbing the window subclass that
-// theming also rides. Disabling them leaves the menus and layout stock; the
-// byte-patch safety fixes stay (they are inert without a grown split).
+// Turn the split's hooks on or off, and no other feature's, without disturbing
+// the window subclass that theming also rides. Disabling them leaves the menus
+// and layout stock; the byte-patch safety fixes stay (they are inert without a
+// grown split). Queued, so Edge's threads are frozen once for all of them.
 inline void SetSplitHooksEnabled(bool isEnabled) {
-  if (isEnabled) {
-    MH_EnableHook(MH_ALL_HOOKS);
-  } else {
-    MH_DisableHook(MH_ALL_HOOKS);
-    // MH_ALL_HOOKS also turned off the hooks that are not the split's: theming's
-    // (the theme garbage-collector suppressor keeps both assigned themes
-    // installed for live switching) and those of features with their own switch.
-    edge::EnableHookAt(edge155::rva::ThemeService_RemoveUnusedThemes);
-    edge::EnableHookAt(edge155::rva::ThemeService_OnThemeBuiltFromExtension);
-    edge::EnableHookAt(edge155::rva::ThemeService_UseDefaultTheme);
-    edge::EnableHookAt(edge155::rva::BrowserThemePack_GetColor);
-    edge::EnableHookAt(edge155::rva::ColorProvider_GetColor);
-    edge::EnableHookAt(edge155::rva::EdgeTab_UpdateForegroundColors);
-    // The Cyberpunk skin's tab outline: its own switch, not the split's.
-    edge::EnableHookAt(edge155::rva::EdgeTabStyleViews_GetPath);
-    edge::EnableHookAt(edge155::rva::SkPath_arcTo);
-    edge::EnableHookAt(edge155::rva::SkRRect_setRectXY);
-    edge::EnableHookAt(edge155::rva::EdgeTabStyleViews_IsLeftSplitTab);
-    edge::EnableHookAt(edge155::rva::EdgeTabStyleViews_IsRightSplitTab);
-    edge::EnableHookAt(edge155::rva::Canvas_DrawRoundRect);
-    // Its tab frames (tab_frame.h).
-    edge::EnableHookAt(edge155::rva::EdgeTabStyleViews_PaintBackgroundStroke);
-    edge::EnableHookAt(edge155::rva::TabStrip_GetStrokeThickness);
-    // Its title font (tab_font.h).
-    edge::EnableHookAt(edge155::rva::EdgeTabStyleViews_PaintTab);
-    // Its omnibox frame (omnibox_frame.h).
-    edge::EnableHookAt(
-        edge155::rva::LocationBarView_EdgeCreateRoundRectBackground);
-    protocol_handlers::EnableHooks();
-    remote_debugging::EnableHooks();
-    voices::EnableHooks();
-    find::EnableAll();
-    theme_follow::EnableAll();
-    remix_darkmode::EnableAll();
-    live_preview::EnableAll();
+  for (void* const target : edge::g_splitHookTargets) {
+    if (isEnabled) {
+      MH_QueueEnableHook(target);
+    } else {
+      MH_QueueDisableHook(target);
+    }
   }
+  MH_ApplyQueued();
 }
 
 inline void ApplySplitConfig(HWND hwnd, const config::Wire& wire) {

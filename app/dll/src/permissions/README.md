@@ -2,8 +2,7 @@
 
 Edge permission prompts that Edge+ changes, each behind its own panel switch.
 The detours stay installed and pass straight through while a switch is off;
-`split/control/config_apply.h` applies the config and re-enables these hooks
-after it disables the split's.
+`split/control/config_apply.h` applies the config.
 
 - `protocol_handlers.h` — a site's `registerProtocolHandler` request is only
   blocked when the user says so (docs/re/protocol-handlers.md)
@@ -11,9 +10,9 @@ after it disables the split's.
 - `debugging_button.h` — that button: a Win32 popup the dialog owns
 - `debugging_session.h` — the session lasts until the last browser window closes
 
-Where to add a new prompt: one header here with its detours, `ApplyConfig`,
-`EnableHooks` and `Remove`; its RVAs in `edge/offsets.h`, its Edge calls in
-`edge/api/`.
+Where to add a new prompt: one header here with its detours, `ApplyConfig` and
+`Remove`; its hooks in `edge/hooks.h`, its RVAs in `edge/offsets.h`, its Edge
+calls in `edge/api/`.
 
 Invariants: `Remove` runs before unload on the UI thread, so no vtable slot,
 subclass or window class is left pointing into a freed DLL. The remote

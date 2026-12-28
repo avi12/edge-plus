@@ -48,7 +48,8 @@ inline constexpr std::array<uint8_t, 6> kNopedCheckJump = {
 
 // A hook belongs to the feature it serves (`edge-re new-signature-table`
 // reads the tag, so the hooked entry stands that feature down when it is
-// missing); a feature this build stood down gets none of its hooks.
+// missing); a feature this build stood down gets none of its hooks. The split's
+// are recorded for its switch.
 // A detour whose signature is not its original's does not compile.
 template <class Function>
 inline bool Install(edge155::signatures::Feature feature, uintptr_t rva,
@@ -68,6 +69,10 @@ inline bool Install(edge155::signatures::Feature feature, uintptr_t rva,
   if (!isHooked) {
     Log("[err] hook %s failed", name);
     return false;
+  }
+  const bool isSplitHook = feature == edge155::signatures::Feature::kSplit;
+  if (isSplitHook) {
+    edge::g_splitHookTargets.push_back(target);
   }
   Log("[ok] hooked %s", name);
   return true;

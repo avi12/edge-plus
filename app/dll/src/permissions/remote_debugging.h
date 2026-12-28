@@ -17,7 +17,6 @@
 #include "core/address.h"
 #include "core/shared/config.h"
 #include "core/log.h"
-#include "edge/api/binding.h"
 #include "edge/api/window/debugging_prompt.h"
 #include "permissions/debugging_button.h"
 #include "permissions/debugging_session.h"
@@ -200,15 +199,6 @@ inline void Remove() {
   }
   debugging_session::End();
   debugging_button::Unregister();
-}
-
-// The detours stay installed (hooks.h). Not split hooks: config_apply.h
-// re-enables them after it disables the split's.
-inline void EnableHooks() {
-  edge::EnableHookAt(
-      edge155::rva::ChromeDevToolsManagerDelegate_AcceptDebugging);
-  edge::EnableHookAt(edge155::rva::DebuggingPrompt_Constructor);
-  edge::EnableHookAt(edge155::rva::DebuggingPrompt_Answer);
 }
 
 }  // namespace edgeplus::remote_debugging

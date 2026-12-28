@@ -12,6 +12,7 @@
 #include <cstring>
 #include <span>
 #include <type_traits>
+#include <vector>
 #include "core/address.h"
 #include "MinHook.h"
 #include "core/log.h"
@@ -95,13 +96,16 @@ inline HookSite HookAt(uintptr_t pinnedRva, Function* detour,
   return {pinnedRva, PointerCast<void*>(detour), PointerCast<void**>(original)};
 }
 
-// Switches every hook of the set on (again after the split's MH_ALL_HOOKS
-// turned them off); true when all of them are on.
+// Every function hooked for the split (hooks.h Install), as MinHook knows it:
+// the split's switch turns these off and no other feature's
+// (split/control/config_apply.h).
+inline constinit std::vector<void*> g_splitHookTargets;
+
+// Switches every hook of the set on; true when all of them are on.
 inline bool EnableHooks(std::span<const HookSite> sites) {
   bool isEveryHookOn = true;
   for (const HookSite& site : sites) {
-    const MH_STATUS status = EnableHookAt(site.rva);
-    const bool isHookOn = status == MH_OK || status == MH_ERROR_ENABLED;
+    const bool isHookOn = EnableHookAt(site.rva) == MH_OK;
     isEveryHookOn = isEveryHookOn && isHookOn;
   }
   return isEveryHookOn;

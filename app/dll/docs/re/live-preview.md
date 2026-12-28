@@ -43,9 +43,9 @@ more track whether a card is on screen so the capturer is held only then.
 | `TabHoverCardController::OnCardClosing` `0xa62c3e0` | `void(this)` | the card's definitive teardown → `g_isCardOpen = false`; Edge's next `StopCapture` then winds the capturer down normally |
 
 Gated on the panel switch `live_preview::g_isActive` (config wire
-`livePreviewActive`). Like `theme_follow` it rides its own switch, not the split,
-so `control/config_apply.h` re-enables it in `SetSplitHooksEnabled(false)`. None of the three
-functions is identical-code-folded.
+`livePreviewActive`). Like `theme_follow` it rides its own switch, not the split's,
+whose `SetSplitHooksEnabled` leaves these hooks on. None of the three functions is
+identical-code-folded.
 
 ## Notes / risks
 

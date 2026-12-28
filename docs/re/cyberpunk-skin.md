@@ -353,7 +353,3 @@ unit-tested), hover, a split group's tabs, RTL.
 - **Section-label amber / red accent stub**: no candidate in the browser chrome
   the skin touches (the vertical list has no section labels on this build);
   left out.
-- `control/config_apply.h` `SetSplitHooksEnabled(false)` re-enables the skin's outline hooks
-  by name but not `SkRRect::setRectXY`, `IsLeftSplitTab` and `IsRightSplitTab`
-  (found while testing, not changed here): with the split switched off, the
-  vertical tab's cut may not show.

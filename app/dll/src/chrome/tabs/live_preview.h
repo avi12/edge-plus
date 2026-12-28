@@ -105,10 +105,6 @@ inline std::array<edge::HookSite, 4> HookSites() {
   };
 }
 
-inline bool EnableAll() {
-  return edge::EnableHooks(HookSites());
-}
-
 inline bool Install() {
   return edge::InstallHooks(HookSites(), "live-preview");
 }

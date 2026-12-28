@@ -251,12 +251,6 @@ inline std::array<edge::HookSite, 1> HookSites() {
       h_execute_isolated, &o_execute_isolated)};
 }
 
-// Its hook back on after the split's MH_ALL_HOOKS turned every hook off
-// (config_apply.h, with the split switched off).
-inline void EnableAll() {
-  edge::EnableHooks(HookSites());
-}
-
 inline bool Install() {
   return edge::InstallHooks(HookSites(), "remix-darkmode");
 }

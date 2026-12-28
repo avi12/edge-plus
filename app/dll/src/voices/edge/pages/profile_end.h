@@ -45,13 +45,4 @@ inline void InstallProfileEnd() {
   }
 }
 
-inline void EnableProfileEnd() {
-  using edge155::signatures::Feature;
-  const bool isNeeded = availability::IsAvailable(Feature::kClaudeVoices) ||
-                        availability::IsAvailable(Feature::kChatgptVoices);
-  if (isNeeded) {
-    edge::EnableHooks(ProfileEndSites());
-  }
-}
-
 }  // namespace edgeplus::voices::service_pages

@@ -14,9 +14,7 @@
 #include <cstdint>
 #include <vector>
 #include "core/address.h"
-#include "MinHook.h"
 #include "core/shared/config.h"
-#include "edge/api/binding.h"
 #include "edge/api/window/protocol_registry.h"
 #include "core/log.h"
 
@@ -115,14 +113,6 @@ inline void SetActive(bool isActive) {
     edge::RestoreRphDoneSlot();
   }
   Log("[handlers] %s", isActive ? "on" : "off");
-}
-
-// The two detours are not split hooks: config_apply.h re-enables them after it
-// disables the split's.
-inline void EnableHooks() {
-  edge::EnableHookAt(edge155::rva::ContentSettingRPHBubbleModel_CommitChanges);
-  edge::EnableHookAt(
-      edge155::rva::RegisterProtocolHandlerPermissionRequest_PermissionDecided);
 }
 
 // Whether this config turns the feature on: config_apply.h then lifts every

@@ -70,11 +70,4 @@ inline void InstallProviderBoxes() {
   }
 }
 
-inline void EnableProviderBoxes() {
-  if (availability::IsAvailable(
-          edge155::signatures::Feature::kVoiceProviders)) {
-    edge::EnableHooks(BoxHookSites());
-  }
-}
-
 }  // namespace edgeplus::voices

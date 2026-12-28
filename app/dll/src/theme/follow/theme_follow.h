@@ -167,10 +167,6 @@ inline std::array<edge::HookSite, 3> HookSites() {
   };
 }
 
-inline bool EnableAll() {
-  return edge::EnableHooks(HookSites());
-}
-
 inline bool Install() {
   return edge::InstallHooks(HookSites(), "theme-follow");
 }

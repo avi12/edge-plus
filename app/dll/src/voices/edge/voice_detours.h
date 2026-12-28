@@ -125,7 +125,8 @@ inline std::array<edge::HookSite, kHookCount> HookSites() {
 }
 
 // Every hook or no voice: a script that marks texts without the hooks that take
-// them would have Microsoft read what one of ours was picked for.
+// them would have Microsoft read what one of ours was picked for. They stay on
+// with the voices switched off, to refuse a text a reader marked just before.
 inline void Install() {
   const bool isInstalled = edge::InstallHooks(HookSites(), "read aloud voices");
   if (!isInstalled) {
@@ -137,15 +138,6 @@ inline void Install() {
   }
   service_pages::InstallProfileEnd();
   InstallProviderBoxes();
-}
-
-// The hooks stay on with both switches off, to refuse a text a reader marked just
-// before. Not split hooks: config_apply.h switches them back on after it
-// disables the split's.
-inline void EnableHooks() {
-  edge::EnableHooks(HookSites());
-  service_pages::EnableProfileEnd();
-  EnableProviderBoxes();
 }
 
 }  // namespace edgeplus::voices

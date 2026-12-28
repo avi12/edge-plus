@@ -27,6 +27,7 @@
 
 namespace edgeplus::find {
 
+// With the find switched off they pass through.
 inline std::array<edge::HookSite, 8> HookSites() {
   return {
       edge::HookAt(edge155::rva::FindBarView_Find, h_find, &o_find),
@@ -47,12 +48,6 @@ inline std::array<edge::HookSite, 8> HookSites() {
               FindInPageOptionToggleView_EdgeOnActiveWebContentsChanged,
           h_active_contents_changed, &o_active_contents_changed),
   };
-}
-
-// Re-enabled after the split's MH_ALL_HOOKS turns everything off; with the find
-// switched off they pass through.
-inline bool EnableAll() {
-  return edge::EnableHooks(HookSites());
 }
 
 inline bool Install() {
