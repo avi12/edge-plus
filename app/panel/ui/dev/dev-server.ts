@@ -4,6 +4,7 @@ import path from "node:path";
 import { createInterface } from "node:readline";
 
 import { type BuildResult, type CoreProcess, createCoreRunner } from "./core-runner.ts";
+import { sandboxEnvironment } from "./sandbox.ts";
 import { createWindowSupervisor, pipeNameOf, servePipe, spawnWindowProcess } from "./window-supervisor.ts";
 
 // The panel's dev server: the window stays up and the side that drives it
@@ -46,7 +47,6 @@ const NODE_FLAGS = ["--disable-warning=ExperimentalWarning"];
 const BUILT_CORE = path.join(CORE_ROOT, "target", "debug", "edgeplus.exe");
 const CORE_COPIES_ROOT = path.join(APP_ROOT, ".verify", "dev-core");
 const SANDBOX_DATA = path.join(APP_ROOT, ".verify", "dev-data");
-const EDGE_APP_PATHS_KEY = String.raw`HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths\msedge.exe`;
 const CORE_PROCESS_NAME = "edgeplus.exe";
 const CORE_SOURCE_FOLDERS = [path.join(CORE_ROOT, "src"), path.join(CORE_ROOT, "edge-native")];
 const CORE_SOURCE_PATTERN = /\.(rs|toml)$/;
@@ -127,23 +127,10 @@ function buildCore() {
   });
 }
 
-/** Where the sandboxed core keeps its data, and the Edge folder it reads a version from. */
-function sandboxEnvironment() {
+/** The sandbox of `--sandbox`, whose data stays from one run to the next. */
+function devSandbox() {
   mkdirSync(SANDBOX_DATA, { recursive: true });
-  return {
-    LOCALAPPDATA: SANDBOX_DATA,
-    EDGEPLUS_SIMULATE_EDGE_DIR: installedEdgeFolder()
-  };
-}
-
-function installedEdgeFolder() {
-  const listing = execFileSync("reg", ["query", EDGE_APP_PATHS_KEY, "/ve"], { encoding: "utf8" });
-  const match = /REG_SZ\s+(.+\.exe)\s*$/imu.exec(listing);
-  if (match === null) {
-    throw new Error("Edge is not installed: the sandboxed core reads its version from the install folder");
-  }
-
-  return path.dirname(match[1].trim());
+  return sandboxEnvironment(SANDBOX_DATA);
 }
 
 function startCore(pipeName: string) {
@@ -155,7 +142,7 @@ function startCore(pipeName: string) {
     stdio: ["ignore", "pipe", "pipe"],
     env: {
       ...process.env,
-      ...(IS_LIVE ? {} : sandboxEnvironment()),
+      ...(IS_LIVE ? {} : devSandbox()),
       [CORE_ENVIRONMENT_VARIABLE]: JSON.stringify([process.execPath, ...NODE_FLAGS, RELAY_ENTRY, pipeName])
     },
     windowsHide: true

@@ -11,7 +11,8 @@ it by hand).
 - `own-request.ts`: the id-0 frame a process sends on its own, and the from-source check
 - `zod-guard.ts`: a type guard from a zod schema, for objects used in place
 - `tray/`: the notification-area icon, a process of its own (`tray.ts`; `run-tray.ts` from source)
-- `dev/`: `winui dev` only: keeps the window up while the core rebuilds (`dev-server.ts`), hot module loading, the accessibility audit
+- `dev/`: `winui dev` only: keeps the window up while the core rebuilds (`dev-server.ts`), hot module loading, the accessibility audit;
+  `sandbox.ts`, the environment that keeps a core away from the real Edge, serves the tests too
 - `window/worker.ts`: the UI thread; runs `host/run-session.ts` bundled, or `dev/hot-window.ts` from source
 - `window/host/`: the session with the core (`session.ts`, `core-link.ts`) and `panel.svelte.ts`, the page's own state and actions
 - `window/Shell.svelte`: the window and its title bar; `page/`: the scrolling page, its sections, notices and footer
