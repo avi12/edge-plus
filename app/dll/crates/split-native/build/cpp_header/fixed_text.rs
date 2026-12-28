@@ -27,12 +27,6 @@ pub(super) const SERVICE_NAMES_OPENING: &str = r"// What a voice's name starts w
   switch (service) {
 ";
 
-pub(super) const SERVICE_NAMES_END: &str = "  }
-  return \"\";
-}
-
-";
-
 pub(super) const MARK_PREFIXES_OPENING: &str =
     "// What stands in front of a voice's id in the mark of a text, so that an id of one
 // service never names a voice of another.
@@ -45,7 +39,22 @@ pub(super) const SITE_COMMENT: &str = "
 // apply.
 ";
 
-pub(super) const SITE_TYPES_END: &str = "
+pub(super) const SITE_ORIGINS_OPENING: &str =
+    "// Where a page of the site is from, as location.origin says.
+[[nodiscard]] constexpr std::string_view SiteOrigin(Site site) {
+  switch (site) {
+";
+
+pub(super) const SITE_PAGES_OPENING: &str =
+    "// The page of the site that is opened: a small text file, not its app.
+[[nodiscard]] constexpr std::string_view SitePageAddress(Site site) {
+  switch (site) {
+";
+
+pub(super) const SITE_OF_SERVICE_OPENING: &str =
+    "// The site whose page a service is asked through: Google's only for its list of voices.
+[[nodiscard]] constexpr Site SiteOf(Service service) {
+  switch (service) {
 ";
 
 pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider" list of Read Aloud's voice box: how much higher it makes the box, in
@@ -53,8 +62,8 @@ pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider" list of Read 
 // the names of the services that are switched on.
 "#;
 
-pub(super) const PAGE_NEED_COMMENT: &str = "
-// Which page of a service's site will do for a script: a hidden one is opened when there
+pub(super) const PAGE_NEED_COMMENT: &str =
+    "// Which page of a service's site will do for a script: a hidden one is opened when there
 // is none, or only the one the scripts before it ran in will do.
 ";
 

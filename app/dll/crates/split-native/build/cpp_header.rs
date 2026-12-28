@@ -1,7 +1,7 @@
 //! Writes the C++ side of the boundary: the values and functions `src/boundary` shares with the
 //! DLL's C++, so that they are listed once.
 
-use std::fmt::{Debug, Write};
+use std::fmt::Debug;
 use std::io;
 use std::mem::offset_of;
 
@@ -16,8 +16,9 @@ use split_core::voice_providers::{BOX_GROWTH, PICKER_SCRIPT, box_literal};
 mod fixed_text;
 use fixed_text::{
     FUNCTIONS, MARK_PREFIXES_OPENING, OPENING, PAGE_NEED_COMMENT, PROVIDER_BOX_COMMENT,
-    SCRIPT_OUTCOME_COMMENT, SCRIPT_TYPES, SERVICE_NAMES_END, SERVICE_NAMES_OPENING, SITE_COMMENT,
-    SITE_TYPES_END, SPEAKER_CALLBACKS, SPEAKER_TYPES, VOICES_FILES_OPENING,
+    SCRIPT_OUTCOME_COMMENT, SCRIPT_TYPES, SERVICE_NAMES_OPENING, SITE_COMMENT,
+    SITE_OF_SERVICE_OPENING, SITE_ORIGINS_OPENING, SITE_PAGES_OPENING, SPEAKER_CALLBACKS,
+    SPEAKER_TYPES, VOICES_FILES_OPENING,
 };
 
 /// The header's text.
@@ -27,9 +28,29 @@ use fixed_text::{
 pub(crate) fn header() -> io::Result<String> {
     let mut header = OPENING.to_owned();
     header += &enumeration("Service", &named(Service::ALL, |service| service as i32));
-    header += &service_names();
-    header += &mark_prefixes();
-    header += &voices_files();
+    header += "// In the order their voices are listed.\n";
+    header += &list_of("kServices", "Service", Service::ALL);
+    header += &text_function(
+        SERVICE_NAMES_OPENING,
+        "Service",
+        Service::ALL,
+        Service::name,
+    );
+    header += &text_function(
+        MARK_PREFIXES_OPENING,
+        "Service",
+        Service::ALL,
+        Service::mark_prefix,
+    );
+    let voices_file =
+        |service: Service| format!("L\"{}\"", service.voices_file_name().unwrap_or_default());
+    header += &switch_function(
+        VOICES_FILES_OPENING,
+        "Service",
+        Service::ALL,
+        voices_file,
+        "L\"\"",
+    );
     header += &provider_box()?;
     header += &enumeration(
         "SpeechEvent",
@@ -41,15 +62,18 @@ pub(crate) fn header() -> io::Result<String> {
         "Site",
         &[none.as_slice(), &named(Site::ALL, |site| site as i32)].concat(),
     );
-    // Writing to a string can't fail.
-    let _written = write!(
-        header,
-        "\n// clang-format off: a list a line.\n\
-         inline constexpr std::array kSites = {{{}}};\n// clang-format on\n",
-        Site::ALL.map(|site| format!("Site::k{site:?}")).join(", ")
+    header.push('\n');
+    header += &list_of("kSites", "Site", Site::ALL);
+    header += &text_function(SITE_ORIGINS_OPENING, "Site", Site::ALL, Site::origin);
+    header += &text_function(SITE_PAGES_OPENING, "Site", Site::ALL, Site::page_address);
+    let site_of = |service: Service| format!("Site::k{:?}", service.site());
+    header += &switch_function(
+        SITE_OF_SERVICE_OPENING,
+        "Service",
+        Service::ALL,
+        site_of,
+        "Site::kNone",
     );
-    header += SITE_TYPES_END;
-    header += &site_addresses();
     header += PAGE_NEED_COMMENT;
     header += &enumeration("PageNeed", &named(PageNeed::ALL, |need| need as i32));
     header += SCRIPT_OUTCOME_COMMENT;
@@ -65,83 +89,49 @@ pub(crate) fn header() -> io::Result<String> {
     Ok(header)
 }
 
-fn service_names() -> String {
-    let cases = Service::ALL.map(|service| {
-        format!(
-            "    case Service::k{service:?}:\n      return \"{}\";\n",
-            service.name()
-        )
-    });
-    let services = Service::ALL.map(|service| format!("Service::k{service:?}"));
+/// Every value of the enum `kind`, as the C++ array `name`.
+fn list_of<Value: Debug, const COUNT: usize>(
+    name: &str,
+    kind: &str,
+    values: [Value; COUNT],
+) -> String {
     format!(
-        "// In the order their voices are listed.\n\
-         // clang-format off: a list a line.\n\
-         inline constexpr std::array kServices = {{{}}};\n\
-         // clang-format on\n\n\
-         {SERVICE_NAMES_OPENING}{}{SERVICE_NAMES_END}",
-        services.join(", "),
-        cases.concat()
+        "// clang-format off: a list a line.\n\
+         inline constexpr std::array {name} = {{{}}};\n\
+         // clang-format on\n\n",
+        values.map(|value| format!("{kind}::k{value:?}")).join(", ")
     )
 }
 
-/// What a marked text carries in front of the voice's id.
-fn mark_prefixes() -> String {
-    let cases = Service::ALL.map(|service| {
-        format!(
-            "    case Service::k{service:?}:\n      return \"{}\";\n",
-            service.mark_prefix()
-        )
-    });
-    format!(
-        "{MARK_PREFIXES_OPENING}{}{SERVICE_NAMES_END}",
-        cases.concat()
-    )
+/// The function `opening` starts, which gives a text for each value of the enum `kind`.
+fn text_function<Value: Copy + Debug, const COUNT: usize>(
+    opening: &str,
+    kind: &str,
+    values: [Value; COUNT],
+    text: impl Fn(Value) -> &'static str,
+) -> String {
+    let literal = |value| format!("\"{}\"", text(value));
+    switch_function(opening, kind, values, literal, "\"\"")
 }
 
-/// Which file keeps the voices a service said it has.
-fn voices_files() -> String {
-    let cases = Service::ALL.map(|service| {
+/// The function `opening` starts, up to its `switch`: for each value of the enum `kind` it returns the
+/// C++ expression `returned` gives, and else `fallback`.
+fn switch_function<Value: Copy + Debug, const COUNT: usize>(
+    opening: &str,
+    kind: &str,
+    values: [Value; COUNT],
+    returned: impl Fn(Value) -> String,
+    fallback: &str,
+) -> String {
+    let cases = values.map(|value| {
         format!(
-            "    case Service::k{service:?}:\n      return L\"{}\";\n",
-            service.voices_file_name().unwrap_or_default()
+            "    case {kind}::k{value:?}:\n      return {};\n",
+            returned(value)
         )
     });
     format!(
-        "{VOICES_FILES_OPENING}{}  }}\n  return L\"\";\n}}\n\n",
+        "{opening}{}  }}\n  return {fallback};\n}}\n\n",
         cases.concat()
-    )
-}
-
-/// Where each site's pages are from and which of them is opened.
-fn site_addresses() -> String {
-    let origins = Site::ALL.map(|site| {
-        format!(
-            "    case Site::k{site:?}:\n      return \"{}\";\n",
-            site.origin()
-        )
-    });
-    let addresses = Site::ALL.map(|site| {
-        format!(
-            "    case Site::k{site:?}:\n      return \"{}\";\n",
-            site.page_address()
-        )
-    });
-    let sites = Service::ALL.map(|service| {
-        format!(
-            "    case Service::k{service:?}:\n      return Site::k{:?};\n",
-            service.site()
-        )
-    });
-    format!(
-        "// Where a page of the site is from, as location.origin says.\n\
-         [[nodiscard]] constexpr std::string_view SiteOrigin(Site site) {{\n  switch (site) {{\n{}{SERVICE_NAMES_END}\
-         // The page of the site that is opened: a small text file, not its app.\n\
-         [[nodiscard]] constexpr std::string_view SitePageAddress(Site site) {{\n  switch (site) {{\n{}{SERVICE_NAMES_END}\
-         // The site whose page a service is asked through: Google's only for its list of voices.\n\
-         [[nodiscard]] constexpr Site SiteOf(Service service) {{\n  switch (service) {{\n{}  }}\n  return Site::kNone;\n}}\n",
-        origins.concat(),
-        addresses.concat(),
-        sites.concat()
     )
 }
 
