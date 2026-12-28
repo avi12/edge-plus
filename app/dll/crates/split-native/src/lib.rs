@@ -3,6 +3,7 @@
 pub mod audio;
 pub mod boundary;
 mod event;
+mod foreign_memory;
 pub mod google;
 pub mod log;
 pub mod online_voices;

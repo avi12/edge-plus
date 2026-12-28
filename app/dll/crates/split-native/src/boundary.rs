@@ -7,7 +7,6 @@ use std::ffi::{OsString, c_void};
 use std::os::windows::ffi::OsStringExt;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
-use std::slice;
 use std::sync::Arc;
 
 use split_core::online_voices::{OnlineVoice, Service};
@@ -19,6 +18,7 @@ use split_core::speech::utterance::{
 };
 use split_core::voice_lists::standing_table;
 
+use crate::foreign_memory::copy_foreign;
 use crate::log::{self, LogCallback};
 use crate::online_voices::OnlineBackend;
 use crate::service_page::page_bridge::{PageBridge, SitePages};
@@ -127,7 +127,7 @@ pub unsafe extern "C" fn split_speaker_speak(
         speaker.speaker.speak(Utterance {
             id: UtteranceId(utterance.utterance),
             // SAFETY: the caller vouches for the text and its length.
-            text: unsafe { copy_text(utterance) },
+            text: unsafe { copy_foreign(utterance.text, utterance.text_length) },
             voice,
             settings: PlaybackSettings {
                 rate: utterance.rate,
@@ -148,9 +148,8 @@ pub unsafe extern "C" fn split_speaker_preload(speaker: &SpeakerHandle, utteranc
     caught("preloading", || {
         if let Some(voice) = voice_of(utterance) {
             // SAFETY: the caller vouches for the text and its length.
-            speaker
-                .speaker
-                .preload(unsafe { copy_text(utterance) }, voice);
+            let text = unsafe { copy_foreign(utterance.text, utterance.text_length) };
+            speaker.speaker.preload(text, voice);
         }
     });
 }
@@ -346,28 +345,16 @@ fn service_numbered(number: i32) -> Option<Service> {
 fn voice_of(utterance: &UtteranceView) -> Option<OnlineVoice> {
     let service = service_numbered(utterance.service)?;
     // SAFETY: C++ vouched for the text and its length when it made the view.
-    let id = unsafe { copy_bytes(utterance.voice, utterance.voice_length) };
+    let id = unsafe { copy_foreign(utterance.voice, utterance.voice_length) };
     OnlineVoice::named(service, str::from_utf8(&id).ok()?, utterance.profile)
-}
-
-/// # Safety
-/// `bytes` must be null or hold `length` bytes.
-unsafe fn copy_bytes(bytes: *const u8, length: usize) -> Vec<u8> {
-    if bytes.is_null() {
-        return Vec::new();
-    }
-    // SAFETY: the caller vouches for it.
-    unsafe { slice::from_raw_parts(bytes, length) }.to_vec()
 }
 
 /// # Safety
 /// `units` must be null or hold `length` UTF-16 units.
 unsafe fn copy_wide(units: *const u16, length: usize) -> OsString {
-    if units.is_null() {
-        return OsString::new();
-    }
     // SAFETY: the caller vouches for it.
-    OsString::from_wide(unsafe { slice::from_raw_parts(units, length) })
+    let units = unsafe { copy_foreign(units, length) };
+    OsString::from_wide(&units)
 }
 
 /// # Safety
@@ -377,22 +364,13 @@ unsafe fn copy_path(path: *const u16, length: usize) -> PathBuf {
     PathBuf::from(unsafe { copy_wide(path, length) })
 }
 
-/// # Safety
-/// `utterance` must hold a text of its length.
-unsafe fn copy_text(utterance: &UtteranceView) -> Vec<u16> {
-    if utterance.text.is_null() {
-        return Vec::new();
-    }
-    // SAFETY: the caller vouches for it.
-    unsafe { slice::from_raw_parts(utterance.text, utterance.text_length) }.to_vec()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use split_core::service_page::script_request::ScriptRequest;
     use std::os::windows::ffi::OsStrExt;
     use std::ptr::{null, null_mut};
+    use std::slice;
 
     const PROFILE: ProfileId = ProfileId(7);
 

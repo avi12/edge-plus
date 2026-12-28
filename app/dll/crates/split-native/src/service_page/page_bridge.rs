@@ -3,9 +3,9 @@
 
 use std::collections::HashMap;
 use std::ffi::c_void;
+use std::fmt;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, mpsc};
-use std::{fmt, slice};
 
 use split_core::service_page::page::{ScriptFailure, ServicePage, ServicePages};
 use split_core::service_page::script_request::{
@@ -13,6 +13,8 @@ use split_core::service_page::script_request::{
 };
 use split_core::speech::speaker_parts::AskPage;
 use split_core::stop::StopToken;
+
+use crate::foreign_memory::copy_foreign;
 
 type Answer = Result<String, ScriptFailure>;
 
@@ -58,7 +60,7 @@ impl PageBridge {
             return;
         };
         // SAFETY: the caller vouches for the text and its length.
-        let text = unsafe { copy_bytes(answer.text, answer.text_length) };
+        let text = unsafe { copy_foreign(answer.text, answer.text_length) };
         // Who asked may have left since.
         let _sent = waiting.send(read_answer(answer.outcome, text));
     }
@@ -187,16 +189,6 @@ fn read_answer(outcome: i32, text: Vec<u8>) -> Answer {
     }
 }
 
-/// # Safety
-/// `text` must be null or hold `length` bytes.
-unsafe fn copy_bytes(text: *const u8, length: usize) -> Vec<u8> {
-    if text.is_null() {
-        return Vec::new();
-    }
-    // SAFETY: the caller vouches for it.
-    unsafe { slice::from_raw_parts(text, length) }.to_vec()
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -214,7 +206,7 @@ mod tests {
         // SAFETY: each test hands over its own `Calls`, and a request that is good for the call.
         let (calls, request) = unsafe { (&*calls.cast::<Calls>(), &*request) };
         // SAFETY: as above.
-        let script = unsafe { copy_bytes(request.script, request.script_length) };
+        let script = unsafe { copy_foreign(request.script, request.script_length) };
         let script = String::from_utf8(script).unwrap();
         let call = (
             request.site,
