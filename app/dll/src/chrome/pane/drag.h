@@ -86,10 +86,22 @@ inline constexpr overlay::Style StyleOf(dock::Zone zone) noexcept {
     case dock::Zone::kRootEdge:
       return overlay::Style::kRoot;
     case dock::Zone::kSwap:
-    case dock::Zone::kDetach:
       return overlay::Style::kSwap;
     default:
       return overlay::Style::kPane;
+  }
+}
+
+// Outlines where `plan` would drop. Leaving the split is shown by the split and
+// the tab list themselves, not by an outline.
+inline void ShowPlan(void* mcv, const dock::Plan& plan) {
+  const bool isDropOutlined =
+      plan.zone != dock::Zone::kNone && plan.zone != dock::Zone::kDetach;
+  if (isDropOutlined) {
+    overlay::Show(channel::g_window, SplitToScreen(mcv, plan.preview),
+                  StyleOf(plan.zone));
+  } else {
+    overlay::Hide();
   }
 }
 
@@ -212,23 +224,13 @@ inline void Move(Point rootLocation) {
                                  RootToSplit(g_session.mcv, rootLocation),
                                  g_session.pane, g_session.plan);
   ShowDetachInTabList(g_session.mcv, g_session.pane, g_session.plan.zone);
-  // Leaving the split is shown by the split and the tab list themselves, not
-  // by an outline.
   const bool isLeavingSplit = g_session.plan.zone == dock::Zone::kDetach;
   if (isLeavingSplit) {
     HoldOut(g_session.mcv, g_session.pane);
   } else {
     PutBack();
   }
-  const bool hasDropTarget =
-      g_session.plan.zone != dock::Zone::kNone && !isLeavingSplit;
-  if (hasDropTarget) {
-    overlay::Show(channel::g_window,
-                  SplitToScreen(g_session.mcv, g_session.plan.preview),
-                  StyleOf(g_session.plan.zone));
-  } else {
-    overlay::Hide();
-  }
+  ShowPlan(g_session.mcv, g_session.plan);
   SetCursor(LoadCursorW(nullptr, IDC_SIZEALL));
 }
 

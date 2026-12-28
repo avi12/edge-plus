@@ -49,14 +49,7 @@ inline void PreviewDock(Point screenPoint, bool isOverTargetTab) {
         dock::ResolveIncoming(tree, splitArea, point, panes, g_session.plan);
   }
   g_session.mcv = mcv;
-  const bool hasDropTarget = g_session.plan.zone != dock::Zone::kNone;
-  if (hasDropTarget) {
-    overlay::Show(channel::g_window,
-                  drag::SplitToScreen(mcv, g_session.plan.preview),
-                  drag::StyleOf(g_session.plan.zone));
-  } else {
-    overlay::Hide();
-  }
+  drag::ShowPlan(mcv, g_session.plan);
 }
 
 // Edge's drag expects the dragged tab active again.
