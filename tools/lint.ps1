@@ -90,14 +90,19 @@ if ($hasCppInScope) {
     [string] $tidyFlags = if ($Fix) { '--fix --fix-errors' } else { '' }
 
     Write-Host "[lint] clang-tidy ($($units.Count) translation units)"
-    foreach ($unit in $units) {
-        [string] $cmd = "call `"$vcvars`" >nul 2>&1 && clang-tidy --quiet $tidyFlags `"$unit`" -- $clangArgs"
-        [object[]] $out = @(cmd /c $cmd 2>&1)
-        if ($LASTEXITCODE -ne 0) {
-            $tidyOk = $false
-            $out | ForEach-Object { Write-Host $_ }
-        }
-    }
+    # Fixes go into headers that the units share, so -Fix takes one at a time.
+    [int] $unitsAtOnce = if ($Fix) { 1 } else { [Environment]::ProcessorCount }
+    [string[]] $findings = @($units | ForEach-Object -ThrottleLimit $unitsAtOnce -Parallel {
+            [string] $cmd = "call `"$using:vcvars`" >nul 2>&1 && clang-tidy --quiet $using:tidyFlags `"$_`" -- $using:clangArgs"
+            [string[]] $out = @(cmd /c $cmd 2>&1)
+            if ($LASTEXITCODE -ne 0) {
+                "$_ (exit $LASTEXITCODE)"
+                $out
+            }
+        })
+    $tidyOk = $findings.Count -eq 0
+    # A header's finding comes once from every unit that includes it.
+    $findings | Select-Object -Unique | ForEach-Object { Write-Host $_ }
 
     # No fixer on purpose: each is the author's judgement.
     [RestrictedSyntaxRule[]] $restrictedSyntax = @(
