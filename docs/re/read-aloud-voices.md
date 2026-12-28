@@ -368,18 +368,23 @@ Only the list of its voices is read through a hidden page of gemini.google.com
 (`robots.txt`, as for the others), by the path ChatGPT's list takes (`split-core`'s
 `voice_lists/`, `split-native`'s `voice_lists/`).
 
-- **The call:** `ehqUIc` (`GetAvailableVoices`) with the argument `[]`, posted to
+- **The call:** `ehqUIc` (`GetAvailableVoices`) with the argument `["en"]`, posted to
   `/_/BardChatUi/data/batchexecute`. Signed out the server answers status 7, and status 3
-  for an argument of another shape, so `[]` is one it takes. [run, signed out] What the
+  for an argument of another shape: it takes a text (the language) and then a number, whose
+  meaning is unknown. [run, signed out] What the
   call has to carry (`SNlM0e`, `FdrFJe`, `cfb2h`) is in the HTML of `/app`; our script's
   world doesn't see the app's variables. The first is there for a signed-in account only.
   They stay in the page, and only the answer's own line leaves it. With a signed-in
   account only a stand-in server was asked so far.
 - **Nothing is written:** no voice is picked, no setting saved, no text sent.
+- **The language decides the list.** Asked for `en`, the server names the voices Gemini
+  Live's own picker shows, each marked `en`. Asked for no language it leaves out Flare and
+  Glow, names Lyra and Nova instead and marks none. [run, one signed-in account,
+  2026-12-28] The picker of `gemini.google.com/glic` makes the same call; what it sends
+  was not read, only that the voices it gets are marked `en` too.
 - **The server's list is the only one** (`google/voice_list.rs`): no voice is written in
-  the code. It is partial (Flare and Glow have not been seen in it) and states no accent
-  and no languages, so each new list takes over what was kept, and every voice is listed
-  under American English unless the server names another. The list is kept in
+  the code, and a new list replaces the one before. It states no accent, so every voice is
+  listed under American English unless the server names another. The list is kept in
   `%LOCALAPPDATA%\EdgePlus\google-voices.json` until the switch goes off, and is shown
   signed out and offline too. Before a first list there are none, and the box says to sign
   in to Gemini.

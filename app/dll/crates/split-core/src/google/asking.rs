@@ -71,7 +71,7 @@ fn a_signed_in_page_lists_the_voices_and_does_nothing_else() {
         },
         has_token: true,
         // The one call that reads the list, and none that writes a setting.
-        calls: some(r#"[[["ehqUIc","[]",null,"generic"]]]"#),
+        calls: some(r#"[[["ehqUIc","[\"en\"]",null,"generic"]]]"#),
         is_redirect_refused: true,
     };
     assert_eq!(*call, expected);

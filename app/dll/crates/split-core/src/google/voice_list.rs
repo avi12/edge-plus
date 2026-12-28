@@ -1,10 +1,9 @@
 //! Gemini's own list of voices, the only source of Google's: no voice is written here.
 //!
-//! The list needs a signed-in page, leaves voices out (ten or eleven of thirteen) and changes its
-//! order. So each new list takes over what was kept: a voice once seen stays until the switch goes
-//! off, which deletes the file. It states no accent and no languages. A voice is listed under the
-//! English it names, American otherwise, and reads whatever language the text is in, as the service
-//! does.
+//! It is the list Gemini Live's own picker shows, and nothing is added to it: a voice Google no
+//! longer names goes. It needs a signed-in page, changes its order from one answer to the next, and
+//! states no accent. A voice is listed under the English it names, American otherwise, and reads
+//! whatever language the text is in, as the service does.
 
 use serde::{Deserialize, Serialize};
 
@@ -85,15 +84,6 @@ impl ServiceVoices for GoogleVoices {
             }
         }
         Ok(list)
-    }
-
-    fn with_kept(mut self, kept: &Self) -> Self {
-        for voice in &kept.voices {
-            if self.voices.len() < MOST_VOICES && !self.has(voice.server_id.as_str()) {
-                self.voices.push(voice.clone());
-            }
-        }
-        self
     }
 
     /// By name, so that the order stays when the server's changes. None until a list was read.

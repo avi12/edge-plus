@@ -54,12 +54,6 @@ pub trait ServiceVoices:
     /// When there is no list in it.
     fn read(answer: Self::Answer) -> Result<Self, ServiceFailure>;
 
-    /// The list just read, with what of the `kept` one still stands.
-    #[must_use]
-    fn with_kept(self, _kept: &Self) -> Self {
-        self
-    }
-
     /// What the reader lists for a profile whose voices are `known`, or none of whose are.
     fn entries(known: Option<&Self>) -> Vec<TableEntry>;
 

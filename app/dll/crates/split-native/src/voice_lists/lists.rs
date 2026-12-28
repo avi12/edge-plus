@@ -172,11 +172,7 @@ impl<List: ServiceVoices, Pages: ServicePages> Shared<List, Pages> {
         let page = self.pages.page_of(profile);
         match fetch_voices::<List>(&page, id, stop) {
             Ok(list) => {
-                let kept = self.state().latest.clone();
-                let list = Arc::new(match kept {
-                    Some(kept) => list.with_kept(&kept),
-                    None => list,
-                });
+                let list = Arc::new(list);
                 if self.keep(profile, id, KnownList::Read(Arc::clone(&list))) {
                     self.remember(&list);
                     (self.listener)(profile);

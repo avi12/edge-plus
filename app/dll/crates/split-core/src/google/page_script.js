@@ -3,6 +3,9 @@
   // own picker does, with one batched call, and does nothing else: it never picks a voice, writes a
   // setting or sends a text. The network code adds the cookies; nothing here reads them.
   const listCall = "ehqUIc";
+  // The list differs by language. For English it is the one Gemini Live's picker shows; for none, two
+  // of those voices are missing and two others are named in their place.
+  const listLanguage = "en";
   const callAddress = "/_/BardChatUi/data/batchexecute";
   // The site's app, which holds what its calls have to carry. Our own page is not the app, and our
   // world could not see the app's variables if it were.
@@ -33,16 +36,15 @@
         return;
       }
       const { session, build, requestToken } = this.#values;
-      // English, whatever the account's language: the curated names and words are English too.
       const query = new URLSearchParams({
         rpcids: listCall,
         "source-path": appAddress,
         bl: build,
         "f.sid": session,
-        hl: "en",
+        hl: listLanguage,
         rt: "c",
       });
-      const calls = [[[listCall, "[]", null, "generic"]]];
+      const calls = [[[listCall, JSON.stringify([listLanguage]), null, "generic"]]];
       const response = await fetch(`${callAddress}?${query}`, {
         method: "POST",
         credentials: "include",

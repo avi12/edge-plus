@@ -141,22 +141,6 @@ fn no_voice_is_listed_that_the_server_never_named() {
 }
 
 #[test]
-fn a_voice_a_later_list_leaves_out_stays_and_is_told_anew_when_it_returns() {
-    let first = list_from(&server_answer());
-    let voices = [
-        r#"["orbit","en","Orbit","Calm",["s"],"male","bye"]"#,
-        r#"["ursa","en","Ursa","Engaged",["s"],"female","bye"]"#,
-    ];
-    let second = list_from(&format!("[[{}]]", voices.join(","))).with_kept(&first);
-    assert_eq!(
-        names_listed(Some(&second)),
-        ["Flare", "Koda", "Orbit", "Ursa"]
-    );
-    let orbit = second.voices.iter().find(|voice| voice.name == "Orbit");
-    assert_eq!(orbit.unwrap().description.as_deref(), Some("Calm"));
-}
-
-#[test]
 fn a_voice_named_twice_is_one() {
     let voice = r#"["koda","en","Koda","Warm",["s"],"male","bye"]"#;
     let list = list_from(&format!("[[{voice},{voice}]]"));
