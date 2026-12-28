@@ -1,13 +1,10 @@
 //! The sound to play: decodes the recording and stretches it only as far as the device asks, and
 //! keeps what the listener hasn't heard yet, so another device can go on from there.
 
-use super::sample_math::{distance, end_of};
+use super::sample_math::{distance, end_of, forget_before};
 use super::sound_format::SoundFormat;
 use super::time_stretch::TimeStretch;
 use crate::speech::backend::SpeechDecoder;
-
-/// Sound is dropped in lumps this long, so that dropping it stays cheap.
-const FORGET_LENGTH: usize = 24_000;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
 enum Stage {
@@ -106,11 +103,7 @@ impl<D: SpeechDecoder> StretchedSpeech<D> {
 
     /// The sound before `sample` won't be asked for again.
     pub fn forget_before(&mut self, sample: i64) {
-        let count = distance(self.forgotten, sample).min(self.sound.len());
-        if count >= FORGET_LENGTH {
-            self.sound.drain(..count);
-            self.forgotten = end_of(self.forgotten, count);
-        }
+        forget_before(&mut self.sound, &mut self.forgotten, sample);
     }
 
     fn decode_next(&mut self) -> bool {

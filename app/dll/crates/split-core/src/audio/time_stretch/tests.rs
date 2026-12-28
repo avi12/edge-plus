@@ -1,6 +1,7 @@
 //! Speech at another speed: its length, its pitch and where its sounds land.
 
 use super::*;
+use crate::audio::sample_math::FORGET_LENGTH;
 use std::f32::consts::TAU;
 
 const SAMPLE_RATE: f32 = 24_000.0;

@@ -1,4 +1,8 @@
-//! Going between counts of samples and the fractions of them that speeds and clocks give.
+//! Places in a sound, in samples: going to and from the fractions of them that speeds and clocks
+//! give, and samples of which only those from some place on are kept.
+
+/// Samples are dropped in lumps this long, so that dropping them stays cheap.
+pub(super) const FORGET_LENGTH: usize = 24_000;
 
 /// `count` as a number to calculate with.
 #[expect(
@@ -28,4 +32,14 @@ pub(super) fn end_of(start: i64, length: usize) -> i64 {
 /// How far `to` lies behind `from`; nothing when it lies before it.
 pub(super) fn distance(from: i64, to: i64) -> usize {
     usize::try_from(to.saturating_sub(from)).unwrap_or(0)
+}
+
+/// Drops what lies before `sample`, once there is enough of it. `forgotten` is the place in the
+/// sound where `samples` starts, and moves along.
+pub(super) fn forget_before(samples: &mut Vec<f32>, forgotten: &mut i64, sample: i64) {
+    let count = distance(*forgotten, sample).min(samples.len());
+    if count >= FORGET_LENGTH {
+        samples.drain(..count);
+        *forgotten = end_of(*forgotten, count);
+    }
 }

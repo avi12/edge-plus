@@ -3,7 +3,7 @@
 
 use std::f32::consts::PI;
 
-use super::sample_math::{distance, end_of, to_real, to_whole};
+use super::sample_math::{distance, end_of, forget_before, to_real, to_whole};
 
 /// The sound made at a time: 10 ms, half a window.
 const BLOCK_SAMPLES: u16 = 240;
@@ -19,8 +19,6 @@ const COARSE_STEP: i64 = 4;
 const WHOLE_REACH: i64 = SEARCH_REACH + COARSE_STEP;
 /// Keeps silence from dividing by zero, far below any audible energy.
 const SILENT_ENERGY: f32 = 1e-6;
-/// Speech is dropped in lumps this long, so that dropping it stays cheap.
-const FORGET_LENGTH: usize = 24_000;
 
 type Window = [f32; WINDOW_LENGTH];
 
@@ -102,7 +100,8 @@ impl TimeStretch {
         self.picked = next;
         self.block_count += 1;
         let next_due = self.due_start(self.block_count);
-        self.forget_speech_before((next + BLOCK).min(next_due - WHOLE_REACH));
+        let still_needed = (next + BLOCK).min(next_due - WHOLE_REACH);
+        forget_before(&mut self.speech, &mut self.forgotten, still_needed);
         true
     }
 
@@ -165,14 +164,6 @@ impl TimeStretch {
             start += search.step;
         }
         best
-    }
-
-    fn forget_speech_before(&mut self, sample: i64) {
-        let count = distance(self.forgotten, sample).min(self.speech.len());
-        if count >= FORGET_LENGTH {
-            self.speech.drain(..count);
-            self.forgotten = end_of(self.forgotten, count);
-        }
     }
 }
 
