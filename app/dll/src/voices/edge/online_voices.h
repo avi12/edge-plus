@@ -116,21 +116,12 @@ inline void ReadVoicesOf(const ServiceSet& offered) {
   }
 }
 
-inline void KeepKeptPick(void* context, const char* text,
-                         size_t length) noexcept {
-  try {
-    static_cast<std::string*>(context)->assign(text, length);
-  } catch (const std::exception&) {
-    Log("[voices] no room for the picked voice");
-  }
-}
-
 // The voice last picked, as a literal of the reader's script; empty when none
 // was. It is read from its file each time, which only a change of a reader does.
 [[nodiscard]] inline std::string KeptPickLiteral() {
   std::string literal;
   const std::wstring folder = VoicesFolderPath();
-  split_kept_voice(folder.data(), folder.size(), &KeepKeptPick, &literal);
+  split_kept_voice(folder.data(), folder.size(), &KeepText, &literal);
   return literal;
 }
 

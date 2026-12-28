@@ -14,6 +14,15 @@
 
 namespace edgeplus::voices {
 
+// Keeps the text Rust hands over in the std::string at `context`.
+inline void KeepText(void* context, const char* text, size_t length) noexcept {
+  try {
+    static_cast<std::string*>(context)->assign(text, length);
+  } catch (const std::exception&) {
+    Log("[voices] no room for a text of the speaker's");
+  }
+}
+
 class Speaker {
  public:
   // Called on the speaker's own thread. Speak and Stop wait for a call that is
@@ -133,15 +142,6 @@ class Speaker {
     std::string table = "[]";
     split_voice_table(handle, service, profile, &KeepText, &table);
     return table;
-  }
-
-  static void KeepText(void* context, const char* text,
-                       size_t length) noexcept {
-    try {
-      static_cast<std::string*>(context)->assign(text, length);
-    } catch (const std::exception&) {
-      Log("[voices] no room for a list of voices");
-    }
   }
 
   static void LogLine(const char* line, size_t length) noexcept {
