@@ -25,42 +25,25 @@ const POLL_INTERVAL: Duration = Duration::from_secs(2);
 type BuildChangedCallback = Box<dyn Fn(BuildChange) + Send + Sync>;
 type BrowsersChangedCallback = Box<dyn Fn() + Send + Sync>;
 
-pub(crate) struct EdgeWatch {
-    thread: Mutex<Option<PollThread>>,
-}
-
-impl EdgeWatch {
-    /// Both callbacks run on the watch thread. `on_browsers_changed` runs
-    /// whenever the set of browser processes changes, after a new one has been
-    /// brought in line.
-    pub(crate) fn start(
-        on_build_changed: impl Fn(BuildChange) + Send + Sync + 'static,
-        on_browsers_changed: impl Fn() + Send + Sync + 'static,
-    ) -> Self {
-        let watcher = Arc::new(Watcher {
-            on_build_changed: Box::new(on_build_changed),
-            on_browsers_changed: Box::new(on_browsers_changed),
-            state: Mutex::new(WatchState::default()),
-        });
-        let first = Arc::clone(&watcher);
-        let thread = PollThread::start(
-            THREAD_NAME,
-            POLL_INTERVAL,
-            move || first.begin(),
-            move || watcher.poll(),
-        );
-        Self {
-            thread: Mutex::new(Some(thread)),
-        }
-    }
-
-    /// Waits for a poll in progress; later calls do nothing.
-    pub(crate) fn stop(&self) {
-        let thread = lock(&self.thread).take();
-        if let Some(mut thread) = thread {
-            thread.stop();
-        }
-    }
+/// Both callbacks run on the watch thread. `on_browsers_changed` runs whenever
+/// the set of browser processes changes, after a new one has been brought in
+/// line.
+pub(crate) fn start(
+    on_build_changed: impl Fn(BuildChange) + Send + Sync + 'static,
+    on_browsers_changed: impl Fn() + Send + Sync + 'static,
+) -> PollThread {
+    let watcher = Arc::new(Watcher {
+        on_build_changed: Box::new(on_build_changed),
+        on_browsers_changed: Box::new(on_browsers_changed),
+        state: Mutex::new(WatchState::default()),
+    });
+    let first = Arc::clone(&watcher);
+    PollThread::start(
+        THREAD_NAME,
+        POLL_INTERVAL,
+        move || first.begin(),
+        move || watcher.poll(),
+    )
 }
 
 #[must_use]

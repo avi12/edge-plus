@@ -5,14 +5,15 @@
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, OnceLock};
 
-use crate::edge::edge_watch::EdgeWatch;
+use crate::edge::edge_watch;
 use crate::edge::version::edge_build::BuildChange;
 use crate::platform::service::paused_toast;
+use crate::platform::service::poll_thread::PollThread;
 use crate::platform::settings::{ColorMode, Settings};
 use crate::setup::update_watch::{ReadyUpdate, UpdateWatch};
-use crate::themes::edge_theme_watch::{EdgeThemeWatch, WearChange};
+use crate::themes::edge_theme_watch::{self, WearChange};
 use crate::themes::theme_library;
-use crate::themes::theme_watch::{ThemeRefresh, ThemeWatch};
+use crate::themes::theme_watch::{self, ThemeRefresh};
 
 /// What the watchers saw, raised on a watcher's thread.
 #[derive(Clone, Debug)]
@@ -36,9 +37,9 @@ pub(crate) enum ServiceEvent {
 type Listener = Arc<dyn Fn(ServiceEvent) + Send + Sync>;
 
 struct Service {
-    edge: EdgeWatch,
-    themes: ThemeWatch,
-    edge_theme: EdgeThemeWatch,
+    edge: PollThread,
+    themes: PollThread,
+    edge_theme: PollThread,
     updates: UpdateWatch,
 }
 
@@ -59,12 +60,12 @@ pub(crate) fn start(listener: impl Fn(ServiceEvent) + Send + Sync + 'static) {
     theme_library::sync_local_names();
     theme_library::register_all(&Settings::load().theming);
     SERVICE.get_or_init(|| Service {
-        edge: EdgeWatch::start(
+        edge: edge_watch::start(
             |change| on_build_changed(&change),
             || raise(ServiceEvent::BrowsersChanged),
         ),
-        themes: ThemeWatch::start(|refresh| raise(ServiceEvent::ThemeRefreshed(refresh))),
-        edge_theme: EdgeThemeWatch::start(|change| {
+        themes: theme_watch::start(|refresh| raise(ServiceEvent::ThemeRefreshed(refresh))),
+        edge_theme: edge_theme_watch::start(|change| {
             raise(match change {
                 WearChange::WentDefault(mode) => ServiceEvent::EdgeWentDefault(mode),
                 WearChange::Other => ServiceEvent::EdgeThemeChanged,

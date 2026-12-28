@@ -53,31 +53,17 @@ fn is_new(wear: &Wear, last_stamp: Option<u32>) -> bool {
     last_stamp != Some(wear.stamp)
 }
 
-pub(crate) struct EdgeThemeWatch {
-    thread: Mutex<PollThread>,
-}
-
-impl EdgeThemeWatch {
-    /// `on_change` runs on the watch thread, after any slot it cleared was saved.
-    pub(crate) fn start(on_change: impl Fn(WearChange) + Send + Sync + 'static) -> Self {
-        let on_change = Arc::new(on_change);
-        let last_stamp = Arc::new(Mutex::new(None));
-        let first = {
-            let last_stamp = Arc::clone(&last_stamp);
-            move || {
-                *lock(&last_stamp) = dll_wear::read().map(|wear| wear.stamp);
-            }
-        };
-        let poller = move || poll(&last_stamp, on_change.as_ref());
-        Self {
-            thread: Mutex::new(PollThread::start(THREAD_NAME, POLL_INTERVAL, first, poller)),
+/// `on_change` runs on the watch thread, after any slot it cleared was saved.
+pub(crate) fn start(on_change: impl Fn(WearChange) + Send + Sync + 'static) -> PollThread {
+    let last_stamp = Arc::new(Mutex::new(None));
+    let first = {
+        let last_stamp = Arc::clone(&last_stamp);
+        move || {
+            *lock(&last_stamp) = dll_wear::read().map(|wear| wear.stamp);
         }
-    }
-
-    /// Waits for a poll in progress; later calls do nothing.
-    pub(crate) fn stop(&self) {
-        lock(&self.thread).stop();
-    }
+    };
+    let poller = move || poll(&last_stamp, &on_change);
+    PollThread::start(THREAD_NAME, POLL_INTERVAL, first, poller)
 }
 
 fn poll(last_stamp: &Mutex<Option<u32>>, on_change: &impl Fn(WearChange)) {

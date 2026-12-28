@@ -48,7 +48,7 @@ const DOWNLOAD_CHUNK_BYTES: usize = 64 * 1024;
 
 pub(crate) struct UpdateWatch {
     watcher: Arc<Watcher>,
-    thread: Mutex<Option<PollThread>>,
+    thread: PollThread,
 }
 
 impl UpdateWatch {
@@ -65,19 +65,14 @@ impl UpdateWatch {
         let poll = Arc::clone(&watcher);
         let thread =
             PollThread::start(THREAD_NAME, TICK, move || first.poll(), move || poll.poll());
-        Self {
-            watcher,
-            thread: Mutex::new(Some(thread)),
-        }
+        Self { watcher, thread }
     }
 
-    /// Cancels a download in progress; later calls do nothing.
+    /// Cancels a download in progress first: stopping waits for the poll, which
+    /// would otherwise finish the download. Later calls do nothing.
     pub(crate) fn stop(&self) {
         self.watcher.is_cancelled.store(true, Ordering::SeqCst);
-        let thread = lock(&self.thread).take();
-        if let Some(mut thread) = thread {
-            thread.stop();
-        }
+        self.thread.stop();
     }
 
     /// The switch was turned on: look now rather than at the next check.

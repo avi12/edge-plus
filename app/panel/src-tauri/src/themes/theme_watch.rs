@@ -30,10 +30,6 @@ pub(crate) struct ThemeRefresh {
     pub is_gone: bool,
 }
 
-pub(crate) struct ThemeWatch {
-    thread: Mutex<PollThread>,
-}
-
 /// Per theme id: the fingerprint last taken, and a new one seen once.
 #[derive(Default)]
 struct Fingerprints {
@@ -41,29 +37,12 @@ struct Fingerprints {
     pending: HashMap<String, u64>,
 }
 
-impl ThemeWatch {
-    /// `on_refreshed` runs on the watch thread.
-    pub(crate) fn start(on_refreshed: impl Fn(ThemeRefresh) + Send + Sync + 'static) -> Self {
-        let on_refreshed = Arc::new(on_refreshed);
-        let fingerprints = Arc::new(Mutex::new(Fingerprints::default()));
-        let poller = {
-            let fingerprints = Arc::clone(&fingerprints);
-            let on_refreshed = Arc::clone(&on_refreshed);
-            move || poll(&fingerprints, on_refreshed.as_ref())
-        };
-        let first = {
-            let poller = poller.clone();
-            move || poller()
-        };
-        Self {
-            thread: Mutex::new(PollThread::start(THREAD_NAME, POLL_INTERVAL, first, poller)),
-        }
-    }
-
-    /// Waits for a poll in progress; later calls do nothing.
-    pub(crate) fn stop(&self) {
-        lock(&self.thread).stop();
-    }
+/// `on_refreshed` runs on the watch thread.
+pub(crate) fn start(on_refreshed: impl Fn(ThemeRefresh) + Send + Sync + 'static) -> PollThread {
+    let on_refreshed = Arc::new(on_refreshed);
+    let fingerprints = Arc::new(Mutex::new(Fingerprints::default()));
+    let poller = move || poll(&fingerprints, on_refreshed.as_ref());
+    PollThread::start(THREAD_NAME, POLL_INTERVAL, poller.clone(), poller)
 }
 
 fn poll(fingerprints: &Mutex<Fingerprints>, on_refreshed: &impl Fn(ThemeRefresh)) {

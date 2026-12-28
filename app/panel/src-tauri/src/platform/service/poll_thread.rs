@@ -2,9 +2,12 @@
 //! (runs `first` once, then `poll` every interval until it is stopped) and a
 //! bounded wait on the calling thread.
 
+use std::sync::Mutex;
 use std::sync::mpsc::{self, RecvTimeoutError, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
+
+use crate::platform::locking::lock;
 
 /// Checks `is_done` every `interval` for up to `timeout`; false when it never
 /// came true.
@@ -38,7 +41,8 @@ pub(crate) fn poll_for<T>(
 
 pub(crate) struct PollThread {
     stop: Sender<()>,
-    thread: Option<JoinHandle<()>>,
+    /// None once it was stopped.
+    thread: Mutex<Option<JoinHandle<()>>>,
 }
 
 impl PollThread {
@@ -58,13 +62,19 @@ impl PollThread {
                 }
             })
             .ok();
-        Self { stop, thread }
+        Self {
+            stop,
+            thread: Mutex::new(thread),
+        }
     }
 
-    /// Waits for a poll in progress (an injection can take seconds).
-    pub(crate) fn stop(&mut self) {
+    /// Waits for a poll in progress (an injection can take seconds); later calls
+    /// do nothing. The lock is held while it waits, so a second caller at the
+    /// same time waits too instead of ending the process mid-poll.
+    pub(crate) fn stop(&self) {
         let _ = self.stop.send(());
-        if let Some(thread) = self.thread.take() {
+        let mut running = lock(&self.thread);
+        if let Some(thread) = running.take() {
             let _ = thread.join();
         }
     }
