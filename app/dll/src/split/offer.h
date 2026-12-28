@@ -45,7 +45,8 @@ inline void AddOfferPane(void* mcv, Direction direction, int besideLeaf) {
 }
 
 inline bool IsInGrownSplit(void* tsm, void* tab) {
-  return split_data::MemberCountOf(tsm, tab) > split_data::kMinSplitMembers;
+  return edge::SplitMemberCount(tsm, edge::TabSplitId(tab)) >
+         split_data::kMinSplitMembers;
 }
 
 // --- the pick -----------------------------------------------------------------

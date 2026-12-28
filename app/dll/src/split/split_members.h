@@ -137,11 +137,7 @@ inline int MemberShowing(void* tsm, void* root,
 // panes (member i in pane i). Returns how many were written; 0 when unsplit.
 inline int ActiveSplitContents(void* tsm,
                                std::span<void*, kMemberBufferSize> out) {
-  void* active = tsm ? edge::ActiveTab(tsm) : nullptr;
-  if (!active) {
-    return 0;
-  }
-  edge::OptionalSplitId split = edge::TabSplitId(active);
+  edge::OptionalSplitId split = edge::ActiveSplitId(tsm);
   if (!split.hasValue) {
     return 0;
   }

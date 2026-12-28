@@ -52,6 +52,12 @@ inline OptionalSplitId TabSplitId(void* tab) {
   VirtualFunction<Fn>(tab, edge155::off::TABMODEL_vtbl_GetSplit)(tab, &splitId);
   return splitId;
 }
+// The split `tsm`'s active tab is in; no value when it is in none, or without a
+// strip or an active tab.
+inline OptionalSplitId ActiveSplitId(void* tsm) {
+  void* activeTab = tsm ? ActiveTab(tsm) : nullptr;
+  return activeTab ? TabSplitId(activeTab) : OptionalSplitId{};
+}
 inline bool IsSameSplit(void* tab, void* otherTab) {
   const OptionalSplitId splitId = TabSplitId(tab);
   const OptionalSplitId otherSplitId = TabSplitId(otherTab);
@@ -139,17 +145,12 @@ struct SplitMembers {
   } list;
 };
 
-// How many tabs the split of `tsm`'s active tab has; 0 when the active tab is
-// in no split.
-inline int ActiveSplitMemberCount(void* tsm) {
-  void* activeTab = ActiveTab(tsm);
-  const bool isActiveTabInSplit =
-      (activeTab != nullptr) && TabIsSplit(activeTab);
-  if (!isActiveTabInSplit) {
-    return 0;
-  }
-  OptionalSplitId splitId = TabSplitId(activeTab);
+// How many tabs of `tsm` are in the split `splitId`; 0 when it names none.
+inline int SplitMemberCount(void* tsm, OptionalSplitId splitId) {
   return splitId.hasValue ? SplitMembers(tsm, splitId.token).Count() : 0;
+}
+inline int ActiveSplitMemberCount(void* tsm) {
+  return SplitMemberCount(tsm, ActiveSplitId(tsm));
 }
 
 }  // namespace edgeplus::edge

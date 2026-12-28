@@ -8,7 +8,6 @@
 #include <optional>
 #include "edge/api/split/split_model.h"
 #include "edge/api/split/split_view.h"
-#include "edge/api/tabs/tab_strip.h"
 #include "layout/tree/pane_tree.h"
 
 namespace edgeplus {
@@ -42,13 +41,8 @@ inline std::map<void*, Node>& PendingTrees() {
 
 // The split `mcv` shows, if any.
 inline std::optional<SplitKey> ShownSplit(void* mcv) {
-  void* tsm = mcv ? edge::McvTabStripModel(mcv) : nullptr;
-  void* tab = tsm ? edge::ActiveTab(tsm) : nullptr;
-  const bool isSplitShown = (tab != nullptr) && edge::TabIsSplit(tab);
-  if (!isSplitShown) {
-    return std::nullopt;
-  }
-  const edge::OptionalSplitId splitId = edge::TabSplitId(tab);
+  const edge::OptionalSplitId splitId =
+      edge::ActiveSplitId(edge::McvTabStripModel(mcv));
   if (!splitId.hasValue) {
     return std::nullopt;
   }

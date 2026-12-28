@@ -168,11 +168,6 @@ inline bool IsLinkModeOn(void* tsm, void* splitTab) {
          edge::Field<bool>(splitData, edge155::off::SPLITDATA_link_mode);
 }
 
-inline int MemberCountOf(void* tsm, void* tab) {
-  edge::OptionalSplitId split = edge::TabSplitId(tab);
-  return split.hasValue ? edge::SplitMembers(tsm, split.token).Count() : 0;
-}
-
 // `mcv` (null when unknown) shows a split of more than Edge's two panes.
 inline bool IsGrownSplit(void* mcv) {
   return (mcv != nullptr) && edge::McvActiveSplitPanes(mcv) > kMinSplitMembers;
