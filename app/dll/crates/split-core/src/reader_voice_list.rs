@@ -26,6 +26,7 @@ struct Shown {
     renamed: Vec<Option<String>>,
     renamed_in_private: Vec<Option<String>>,
     text_locale: Option<String>,
+    unlisted_language: Option<String>,
 }
 
 /// What a pick of one listed voice is kept as, and the voice that gives back.
@@ -131,6 +132,15 @@ fn a_page_lists_the_voices_stated_for_its_language_and_says_which_it_is() {
     // The service states no list for Japanese: the browser's own languages decide.
     assert_eq!(stated("ja", &["en-US", "he"]), english);
     assert_eq!(stated("ja", &["fr-FR", "en-US"]).len(), english.len());
+}
+
+#[test]
+fn a_language_the_service_was_not_asked_for_is_told() {
+    let unlisted = |page| run(page, &["en-US"]).unlisted_language;
+    assert_eq!(unlisted("ja-JP").as_deref(), Some("ja"));
+    assert_eq!(unlisted("he"), None);
+    assert_eq!(unlisted("en-GB"), None);
+    assert_eq!(unlisted(""), None);
 }
 
 #[test]

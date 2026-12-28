@@ -8,6 +8,7 @@ use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::RequestId;
 use crate::service_page::node_page::NodePage;
 use crate::stop::StopSource;
+use crate::voice_lists::language_code::LanguageCode;
 use crate::voice_lists::{fetch_voices, voice_table};
 
 /// What reached the service.
@@ -41,7 +42,9 @@ struct Query {
 
 fn fetch_from(scenario: &str) -> (Result<GoogleVoices, ServiceFailure>, Vec<Received>) {
     let page = NodePage::open("google/asking/fake_page.mjs", scenario);
-    let list = fetch_voices(&page, RequestId(1), &StopSource::new().token());
+    let languages = ["fr", "en"].map(|tag| LanguageCode::of_tag(tag).unwrap());
+    let stop = StopSource::new().token();
+    let list = fetch_voices(&page, RequestId(1), languages.to_vec(), &stop);
     (list, page.report("reportRequests()"))
 }
 
@@ -70,9 +73,11 @@ fn a_signed_in_page_lists_the_voices_and_does_nothing_else() {
             framing: some("c"),
         },
         has_token: true,
-        // The calls that read the list, in Gemini's language and the browser's other one, and none
-        // that writes a setting.
-        calls: some(r#"[[["ehqUIc","[\"en\"]",null,"1"],["ehqUIc","[\"he\"]",null,"2"]]]"#),
+        // The calls that read the list, in Gemini's language, a page's and the browser's other one,
+        // and none that writes a setting.
+        calls: some(
+            r#"[[["ehqUIc","[\"en\"]",null,"1"],["ehqUIc","[\"fr\"]",null,"2"],["ehqUIc","[\"he\"]",null,"3"]]]"#,
+        ),
         is_redirect_refused: true,
     };
     assert_eq!(*call, expected);

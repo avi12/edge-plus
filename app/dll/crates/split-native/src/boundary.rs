@@ -16,6 +16,7 @@ use split_core::speech::speaker_parts::SpeakerParts;
 use split_core::speech::utterance::{
     PlaybackSettings, SpeechReport, Utterance, UtteranceId, UtteranceView,
 };
+use split_core::voice_lists::language_code::LanguageCode;
 use split_core::voice_lists::standing_table;
 
 use crate::foreign_memory::copy_foreign;
@@ -169,6 +170,31 @@ pub unsafe extern "C" fn split_speaker_read_voices(
     caught("reading voices", || {
         if let Some(service) = service_numbered(service) {
             speaker.voice_lists.read(service, profile);
+        }
+    });
+}
+
+/// Has the voices of `profile` read once more from the service with the number `service`, which lists
+/// them by language, those for `language` with them. Nothing happens for a language it was asked for
+/// before, or for what is none. Otherwise as [`split_speaker_read_voices`].
+///
+/// # Safety
+/// As for [`split_speaker_read_voices`], and `language` must be null or hold `language_length`
+/// UTF-16 units.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_read_voices_in(
+    speaker: &SpeakerHandle,
+    service: i32,
+    profile: ProfileId,
+    language: *const u16,
+    language_length: usize,
+) {
+    caught("reading voices for a language", || {
+        // SAFETY: the caller vouches for the length.
+        let language = unsafe { copy_wide(language, language_length) };
+        let language = language.to_str().and_then(LanguageCode::of_tag);
+        if let (Some(service), Some(language)) = (service_numbered(service), language) {
+            speaker.voice_lists.read_in(service, profile, language);
         }
     });
 }
@@ -459,6 +485,7 @@ mod tests {
             split_speaker_stop(handle);
             for service in Service::ALL {
                 split_speaker_read_voices(handle, service as i32, PROFILE);
+                split_speaker_read_voices_in(handle, service as i32, PROFILE, null(), 0);
                 split_speaker_end_voices(handle, service as i32);
                 // Nobody could be asked, so what everybody gets is listed, as without a speaker.
                 let table = table_of(Some(handle), service);

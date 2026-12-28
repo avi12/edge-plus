@@ -213,10 +213,14 @@ void CheckPickedVoice() {
             std::string::npos,
         "the kept pick is the script's");
   const std::string mark = LanguageMark(kToken);
-  Check(IsPickNote(mark + "pick", kToken), "a text that tells the pick");
-  Check(!IsPickNote(mark + "google-pick", kToken), "a voice's text is none");
-  Check(!IsPickNote("pick", kToken), "an unmarked text is none");
-  Check(!IsPickNote(mark + "pick", ""), "without a token there is none");
+  Check(ReaderNoteOf(mark + "pick", kToken) == ReaderNote::kPick,
+        "a text that tells the pick");
+  Check(ReaderNoteOf(mark + "language", kToken) == ReaderNote::kPageLanguage,
+        "a text that tells the page's language");
+  Check(!ReaderNoteOf(mark + "google-pick", kToken),
+        "a voice's text is no note");
+  Check(!ReaderNoteOf("pick", kToken), "an unmarked text is none");
+  Check(!ReaderNoteOf(mark + "pick", ""), "without a token there is none");
 }
 
 // A reader that is open keeps the state of the copy of the DLL that was there

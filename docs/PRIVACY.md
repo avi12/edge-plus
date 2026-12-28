@@ -23,8 +23,8 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
 - `app-x.y.z\` and `packages\`: the installed versions of the app, and a newer
   one downloaded and waiting for you to restart into it.
 - `google-voices.json`: while the "Google voices" switch is on, the voices Google
-  has listed (their ids, names, descriptions, genders and languages: Gemini's own
-  and the ones your browser prefers). It holds nothing of your
+  has listed (their ids, names, descriptions, genders and the languages they were
+  asked for in). It holds nothing of your
   account. The app deletes it when you turn the switch off.
 - `voice-choice.json`: the Read Aloud voice you picked last, so that it comes back.
   A pick made in an InPrivate or Guest window is not written.
@@ -75,8 +75,10 @@ off, the app sends Google none of your text.
 **The list of voices** is asked for in a hidden page of `gemini.google.com`, while
 the switch is on and Read Aloud is open. Edge sends that page's requests with your
 Google sign-in, as it would if you opened Gemini yourself. The app asks which
-voices there are, in Gemini's language and the ones your browser prefers, and
-nothing else: it changes no setting of your account and never sees your sign-in.
+voices there are, in Gemini's language, the ones your browser prefers and the
+language of a page you read aloud (its two-letter code, once; never for a page in
+an InPrivate or Guest window), and nothing else: it changes no setting of your
+account and never sees your sign-in.
 
 The requests use Windows' own network settings. A proxy or VPN that is set only
 inside Edge, by an extension for example, does not cover them. Your pick also

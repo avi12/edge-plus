@@ -13,6 +13,7 @@ use super::voices::{Gender, GoogleVoiceId};
 use crate::online_voices::Service;
 use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::PageScript;
+use crate::voice_lists::language_code::LanguageCode;
 use crate::voice_lists::{EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, gender_of_word};
 
 #[cfg(test)]
@@ -105,6 +106,22 @@ impl ServiceVoices for GoogleVoices {
             }
         }
         Ok(list)
+    }
+
+    fn languages(&self) -> Vec<LanguageCode> {
+        let mut languages = Vec::new();
+        for tag in self
+            .voices
+            .iter()
+            .filter_map(|voice| voice.language.as_deref())
+        {
+            if let Some(language) = LanguageCode::of_tag(tag)
+                && !languages.contains(&language)
+            {
+                languages.push(language);
+            }
+        }
+        languages
     }
 
     /// By name, so that the order stays when the server's changes. None until a list was read.

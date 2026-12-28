@@ -223,7 +223,8 @@ fn lists_the_voices_while_a_text_is_read() {
     let token = StopSource::new().token();
     let voices = thread::scope(|scope| {
         let speaking = scope.spawn(|| fetch(&page, 1, &token).0);
-        let voices = fetch_voices::<ChatgptVoices>(&page, RequestId(1), &token).unwrap();
+        let voices =
+            fetch_voices::<ChatgptVoices>(&page, RequestId(1), Vec::new(), &token).unwrap();
         assert_eq!(speaking.join().unwrap(), Ok(()));
         voices
     });
@@ -253,7 +254,12 @@ fn a_list_that_can_not_be_had() {
         ("voicesChanged", ServiceFailure::Closed),
     ] {
         let page = NodePage::open(FAKE_PAGE, scenario);
-        let result = fetch_voices::<ChatgptVoices>(&page, RequestId(1), &StopSource::new().token());
+        let result = fetch_voices::<ChatgptVoices>(
+            &page,
+            RequestId(1),
+            Vec::new(),
+            &StopSource::new().token(),
+        );
         assert_eq!(result.err(), Some(failure), "{scenario}");
     }
 }

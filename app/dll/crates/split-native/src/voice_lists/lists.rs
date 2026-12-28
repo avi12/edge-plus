@@ -12,6 +12,7 @@ use split_core::service_page::messages::RequestId;
 use split_core::service_page::page::ServicePages;
 use split_core::service_page::script_request::ProfileId;
 use split_core::stop::{StopSource, StopToken};
+use split_core::voice_lists::language_code::LanguageCode;
 use split_core::voice_lists::{ServiceVoices, fetch_voices};
 
 use super::voice_file::VoiceFile;
@@ -21,6 +22,9 @@ use crate::service_page::speech_service::log_failure;
 /// A list that couldn't be read is not asked for again sooner, however many readers open: the
 /// account may have a limit.
 const PAUSE_AFTER_FAILURE: Duration = Duration::from_mins(1);
+
+/// The most languages of pages that are remembered to be asked for. The one that was first goes.
+const MOST_LANGUAGES: usize = 8;
 
 /// Told on a thread of the lists' own that a profile's voices are known now.
 type Listener = dyn Fn(ProfileId) + Send + Sync;
@@ -33,10 +37,29 @@ enum KnownList<List> {
 
 struct State<List> {
     lists: HashMap<ProfileId, KnownList<List>>,
+    /// Those each profile's list is asked for in, besides the ones the service's page knows of.
+    languages: HashMap<ProfileId, Vec<LanguageCode>>,
     /// The latest list that any profile read, or the file's: shown for a profile without its own.
     latest: Option<Arc<List>>,
     readings: Vec<JoinHandle<()>>,
     last_request: u32,
+}
+
+impl<List: ServiceVoices> State<List> {
+    /// At first the languages of the list that was kept, so that no page has to tell them again.
+    fn languages_of(&mut self, profile: ProfileId) -> &mut Vec<LanguageCode> {
+        let latest = self.latest.as_deref();
+        self.languages.entry(profile).or_insert_with(|| {
+            let kept = latest.map_or_default(List::languages);
+            kept.into_iter().take(MOST_LANGUAGES).collect()
+        })
+    }
+
+    /// Whether the last reading failed so recently that the service is left alone.
+    fn is_resting(&self, profile: ProfileId) -> bool {
+        matches!(self.lists.get(&profile),
+            Some(KnownList::Failed(since)) if since.elapsed() < PAUSE_AFTER_FAILURE)
+    }
 }
 
 struct Shared<List, Pages> {
@@ -63,6 +86,7 @@ impl<List: ServiceVoices, Pages: ServicePages> VoiceLists<List, Pages> {
     ) -> Self {
         let state = State {
             lists: HashMap::new(),
+            languages: HashMap::new(),
             latest: file.load().map(Arc::new),
             readings: Vec::new(),
             last_request: 0,
@@ -94,20 +118,42 @@ impl<List: ServiceVoices, Pages: ServicePages> VoiceLists<List, Pages> {
 
     /// Has the voices of `profile` read, unless they are known or being read. Returns at once.
     pub(super) fn read(&self, profile: ProfileId) {
+        let state = self.shared.state();
+        let is_known = matches!(
+            state.lists.get(&profile),
+            Some(KnownList::BeingRead(_) | KnownList::Read(_))
+        );
+        if !is_known && !state.is_resting(profile) {
+            self.start_reading(state, profile);
+        }
+    }
+
+    /// Has the voices of `profile` read once more, those for `language` with them, unless it was
+    /// asked for in that language already. Returns at once.
+    pub(super) fn read_in(&self, profile: ProfileId, language: LanguageCode) {
         let mut state = self.shared.state();
-        let should_read = match state.lists.get(&profile) {
-            None => true,
-            Some(KnownList::Failed(since)) => since.elapsed() >= PAUSE_AFTER_FAILURE,
-            Some(KnownList::BeingRead(_) | KnownList::Read(_)) => false,
-        };
-        if !should_read {
+        let languages = state.languages_of(profile);
+        if languages.contains(&language) {
             return;
         }
+        if languages.len() >= MOST_LANGUAGES {
+            languages.remove(0);
+        }
+        languages.push(language);
+        if !state.is_resting(profile) {
+            self.start_reading(state, profile);
+        }
+    }
+
+    /// Takes the place of what is being read for `profile`, if anything is.
+    fn start_reading(&self, mut state: MutexGuard<'_, State<List>>, profile: ProfileId) {
         state.last_request = state.last_request.wrapping_add(1);
         let id = RequestId(state.last_request);
+        let languages = state.languages_of(profile).clone();
         let shared = Arc::clone(&self.shared);
         let stop = self.stopping().token();
-        let reading = thread::Builder::new().spawn(move || shared.read(profile, id, &stop));
+        let reading =
+            thread::Builder::new().spawn(move || shared.read(profile, id, languages, &stop));
         let known = if reading.is_ok() {
             KnownList::BeingRead(id)
         } else {
@@ -120,7 +166,9 @@ impl<List: ServiceVoices, Pages: ServicePages> VoiceLists<List, Pages> {
 
     /// Forgets the voices of `profile`, which is going away: another may get its id.
     pub(super) fn forget(&self, profile: ProfileId) {
-        self.shared.state().lists.remove(&profile);
+        let mut state = self.shared.state();
+        state.lists.remove(&profile);
+        state.languages.remove(&profile);
     }
 
     /// Ends what is being read, waits for it, and forgets every list, the last one too. Nothing is
@@ -131,6 +179,7 @@ impl<List: ServiceVoices, Pages: ServicePages> VoiceLists<List, Pages> {
         let readings = {
             let mut state = self.shared.state();
             state.lists.clear();
+            state.languages.clear();
             state.latest = None;
             mem::take(&mut state.readings)
         };
@@ -168,9 +217,15 @@ impl<List: ServiceVoices, Pages: ServicePages> Shared<List, Pages> {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn read(&self, profile: ProfileId, id: RequestId, stop: &StopToken) {
+    fn read(
+        &self,
+        profile: ProfileId,
+        id: RequestId,
+        languages: Vec<LanguageCode>,
+        stop: &StopToken,
+    ) {
         let page = self.pages.page_of(profile);
-        match fetch_voices::<List>(&page, id, stop) {
+        match fetch_voices::<List>(&page, id, languages, stop) {
             Ok(list) => {
                 let list = Arc::new(list);
                 if self.keep(profile, id, KnownList::Read(Arc::clone(&list))) {
@@ -239,6 +294,7 @@ mod tests {
     struct FixedPage {
         answer: Result<&'static str, ScriptFailure>,
         start_count: Arc<AtomicUsize>,
+        last_start: Arc<Mutex<String>>,
     }
 
     impl FixedPage {
@@ -246,6 +302,7 @@ mod tests {
             Self {
                 answer,
                 start_count: Arc::default(),
+                last_start: Arc::default(),
             }
         }
     }
@@ -254,6 +311,7 @@ mod tests {
         fn run_script(&self, script: &str, _stop: &StopToken) -> Result<String, ScriptFailure> {
             if script.starts_with('(') {
                 self.start_count.fetch_add(1, Ordering::Relaxed);
+                script.clone_into(&mut self.last_start.lock().unwrap());
             }
             self.answer.map(str::to_owned)
         }
@@ -290,6 +348,27 @@ mod tests {
         assert_eq!(lists.list_of(PROFILE).unwrap().offered()[0].name, "Cove");
         lists.end();
         assert_eq!(lists.list_of(PROFILE), None);
+    }
+
+    #[test]
+    fn a_language_of_a_page_has_the_list_read_once_more() {
+        let page = FixedPage::new(Ok(COVE));
+        let (sender, told) = mpsc::channel();
+        let file = temporary_file("languages");
+        let lists = VoiceLists::new(page.clone(), file, move |profile| {
+            sender.send(profile).unwrap();
+        });
+        let read_in = |tag| lists.read_in(PROFILE, LanguageCode::of_tag(tag).unwrap());
+        lists.read(PROFILE);
+        assert_eq!(told.recv_timeout(PATIENCE), Ok(PROFILE));
+        read_in("he");
+        assert_eq!(told.recv_timeout(PATIENCE), Ok(PROFILE));
+        read_in("he");
+        read_in("fr");
+        assert_eq!(told.recv_timeout(PATIENCE), Ok(PROFILE));
+        assert_eq!(page.start_count.load(Ordering::Relaxed), 3);
+        let asked = page.last_start.lock().unwrap().clone();
+        assert!(asked.contains(r#""languages":["he","fr"]"#), "{asked}");
     }
 
     #[test]

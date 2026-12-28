@@ -9,6 +9,7 @@ use serde::{Deserialize, Serialize};
 use super::failure::ServiceFailure;
 use super::script_request::Site;
 use crate::google::wire::base64::decode_base64;
+use crate::voice_lists::language_code::LanguageCode;
 
 /// What every service's script shares: how a request begins, is drained and ends. Gives a function
 /// that takes the service's own script and a [`PageRequest`].
@@ -59,6 +60,8 @@ pub(crate) struct PageRequest {
     id: RequestId,
     kind: RequestKind,
     origin: &'static str,
+    /// The languages to list voices for, besides the ones the page knows of.
+    languages: Vec<LanguageCode>,
     voice: Option<String>,
     text: Option<String>,
 }
@@ -78,8 +81,15 @@ impl PageRequest {
         }
     }
 
-    pub(crate) const fn for_voices(script: &'static PageScript, id: RequestId) -> Self {
-        Self::empty(script, id, RequestKind::Voices)
+    pub(crate) fn for_voices(
+        script: &'static PageScript,
+        id: RequestId,
+        languages: Vec<LanguageCode>,
+    ) -> Self {
+        Self {
+            languages,
+            ..Self::empty(script, id, RequestKind::Voices)
+        }
     }
 
     const fn empty(script: &'static PageScript, id: RequestId, kind: RequestKind) -> Self {
@@ -91,6 +101,7 @@ impl PageRequest {
             origin: script.site.origin(),
             voice: None,
             text: None,
+            languages: Vec::new(),
         }
     }
 
@@ -257,8 +268,7 @@ mod tests {
         let script = PageRequest::for_speech(&SCRIPT, RequestId(7), voice, &text)
             .start_script()
             .unwrap();
-        let request =
-            r#""id":7,"kind":"speech","origin":"https://chatgpt.com","voice":"cove","text":"#;
+        let request = r#""origin":"https://chatgpt.com","languages":[],"voice":"cove","text":"#;
         let (_, text) = script.split_once(request).unwrap();
         assert_eq!(text, "\"\\\"); alert('\\\\ \u{2028}\\n\u{FFFD}\"})");
     }

@@ -86,6 +86,14 @@ class Speaker {
     split_speaker_read_voices(handle_.get(), service, profile);
   }
 
+  // Has them read once more, those for `language` with them, unless the service
+  // was asked for that language before.
+  void ReadVoicesIn(Service service, ProfileId profile,
+                    std::wstring_view language) {
+    split_speaker_read_voices_in(handle_.get(), service, profile,
+                                 language.data(), language.size());
+  }
+
   void ForgetVoices(ProfileId profile) {
     split_speaker_forget_voices(handle_.get(), profile);
   }

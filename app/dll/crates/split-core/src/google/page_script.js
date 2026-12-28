@@ -4,14 +4,13 @@
   // voice, writes a setting or sends a text. The network code adds the cookies; nothing here reads
   // them.
   const listCall = "ehqUIc";
-  const mostLanguages = 8;
   const callAddress = "/_/BardChatUi/data/batchexecute";
   // The site's app, which holds what its calls have to carry. Our own page is not the app, and our
   // world could not see the app's variables if it were.
   const appAddress = "/app";
   // The names Google gives them. The first is there for a signed-in account only.
   const PageValue = { requestToken: "SNlM0e", session: "FdrFJe", build: "cfb2h", language: "TuX5cc" };
-  const { outcomes } = request;
+  const { outcomes, languages: pageLanguages } = request;
 
   const pageValue = (html, name) => {
     const [, text] = html.match(new RegExp(`"${name}":("(?:[^"\\\\]|\\\\.)*")`)) ?? [];
@@ -26,16 +25,17 @@
     }
   };
   // The list differs by language: some voices speak only English, others everything but. So it is
-  // asked for in Gemini's own language, as its picker does, and in each other the browser prefers.
+  // asked for in Gemini's own language, as its picker does, in those of the pages that were read, and
+  // in each other the browser prefers.
   const languagesToAskFor = (geminiLanguage) => {
     const tags = new Map();
-    for (const tag of [geminiLanguage, ...navigator.languages]) {
+    for (const tag of [geminiLanguage, ...pageLanguages, ...navigator.languages]) {
       const language = languageOf(tag);
       if (language && !tags.has(language)) {
         tags.set(language, tag);
       }
     }
-    return [...tags.values()].slice(0, mostLanguages);
+    return [...tags.values()];
   };
 
   return class VoiceList extends PageTask {

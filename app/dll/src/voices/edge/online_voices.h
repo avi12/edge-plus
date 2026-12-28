@@ -193,6 +193,20 @@ inline void KeepPick(const void* utterance) {
   RefreshReaders("the picked voice is kept");
 }
 
+// A page in a language that Google's voices are not listed for yet, told by a
+// marked preload. Of an InPrivate or Guest window nobody is asked anything.
+inline void ReadVoicesForPage(const void* utterance) {
+  const void* browserContext = edge::UtteranceBrowserContext(utterance);
+  const bool canAsk =
+      edge::IsRegularProfile(browserContext) && Offered().hasGoogle;
+  VoiceEngine* engine = canAsk ? EngineOrNew(nullptr) : nullptr;
+  if (engine) {
+    engine->ReadVoicesIn(Service::kGoogle,
+                         service_pages::ProfileIdOf(browserContext),
+                         edge::UtteranceText(utterance));
+  }
+}
+
 inline VoiceEngine* EngineOrNew(void* controller) {
   if (!g_engine) {
     g_engine =
@@ -259,12 +273,23 @@ inline void SpeakMarked(void* controller, void** owner) {
                      {.type = edge::TtsEventType::kInterrupted});
 }
 
+inline void TakeNote(ReaderNote note, const void* utterance) {
+  switch (note) {
+    case ReaderNote::kPick:
+      KeepPick(utterance);
+      break;
+    case ReaderNote::kPageLanguage:
+      ReadVoicesForPage(utterance);
+      break;
+  }
+}
+
 // The next block early: fetched, not spoken. The same text comes again.
 inline void PreloadMarked(void* controller, void** owner) {
-  const bool isPickNote =
-      IsPickNote(edge::UtteranceLanguage(*owner), ProcessToken());
-  if (isPickNote) {
-    KeepPick(*owner);
+  const std::optional<ReaderNote> note =
+      ReaderNoteOf(edge::UtteranceLanguage(*owner), ProcessToken());
+  if (note) {
+    TakeNote(*note, *owner);
     edge::DropUtterance(owner);
     return;
   }

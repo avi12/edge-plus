@@ -10,6 +10,7 @@ use split_core::google::voice_list::GoogleVoices;
 use split_core::online_voices::Service;
 use split_core::service_page::page::ServicePages;
 use split_core::service_page::script_request::ProfileId;
+use split_core::voice_lists::language_code::LanguageCode;
 use split_core::voice_lists::{ServiceVoices, standing_table, voice_table};
 
 use lists::VoiceLists;
@@ -19,6 +20,7 @@ use voice_file::{VoiceFile, remove_whole};
 /// The lists of one service, whatever is in them.
 trait ServiceLists {
     fn read(&self, profile: ProfileId);
+    fn read_in(&self, profile: ProfileId, language: LanguageCode);
     fn forget(&self, profile: ProfileId);
     fn end(&self);
     fn table_of(&self, profile: ProfileId) -> String;
@@ -27,6 +29,10 @@ trait ServiceLists {
 impl<List: ServiceVoices, Pages: ServicePages> ServiceLists for VoiceLists<List, Pages> {
     fn read(&self, profile: ProfileId) {
         self.read(profile);
+    }
+
+    fn read_in(&self, profile: ProfileId, language: LanguageCode) {
+        self.read_in(profile, language);
     }
 
     fn forget(&self, profile: ProfileId) {
@@ -67,6 +73,14 @@ impl<Pages: ServicePages> AllVoiceLists<Pages> {
     pub fn read(&self, service: Service, profile: ProfileId) {
         if let Some(lists) = self.of(service) {
             lists.read(profile);
+        }
+    }
+
+    /// Has the voices of `profile` read once more, those for `language` with them, unless `service`
+    /// was asked for them before. Returns at once.
+    pub fn read_in(&self, service: Service, profile: ProfileId, language: LanguageCode) {
+        if let Some(lists) = self.of(service) {
+            lists.read_in(profile, language);
         }
     }
 

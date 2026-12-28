@@ -1,6 +1,7 @@
 //! The voices each service offers, as the reader in Edge lists them. Whichever service: one route
 //! from what it says of its voices to the reader's table.
 
+pub mod language_code;
 pub mod service_voice_id;
 mod spoken_words;
 mod table_entry;
@@ -20,6 +21,7 @@ use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::{ArrivedVoices, PageRequest, PageScript, RequestId};
 use crate::service_page::page::ServicePage;
 use crate::stop::StopToken;
+use language_code::LanguageCode;
 
 /// The English a voice is listed under. Edge restores a pick by this label, so it is the voice's own
 /// and does not follow the page.
@@ -54,6 +56,11 @@ pub trait ServiceVoices:
     /// When there is no list in it.
     fn read(answer: Self::Answer) -> Result<Self, ServiceFailure>;
 
+    /// The languages there is a list for, of a service that has one for each.
+    fn languages(&self) -> Vec<LanguageCode> {
+        Vec::new()
+    }
+
     /// What the reader lists for a profile whose voices are `known`, or none of whose are.
     fn entries(known: Option<&Self>) -> Vec<TableEntry>;
 
@@ -68,16 +75,18 @@ pub trait ServiceVoices:
     }
 }
 
-/// Blocks until the voices of the account that is signed in are known.
+/// Blocks until the voices of the account that is signed in are known, those for `languages` too when
+/// the service lists them by language.
 ///
 /// # Errors
 /// When they can't be had.
 pub fn fetch_voices<List: ServiceVoices>(
     page: &impl ServicePage,
     id: RequestId,
+    languages: Vec<LanguageCode>,
     stop: &StopToken,
 ) -> Result<List, ServiceFailure> {
-    let request = PageRequest::for_voices(List::SCRIPT, id);
+    let request = PageRequest::for_voices(List::SCRIPT, id, languages);
     let mut answer = None;
     ask(page, request, stop, |news: ArrivedVoices<List::Answer>| {
         answer = news.voices.or(answer.take());

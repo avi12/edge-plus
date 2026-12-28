@@ -33,9 +33,16 @@ inline constexpr std::string_view kPrivateAccountNote =
 // What follows the mark when the voice was picked in an InPrivate window.
 inline constexpr std::string_view kPrivatePickTag = "private/";
 
-// What follows the mark in a text that tells the voice the user picked: it is
-// preloaded and never spoken.
+// What a reader's script tells the DLL: a text that is preloaded and never
+// spoken, with one of these tags behind the mark.
+enum class ReaderNote : uint8_t {
+  // The voice the user picked.
+  kPick,
+  // The language of the page, of which no voice is listed yet.
+  kPageLanguage,
+};
 inline constexpr std::string_view kPickTag = "pick";
+inline constexpr std::string_view kPageLanguageTag = "language";
 
 // The voices of every table as one array. A table is one that Rust writes, an
 // array too, in plain ASCII: `[{"service":"Google","name":"Nova",
@@ -77,6 +84,8 @@ inline constexpr std::string_view kPickTag = "pick";
   code +=
       JsConstant("privatePickTag", web_text::JsStringLiteral(kPrivatePickTag));
   code += JsConstant("pickTag", web_text::JsStringLiteral(kPickTag));
+  code += JsConstant("pageLanguageTag",
+                     web_text::JsStringLiteral(kPageLanguageTag));
   code += reader_prelude::kVoiceNames;
   code += reader_prelude::kPageLanguage;
   code += reader_prelude::kVoiceList;
@@ -130,12 +139,22 @@ inline constexpr std::string_view kPickTag = "pick";
   return ReaderStateCall("remove");
 }
 
-// Whether an utterance with this `lang` tells the picked voice.
-[[nodiscard]] inline bool IsPickNote(std::string_view lang,
-                                     std::string_view token) {
+// What an utterance with this `lang` tells, or none for a text to be read.
+[[nodiscard]] inline std::optional<ReaderNote> ReaderNoteOf(
+    std::string_view lang, std::string_view token) {
   const std::string mark = LanguageMark(token);
-  return !token.empty() && lang.starts_with(mark) &&
-         lang.substr(mark.size()) == kPickTag;
+  const bool isMarked = !token.empty() && lang.starts_with(mark);
+  if (!isMarked) {
+    return std::nullopt;
+  }
+  const std::string_view tag = lang.substr(mark.size());
+  if (tag == kPickTag) {
+    return ReaderNote::kPick;
+  }
+  if (tag == kPageLanguageTag) {
+    return ReaderNote::kPageLanguage;
+  }
+  return std::nullopt;
 }
 
 // The voice an utterance's `lang` is marked with, or none for a language that is

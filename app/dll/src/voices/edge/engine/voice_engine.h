@@ -136,6 +136,13 @@ class VoiceEngine {
     speaker_.ReadVoices(service, profile);
   }
 
+  // On the UI thread: the same, for a page in `language`.
+  void ReadVoicesIn(Service service, ProfileId profile,
+                    std::wstring_view language) {
+    pages_->Open(SiteOf(service));
+    speaker_.ReadVoicesIn(service, profile, language);
+  }
+
   // The entries of the service's voices for `profile`, as the prelude's table
   // takes them.
   [[nodiscard]] std::string VoiceTable(Service service,

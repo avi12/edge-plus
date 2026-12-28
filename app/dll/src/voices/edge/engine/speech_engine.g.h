@@ -536,6 +536,9 @@ void split_speaker_preload(const SpeakerHandle* speaker,
                            const UtteranceView* utterance) noexcept;
 void split_speaker_read_voices(const SpeakerHandle* speaker, Service service,
                                ProfileId profile) noexcept;
+void split_speaker_read_voices_in(const SpeakerHandle* speaker, Service service,
+                                  ProfileId profile, const wchar_t* language,
+                                  size_t languageLength) noexcept;
 void split_speaker_forget_voices(const SpeakerHandle* speaker,
                                  ProfileId profile) noexcept;
 void split_speaker_end_voices(const SpeakerHandle* speaker,

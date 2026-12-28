@@ -232,6 +232,12 @@ const listOurVoices = (pageLanguage) => {
       const locales = voices.filter((voice) => !voice.localService).map(({ lang }) => lang);
       return localeFor(pageLanguage() || "en", locales);
     },
+    // The page's language, when a service that lists its voices by language has none for it.
+    unlistedLanguage() {
+      const language = languageOf(pageLanguage());
+      const stated = current.map((entry) => languageOf(entry.language)).filter(Boolean);
+      return stated.length > 0 && !stated.includes(language) ? language : undefined;
+    },
     isOffered: ({ id }) => current.some((entry) => entry.id === id),
     // Whether the list is another one now.
     offer(newVoices, isPrivateNow) {
@@ -274,13 +280,15 @@ const install = () => {
   let pick = null;
   let isPickedPrivately = false;
   let isPrivate = false;
+  let toldLanguage;
   const page = watchPageLanguage((voiceURI) => {
     pick = pickNamed(voiceURI);
     isPickedPrivately = isPrivate;
     tellPick();
   });
-  const { addTo, entryOf, isOffered, offer, pickNamed, textLocale, voiceNamed, voicePicked, voiceRenamed } =
-      listOurVoices(page.current);
+  const {
+    addTo, entryOf, isOffered, offer, pickNamed, textLocale, unlistedLanguage, voiceNamed, voicePicked, voiceRenamed,
+  } = listOurVoices(page.current);
   const synthesis = SpeechSynthesis.prototype;
   const { getVoices, speak, preload } = synthesis;
   const reading = makeReading({
@@ -301,14 +309,24 @@ const install = () => {
     }
   };
   const refresh = () => attempt(() => speechSynthesis.onvoiceschanged?.(new Event("voiceschanged")));
-  // Tells the DLL the pick: a preload of a text marked for that, which is never fetched or spoken.
-  const tellPick = () => attempt(() => {
+  // Tells the DLL something: a preload of a text marked for that, which is never fetched or spoken.
+  const tell = (text, tag) => attempt(() => {
     if (currentMark) {
-      const note = new SpeechSynthesisUtterance(JSON.stringify(pick));
-      note.lang = `${currentMark}${pickTag}`;
+      const note = new SpeechSynthesisUtterance(text);
+      note.lang = `${currentMark}${tag}`;
       preload?.call(speechSynthesis, 0, [note]);
     }
   });
+  const tellPick = () => tell(JSON.stringify(pick), pickTag);
+  // The voices for the page's language come when the DLL has asked for them, once.
+  const tellLanguage = () => {
+    const language = unlistedLanguage();
+    const isNew = currentMark && language && language !== toldLanguage;
+    if (isNew) {
+      toldLanguage = language;
+      tell(language, pageLanguageTag);
+    }
+  };
   // Puts the pick where Edge's script looks up the voice it saved for the page's language, so
   // that it selects it itself, on every page whose language the voice can read. Without such a
   // pick, a saved voice of ours that is named otherwise by now is found again.
@@ -372,6 +390,10 @@ const install = () => {
   // The list is only sent again when it is new: an open reader then shows our
   // voices at once.
   const update = (newMark, newVoices, isPrivateNow, newKeptPick) => {
+    // Another copy of the DLL has been told nothing.
+    if (newMark !== currentMark) {
+      toldLanguage = undefined;
+    }
     currentMark = newMark;
     reading.setMark(newMark);
     isPrivate = isPrivateNow;
@@ -398,6 +420,7 @@ const install = () => {
     replace(synthesis, "getVoices", (native) => ({
       value() {
         const voices = native.value.call(this);
+        attempt(tellLanguage);
         return attempt(() => addTo(voices)) ?? voices;
       },
     }));

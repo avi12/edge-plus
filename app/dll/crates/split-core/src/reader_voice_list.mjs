@@ -61,4 +61,6 @@ const renamedIn = (among) => [
 const renamed = renamedIn(voices);
 list.offer(offered, true);
 const renamedInPrivate = renamedIn(list.addTo(edgeVoices));
-console.log(JSON.stringify({ listed, picked, renamed, renamedInPrivate, textLocale: list.textLocale(edgeVoices) }));
+const textLocale = list.textLocale(edgeVoices);
+const unlistedLanguage = list.unlistedLanguage() ?? null;
+console.log(JSON.stringify({ listed, picked, renamed, renamedInPrivate, textLocale, unlistedLanguage }));
