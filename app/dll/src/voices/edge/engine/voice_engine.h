@@ -19,7 +19,7 @@
 #include "voices/edge/engine/speech_report.h"
 #include "voices/edge/engine/ui_thread_window.h"
 #include "voices/edge/engine/speaker.h"
-#include "voices/edge/engine/voices_file.h"
+#include "voices/edge/engine/voices_folder.h"
 
 namespace edgeplus::voices {
 

@@ -38,7 +38,7 @@
 #include "voices/edge/engine/speech_engine.g.h"
 #include "voices/edge/engine/speaker.h"
 #include "voices/edge/engine/voice_engine.h"
-#include "voices/edge/engine/voices_file.h"
+#include "voices/edge/engine/voices_folder.h"
 #include "voices/edge/providers/provider_boxes.h"
 
 namespace edgeplus::voices {
@@ -317,6 +317,7 @@ inline void ApplyConfig(const config::Wire& wire) {
     return;
   }
   g_readersHave = wanted;
+  const std::wstring folder = VoicesFolderPath();
   for (const Service service : kServices) {
     if (wanted.Contains(service)) {
       continue;
@@ -324,7 +325,7 @@ inline void ApplyConfig(const config::Wire& wire) {
     if (g_engine) {
       g_engine->Retire(service);
     }
-    RemoveVoicesFile(service);
+    split_remove_voices(folder.data(), folder.size(), service);
   }
   const bool isAnyAsked =
       std::ranges::any_of(kServices, [&wanted](Service service) {

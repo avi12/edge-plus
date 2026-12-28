@@ -13,8 +13,8 @@ use split_core::service_page::script_request::ProfileId;
 use split_core::voice_lists::{ServiceVoices, standing_table, voice_table};
 
 use lists::VoiceLists;
-use voice_file::VoiceFile;
 pub(crate) use voice_file::save_whole;
+use voice_file::{VoiceFile, remove_whole};
 
 /// The lists of one service, whatever is in them.
 trait ServiceLists {
@@ -107,6 +107,15 @@ fn lists_of<List: ServiceVoices, Pages: ServicePages>(
 ) -> VoiceLists<List, Pages> {
     let path = file_in(data_folder, List::SERVICE);
     VoiceLists::new(pages_of(List::SERVICE), VoiceFile::new(path), listener)
+}
+
+/// Deletes the last list of `service`'s voices from `data_folder`, when one is kept there.
+pub(crate) fn remove_kept(data_folder: &Path, service: Service) {
+    let path = file_in(data_folder, service);
+    let has_file = !path.as_os_str().is_empty();
+    if has_file {
+        remove_whole(&path);
+    }
 }
 
 /// Without a folder it names no file, and nothing is kept.

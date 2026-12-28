@@ -38,13 +38,6 @@ inline constexpr char kTemporarySuffix[] = ".tmp";
   return std::wstring(localAppData, length) + relativePath;
 }
 
-// Deletes the file; nothing happens when there is none.
-inline void Remove(const std::wstring& path) {
-  if (!path.empty()) {
-    DeleteFileW(path.c_str());
-  }
-}
-
 // Up to `maxBytes` of the file; empty when it is missing or cannot be read.
 [[nodiscard]] inline std::string ReadWhole(const char* relativePath,
                                            DWORD maxBytes) {

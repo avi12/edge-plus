@@ -23,7 +23,7 @@ use crate::log::{self, LogCallback};
 use crate::online_voices::OnlineBackend;
 use crate::service_page::page_bridge::{PageBridge, SitePages};
 use crate::voice_choice;
-use crate::voice_lists::AllVoiceLists;
+use crate::voice_lists::{self, AllVoiceLists};
 
 /// What C++ holds of a speaker.
 #[derive(Debug)]
@@ -184,7 +184,7 @@ pub unsafe extern "C" fn split_speaker_forget_voices(speaker: &SpeakerHandle, pr
 }
 
 /// Ends what is being read from the service and forgets its lists. The file that keeps the last one
-/// is the caller's to delete, after this returns. Not from the voices listener.
+/// stays until [`split_remove_voices`]. Not from the voices listener.
 ///
 /// # Safety
 /// As for [`split_speaker_read_voices`].
@@ -222,6 +222,26 @@ pub unsafe extern "C" fn split_voice_table(
         );
         // SAFETY: the caller vouches for `take` and its context.
         unsafe { take(context, table.as_ptr(), table.len()) };
+    });
+}
+
+/// Deletes the last list of the service's voices from `folder`. A speaker that may still write it has
+/// to be through with [`split_speaker_end_voices`] first.
+///
+/// # Safety
+/// `folder` must be null or hold `folder_length` UTF-16 units.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_remove_voices(
+    folder: *const u16,
+    folder_length: usize,
+    service: i32,
+) {
+    caught("deleting voices", || {
+        // SAFETY: the caller vouches for the folder's length.
+        let folder = unsafe { copy_path(folder, folder_length) };
+        if let Some(service) = service_numbered(service) {
+            voice_lists::remove_kept(&folder, service);
+        }
     });
 }
 

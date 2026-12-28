@@ -543,6 +543,10 @@ void split_speaker_end_voices(const SpeakerHandle* speaker,
 void split_voice_table(const SpeakerHandle* speaker, Service service,
                        ProfileId profile, TakeText take,
                        void* context) noexcept;
+// Deletes the last list of the service's voices from `folder`. Only once nothing
+// can write it any more: after split_speaker_end_voices.
+void split_remove_voices(const wchar_t* folder, size_t folderLength,
+                         Service service) noexcept;
 // The voice last picked, kept in `folder`: a literal of the reader's script.
 // Nothing is given when none was picked.
 void split_kept_voice(const wchar_t* folder, size_t folderLength, TakeText take,

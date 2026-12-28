@@ -58,6 +58,14 @@ pub(crate) fn save_whole(path: &Path, text: &str) -> io::Result<()> {
     written
 }
 
+/// Deletes what [`save_whole`] wrote to `path`, with what an interrupted one left beside it.
+pub(super) fn remove_whole(path: &Path) {
+    for file in [path, &unfinished_name(path)] {
+        // Mostly there is none.
+        let _absent = fs::remove_file(file);
+    }
+}
+
 fn unfinished_name(path: &Path) -> PathBuf {
     let mut name = path.as_os_str().to_owned();
     name.push(".part");
@@ -96,6 +104,26 @@ mod tests {
             "google-voices.json",
             r#"{"voices":[{"server_id":"koda","name":"Koda","description":"Warm","gender":null,"language":"en"}]}"#,
         );
+    }
+
+    #[test]
+    fn a_removed_list_leaves_nothing_unfinished_and_nothing_else_is_touched() {
+        let folder = std::env::temp_dir().join("edgeplus-voice-file-removed");
+        fs::create_dir_all(&folder).unwrap();
+        let [kept, other] = ["google-voices.json", "voice-choice.json"].map(|name| {
+            let path = folder.join(name);
+            save_whole(&path, "{}").unwrap();
+            path
+        });
+        fs::write(folder.join("google-voices.json.part"), "{").unwrap();
+        remove_whole(&kept);
+        remove_whole(&kept);
+        let left: Vec<PathBuf> = fs::read_dir(&folder)
+            .unwrap()
+            .map(|entry| entry.unwrap().path())
+            .collect();
+        assert_eq!(left, [other]);
+        fs::remove_dir_all(folder).unwrap();
     }
 
     #[test]
