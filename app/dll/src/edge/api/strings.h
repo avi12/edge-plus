@@ -3,6 +3,7 @@
 // and UTF-8 to and from UTF-16 (converted here, never by Edge).
 #pragma once
 #include <windows.h>
+#include <algorithm>
 #include <cstdint>
 #include <cstring>
 #include <memory>
@@ -120,6 +121,55 @@ inline StdStringView MakeStdStringView(const std::string& text) {
 // A libc++ std::string's characters.
 inline std::string StdStringText(const void* string) {
   return std::string(LibcxxStringCharacters<char>(string));
+}
+
+// A std::string keeps up to 22 characters inline (23 bytes and the terminator).
+inline constexpr size_t kStdStringInlineCapacity = 22;
+
+// Gives Edge's empty std::string at `string` a text that fits inline.
+inline void FillEmptyStdString(void* string, std::string_view text) {
+  const bool canFill =
+      !IsLongString(string) && text.size() <= kStdStringInlineCapacity;
+  if (!canFill) {
+    return;
+  }
+  auto* bytes = static_cast<uint8_t*>(string);
+  std::ranges::copy(text, bytes);
+  bytes[text.size()] = 0;
+  bytes[edge155::off::U16STRING_short_size] = static_cast<uint8_t>(text.size());
+}
+
+// Puts `prefix` in front of Edge's std::string at `string`. The characters move
+// to a new block of Edge's own heap: Edge frees it with the size the capacity
+// word names, so that is exactly what is allocated.
+inline void PrependToStdString(void* string, std::string_view prefix) {
+  const std::string_view current = LibcxxStringCharacters<char>(string);
+  const size_t size = prefix.size() + current.size();
+  const size_t capacity = size + 1;
+  auto* characters = static_cast<char*>(EdgeNew(capacity));
+  if (!characters) {
+    return;
+  }
+  char* const afterPrefix = std::ranges::copy(prefix, characters).out;
+  *std::ranges::copy(current, afterPrefix).out = '\0';
+  if (IsLongString(string)) {
+    EdgeDelete(*static_cast<void**>(string));
+  }
+  *static_cast<StdStringView*>(string) =
+      StdStringView{characters, size, capacity | kLongCapacityFlag};
+}
+
+[[nodiscard]] inline std::wstring Utf8ToWide(std::string_view utf8) {
+  if (utf8.empty()) {
+    return std::wstring();
+  }
+  const char* const source = std::to_address(utf8.begin());
+  const int sourceLength = static_cast<int>(utf8.size());
+  const int length =
+      MultiByteToWideChar(CP_UTF8, 0, source, sourceLength, nullptr, 0);
+  std::wstring wide(static_cast<size_t>(length), L'\0');
+  MultiByteToWideChar(CP_UTF8, 0, source, sourceLength, wide.data(), length);
+  return wide;
 }
 
 inline std::string Utf16ToUtf8(U16View text) {

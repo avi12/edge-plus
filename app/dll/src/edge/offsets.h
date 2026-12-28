@@ -43,3 +43,4 @@ inline constexpr uintptr_t kImageBase = 0x180000000;
 #include "edge/offsets/fields/off_split.h"
 #include "edge/offsets/fields/off_views.h"
 #include "edge/offsets/fields/off_assistant.h"
+#include "edge/offsets/fields/off_speech.h"

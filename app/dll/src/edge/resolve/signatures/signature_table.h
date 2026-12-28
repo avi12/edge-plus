@@ -34,7 +34,16 @@ inline constexpr uint16_t kFeatureBitReadingTheme = 128;
 inline constexpr uint16_t kFeatureBitRemixTheme = 256;
 // @share FeatureBitRemoteDebugging
 inline constexpr uint16_t kFeatureBitRemoteDebugging = 512;
-inline constexpr uint16_t kEveryFeature = 1023;
+inline constexpr uint16_t kFeatureBitGoogleVoices = 1024;
+// An entry that Google's voices need has this bit too.
+inline constexpr uint16_t kFeatureBitClaudeVoices = 2048;
+// The "Provider" list in Read Aloud's voice box. It has no switch, so the panel doesn't
+// know it: without it the voices are in one list.
+inline constexpr uint16_t kFeatureBitVoiceProviders = 4096;
+// An entry that Claude's voices need has this bit too: both ask through a hidden
+// page of their site.
+inline constexpr uint16_t kFeatureBitChatgptVoices = 8192;
+inline constexpr uint16_t kEveryFeature = 16383;
 
 enum class Feature : uint16_t {
   kSplit = kFeatureBitSplit,
@@ -47,6 +56,10 @@ enum class Feature : uint16_t {
   kReadingTheme = kFeatureBitReadingTheme,
   kRemixTheme = kFeatureBitRemixTheme,
   kRemoteDebugging = kFeatureBitRemoteDebugging,
+  kGoogleVoices = kFeatureBitGoogleVoices,
+  kClaudeVoices = kFeatureBitClaudeVoices,
+  kVoiceProviders = kFeatureBitVoiceProviders,
+  kChatgptVoices = kFeatureBitChatgptVoices,
 };
 
 [[nodiscard]] constexpr uint16_t BitOf(Feature feature) noexcept {

@@ -19,6 +19,11 @@ const SPLIT: &[&str] = &["Split"];
 const CYBERPUNK_SKIN: &[&str] = &["CyberpunkSkin"];
 const FOLLOWS_THEME: &[&str] = &["WebUiFollowsTheme", "RemixTheme"];
 const ENHANCED_FIND: &[&str] = &["EnhancedFind"];
+/// Claude's and `ChatGPT`'s voices use all that Google's do.
+const ONLINE_VOICES: &[&str] = &["GoogleVoices", "ClaudeVoices", "ChatgptVoices"];
+/// The hidden pages that Claude's and `ChatGPT`'s voices are asked through.
+const SERVICE_PAGES: &[&str] = &["ClaudeVoices", "ChatgptVoices"];
+const VOICE_PROVIDERS: &[&str] = &["VoiceProviders"];
 
 /// The banner of offsets.h an entry sits under -> the features that use it. A banner
 /// not listed here is shared by every feature (the safe default).
@@ -48,6 +53,9 @@ const SECTION_FEATURES: &[FeatureRule] = &[
         ENHANCED_FIND,
     ),
     rule("live tab hover preview", &["LivePreview"]),
+    rule("a hidden page of our own", SERVICE_PAGES),
+    rule("online voices in Read Aloud", ONLINE_VOICES),
+    rule("the voice box of Read Aloud", VOICE_PROVIDERS),
 ];
 
 /// Names that belong to one feature whatever banner they sit under: the Cyberpunk
@@ -89,6 +97,9 @@ pub(crate) const FILE_FEATURES: &[FeatureRule] = &[
     rule("theme/reading/", &["ReadingTheme"]),
     rule("find/", ENHANCED_FIND),
     rule("assistant/", ENHANCED_FIND),
+    rule("voices/edge/pages/", SERVICE_PAGES),
+    rule("voices/edge/providers/", VOICE_PROVIDERS),
+    rule("voices/", ONLINE_VOICES),
 ];
 
 const FEATURE_BIT_PATTERN: &str = r"kFeatureBit(\w+)\s*=\s*(\d+);";

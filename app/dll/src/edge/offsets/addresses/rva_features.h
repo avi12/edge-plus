@@ -1,4 +1,4 @@
-// rva_features.h — protocol handlers, remote debugging, the browser assistant, page scripts, live preview.
+// rva_features.h — protocol handlers, remote debugging, the browser assistant, page scripts, live preview, Google voices.
 #pragma once
 #include <cstdint>
 
@@ -295,4 +295,86 @@ inline constexpr uintptr_t TabHoverCardController_OnCardClosing = 0xfe3f0d8;
 // bare `jmp` to it), which asks GetForcedTextDirection and then the default ICU
 // locale; Views mirrors every tab by it.
 inline constexpr uintptr_t kBaseI18nIsRtl = 0x108d630;
+// --- a hidden page of our own (docs/re/read-aloud-voices.md) ---
+// CreateParams::CreateParams(this, content::BrowserContext*, const
+// base::Location&), and its dtor.
+inline constexpr uintptr_t WebContents_CreateParams_ctor = 0xec875d8;
+inline constexpr uintptr_t WebContents_CreateParams_dtor = 0x3010f0c;
+// static std::unique_ptr<WebContents> content::WebContents::Create(const
+// CreateParams&): hidden return pointer in rcx.
+inline constexpr uintptr_t WebContents_Create = 0x2b8276c;
+// void* content::WebContentsImpl::~WebContentsImpl(this, 1), the deleting one.
+inline constexpr uintptr_t WebContentsImpl_deleting_dtor = 0x2b9dc30;
+// void Profile::MaybeSendDestroyedNotification(this): tells who watches the
+// profile that it goes, once (bool at +0x55), before anything of it is gone.
+// Every way a profile ends comes through here, also an InPrivate one and Edge
+// quitting.
+inline constexpr uintptr_t Profile_MaybeSendDestroyedNotification = 0x2d75f90;
+// bool Profile::IsIncognitoProfile(this): an InPrivate window's profile (browser
+// profile type 1; a Guest session is type 2 and a regular one 0). Static, no
+// virtual call.
+inline constexpr uintptr_t Profile_IsIncognitoProfile = 0x107cedc;
+// bool Profile::IsRegularProfile(this): browser profile type 0.
+inline constexpr uintptr_t Profile_IsRegularProfile = 0x107399e;
+// --- online voices in Read Aloud (docs/re/read-aloud-voices.md) ---
+// std::string* edge::learning_tools::GetReadAloudWebScript(std::string* out),
+// and the ones for a PDF and for the reading view: Read Aloud's script for each
+// kind of page, asked of learning_tools.dll every time it is injected. The three
+// are byte-alike but for the name they look up there ('GetWebReadAloudScript',
+// 'GetPdfReadAloudScript', 'GetReadingViewLearningToolsScript').
+inline constexpr uintptr_t LearningTools_GetReadAloudWebScript = 0xf37746a;
+inline constexpr uintptr_t LearningTools_GetReadAloudPdfScript = 0xf377494;
+inline constexpr uintptr_t LearningTools_GetReadingViewScript = 0xf377563;
+// void TtsControllerImpl::SpeakNow(this, std::unique_ptr<TtsUtterance>*): hands
+// one utterance to the engine of its voice; owns it (leaves the pointer null).
+inline constexpr uintptr_t TtsControllerImpl_SpeakNow = 0xf1c9628;
+// void TtsControllerImpl::Preload(this, std::unique_ptr<TtsUtterance>*): Edge's
+// own addition, the next block early. Reached only through the vtable (+0x30).
+inline constexpr uintptr_t TtsControllerImpl_Preload = 0xf1c9690;
+// void TtsControllerImpl::SetCurrentUtterance(this,
+// std::unique_ptr<TtsUtterance>*): moves it in and starts watching its tab.
+inline constexpr uintptr_t TtsControllerImpl_SetCurrentUtterance = 0xf1c95a0;
+// void TtsControllerImpl::OnTtsEvent(this, int utteranceId, TtsEventType, int
+// charIndex, int length, const std::string& message). UI thread only; a type of
+// 10 or more is a CHECK. An id other than the current utterance's is ignored.
+inline constexpr uintptr_t TtsControllerImpl_OnTtsEvent = 0xf1c99f0;
+// void TtsExtensionEngine::Stop / Pause / Resume(this, BrowserContext*, const
+// std::string& engineId): the bodies the controller calls directly, past the
+// engine's vtable. The BrowserContext can be null. Pause and Resume are
+// byte-alike but for the event they name ('ttsEngine.onPause' / '.onResume').
+inline constexpr uintptr_t TtsExtensionEngine_Stop = 0x1012e8b0;
+inline constexpr uintptr_t TtsExtensionEngine_Pause = 0x1012e960;
+inline constexpr uintptr_t TtsExtensionEngine_Resume = 0x1012ea80;
+// Reaching a reader that is already open, whatever tab it is in:
+// SupportsUserData::Data* SupportsUserData::GetUserData(this, const void* key),
+// and the key of a page's LearningToolsHelper, which holds its
+// ReadAloudManagerImpl once something was read there.
+inline constexpr uintptr_t SupportsUserData_GetUserData = 0x1073830;
+inline constexpr uintptr_t LearningToolsHelper_userDataKey = 0x13325d94;
+// RenderFrameHost* WebContentsHelperImpl::GetRenderFrameHostToUse(this): the
+// frame Edge's script runs in for a PDF (the viewer's) and the reading view.
+inline constexpr uintptr_t WebContentsHelperImpl_GetRenderFrameHostToUse =
+    0x10d65260;
+// --- the voice box of Read Aloud (docs/re/read-aloud-voices.md) ---
+// void ReadAloudUI::CreateReadAloudPageHandler(this, PendingRemote, PendingReceiver):
+// what the bar's page and the box's each ask for once, when their elements are
+// made.
+inline constexpr uintptr_t ReadAloudUI_CreateReadAloudPageHandler = 0xfc22030;
+// void ReadAloudSettingsBubbleView::CreateAndShow...(this, gfx::Rect& bounds,
+// BubbleDialogDelegateView** out, OnceClosure&&, OnceClosure&&): shows the box,
+// every time, at `bounds`: the page's own, in DIPs on the screen. It widens them by the
+// border and the shadow.
+inline constexpr uintptr_t ReadAloudSettingsBubbleView_CreateAndShow =
+    0xfcfeb90;
+// int GetLayoutConstant(LayoutConstant).
+inline constexpr uintptr_t GetLayoutConstant = 0x108b6d3;
+// static Widget* views::Widget::GetWidgetForNativeWindow(aura::Window*): null for
+// null and for a window without one.
+inline constexpr uintptr_t Widget_GetWidgetForNativeWindow = 0x1155ed8;
+// gfx::Rect Widget::GetWindowBoundsInScreen(this, hidden return pointer), and
+// void Widget::SetBounds(this, const gfx::Rect&): both in DIPs.
+inline constexpr uintptr_t Widget_GetWindowBoundsInScreen = 0x2bdc10e;
+inline constexpr uintptr_t Widget_SetBounds = 0x25d9678;
+// The vftable (offset 0) of the box's view.
+inline constexpr uintptr_t ReadAloudSettingsBubbleView_vftable = 0x12342388;
 }  // namespace edgeplus::edge155::rva

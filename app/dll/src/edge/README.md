@@ -14,7 +14,7 @@ never a code hunt.
   `VirtualFunction`, hook switches and code patches. Under every api header.
 - `api/memory.h`, `api/strings.h` — Edge's heap and libc++ strings.
 - `api/<area>/` — one header per area of Edge (`split/`, `tabs/`, `ui/`,
-  `page/`, `window/`, `find_bar/`): the only code that calls into msedge.dll or
+  `page/`, `window/`, `find_bar/`, `speech/`): the only code that calls into msedge.dll or
   reads an Edge field.
 - `detours/` — the `h_` / `o_` hook pairs for the split view, pane input,
   theming and colours (other features keep theirs in their own folders).
