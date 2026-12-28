@@ -1,36 +1,18 @@
 // Unit tests for pane_layout.h.
-#include <string>
 #include <vector>
 #include "check.h"
 #include "layout/tree/pane_edits.h"
 #include "layout/tree/pane_layout.h"
 #include "layout/tree/pane_tree.h"
+#include "tree_text.h"
 
 namespace edgeplus {
 
 using test::Check;
+using test::Layout;
+using test::Order;
 
 namespace {
-
-std::string Layout(const Node& root, int width, int height) {
-  std::vector<LeafRect> leaves;
-  LayoutTree(root, Rect{0, 0, width, height}, 0, leaves);
-  std::string text;
-  for (const LeafRect& leafRect : leaves) {
-    char buffer[64];
-    std::snprintf(buffer, sizeof(buffer), "%d:[%d,%d,%d,%d] ", leafRect.leaf,
-                  leafRect.rect.x, leafRect.rect.y, leafRect.rect.width,
-                  leafRect.rect.height);
-    text += buffer;
-  }
-  return text;
-}
-
-std::vector<int> Order(const Node& root) {
-  std::vector<int> order;
-  CollectLeaves(root, order);
-  return order;
-}
 
 void RunChecks() {
   // Flat equal columns tile the width, last absorbs rounding, full height.

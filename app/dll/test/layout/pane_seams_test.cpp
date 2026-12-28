@@ -6,26 +6,14 @@
 #include "layout/tree/pane_layout.h"
 #include "layout/tree/pane_seams.h"
 #include "layout/tree/pane_tree.h"
+#include "tree_text.h"
 
 namespace edgeplus {
 
 using test::Check;
+using test::Layout;
 
 namespace {
-
-std::string Layout(const Node& root, int width, int height) {
-  std::vector<LeafRect> leaves;
-  LayoutTree(root, Rect{0, 0, width, height}, 0, leaves);
-  std::string text;
-  for (const LeafRect& leafRect : leaves) {
-    char buffer[64];
-    std::snprintf(buffer, sizeof(buffer), "%d:[%d,%d,%d,%d] ", leafRect.leaf,
-                  leafRect.rect.x, leafRect.rect.y, leafRect.rect.width,
-                  leafRect.rect.height);
-    text += buffer;
-  }
-  return text;
-}
 
 void RunChecks() {
   // Seams: a tree of N panes has N - 1, each between two neighbours.
