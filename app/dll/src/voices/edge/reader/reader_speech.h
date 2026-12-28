@@ -78,14 +78,18 @@ const makeReading = ({ entryOf, isOffered, textLocale, nativeVoices, nativeSpeak
     const isGone = ours && !isOffered(ours);
     return !isResting && !isGone && (voice.localService || navigator.onLine);
   };
-  // Our voices have one entry for every language, so the text's language says who reads on.
+  // Our voices have one entry for every language, so the text's language says who reads on, in the
+  // voice's own English when that is what the text is in.
   const readerFor = (picked) => {
     if (canRead(picked)) {
       return picked;
     }
     const voices = nativeVoices();
-    const lang = entryOf(picked) ? textLocale(voices) ?? picked.lang : picked.lang;
-    return similarVoice({ lang }, entryOf(picked), voices.filter(canRead));
+    const ours = entryOf(picked);
+    const read = ours ? textLocale(voices) ?? picked.lang : picked.lang;
+    const isInItsEnglish = ours && languageOf(read) === languageOf(ours.english);
+    const lang = isInItsEnglish ? ours.english : read;
+    return similarVoice({ lang }, ours, voices.filter(canRead));
   };
   const copyOf = (spoken, start = 0) => {
     const voice = currentMark ? readerFor(picks.get(spoken)) : undefined;
