@@ -36,7 +36,7 @@ inline constexpr uintptr_t ExtensionSet_GetByID = 0x115d0c2;
 // becomes active; a disabled theme never paints. Before a theme is applied the
 // DLL turns it on with the call the prompt's Enable button makes.
 // ExtensionRegistrar* ExtensionRegistrar::Get(BrowserContext*)
-inline constexpr uintptr_t ExtensionRegistrar_Get = 0x29cf5ce;
+inline constexpr uintptr_t ExtensionRegistrar_Get = 0x29cf36e;
 // void ExtensionRegistrar::EnableExtension(this, const std::string& id): moves
 // the extension from the disabled set to the enabled one. It CHECKs that the
 // extension is in the disabled set, so only call it for one found there.
@@ -57,12 +57,12 @@ inline constexpr uintptr_t ExtensionPrefs_ClearExternalExtensionUninstalled =
 // does nothing.
 inline constexpr uintptr_t ExtensionPrefs_AcknowledgeExternalExtension =
     0xf332334;
-inline constexpr uintptr_t ExternalProviderManager_Get = 0x29d8e14;
+inline constexpr uintptr_t ExternalProviderManager_Get = 0x29d8bb4;
 inline constexpr uintptr_t ExternalProviderManager_CheckForExternalUpdates =
-    0x29ce728;
+    0x29ce4c8;
 // void ThemeService::UseDefaultTheme(this): drop any extension theme. Used when
 // a mode has no theme assigned.
-inline constexpr uintptr_t ThemeService_UseDefaultTheme = 0x2cca230;
+inline constexpr uintptr_t ThemeService_UseDefaultTheme = 0x2cca150;
 // void ThemeService::RemoveUnusedThemes(this): Chromium keeps only the one
 // active theme extension and unloads every other theme from the profile, so the
 // two themes a user assigns to light and dark modes cannot both stay installed —
@@ -70,7 +70,7 @@ inline constexpr uintptr_t ThemeService_UseDefaultTheme = 0x2cca230;
 // finds it gone. The detour no-ops it while theming is active (theme_detours.h),
 // so both assigned themes stay installed and either mode's flip is instant.
 // Takes the primary `this` (rcx), reads large member offsets (+0x728, +0x6b8).
-inline constexpr uintptr_t ThemeService_RemoveUnusedThemes = 0x2fc5f20;
+inline constexpr uintptr_t ThemeService_RemoveUnusedThemes = 0x2fc5e40;
 // ThemeService* ThemeServiceFactory::GetForProfile(Profile*): the per-profile
 // ThemeService (creates it if needed). Profile is a content::BrowserContext.
 inline constexpr uintptr_t ThemeServiceFactory_GetForProfile = 0x107cf60;
@@ -83,7 +83,7 @@ inline constexpr uintptr_t WebContentsImpl_GetBrowserContext = 0x11f5c10;
 // GetForBrowserContext(content::BrowserContext*): the profile's distiller
 // service (its DomDistillerService base at DOMDISTILLERKEYED_service).
 inline constexpr uintptr_t DomDistillerServiceFactory_GetForBrowserContext =
-    0x2b70840;
+    0x2b70760;
 // void DistilledPagePrefs::SetTheme(this, dom_distiller::Theme, std::string
 // source): writes the reading_view.theme pref and posts NotifyOnChangeTheme, so
 // every open reading view runs readingViewController.setPreferences({theme}).
@@ -108,7 +108,7 @@ inline constexpr uintptr_t EdgeComputePreferredColorScheme = 0xe7846dc;
 // ColorProviderSourceObserver subobject (off::WEBCONTENTS_color_observer). It
 // tells the contents' observers, which makes a WebUI page fetch its colors.css
 // again, then recomputes the web preferences (prefers-color-scheme).
-inline constexpr uintptr_t WebContentsImpl_OnColorProviderChanged = 0x2c8f180;
+inline constexpr uintptr_t WebContentsImpl_OnColorProviderChanged = 0x2c8f0a0;
 // void NavigationControllerImpl::Reload(this, ReloadType, bool
 // check_for_repost): the controller is embedded in the WebContentsImpl at
 // off::WEBCONTENTS_controller.
@@ -143,7 +143,7 @@ inline constexpr uintptr_t ColorProvider_GetColor = 0x10c587e;
 // and icon colours (through EdgeTabStyleViews::CalculateTargetColors and
 // TabStyle::GetTabForegroundColor) whenever its state, hover, theme or window
 // focus changes, and hands them to its views.
-inline constexpr uintptr_t EdgeTab_UpdateForegroundColors = 0x2760610;
+inline constexpr uintptr_t EdgeTab_UpdateForegroundColors = 0x2760490;
 // bool Tab::IsActive(this): the tab is the strip's active one. EdgeTab's Tab
 // base is at +0, so an EdgeTab* passes as is.
 inline constexpr uintptr_t Tab_IsActive = 0x10f1ba0;
@@ -190,7 +190,7 @@ inline constexpr uintptr_t EdgeTabStyleViews_PaintTab = 0x251a850;
 inline constexpr uintptr_t Font_ctor_name_size = 0x241fa2e;
 // gfx::FontList::FontList(this, const gfx::Font&) and (this, const FontList&):
 // a FontList is one scoped_refptr<FontListImpl>; both take a reference.
-inline constexpr uintptr_t FontList_ctor_font = 0x2e5e628;
+inline constexpr uintptr_t FontList_ctor_font = 0x2e5e548;
 inline constexpr uintptr_t FontList_copy_ctor = 0x107a864;
 // int gfx::FontList::GetFontSize(this): the primary font's pixel size.
 inline constexpr uintptr_t FontList_GetFontSize = 0x10b499e;
@@ -215,7 +215,7 @@ inline constexpr uintptr_t LocationBarView_RefreshBackground_background_return =
 // subclasses call this one and adjust its answer). Either the explicit insets
 // at +0x50 (when [+0x60] is set), or the shadow's margins less the 1px line.
 // A menu's top comes out 0. See docs/re/cyberpunk-skin.md, "Menu border".
-inline constexpr uintptr_t BubbleBorder_GetInsets = 0x307afc0;
+inline constexpr uintptr_t BubbleBorder_GetInsets = 0x307aee0;
 // The OS light/dark signal does NOT come through Edge. ui::NativeThemeObserver
 // is a base::CheckedObserver (the observer list uses CheckedObserverAdapter), so
 // a hand-rolled observer object would have to fake a weak-ptr factory. Instead

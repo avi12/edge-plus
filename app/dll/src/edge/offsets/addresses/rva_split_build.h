@@ -18,19 +18,19 @@ inline constexpr uintptr_t MultiContentsView_SetActiveIndex = 0xfd00fd2;
 inline constexpr uintptr_t MultiContentsView_CloseSplitView = 0xfd00f80;
 // loops the vector
 inline constexpr uintptr_t MultiContentsView_UpdateContentsBorderAndOverlay =
-    0x2cfa75a;
+    0x2cfa67a;
 // 2 entries + 1 sep
 inline constexpr uintptr_t MultiContentsView_CalculateProposedLayout =
-    0x2a12680;
+    0x2a12420;
 // FocusableViewsMap* GetFocusableViewsMapFor(this, ContentsContainerView*):
 // a lookup in MCV+0x4c0, a flat_map with an entry per container Edge itself
 // built (two), so null for ours. Its one caller,
 // BrowserView::MaybeUpdateStoredFocusForWebContents (every tab switch),
 // dereferences it.
 inline constexpr uintptr_t MultiContentsView_GetFocusableViewsMapFor =
-    0x2f7dd3e;
-inline constexpr uintptr_t EdgeMultiContentsResizeArea_ctor = 0x295fe40;
-inline constexpr uintptr_t EdgeContentsContainerView_ctor = 0x2960494;
+    0x2f7dc5e;
+inline constexpr uintptr_t EdgeMultiContentsResizeArea_ctor = 0x295fbe0;
+inline constexpr uintptr_t EdgeContentsContainerView_ctor = 0x2960234;
 // The one append primitive the geometry uses. EmplaceBack grows the real
 // absl::InlinedVector<ChildLayout, 8> (onto the heap past 8 entries) with the
 // real allocator, so calling it is the only safe way to add pane/separator
@@ -55,11 +55,11 @@ inline constexpr uintptr_t View_GetVisible = 0x1074128;  // bool (this)
 // raw_ptr left the count one short: closing the window freed our pane while
 // its cached ChildLayout still pointed at it, and ReleaseInternal CHECKed
 // (seen: a window with a grown split closed or torn off crashed Edge).
-inline constexpr uintptr_t Containers_emplace_back = 0x295f0c8;
+inline constexpr uintptr_t Containers_emplace_back = 0x295ee68;
 // MultiContentsView::~MultiContentsView(this), the complete destructor (the
 // deleting one calls it): the window closing, a torn-off tab's
 // window included.
-inline constexpr uintptr_t MultiContentsView_dtor = 0x2f50f78;
+inline constexpr uintptr_t MultiContentsView_dtor = 0x2f50e98;
 // base::internal::RawPtrBackupRefImpl<0>::AcquireInternal(uintptr_t), and the
 // test raw_ptr's constructor makes before calling it: the address masked by
 // BRP_pool_mask equals the BRP pool's base, a uint64 global at
@@ -76,9 +76,9 @@ inline constexpr uintptr_t View_LayoutImmediately = 0x10c44ae;
 
 // --- tab wiring (docs/re/tab-wiring.md): give a grown pane real web content ---
 // (cwv, WebContents*)
-inline constexpr uintptr_t ContentsWebView_SetWebContents = 0x2e1c680;
+inline constexpr uintptr_t ContentsWebView_SetWebContents = 0x2e1c5a0;
 // (WebContents*) force-paint a bg tab
-inline constexpr uintptr_t WebContents_WasShown = 0x289bfc0;
+inline constexpr uintptr_t WebContents_WasShown = 0x289bd60;
 // (tsm, int index) bounds-checked
 inline constexpr uintptr_t TabStripModel_GetWebContentsAt = 0x1133fae;
 
@@ -88,7 +88,7 @@ inline constexpr uintptr_t TabStripModel_GetWebContentsAt = 0x1133fae;
 // (clears pane 1, hides the resize area, moves content to container 0). The
 // relayout a tab leaving a split would trigger, so a window is full-width right
 // after a split is dissolved rather than on the user's next interaction.
-inline constexpr uintptr_t BrowserView_MaybeUpdateSplitView = 0x2a87202;
+inline constexpr uintptr_t BrowserView_MaybeUpdateSplitView = 0x2a87122;
 
 // --- native split data-model grow (docs/re/split-insert.md, split-grow-impl.md) ---
 // (size)->void*  (non-View new)
@@ -102,7 +102,7 @@ inline constexpr uintptr_t EdgeOperatorDelete = 0x32ca160;
 inline constexpr uintptr_t SplitTabs_LogSplitViewCreatedUKM = 0xfde0576;
 inline constexpr uintptr_t SplitTabs_LogSplitViewUpdatedUKM = 0xfde05d6;
 // (out base::Token*) random 16B id
-inline constexpr uintptr_t TokenCreateRandom = 0x1dc0270;
+inline constexpr uintptr_t TokenCreateRandom = 0x1dbff80;
 // create 2-pane (caps at 2)
 inline constexpr uintptr_t TabStripModel_AddToNewSplit = 0xfdf909a;
 // N-generic add worker
@@ -156,7 +156,7 @@ inline constexpr uintptr_t SplitWindow_ListenWebContentsInputEvent = 0xfc56012;
 // from the Browser.
 inline constexpr uintptr_t SplitWindowController_ShowControlButton = 0xfc56370;
 // (Browser*)
-inline constexpr uintptr_t SplitWindowController_FromBrowser = 0x2bdb73a;
+inline constexpr uintptr_t SplitWindowController_FromBrowser = 0x2bdb65a;
 
 // --- the drag grip in the hover bar (docs/re/drag-dock.md) ---
 // AddButton(bar, int tooltip_string_id, const gfx::VectorIcon*, bool clickable)

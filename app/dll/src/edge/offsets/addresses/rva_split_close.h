@@ -42,7 +42,7 @@ inline constexpr uintptr_t ImageModel_dtor = 0x10a8d3e;
 // ui::ColorVariant::ColorVariant(this, ui::ColorId)
 inline constexpr uintptr_t ColorVariant_ctor = 0x115cdb0;
 // (model, int id, const std::u16string& label, const ui::ImageModel& icon)
-inline constexpr uintptr_t SimpleMenuModel_AddItemWithIcon = 0x2a8c81e;
+inline constexpr uintptr_t SimpleMenuModel_AddItemWithIcon = 0x2a8c73e;
 // views::View::View(this): a plain view (no layout manager).
 inline constexpr uintptr_t View_ctor = 0x1164da4;
 // The outline of every tab, vertical ones included, in which it draws its fill,
@@ -114,7 +114,7 @@ inline constexpr uintptr_t Canvas_DrawRect = 0x251b768;
 // radii run upper-left, upper-right, lower-right, lower-left.
 inline constexpr uintptr_t SkRRect_setRectRadii = 0x306630;
 // (view, const std::optional<gfx::Size>*): {int width, int height, bool}.
-inline constexpr uintptr_t View_SetPreferredSize = 0x29944d4;
+inline constexpr uintptr_t View_SetPreferredSize = 0x2994274;
 // (view, const gfx::Rect&)
 inline constexpr uintptr_t View_SetBoundsRect = 0x10b8dd8;
 // gfx::Rect View::GetBoundsInScreen(this) (through the hidden out pointer),
@@ -179,7 +179,7 @@ inline constexpr uintptr_t BrowserWebContentsDelegate_AddNewContents =
 // unique_ptr<NavigationThrottle> SplitWindowLinkModeNavigationThrottle::
 // MaybeCreateThrottleFor(out, ...): Edge's own use of the "open left links to
 // the right" toggle (the first pane's same-tab links load in the last pane).
-inline constexpr uintptr_t SplitWindowLinkModeThrottle_MaybeCreate = 0x2709e3c;
+inline constexpr uintptr_t SplitWindowLinkModeThrottle_MaybeCreate = 0x2709cbc;
 // void SplitWindowControllerImplV2::UpdateLinkedModeState(this, bool on): after
 // the toggle's bool is stored (SetLinkedModeStateForTab), tells the
 // split's observers, which wire Edge's two-pane link mode (readying a target
@@ -187,13 +187,13 @@ inline constexpr uintptr_t SplitWindowLinkModeThrottle_MaybeCreate = 0x2709e3c;
 inline constexpr uintptr_t SplitWindowControllerV2_UpdateLinkedModeState =
     0xfc5607e;
 // NavigationController::LoadURLParams(this, const GURL&) and its dtor.
-inline constexpr uintptr_t LoadURLParams_ctor = 0x2d60b38;
-inline constexpr uintptr_t LoadURLParams_dtor = 0x2d60ed2;
+inline constexpr uintptr_t LoadURLParams_ctor = 0x2d60a58;
+inline constexpr uintptr_t LoadURLParams_dtor = 0x2d60df2;
 // NavigationController::LoadURLWithParams(this, WeakPtr<NavigationHandle>*
 // out, const LoadURLParams&): since 156 a wrapper around the Impl's
 // LoadURLWithParamsForResult, which writes a base::expected instead.
 inline constexpr uintptr_t NavigationControllerImpl_LoadURLWithParams =
-    0x2d607fc;
+    0x2d6071c;
 // NavigationControllerImpl* WebContentsImpl::GetController(this).
 inline constexpr uintptr_t WebContentsImpl_GetController = 0x11f5c00;
 // bool WebContentsImpl::HasOpener(this).
@@ -232,7 +232,7 @@ inline constexpr uintptr_t SplitWindowControllerV2_OpenTabInCurrentSplitWindow =
 // contents of Edge's older split, marked by their user data).
 inline constexpr uintptr_t SplitWindowStartingUIHandler_GetTabs = 0xfc31600;
 inline constexpr uintptr_t SplitWindowController_IsSplitWindowWebContents =
-    0x270cec6;
+    0x270cd46;
 // void base::internal::Invoker<lambda at split_window_controller_impl_v2.cc:1331,
 // WeakPtr<WebContents>>::RunOnce(BindStateBase*): the task OnSplitTabRemoved
 // posts when the removed split's last member is a starting page;
@@ -271,16 +271,16 @@ inline constexpr uintptr_t TabDragController_SetCapture = 0xfd3bf62;
 // draws, vertical tabs included.
 inline constexpr uintptr_t BrowserView_tabstrip = 0x266f3d4;
 // TabDragContext* TabStrip::GetDragContext(this).
-inline constexpr uintptr_t TabStrip_GetDragContext = 0x2c24fee;
+inline constexpr uintptr_t TabStrip_GetDragContext = 0x2c24f0e;
 // void TabStrip::StopAnimating(this): its TabContainerImpl's
 // CompleteAnimationAndLayout. TabStrip::MaybeStartDrag starts nothing while the
 // strip animates (TabStrip::IsAnimatingInTabStrip), as it does right after a
 // tab moved or was activated.
-inline constexpr uintptr_t TabStrip_StopAnimating = 0x2950442;
+inline constexpr uintptr_t TabStrip_StopAnimating = 0x29501e2;
 // ui::MouseEvent::MouseEvent(this, EventType, const gfx::Point* location,
 // const gfx::Point* root_location, base::TimeTicks, int flags,
 // int changed_button_flags, const PointerDetails*).
-inline constexpr uintptr_t MouseEvent_ctor = 0x289fbd2;
+inline constexpr uintptr_t MouseEvent_ctor = 0x289f972;
 // ui::PointerDetails::PointerDetails(this): a mouse's.
 inline constexpr uintptr_t PointerDetails_ctor = 0x103e37e6;
 // ui::Event::~Event(this): all a MouseEvent needs (Tab::OnMousePressed ends

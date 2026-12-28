@@ -34,7 +34,7 @@ inline constexpr uintptr_t
 // ProtocolHandlerRegistry* ProtocolHandlerRegistryFactory::GetForBrowserContext(
 // BrowserContext*): the profile's registry (GetServiceForBrowserContext, create).
 inline constexpr uintptr_t ProtocolHandlerRegistryFactory_GetForBrowserContext =
-    0x27058e2;
+    0x2705762;
 // void ProtocolHandlerRegistry::RemoveIgnoredHandler(this, const
 // ProtocolHandler& handler, bool save): erases the handler from the user's
 // ignored list and, unless policy also ignores it, from the live ignored list
@@ -47,9 +47,9 @@ inline constexpr uintptr_t ProtocolHandlerRegistry_RemoveIgnoredHandler =
 // ProtocolHandler::ProtocolHandler(this, const ProtocolHandler& other): the
 // copy constructor (what vector<ProtocolHandler>'s copy, used by
 // GetIgnoredHandlers, calls per element), not the by-field one.
-inline constexpr uintptr_t ProtocolHandler_CopyConstructor = 0x2ad924c;
+inline constexpr uintptr_t ProtocolHandler_CopyConstructor = 0x2ad916c;
 // ProtocolHandler::~ProtocolHandler(this): frees its strings and GURL.
-inline constexpr uintptr_t ProtocolHandler_Destructor = 0x2a6ab98;
+inline constexpr uintptr_t ProtocolHandler_Destructor = 0x2a6a938;
 
 // --- remote debugging prompt (docs/re/remote-debugging-prompt.md) ---
 // void ChromeDevToolsManagerDelegate::AcceptDebugging(this,
@@ -95,7 +95,7 @@ inline constexpr uintptr_t CopilotDropdownButton_vftables[] = {
 // IsConsumerCopilotLabelButtonWithDropdownEnabled says so. It does not check
 // for a button already built, and stores the new one in EDGETOOLBAR_chatButton.
 inline constexpr uintptr_t EdgeToolbarView_CreateDiscoverButtonIfNecessary =
-    0x2eda830;
+    0x2eda750;
 // --- running a script in a page, and reading a tab ---
 // RenderFrameHost* WebContentsImpl::GetPrimaryMainFrame(this): `mov rax,
 // [rcx+0x968]; ret`, the one-line getter in the block that also holds
@@ -177,7 +177,7 @@ inline constexpr uintptr_t CopilotUtils_FrontLoadSidePaneImmediate = 0xf92bfc7;
 // base::WeakPtr<BrowserWindowInterface> GetWeakPtr(this = the browser BrowserOf
 // returns, WeakPtr* out): what IframelessPromptDispatcher binds the browser
 // with (the PDB names it Browser::GetWeakPtr).
-inline constexpr uintptr_t Browser_GetWeakPtr = 0x294d8b0;
+inline constexpr uintptr_t Browser_GetWeakPtr = 0x294d650;
 // The request the side panel's chat page is sent, and the function that delivers
 // it with no panel UI: IframelessPromptDispatcher::DispatchAskCopilotToDocument(
 // RenderFrameHost* chatFrame, const AskCopilotRequest&) checks the frame is
@@ -252,7 +252,7 @@ inline constexpr uintptr_t Label_vftable = 0x123bc688;
 inline constexpr uintptr_t Label_SetEnabledColor = 0x10afb80;
 // void views::Label::SetFontList(this, const gfx::FontList&) and
 // const gfx::FontList& views::Textfield::GetFontList(this) (its RenderText's).
-inline constexpr uintptr_t Label_SetFontList = 0x2a7e740;
+inline constexpr uintptr_t Label_SetFontList = 0x2a7e660;
 inline constexpr uintptr_t Textfield_GetFontList = 0x10c57ee;
 
 // --- live tab hover preview (docs/re/live-preview.md) ---
@@ -270,13 +270,13 @@ inline constexpr uintptr_t ThumbnailTabHelper_TabStateTracker_StopCapture =
     0xf626d20;
 // void BackgroundThumbnailVideoCapturer::Stop(this). Also called by
 // destructors, which must always reach it.
-inline constexpr uintptr_t BackgroundThumbnailVideoCapturer_Stop = 0x286a0ba;
+inline constexpr uintptr_t BackgroundThumbnailVideoCapturer_Stop = 0x2869e5a;
 // Where Stop returns to inside the driver's inlined copies of StopCapture
 // (ThumbnailCaptureDriver::UpdateCaptureState, twice in its cold part, and
 // OnCooldownEnded). Each is followed by the rest of that copy,
 // off::INLINEDSTOP_tail.
 inline constexpr uintptr_t
-    ThumbnailCaptureDriver_UpdateCaptureState_stop_return = 0x286a08e;
+    ThumbnailCaptureDriver_UpdateCaptureState_stop_return = 0x2869e2e;
 inline constexpr uintptr_t
     ThumbnailCaptureDriver_UpdateCaptureState_coldStop_return = 0x66c16bd;
 inline constexpr uintptr_t
