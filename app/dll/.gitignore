@@ -1,4 +1,6 @@
 build/
+# The Rust build script's sources, which the line above would take for output
+!/crates/split-native/build/
 *.obj
 *.exp
 *.lib

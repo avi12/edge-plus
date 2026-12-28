@@ -1,0 +1,475 @@
+//! The C functions the DLL's C++ calls. Their C++ side is `src/voices/edge/engine/speech_engine.g.h`,
+//! which the build script writes.
+//!
+//! A panic must not unwind into C++, so each of them ends in a line of the log instead.
+
+use std::ffi::{OsString, c_void};
+use std::os::windows::ffi::OsStringExt;
+use std::panic::{AssertUnwindSafe, catch_unwind};
+use std::path::PathBuf;
+use std::slice;
+use std::sync::Arc;
+
+use split_core::online_voices::{OnlineVoice, Service};
+use split_core::service_page::script_request::{ProfileId, ScriptAnswer};
+use split_core::speech::speaker::Speaker;
+use split_core::speech::speaker_parts::SpeakerParts;
+use split_core::speech::utterance::{
+    PlaybackSettings, SpeechReport, Utterance, UtteranceId, UtteranceView,
+};
+use split_core::voice_lists::standing_table;
+
+use crate::log::{self, LogCallback};
+use crate::online_voices::OnlineBackend;
+use crate::service_page::page_bridge::{PageBridge, SitePages};
+use crate::voice_choice;
+use crate::voice_lists::AllVoiceLists;
+
+/// What C++ holds of a speaker.
+#[derive(Debug)]
+pub struct SpeakerHandle {
+    speaker: Speaker<OnlineBackend<SitePages>>,
+    /// Before the bridge it asks through, which has to outlive its threads.
+    voice_lists: AllVoiceLists<SitePages>,
+    pages: PageBridge,
+}
+
+/// Takes a text, good during the call.
+pub type TakeText = unsafe extern "C" fn(context: *mut c_void, text: *const u8, length: usize);
+
+/// What the listeners are called with; C++ vouches that any thread may use it.
+struct ListenerContext(*mut c_void);
+
+// SAFETY: `split_speaker_new` asks for a listener and a context that any thread may use.
+unsafe impl Send for ListenerContext {}
+// SAFETY: as above.
+unsafe impl Sync for ListenerContext {}
+
+impl ListenerContext {
+    fn pointer(&self) -> *mut c_void {
+        self.0
+    }
+}
+
+/// Sends the lines to come to `callback`; null drops them.
+///
+/// # Safety
+/// `callback` must take any line [`LogCallback`] describes, from any thread, until it is replaced.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_set_log_callback(callback: Option<LogCallback>) {
+    // SAFETY: the caller vouches for the callback.
+    unsafe { log::set_log_callback(callback) };
+}
+
+/// A speaker built of `parts`. Null when Windows has no thread to give. [`split_speaker_free`]
+/// ends it.
+///
+/// # Safety
+/// Every function and pointer of `parts` must keep to what [`SpeakerParts`] says, and be good from
+/// any thread until the speaker is freed.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_new(parts: &SpeakerParts) -> Option<Box<SpeakerHandle>> {
+    // SAFETY: the caller vouches for the function and its context.
+    let pages = unsafe { PageBridge::new(parts.ask_page, parts.pages) };
+    let pages_of = |service: Service| pages.for_site(service.site());
+    let backend = OnlineBackend::new(pages_of);
+    let (listener, context) = (parts.listener, ListenerContext(parts.context));
+    let tell = move |report: &SpeechReport| {
+        // SAFETY: the caller vouched for both, and `report` outlives the call.
+        unsafe { listener(context.pointer(), report) };
+    };
+    let voices_listener = parts.voices_listener;
+    let voices_context = Arc::new(ListenerContext(parts.voices_context));
+    let tell_of_voices = move |profile: ProfileId| {
+        // SAFETY: the caller vouched for both.
+        unsafe { voices_listener(voices_context.pointer(), profile) };
+    };
+    // SAFETY: the caller vouches for the path and its length.
+    let data_folder = unsafe { copy_path(parts.data_folder, parts.data_folder_length) };
+    let voice_lists = AllVoiceLists::new(pages_of, &data_folder, tell_of_voices);
+    let speaker = caught("starting", move || Speaker::new(tell, backend).ok()).flatten()?;
+    Some(Box::new(SpeakerHandle {
+        speaker,
+        voice_lists,
+        pages,
+    }))
+}
+
+/// Hands over what became of a script `ask_page` took.
+///
+/// # Safety
+/// `speaker` must come from [`split_speaker_new`] and not be freed yet, and `answer` must hold a
+/// text of its length.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_take_answer(speaker: &SpeakerHandle, answer: &ScriptAnswer) {
+    // SAFETY: the caller vouches for the text and its length.
+    caught("reading", || unsafe {
+        speaker.pages.take_answer(answer);
+    });
+}
+
+/// Replaces what is being said. False when the service can have no such voice: then nothing changes
+/// and no report comes.
+///
+/// # Safety
+/// `speaker` must come from [`split_speaker_new`] and not be freed yet, and `utterance` must hold a
+/// text of its length.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_speak(
+    speaker: &SpeakerHandle,
+    utterance: &UtteranceView,
+) -> bool {
+    let is_taken = caught("speaking", || {
+        let Some(voice) = voice_of(utterance) else {
+            log::write(format_args!("[voices] there is no such voice"));
+            return false;
+        };
+        speaker.speaker.speak(Utterance {
+            id: UtteranceId(utterance.utterance),
+            // SAFETY: the caller vouches for the text and its length.
+            text: unsafe { copy_text(utterance) },
+            voice,
+            settings: PlaybackSettings {
+                rate: utterance.rate,
+                volume: utterance.volume,
+            },
+        });
+        true
+    });
+    is_taken.unwrap_or(false)
+}
+
+/// Fetches the start of a text that will be spoken later. Only its text and voice count.
+///
+/// # Safety
+/// As for [`split_speaker_speak`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_preload(speaker: &SpeakerHandle, utterance: &UtteranceView) {
+    caught("preloading", || {
+        if let Some(voice) = voice_of(utterance) {
+            // SAFETY: the caller vouches for the text and its length.
+            speaker
+                .speaker
+                .preload(unsafe { copy_text(utterance) }, voice);
+        }
+    });
+}
+
+/// Has the voices of `profile` read from the service with the number `service`, unless they are known
+/// or being read. Returns at once; the voices listener is told when they are there. Only when the
+/// user switched the service on.
+///
+/// # Safety
+/// `speaker` must come from [`split_speaker_new`] and not be freed yet.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_read_voices(
+    speaker: &SpeakerHandle,
+    service: i32,
+    profile: ProfileId,
+) {
+    caught("reading voices", || {
+        if let Some(service) = service_numbered(service) {
+            speaker.voice_lists.read(service, profile);
+        }
+    });
+}
+
+/// Forgets every service's voices of `profile`, which is going away.
+///
+/// # Safety
+/// As for [`split_speaker_read_voices`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_forget_voices(speaker: &SpeakerHandle, profile: ProfileId) {
+    caught("forgetting voices", || speaker.voice_lists.forget(profile));
+}
+
+/// Ends what is being read from the service and forgets its lists. The file that keeps the last one
+/// is the caller's to delete, after this returns. Not from the voices listener.
+///
+/// # Safety
+/// As for [`split_speaker_read_voices`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_end_voices(speaker: &SpeakerHandle, service: i32) {
+    caught("ending voices", || {
+        if let Some(service) = service_numbered(service) {
+            speaker.voice_lists.end(service);
+        }
+    });
+}
+
+/// Gives `take` the entries of the service's voices for `profile`, as the array of a JavaScript
+/// table in plain ASCII: what the service offers to everybody as long as no more is known, or
+/// `speaker` is null.
+///
+/// # Safety
+/// `speaker` must be null or as for [`split_speaker_read_voices`], and `take` must keep to what
+/// [`TakeText`] says.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_voice_table(
+    speaker: Option<&SpeakerHandle>,
+    service: i32,
+    profile: ProfileId,
+    take: TakeText,
+    context: *mut c_void,
+) {
+    caught("listing voices", || {
+        let Some(service) = service_numbered(service) else {
+            return;
+        };
+        let table = speaker.map_or_else(
+            || standing_table(service),
+            |speaker| speaker.voice_lists.table_of(service, profile),
+        );
+        // SAFETY: the caller vouches for `take` and its context.
+        unsafe { take(context, table.as_ptr(), table.len()) };
+    });
+}
+
+/// Gives `take` the voice last picked, as kept in `folder`, as a literal of the reader's script;
+/// nothing is given when none was picked.
+///
+/// # Safety
+/// `folder` must be null or hold `folder_length` UTF-16 units, and `take` must keep to what
+/// [`TakeText`] says.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_kept_voice(
+    folder: *const u16,
+    folder_length: usize,
+    take: TakeText,
+    context: *mut c_void,
+) {
+    caught("reading the picked voice", || {
+        // SAFETY: the caller vouches for the folder's length.
+        let folder = unsafe { copy_path(folder, folder_length) };
+        let Some(literal) = voice_choice::kept_in(&folder).and_then(|kept| kept.to_literal())
+        else {
+            return;
+        };
+        // SAFETY: the caller vouches for `take` and its context.
+        unsafe { take(context, literal.as_ptr(), literal.len()) };
+    });
+}
+
+/// Keeps in `folder` the pick that a reader's script told. Whether it was one and is kept.
+///
+/// # Safety
+/// `folder` and `told` must each be null or hold as many UTF-16 units as their length says.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_keep_voice(
+    folder: *const u16,
+    folder_length: usize,
+    told: *const u16,
+    told_length: usize,
+) -> bool {
+    caught("keeping the picked voice", || {
+        // SAFETY: the caller vouches for both lengths.
+        let folder = unsafe { copy_path(folder, folder_length) };
+        // SAFETY: as above.
+        let told = unsafe { copy_wide(told, told_length) };
+        told.to_str()
+            .is_some_and(|told| voice_choice::keep_in(&folder, told))
+    })
+    .unwrap_or(false)
+}
+
+/// After it returns, no report about what was being said comes any more.
+///
+/// # Safety
+/// `speaker` must come from [`split_speaker_new`] and not be freed yet.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_stop(speaker: &SpeakerHandle) {
+    caught("stopping", || speaker.speaker.stop());
+}
+
+/// Silences what is being said and keeps the place.
+///
+/// # Safety
+/// As for [`split_speaker_stop`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_pause(speaker: &SpeakerHandle) {
+    caught("pausing", || speaker.speaker.pause());
+}
+
+/// Goes on from where it was paused.
+///
+/// # Safety
+/// As for [`split_speaker_stop`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_resume(speaker: &SpeakerHandle) {
+    caught("resuming", || speaker.speaker.resume());
+}
+
+/// Silences the speaker and waits for its threads. Null does nothing.
+///
+/// # Safety
+/// `speaker` must come from [`split_speaker_new`] and is gone afterwards.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_free(speaker: Option<Box<SpeakerHandle>>) {
+    caught("ending", move || drop(speaker));
+}
+
+/// None when `work` panicked. The panic's own words may quote a text, so they aren't logged.
+fn caught<Outcome>(doing: &str, work: impl FnOnce() -> Outcome) -> Option<Outcome> {
+    let outcome = catch_unwind(AssertUnwindSafe(work)).ok();
+    if outcome.is_none() {
+        log::write(format_args!("[voices] the speaker failed at {doing}"));
+    }
+    outcome
+}
+
+/// The service C++ means by `number`.
+fn service_numbered(number: i32) -> Option<Service> {
+    let mut services = Service::ALL.into_iter();
+    services.find(|service| *service as i32 == number)
+}
+
+fn voice_of(utterance: &UtteranceView) -> Option<OnlineVoice> {
+    let service = service_numbered(utterance.service)?;
+    // SAFETY: C++ vouched for the text and its length when it made the view.
+    let id = unsafe { copy_bytes(utterance.voice, utterance.voice_length) };
+    OnlineVoice::named(service, str::from_utf8(&id).ok()?, utterance.profile)
+}
+
+/// # Safety
+/// `bytes` must be null or hold `length` bytes.
+unsafe fn copy_bytes(bytes: *const u8, length: usize) -> Vec<u8> {
+    if bytes.is_null() {
+        return Vec::new();
+    }
+    // SAFETY: the caller vouches for it.
+    unsafe { slice::from_raw_parts(bytes, length) }.to_vec()
+}
+
+/// # Safety
+/// `units` must be null or hold `length` UTF-16 units.
+unsafe fn copy_wide(units: *const u16, length: usize) -> OsString {
+    if units.is_null() {
+        return OsString::new();
+    }
+    // SAFETY: the caller vouches for it.
+    OsString::from_wide(unsafe { slice::from_raw_parts(units, length) })
+}
+
+/// # Safety
+/// As for [`copy_wide`].
+unsafe fn copy_path(path: *const u16, length: usize) -> PathBuf {
+    // SAFETY: the caller vouches for it.
+    PathBuf::from(unsafe { copy_wide(path, length) })
+}
+
+/// # Safety
+/// `utterance` must hold a text of its length.
+unsafe fn copy_text(utterance: &UtteranceView) -> Vec<u16> {
+    if utterance.text.is_null() {
+        return Vec::new();
+    }
+    // SAFETY: the caller vouches for it.
+    unsafe { slice::from_raw_parts(utterance.text, utterance.text_length) }.to_vec()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use split_core::service_page::script_request::ScriptRequest;
+    use std::os::windows::ffi::OsStrExt;
+    use std::ptr::{null, null_mut};
+
+    const PROFILE: ProfileId = ProfileId(7);
+
+    /// The service gets the id as it is: also one that no list of ours has.
+    #[test]
+    fn a_voice_is_known_by_its_service_and_its_id() {
+        let voice_of_view = |service: i32, voice: &str| {
+            voice_of(&UtteranceView {
+                text: null(),
+                text_length: 0,
+                service,
+                voice: voice.as_ptr(),
+                voice_length: voice.len(),
+                utterance: 1,
+                rate: 1.0,
+                volume: 1.0,
+                profile: PROFILE,
+            })
+        };
+        for (service, id) in [
+            (Service::Google, "nova"),
+            (Service::Google, "koda"),
+            (Service::Claude, "airy"),
+            (Service::Chatgpt, "orbit"),
+        ] {
+            let expected = OnlineVoice::named(service, id, PROFILE);
+            assert!(expected.is_some());
+            assert_eq!(voice_of_view(service as i32, id), expected);
+        }
+        assert_eq!(voice_of_view(Service::Google as i32, "../nova"), None);
+        assert_eq!(voice_of_view(Service::Claude as i32, "nova"), None);
+        assert_eq!(voice_of_view(0, "nova"), None);
+    }
+
+    #[test]
+    fn a_panic_is_caught() {
+        assert_eq!(caught("testing", || panic!("a bug")), None::<()>);
+        assert_eq!(caught("testing", || 1), Some(1));
+    }
+
+    unsafe extern "C" fn ignore_report(_context: *mut c_void, _report: *const SpeechReport) {}
+    unsafe extern "C" fn ignore_voices(_context: *mut c_void, _profile: ProfileId) {}
+    unsafe extern "C" fn refuse(_pages: *mut c_void, _: *const ScriptRequest) -> bool {
+        false
+    }
+    unsafe extern "C" fn keep_text(context: *mut c_void, text: *const u8, length: usize) {
+        // SAFETY: the test hands over a `String` and a text that is good for the call.
+        let (kept, text) = unsafe {
+            (
+                &mut *context.cast::<String>(),
+                slice::from_raw_parts(text, length),
+            )
+        };
+        *kept = String::from_utf8(text.to_vec()).unwrap();
+    }
+
+    fn table_of(speaker: Option<&SpeakerHandle>, service: Service) -> String {
+        let mut table = String::new();
+        let context = (&raw mut table).cast();
+        // SAFETY: `keep_text` gets a `String`, and the speaker isn't freed yet.
+        unsafe { split_voice_table(speaker, service as i32, PROFILE, keep_text, context) };
+        table
+    }
+
+    #[test]
+    fn a_speaker_starts_stops_and_ends() {
+        let folder: Vec<u16> = std::env::temp_dir()
+            .join("edgeplus-boundary-test-none")
+            .as_os_str()
+            .encode_wide()
+            .collect();
+        let parts = SpeakerParts {
+            listener: ignore_report,
+            context: null_mut(),
+            ask_page: refuse,
+            pages: null_mut(),
+            voices_listener: ignore_voices,
+            voices_context: null_mut(),
+            data_folder: folder.as_ptr(),
+            data_folder_length: folder.len(),
+        };
+        // SAFETY: no function touches its arguments, and the speaker is freed once.
+        unsafe {
+            let speaker = split_speaker_new(&parts);
+            let handle = speaker.as_deref().unwrap();
+            split_speaker_stop(handle);
+            for service in Service::ALL {
+                split_speaker_read_voices(handle, service as i32, PROFILE);
+                split_speaker_end_voices(handle, service as i32);
+                // Nobody could be asked, so what everybody gets is listed, as without a speaker.
+                let table = table_of(Some(handle), service);
+                assert_eq!(table, table_of(None, service));
+                assert_eq!(table == "[]", service != Service::Claude);
+            }
+            split_speaker_forget_voices(handle, PROFILE);
+            split_speaker_free(speaker);
+            split_speaker_free(None);
+        }
+    }
+}

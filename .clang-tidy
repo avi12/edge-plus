@@ -26,7 +26,7 @@
 #   bugprone-unchecked-string-to-number-conversion: the callers check the parsed value's range themselves
 # Options this repo changes, and why:
 #   readability-identifier-naming.ConstexprVariableIgnoredRegexp: offsets.h names each RVA and field offset after the reversed symbol (PascalCase or Class_Method) so it greps against the PDB and docs/re
-#   readability-identifier-naming.FunctionIgnoredRegexp: hook detours are h_ on purpose, and wmain is the entry point's own name
+#   readability-identifier-naming.FunctionIgnoredRegexp: hook detours are h_ and the C functions of the Rust half split_ on purpose, and wmain is the entry point's own name
 #   readability-identifier-naming.GlobalVariableIgnoredRegexp: hook detours are h_ and their originals o_ on purpose
 #   readability-identifier-naming.TypeAliasIgnoredRegexp: function-pointer aliases are named after the Edge function they bind, with a _t suffix
 #   readability-identifier-naming.TypedefIgnoredRegexp: function-pointer aliases are named after the Edge function they bind, with a _t suffix
@@ -171,7 +171,7 @@ CheckOptions:
   readability-identifier-naming.PrivateMemberSuffix: _
   readability-identifier-naming.ProtectedMemberCase: camelBack
   readability-identifier-naming.ProtectedMemberSuffix: _
-  readability-identifier-naming.FunctionIgnoredRegexp: '^(h_.*|wmain|DllMain)$'
+  readability-identifier-naming.FunctionIgnoredRegexp: '^(h_.*|split_.*|wmain|DllMain)$'
   readability-identifier-naming.GlobalVariableIgnoredRegexp: '^(o_.*|__.*)$'
   readability-identifier-naming.ConstexprVariableIgnoredRegexp: '^[A-Z][A-Za-z0-9_]*$'
   readability-identifier-naming.TypeAliasIgnoredRegexp: '.*_t$'

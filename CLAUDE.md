@@ -4,7 +4,10 @@ Live feature switches for Microsoft Edge (see `README.md`):
 
 - `app/dll/` — C++20 DLL injected into Edge's browser process that grows
   Edge's native split view to N panes; pinned to one `msedge.dll` build
-  (`src/edge/offsets.h`), reverse-engineered in `docs/re/`
+  (`src/edge/offsets.h`), reverse-engineered in `docs/re/`. Its speaker for
+  Google's voices is Rust (`crates/`: `split-core` is pure logic, `split-native`
+  has all `unsafe` and Win32), linked in as a static library; the C++ calls it
+  through `src/voices/edge/engine/speech_engine.g.h`, which its build script writes
 - `app/panel/` — the panel that toggles each feature and injects the DLL:
   a Rust core (every Win32 call in its `edge-native` crate) and a WinUI 3
   window drawn from TypeScript

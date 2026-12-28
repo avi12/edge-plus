@@ -1,7 +1,7 @@
 //! Builds the Tauri app and embeds the split DLL.
 //!
-//! The DLL is rebuilt (app/dll/build.cmd) whenever any of its sources
-//! is newer than it, not only when it is missing: a stale one, carried silently,
+//! The DLL is rebuilt (app/dll/build.cmd) whenever any of its sources, C++ or
+//! Rust, is newer than it, not only when it is missing: a stale one, carried silently,
 //! once replaced Edge's current DLL at panel start. The fresh DLL is copied into
 //! `OUT_DIR`, where dll/payload.rs embeds it.
 
@@ -14,8 +14,21 @@ use std::time::SystemTime;
 use sha2::{Digest, Sha256};
 
 const DLL_NAME: &str = "edgeplus-split.dll";
-const SOURCE_EXTENSIONS: [&str; 2] = ["h", "cpp"];
-const BUILD_FILES: [&str; 2] = ["edgeplus-split.buildscript", "build.cmd"];
+const SOURCE_EXTENSIONS: [&str; 5] = ["h", "cpp", "rs", "toml", "lock"];
+/// Where the DLL's sources lie in app/dll. The crates are listed one by one, past
+/// their build output.
+const SOURCE_FOLDERS: [&str; 4] = [
+    "src",
+    "crates/split-core",
+    "crates/split-native",
+    "crates/.cargo",
+];
+const BUILD_FILES: [&str; 4] = [
+    "edgeplus-split.buildscript",
+    "build.cmd",
+    "crates/Cargo.toml",
+    "crates/Cargo.lock",
+];
 const RELEASE_PROFILE: &str = "release";
 const KIT_ENTRY: &str = "main.mjs";
 const KIT_ARCHIVE: &str = "window-kit.zip";
@@ -39,10 +52,12 @@ fn main() -> Result<(), String> {
     for source in &sources {
         println!("cargo:rerun-if-changed={}", source.display());
     }
-    println!(
-        "cargo:rerun-if-changed={}",
-        dll_folder.join("src").display()
-    );
+    for folder in SOURCE_FOLDERS {
+        println!(
+            "cargo:rerun-if-changed={}",
+            dll_folder.join(folder).display()
+        );
+    }
 
     let is_stale = modified(&dll).is_none_or(|built| {
         sources
@@ -139,7 +154,9 @@ fn split_sources(dll_folder: &Path) -> Vec<PathBuf> {
         .iter()
         .map(|name| dll_folder.join(name))
         .collect();
-    collect(&dll_folder.join("src"), &mut sources);
+    for folder in SOURCE_FOLDERS {
+        collect(&dll_folder.join(folder), &mut sources);
+    }
     sources
 }
 

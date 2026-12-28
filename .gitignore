@@ -26,3 +26,6 @@ dist-app/
 
 # The edge-re crate (tools/re)
 tools/re/target/
+
+# The speech service's key, read at build time (tools/Export-GoogleKey.ps1)
+/app/dll/crates/split-native/generated/
