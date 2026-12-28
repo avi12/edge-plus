@@ -52,11 +52,6 @@ public static class ProcessWindow {
     }, IntPtr.Zero);
     return found;
   }
-  // The first visible window of the process, or zero.
-  public static IntPtr Find(uint owner) {
-    var found = Of(owner);
-    return found.Count > 0 ? found[0] : IntPtr.Zero;
-  }
   public static string ClassName(IntPtr hwnd) {
     var name = new StringBuilder(ClassNameLimit);
     GetClassName(hwnd, name, ClassNameLimit);
@@ -73,6 +68,21 @@ public static class ProcessWindow {
 [ProcessWindow]::UsePhysicalPixels()
 
 [uint32] $renderFullContent = 2
+[string] $panelWindowClass = 'WinUIDesktopWin32WindowClass'
+
+# The panel's own window. Windows gives the process small windows too (a text
+# input indicator, for one), and may list them first.
+function Find-PanelWindow {
+  [OutputType([IntPtr])]
+  param([Parameter(Mandatory)][uint32] $ProcessId)
+  [IntPtr[]] $found = @([ProcessWindow]::Of($ProcessId) | Where-Object {
+      [ProcessWindow]::ClassName($_) -eq $panelWindowClass
+    })
+  if ($found.Count -eq 0) {
+    throw 'the panel has no window'
+  }
+  return $found[0]
+}
 
 # The window as PrintWindow draws it, the frame and the caption included.
 function Get-WindowBitmap {

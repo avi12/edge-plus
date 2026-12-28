@@ -65,18 +65,7 @@ class PixelInfo {
 function Find-Window {
   [OutputType([System.Windows.Automation.AutomationElement])]
   param()
-  [System.Windows.Automation.PropertyCondition] $condition = New-Object System.Windows.Automation.PropertyCondition(
-    $automation::ProcessIdProperty, $ProcessId)
-  # A TextBox makes Windows add a text input indicator window to the process,
-  # which can be listed first: the panel's own window is the WinUI one.
-  [System.Windows.Automation.AutomationElementCollection] $windows = $automation::RootElement.FindAll('Children', $condition)
-  [System.Windows.Automation.AutomationElement] $window = $windows | Where-Object {
-    $_.Current.ClassName -eq 'WinUIDesktopWin32WindowClass' } |
-    Select-Object -First 1
-  if ($null -eq $window) {
-    throw 'the example has no window'
-  }
-  return $window
+  return $automation::FromHandle((Find-PanelWindow $ProcessId))
 }
 
 function Find-Control {
@@ -181,7 +170,7 @@ function Invoke-Action {
   if ($Action -eq 'pixel') {
     [System.Windows.Automation.AutomationElement] $element = Find-Control $Id
     $rect = $element.Current.BoundingRectangle
-    [IntPtr] $hwnd = [ProcessWindow]::Find([uint32]$ProcessId)
+    [IntPtr] $hwnd = Find-PanelWindow $ProcessId
     [System.Drawing.Bitmap] $bitmap = Get-WindowBitmap $hwnd
     $window = [ProcessWindow]::Rect($hwnd)
     [double] $fraction = if ($Value -ne '') { [double]$Value } else { $defaultPixelFraction }

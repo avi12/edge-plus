@@ -45,6 +45,11 @@ const SWITCH_KEYS = [
   "autoUpdate"
 ];
 
+// The skin is part of theming, which is off in a fresh install.
+const HELD_KEY = "cyberpunkSkin";
+// Shown whatever is switched on, and filled in the theme's own colour.
+const THEMED_CONTROL = "store-link";
+
 function until(description: string) {
   return async (check: () => boolean) => {
     const deadline = Date.now() + WAIT_MILLISECONDS;
@@ -96,7 +101,7 @@ describe("the panel window", () => {
     for (const key of SWITCH_KEYS) {
       const found = shown.find(entry => entry.id === `switch-${key}`);
       assert.ok(found, `a switch for ${key}`);
-      assert.ok(found.enabled);
+      assert.equal(found.enabled, key !== HELD_KEY, `the switch for ${key} is held only without theming`);
     }
 
     assert.equal(shown.length, SWITCH_KEYS.length);
@@ -142,17 +147,17 @@ describe("the panel window in each theme", () => {
   async function luminanceIn(theme: string) {
     const core = await startRealCore({ theme });
     try {
-      await until("the theme picker")(() =>
+      await until("the theming card")(() =>
         exists({
           pid: core.windowPid,
-          id: "picker-light"
+          id: THEMED_CONTROL
         })
       );
       await sleep(POLL_MILLISECONDS);
       return luminance(
         pixel({
           pid: core.windowPid,
-          id: "store-link"
+          id: THEMED_CONTROL
         })
       );
     } finally {
