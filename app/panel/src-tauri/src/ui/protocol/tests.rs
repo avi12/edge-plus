@@ -24,7 +24,6 @@ fn export_the_window_types() {
         Feature::decl(),
         ThemeBadge::decl(),
         ThemeRow::decl(),
-        ThemeOption::decl(),
         ThemingView::decl(),
         OwnCard::decl(),
         SwitchKey::decl(),

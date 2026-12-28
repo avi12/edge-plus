@@ -37,23 +37,12 @@ pub(crate) struct ThemeRow {
     pub origin: String,
 }
 
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
-#[serde(rename_all = "camelCase")]
-#[cfg_attr(test, derive(TS))]
-pub(crate) struct ThemeOption {
-    pub id: String,
-    pub name: String,
-}
-
-/// The theme library. `options` are the themes a picker offers after Edge's
-/// default theme, whose id is empty.
+/// The theme library. Which theme each Windows mode has is said by the rows'
+/// own badges.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 #[cfg_attr(test, derive(TS))]
 pub(crate) struct ThemingView {
-    pub options: Vec<ThemeOption>,
-    pub light: String,
-    pub dark: String,
     /// Edge's default theme, the fixed first row: its id is empty and it has
     /// no source badge.
     pub default_theme: ThemeRow,

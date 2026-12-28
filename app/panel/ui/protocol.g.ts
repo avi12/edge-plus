@@ -14,9 +14,7 @@ export type ThemeRow = { id: string, name: string, badges: Array<ThemeBadge>,
  */
 origin: string, };
 
-export type ThemeOption = { id: string, name: string, };
-
-export type ThemingView = { options: Array<ThemeOption>, light: string, dark: string, 
+export type ThemingView = { 
 /**
  * Edge's default theme, the fixed first row: its id is empty and it has
  * no source badge.

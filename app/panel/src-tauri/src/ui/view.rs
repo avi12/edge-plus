@@ -12,8 +12,8 @@ use crate::ui::inject_offer::InjectOffer;
 use crate::ui::panel_layout::{self, CardSlot, OwnCard};
 use crate::ui::panel_state::PanelState;
 use crate::ui::protocol::{
-    CardHold, CardView, EdgeBuild, FooterView, SwitchKey, ThemeBadge, ThemeOption, ThemeRow,
-    ThemingView, UpdateView, View,
+    CardHold, CardView, EdgeBuild, FooterView, SwitchKey, ThemeBadge, ThemeRow, ThemingView,
+    UpdateView, View,
 };
 
 impl EdgeBuild {
@@ -134,19 +134,6 @@ fn theming(state: &PanelState) -> ThemingView {
         &state.edge_themes,
         &state.theming.order,
     );
-    let options = listed
-        .iter()
-        .map(|theme| match theme {
-            Listed::Own(own) => ThemeOption {
-                id: own.id.clone(),
-                name: own.name.clone(),
-            },
-            Listed::Edge(edge) => ThemeOption {
-                id: edge.id.clone(),
-                name: edge.name.clone(),
-            },
-        })
-        .collect();
     let themes = listed
         .iter()
         .map(|theme| match theme {
@@ -165,9 +152,6 @@ fn theming(state: &PanelState) -> ThemingView {
         })
         .collect();
     ThemingView {
-        options,
-        light: state.theming.light.clone(),
-        dark: state.theming.dark.clone(),
         default_theme: theme_row("", DEFAULT_THEME_NAME, badges_of(state, "", None), ""),
         themes,
     }
