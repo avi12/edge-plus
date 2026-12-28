@@ -114,6 +114,7 @@ impl<'call> SpeechReceiver<'call> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::google::wire::base64::encode_base64;
     use crate::google::words::TextRange;
     use crate::google::words::space_segmenter::SpaceSegmenter;
     use crate::speech::{SpeechSeconds, SpokenWord};
@@ -176,26 +177,10 @@ mod tests {
         block(SPEECH, &block(TIMING, &timing))
     }
 
-    fn base64(bytes: &[u8]) -> String {
-        const DIGITS: &[u8; 64] =
-            b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
-        let mut text = String::new();
-        for group in bytes.chunks(3) {
-            let bits = (0..3).fold(0, |bits, i| {
-                bits << 8 | usize::from(group.get(i).copied().unwrap_or_default())
-            });
-            for i in 0..4 {
-                let digit = char::from(DIGITS[bits >> (18 - 6 * i) & 0x3F]);
-                text.push(if i > group.len() { '=' } else { digit });
-            }
-        }
-        text
-    }
-
     fn stream(replies: &[Vec<u8>]) -> Vec<u8> {
         let mut stream = "14\n[[1,[\"noop\"]]]".to_owned();
         for reply in replies {
-            let json = format!("[[2,[\"{}\"]]]\n", base64(reply));
+            let json = format!("[[2,[\"{}\"]]]\n", encode_base64(reply));
             write!(stream, "{}\n{json}", json.len()).unwrap();
         }
         stream.into_bytes()

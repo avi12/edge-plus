@@ -41,7 +41,7 @@ fn low_byte(value: u32) -> u8 {
 }
 
 /// `bytes` as base64, padded to whole groups.
-pub(super) fn encode_base64(bytes: &[u8]) -> String {
+pub(crate) fn encode_base64(bytes: &[u8]) -> String {
     let mut text = String::with_capacity(bytes.len().div_ceil(GROUP_BYTES) * GROUP_DIGITS);
     let mut pending = 0_u32;
     let mut pending_bits = 0;
