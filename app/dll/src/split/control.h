@@ -14,7 +14,7 @@
 #include "chrome/tabs/rows/tabrows_bounds.h"
 #include "chrome/tabs/rows/tabrows_detach.h"
 #include "chrome/tabs/rows/tabrows_dump.h"
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "core/log.h"
 #include "edge/api/window/browser.h"
 #include "edge/offsets.h"

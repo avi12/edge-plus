@@ -8,7 +8,7 @@
 #include <vector>
 #include "core/address.h"
 #include "edge/resolve/availability.h"
-#include "edge/resolve/build_relation.h"
+#include "edge/resolve/placement/build_relation.h"
 #include "edge/api/binding.h"
 #include "edge/api/window/protocol_registry.h"
 

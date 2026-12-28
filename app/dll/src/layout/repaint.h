@@ -5,7 +5,7 @@
 // nothing paints in between. UI thread only.
 #pragma once
 #include <windows.h>
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "edge/api/window/browser.h"
 #include "edge/api/split/split_view.h"
 #include "edge/api/ui/views.h"

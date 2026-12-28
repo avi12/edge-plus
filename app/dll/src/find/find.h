@@ -11,7 +11,7 @@
 #include <array>
 #include <vector>
 #include "assistant/assistant_chat.h"
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "core/log.h"
 #include "edge/api/binding.h"
 #include "edge/offsets.h"

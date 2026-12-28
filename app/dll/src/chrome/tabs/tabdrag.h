@@ -11,7 +11,7 @@
 // docs/re/tab-drag.md.
 #pragma once
 #include <utility>
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "layout/tree/dock.h"
 #include "chrome/pane/drag.h"
 #include "edge/api/ui/events.h"

@@ -15,7 +15,7 @@
 #include "core/address.h"
 #include "MinHook.h"
 #include "core/log.h"
-#include "edge/resolve/translation.h"
+#include "edge/resolve/placement/translation.h"
 
 namespace edgeplus::edge {
 

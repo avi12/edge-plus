@@ -2,7 +2,7 @@
 #include <algorithm>
 #include <vector>
 #include "check.h"
-#include "edge/resolve/signature.h"
+#include "edge/resolve/signatures/signature.h"
 
 namespace edgeplus::signature {
 

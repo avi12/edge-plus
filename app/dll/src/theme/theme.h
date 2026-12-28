@@ -8,8 +8,8 @@
 #include <cstddef>
 #include <cstring>
 #include <string_view>
-#include "core/channel.h"
-#include "core/config.h"
+#include "core/shared/channel.h"
+#include "core/shared/config.h"
 #include "edge/api/window/browser.h"
 #include "edge/api/ui/theming.h"
 #include "core/log.h"

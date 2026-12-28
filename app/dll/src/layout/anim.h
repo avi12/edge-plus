@@ -8,7 +8,7 @@
 #include <map>
 #include <set>
 #include <vector>
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "edge/api/split/split_view.h"
 #include "edge/api/ui/views.h"
 #include "layout/motion.h"

@@ -5,7 +5,7 @@
 #pragma once
 #include <cstdint>
 #include <span>
-#include "edge/resolve/signature_table.h"
+#include "edge/resolve/signatures/signature_table.h"
 
 namespace edgeplus::body {
 

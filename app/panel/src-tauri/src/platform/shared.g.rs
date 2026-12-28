@@ -4,37 +4,37 @@
 //
 // Every value here is one the DLL also reads. Change it there.
 
-// app/dll/src/core/config.h:18
+// app/dll/src/core/shared/config.h:18
 pub(crate) const WIRE_ID_CAPACITY: u32 = 64;
 
-// app/dll/src/core/config.h:51
+// app/dll/src/core/shared/config.h:51
 pub(crate) const WIRE_FIELD_COUNT: u32 = 14;
 
-// app/dll/src/core/config.h:53
+// app/dll/src/core/shared/config.h:53
 pub(crate) const WIRE_ID_COUNT: u32 = 3;
 
-// app/dll/src/core/config.h:76
+// app/dll/src/core/shared/config.h:76
 pub(crate) const CONFIG_FILE_RELATIVE_PATH: &str = "\\EdgePlus\\edgeplus-config.bin";
 
-// app/dll/src/core/status.h:19
+// app/dll/src/core/shared/status.h:19
 pub(crate) const STATUS_MODE_PINNED: u32 = 0;
 
-// app/dll/src/core/status.h:21
+// app/dll/src/core/shared/status.h:21
 pub(crate) const STATUS_MODE_RESOLVED: u32 = 1;
 
-// app/dll/src/core/status.h:23
+// app/dll/src/core/shared/status.h:23
 pub(crate) const STATUS_MODE_REFUSED: u32 = 2;
 
-// app/dll/src/core/status.h:43
+// app/dll/src/core/shared/status.h:43
 pub(crate) const STATUS_FIELD_COUNT: u32 = 8;
 
-// app/dll/src/core/status.h:48
+// app/dll/src/core/shared/status.h:48
 pub(crate) const STATUS_FILE_RELATIVE_PATH: &str = "\\EdgePlus\\edgeplus-status.bin";
 
-// app/dll/src/core/wear_report.h:25
+// app/dll/src/core/shared/wear_report.h:25
 pub(crate) const WEAR_FIELD_COUNT: u32 = 3;
 
-// app/dll/src/core/wear_report.h:31
+// app/dll/src/core/shared/wear_report.h:31
 pub(crate) const WEAR_FILE_RELATIVE_PATH: &str = "\\EdgePlus\\edgeplus-wear.bin";
 
 // app/dll/src/dllmain.cpp:37
@@ -58,34 +58,34 @@ pub(crate) const EDGE_VERSION_BUILD: u32 = 4402;
 // app/dll/src/edge/offsets.h:24
 pub(crate) const EDGE_VERSION_REVISION: u32 = 72;
 
-// app/dll/src/edge/resolve/signature_table.h:18
+// app/dll/src/edge/resolve/signatures/signature_table.h:18
 pub(crate) const FEATURE_BIT_SPLIT: u32 = 1;
 
-// app/dll/src/edge/resolve/signature_table.h:20
+// app/dll/src/edge/resolve/signatures/signature_table.h:20
 pub(crate) const FEATURE_BIT_THEMING: u32 = 2;
 
-// app/dll/src/edge/resolve/signature_table.h:22
+// app/dll/src/edge/resolve/signatures/signature_table.h:22
 pub(crate) const FEATURE_BIT_PROTOCOL_HANDLERS: u32 = 4;
 
-// app/dll/src/edge/resolve/signature_table.h:24
+// app/dll/src/edge/resolve/signatures/signature_table.h:24
 pub(crate) const FEATURE_BIT_ENHANCED_FIND: u32 = 8;
 
-// app/dll/src/edge/resolve/signature_table.h:26
+// app/dll/src/edge/resolve/signatures/signature_table.h:26
 pub(crate) const FEATURE_BIT_WEB_UI_FOLLOWS_THEME: u32 = 16;
 
-// app/dll/src/edge/resolve/signature_table.h:28
+// app/dll/src/edge/resolve/signatures/signature_table.h:28
 pub(crate) const FEATURE_BIT_LIVE_PREVIEW: u32 = 32;
 
-// app/dll/src/edge/resolve/signature_table.h:30
+// app/dll/src/edge/resolve/signatures/signature_table.h:30
 pub(crate) const FEATURE_BIT_CYBERPUNK_SKIN: u32 = 64;
 
-// app/dll/src/edge/resolve/signature_table.h:32
+// app/dll/src/edge/resolve/signatures/signature_table.h:32
 pub(crate) const FEATURE_BIT_READING_THEME: u32 = 128;
 
-// app/dll/src/edge/resolve/signature_table.h:34
+// app/dll/src/edge/resolve/signatures/signature_table.h:34
 pub(crate) const FEATURE_BIT_REMIX_THEME: u32 = 256;
 
-// app/dll/src/edge/resolve/signature_table.h:36
+// app/dll/src/edge/resolve/signatures/signature_table.h:36
 pub(crate) const FEATURE_BIT_REMOTE_DEBUGGING: u32 = 512;
 
 // app/dll/src/theme/theme_wear.h:22

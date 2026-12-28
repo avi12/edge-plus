@@ -8,11 +8,11 @@
 #include "edge/api/binding.h"
 #include "edge/api/page/scripts.h"
 #include "core/handles.h"
-#include "core/status.h"
-#include "core/verify.h"
-#include "edge/resolve/build_relation.h"
+#include "core/shared/status.h"
+#include "core/safety/verify.h"
+#include "edge/resolve/placement/build_relation.h"
 #include "edge/hooks.h"
-#include "edge/resolve/resolve.h"
+#include "edge/resolve/placement/resolve.h"
 
 namespace edge = edgeplus::edge;
 namespace edge155 = edgeplus::edge155;

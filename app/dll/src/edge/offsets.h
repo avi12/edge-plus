@@ -33,13 +33,13 @@ inline constexpr uintptr_t kImageBase = 0x180000000;
 
 // The entries, in parts that keep this order (tools/re reads them as one text:
 // the `rva` parts, then unplaced, then the `off` parts).
-#include "edge/offsets/rva_split_build.h"
-#include "edge/offsets/rva_split_close.h"
-#include "edge/offsets/rva_theming.h"
-#include "edge/offsets/rva_features.h"
+#include "edge/offsets/addresses/rva_split_build.h"
+#include "edge/offsets/addresses/rva_split_close.h"
+#include "edge/offsets/addresses/rva_theming.h"
+#include "edge/offsets/addresses/rva_features.h"
 #include "edge/offsets/unplaced.h"
-#include "edge/offsets/off_core.h"
-#include "edge/offsets/off_theme.h"
-#include "edge/offsets/off_split.h"
-#include "edge/offsets/off_views.h"
-#include "edge/offsets/off_assistant.h"
+#include "edge/offsets/fields/off_core.h"
+#include "edge/offsets/fields/off_theme.h"
+#include "edge/offsets/fields/off_split.h"
+#include "edge/offsets/fields/off_views.h"
+#include "edge/offsets/fields/off_assistant.h"

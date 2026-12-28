@@ -1,7 +1,7 @@
 // Unit tests for remix_colors.h.
 #include <string>
 #include "check.h"
-#include "theme/remix/remix_colors.h"
+#include "theme/remix/colors/remix_colors.h"
 
 namespace edgeplus::remix_colors {
 

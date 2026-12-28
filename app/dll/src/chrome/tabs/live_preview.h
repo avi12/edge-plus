@@ -11,7 +11,7 @@
 #include <cstring>
 #include <array>
 #include "core/address.h"
-#include "core/config.h"
+#include "core/shared/config.h"
 #include "edge/api/binding.h"
 #include "core/log.h"
 

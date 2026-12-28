@@ -5,8 +5,8 @@
 #pragma once
 #include <string>
 #include <string_view>
-#include "theme/remix/remix_colors.h"
-#include "theme/remix/remix_helper_script.h"
+#include "theme/remix/colors/remix_colors.h"
+#include "theme/remix/helper/remix_helper_script.h"
 
 namespace edgeplus::remix_page_helper {
 

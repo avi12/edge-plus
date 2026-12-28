@@ -4,10 +4,10 @@
 #pragma once
 #include <windows.h>
 #include "MinHook.h"
-#include "core/guard.h"
+#include "core/safety/guard.h"
 #include "assistant/assistant.h"
 #include "chrome/tabs/live_preview.h"
-#include "core/config.h"
+#include "core/shared/config.h"
 #include "core/log.h"
 #include "edge/api/binding.h"
 #include "edge/api/window/browser.h"
@@ -133,7 +133,7 @@ inline void ApplyHandlersConfig(const config::Wire& wire) {
 // even as "off" (guard::Run skips it).
 inline void ApplyConfig(HWND hwnd, const config::Wire& wire) {
   using edge155::signatures::Feature;
-  // Each feature runs guarded (core/guard.h): a fault inside Edge switches only
+  // Each feature runs guarded (core/safety/guard.h): a fault inside Edge switches only
   // that feature off instead of crashing the browser.
   guard::Run(Feature::kSplit, "split", [&] {
     ApplySplitConfig(hwnd, wire);

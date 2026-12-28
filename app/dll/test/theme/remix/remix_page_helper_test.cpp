@@ -1,8 +1,8 @@
 // Unit tests for remix_page_helper.h.
 #include <string>
 #include "check.h"
-#include "theme/remix/remix_page_helper.h"
-#include "theme/remix/remix_helper_script.h"
+#include "theme/remix/helper/remix_page_helper.h"
+#include "theme/remix/helper/remix_helper_script.h"
 
 namespace edgeplus {
 

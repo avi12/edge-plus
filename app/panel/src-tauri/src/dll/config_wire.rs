@@ -1,4 +1,4 @@
-//! Mirrors struct Wire in app/dll/src/core/config.h field for field
+//! Mirrors struct Wire in app/dll/src/core/shared/config.h field for field
 //! (`wire_field`). The reserved u32 was once the chosen assistant: written as
 //! zero, never read.
 

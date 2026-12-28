@@ -8,8 +8,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
-#include "core/data_file.h"
-#include "core/config.h"
+#include "core/shared/data_file.h"
+#include "core/shared/config.h"
 #include "theme/theme_wear.h"
 
 namespace edgeplus::wear_report {

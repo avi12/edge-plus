@@ -3,7 +3,7 @@
 #pragma once
 #include <algorithm>
 #include <utility>
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "layout/tree/dock.h"
 #include "chrome/pane/drag.h"
 #include "edge/api/window/browser.h"

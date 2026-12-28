@@ -329,7 +329,7 @@ with the tools in `docs/re/`.
 | What a switch does at startup | `app/panel/src-tauri/src/dll/dll_sync.rs` |
 | How the panel finds Edge's build | `app/panel/src-tauri/src/edge/edge_watch.rs` |
 | How the DLL starts and stops | `app/dll/src/dllmain.cpp` |
-| The config the panel writes | `app/dll/src/core/config.h`, `src-tauri/src/dll/config_wire.rs` |
+| The config the panel writes | `app/dll/src/core/shared/config.h`, `src-tauri/src/dll/config_wire.rs` |
 | Which Edge functions are hooked | `app/dll/src/edge/hooks.h` |
 | How a split changes | `app/dll/src/split/split_ops.h` |
 | How a tab is dragged into a split | `app/dll/src/chrome/tabs/tabdrag.h` |

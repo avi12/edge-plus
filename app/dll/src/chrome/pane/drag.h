@@ -6,7 +6,7 @@
 #include <windows.h>
 #include <cmath>
 #include <cstdlib>
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "layout/tree/dock.h"
 #include "edge/api/split/split_view.h"
 #include "edge/api/tabs/tab_drag.h"

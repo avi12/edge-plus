@@ -8,12 +8,12 @@
 #include <string>
 #include <vector>
 #include "core/address.h"
-#include "core/channel.h"
-#include "core/config.h"
+#include "core/shared/channel.h"
+#include "core/shared/config.h"
 #include "edge/api/page/scripts.h"
 #include "edge/api/ui/theming.h"
 #include "edge/api/page/web_contents.h"
-#include "core/data_file.h"
+#include "core/shared/data_file.h"
 #include "core/log.h"
 #include "theme/reading/reading_scripts.h"
 #include "theme/reading/reading_themes.h"

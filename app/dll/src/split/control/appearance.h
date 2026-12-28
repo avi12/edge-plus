@@ -6,7 +6,7 @@
 #include "chrome/colours/colour_ids.h"
 #include "chrome/tabs/tab_shape.h"
 #include "chrome/tabs/tab_views.h"
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "core/log.h"
 #include "edge/api/window/browser.h"
 #include "edge/api/ui/theming.h"

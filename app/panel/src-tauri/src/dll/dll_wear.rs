@@ -1,5 +1,5 @@
 //! Which theme Edge wears and who put it there, as the DLL last reported it.
-//! Mirrors struct `Wire` in `app/dll/src/core/wear_report.h` field for field
+//! Mirrors struct `Wire` in `app/dll/src/core/shared/wear_report.h` field for field
 //! (`wire_field`), then the id's bytes.
 //!
 //! The DLL writes it from inside Edge the moment Edge changes theme, so it is

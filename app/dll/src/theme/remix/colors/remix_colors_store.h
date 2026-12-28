@@ -6,9 +6,9 @@
 #pragma once
 #include <windows.h>
 #include <string>
-#include "core/data_file.h"
+#include "core/shared/data_file.h"
 #include "core/log.h"
-#include "theme/remix/remix_colors.h"
+#include "theme/remix/colors/remix_colors.h"
 
 namespace edgeplus::remix_colors_store {
 

@@ -20,13 +20,13 @@
 #include "core/log.h"
 #include "theme/follow/blink_scheme.h"
 #include "theme/follow/followed_pages.h"
-#include "theme/remix/remix_arguments.h"
-#include "theme/remix/remix_colors.h"
-#include "theme/remix/remix_colors_store.h"
-#include "theme/remix/remix_follow_script.h"
+#include "theme/remix/calls/remix_arguments.h"
+#include "theme/remix/colors/remix_colors.h"
+#include "theme/remix/colors/remix_colors_store.h"
+#include "theme/remix/helper/remix_follow_script.h"
 #include "theme/remix/pages/remix_editor.h"
 #include "theme/remix/remix_mode.h"
-#include "theme/remix/remix_template_copy.h"
+#include "theme/remix/helper/remix_template_copy.h"
 #include "theme/theme_tone.h"
 
 namespace edgeplus::remix_darkmode {

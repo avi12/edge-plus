@@ -2,7 +2,7 @@
 //!
 //! msedge.dll's .text holds no base relocation, so the only bytes of a function that
 //! move from build to build are the 32-bit displacements of calls, jumps and
-//! RIP-relative operands. The DLL's scanner (`src/edge/resolve/signature.h`) matches
+//! RIP-relative operands. The DLL's scanner (`src/edge/resolve/signatures/signature.h`) matches
 //! what this writes.
 
 use std::fmt::Write as _;

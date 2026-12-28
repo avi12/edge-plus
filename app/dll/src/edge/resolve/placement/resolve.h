@@ -18,13 +18,13 @@
 #include "core/address.h"
 #include "core/log.h"
 #include "edge/resolve/availability.h"
-#include "edge/resolve/body.h"
-#include "edge/resolve/build_relation.h"
-#include "edge/resolve/resolution.h"
-#include "edge/resolve/signature.h"
-#include "edge/resolve/signatures.g.h"
-#include "edge/resolve/translation.h"
-#include "edge/resolve/running_image.h"
+#include "edge/resolve/placement/body.h"
+#include "edge/resolve/placement/build_relation.h"
+#include "edge/resolve/placement/resolution.h"
+#include "edge/resolve/signatures/signature.h"
+#include "edge/resolve/signatures/signatures.g.h"
+#include "edge/resolve/placement/translation.h"
+#include "edge/resolve/placement/running_image.h"
 
 namespace edgeplus::resolve {
 

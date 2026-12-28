@@ -9,7 +9,7 @@
 #include <cstdint>
 #include <cstring>
 #include <string>
-#include "core/data_file.h"
+#include "core/shared/data_file.h"
 
 namespace edgeplus::config {
 

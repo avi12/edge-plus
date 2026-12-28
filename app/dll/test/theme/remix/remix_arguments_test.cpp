@@ -1,8 +1,8 @@
 // Unit tests for remix_arguments.h.
 #include <string>
 #include "check.h"
-#include "theme/remix/remix_arguments.h"
-#include "theme/remix/remix_helper_script.h"
+#include "theme/remix/calls/remix_arguments.h"
+#include "theme/remix/helper/remix_helper_script.h"
 
 namespace edgeplus {
 

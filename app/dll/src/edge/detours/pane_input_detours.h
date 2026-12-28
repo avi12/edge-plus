@@ -8,7 +8,7 @@
 #include "chrome/pane/grip.h"
 #include "chrome/pane/menu.h"
 #include "chrome/tabs/drag/tabdrag_dock.h"
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "edge/api/ui/events.h"
 #include "edge/api/split/split_controls.h"
 #include "edge/api/split/split_view.h"

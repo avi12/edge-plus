@@ -9,12 +9,12 @@
 // (theme_tone.h) in both.
 #pragma once
 #include <array>
-#include "core/config.h"
+#include "core/shared/config.h"
 #include "edge/api/binding.h"
 #include "edge/api/tabs/tab_strip.h"
 #include "edge/api/ui/theming.h"
 #include "edge/api/page/web_contents.h"
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "theme/follow/blink_scheme.h"
 #include "theme/follow/followed_pages.h"
 #include "core/log.h"

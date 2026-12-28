@@ -6,9 +6,9 @@ use std::path::{Path, PathBuf};
 /// offsets.h, from the checkout root.
 const OFFSETS: &str = "app/dll/src/edge/offsets.h";
 /// The generated signature table, from the checkout root.
-const SIGNATURE_TABLE: &str = "app/dll/src/edge/resolve/signatures.g.h";
+const SIGNATURE_TABLE: &str = "app/dll/src/edge/resolve/signatures/signatures.g.h";
 /// The header that declares the table's shape and its `kFeatureBit*`.
-const SIGNATURE_TABLE_HEADER: &str = "app/dll/src/edge/resolve/signature_table.h";
+const SIGNATURE_TABLE_HEADER: &str = "app/dll/src/edge/resolve/signatures/signature_table.h";
 
 /// The checkout root (tools/re is two folders down).
 fn root() -> PathBuf {

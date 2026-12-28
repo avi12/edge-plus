@@ -31,13 +31,13 @@ features the DLL could not run
 
 | piece | where |
 |---|---|
-| the table, one row per `rva` entry, with its features and body | `app/dll/src/edge/resolve/signatures.g.h`, made by `tools/re`'s `new-signature-table` |
-| row types, feature bits | `app/dll/src/edge/resolve/signature_table.h` |
+| the table, one row per `rva` entry, with its features and body | `app/dll/src/edge/resolve/signatures/signatures.g.h`, made by `tools/re`'s `new-signature-table` |
+| row types, feature bits | `app/dll/src/edge/resolve/signatures/signature_table.h` |
 | pattern scan; verdict on the hits | `signature.h`, `resolution.h` (tested) |
 | the body check | `body.h` (tested) |
 | scan the image, fill the translation and the availability | `resolve.h`, `translation.h`, `availability.h` |
 | `edge::At` / `edge::Callable` land where the build has the entry | `edge/api/binding.h` |
-| what the DLL tells the panel | `core/status.h` -> `dll_status.rs`, `edge_support.rs` |
+| what the DLL tells the panel | `core/shared/status.h` -> `dll_status.rs`, `edge_support.rs` |
 
 ## The body: why "found" is not enough across lines
 

@@ -1,5 +1,5 @@
 //! What the DLL says about the Edge it loaded into. Mirrors struct Wire in
-//! app/dll/src/core/status.h field for field (`wire_field`).
+//! app/dll/src/core/shared/status.h field for field (`wire_field`).
 //!
 //! On a build offsets.h is not pinned to, the DLL looks for the code it hooks by
 //! signature and reports whether it could (and which features that leaves); the

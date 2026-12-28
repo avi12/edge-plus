@@ -4,7 +4,7 @@
 #include <windows.h>
 #include <vector>
 #include "assistant/assistant_chat.h"
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "core/log.h"
 #include "edge/api/window/browser.h"
 #include "find/search/find_ask.h"

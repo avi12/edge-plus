@@ -10,8 +10,8 @@
 #include <span>
 #include "core/address.h"
 #include "core/handles.h"
-#include "edge/resolve/resolution.h"
-#include "edge/resolve/signature.h"
+#include "edge/resolve/placement/resolution.h"
+#include "edge/resolve/signatures/signature.h"
 
 namespace edgeplus::resolve {
 

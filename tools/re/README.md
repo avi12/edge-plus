@@ -91,13 +91,13 @@ $RE compare-function 105687d0 1036dc30                     # instruction diff of
 ## The signature table: finding `offsets.h` in another build
 
 ```bash
-$RE new-signature-table           # -> app/dll/src/edge/resolve/signatures.g.h
+$RE new-signature-table           # -> app/dll/src/edge/resolve/signatures/signatures.g.h
 $RE new-signature-table --check   # exit 1 when the table lists other entries than offsets.h
 ```
 
 It signs the pinned build's `msedge.dll` (`kVersion*` of `offsets.h`; `--dll`, `--offsets`,
 `--key-offsets`, `--version`, `--out` override) and writes one row per `rva` entry in the
-shape of `app/dll/src/edge/resolve/signature_table.h`, whose `kFeatureBit*` it reads. A signature
+shape of `app/dll/src/edge/resolve/signatures/signature_table.h`, whose `kFeatureBit*` it reads. A signature
 is a function's opening bytes with only what a rebuild moves wildcarded (rel32 branch
 targets and RIP-relative displacements; the tolerant mask also every displacement and
 32/64-bit immediate), grown until nothing else in `.text` matches, never past the

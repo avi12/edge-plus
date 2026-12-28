@@ -3,9 +3,9 @@
 // of pages theme_follow.h's hooks treat as followed (followed_pages.h); this
 // header holds the switch. UI thread.
 #pragma once
-#include "core/config.h"
+#include "core/shared/config.h"
 #include "core/log.h"
-#include "theme/remix/remix_colors_store.h"
+#include "theme/remix/colors/remix_colors_store.h"
 
 namespace edgeplus::remix_mode {
 

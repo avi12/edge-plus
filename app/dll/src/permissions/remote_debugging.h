@@ -15,7 +15,7 @@
 #include <algorithm>
 #include <vector>
 #include "core/address.h"
-#include "core/config.h"
+#include "core/shared/config.h"
 #include "core/log.h"
 #include "edge/api/binding.h"
 #include "edge/api/window/debugging_prompt.h"

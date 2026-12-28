@@ -44,7 +44,7 @@ owns.
 
 - `settings.json`'s shape and path (`platform/settings.rs`): older panels' files
   must still load.
-- The config wire and event names must match `app/dll/src/core/config.h` and
+- The config wire and event names must match `app/dll/src/core/shared/config.h` and
   `dllmain.cpp`; `config_wire` asserts the size at compile time.
 - `ui/protocol.rs` is the window's wire; `cargo test export_the_window_types`
   regenerates `../ui/protocol.g.ts`, and the lint gate fails when it is stale.

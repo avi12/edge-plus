@@ -4,7 +4,7 @@
 // of such links is replaced. UI thread. docs/re/split-links.md.
 #pragma once
 #include <utility>
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "edge/api/binding.h"
 #include "edge/api/window/browser.h"
 #include "edge/api/page/navigation.h"

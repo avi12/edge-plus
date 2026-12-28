@@ -2,7 +2,7 @@
 #include <array>
 #include <vector>
 #include "check.h"
-#include "edge/resolve/body.h"
+#include "edge/resolve/placement/body.h"
 
 namespace edgeplus {
 

@@ -4,9 +4,9 @@
 // the rest keep working.
 #pragma once
 #include <cstdint>
-#include "core/config.h"
-#include "edge/resolve/signature_table.h"
-#include "edge/resolve/signatures.g.h"
+#include "core/shared/config.h"
+#include "edge/resolve/signatures/signature_table.h"
+#include "edge/resolve/signatures/signatures.g.h"
 
 namespace edgeplus::availability {
 

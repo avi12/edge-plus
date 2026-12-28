@@ -4,7 +4,7 @@
 #pragma once
 #include <windows.h>
 #include "assistant/assistant_chat.h"
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "find/find_session.h"
 
 namespace edgeplus::find {

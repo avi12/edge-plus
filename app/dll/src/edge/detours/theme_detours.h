@@ -4,9 +4,9 @@
 #pragma once
 #include <windows.h>
 #include <cstdint>
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "core/log.h"
-#include "core/wear_report.h"
+#include "core/shared/wear_report.h"
 #include "edge/api/strings.h"
 #include "theme/theme.h"
 #include "theme/theme_hold.h"

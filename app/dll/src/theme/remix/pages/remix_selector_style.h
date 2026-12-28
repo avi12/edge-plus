@@ -6,7 +6,7 @@
 #include "theme/remix/pages/remix_selector_leave.h"
 #include "theme/remix/pages/remix_selector_reset.h"
 #include "theme/remix/pages/remix_wheel_bridge.h"
-#include "theme/remix/remix_colors.h"
+#include "theme/remix/colors/remix_colors.h"
 
 namespace edgeplus::remix_selector {
 

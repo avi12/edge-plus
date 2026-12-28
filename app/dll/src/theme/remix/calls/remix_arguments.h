@@ -10,9 +10,9 @@
 #include <utility>
 #include <vector>
 #include "find/text/web_text.h"
-#include "theme/remix/remix_call.h"
-#include "theme/remix/remix_colors.h"
-#include "theme/remix/remix_page_helper.h"
+#include "theme/remix/calls/remix_call.h"
+#include "theme/remix/colors/remix_colors.h"
+#include "theme/remix/helper/remix_page_helper.h"
 
 namespace edgeplus::remix_arguments {
 

@@ -11,7 +11,7 @@
 #include <windows.h>
 #include <string>
 #include <vector>
-#include "core/data_file.h"
+#include "core/shared/data_file.h"
 #include "core/handles.h"
 #include "core/log.h"
 

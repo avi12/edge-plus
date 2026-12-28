@@ -6,7 +6,7 @@
 #pragma once
 #include <string>
 #include "find/text/web_text.h"
-#include "theme/remix/remix_colors.h"
+#include "theme/remix/colors/remix_colors.h"
 
 namespace edgeplus::remix_selector_reset {
 

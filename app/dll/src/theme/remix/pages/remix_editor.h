@@ -6,7 +6,7 @@
 #include <vector>
 #include "edge/api/page/web_contents.h"
 #include "theme/follow/followed_pages.h"
-#include "theme/remix/remix_colors.h"
+#include "theme/remix/colors/remix_colors.h"
 #include "theme/theme_tone.h"
 
 namespace edgeplus::remix_editor {

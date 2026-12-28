@@ -1,6 +1,6 @@
 // theme_wear.h — who put Edge on the theme it wears now: Edge+, or the user
 // inside Edge ("Restore default" in edge://settings/appearance, a theme from a
-// store). Pure decision, no Edge calls; core/wear_report.h tells the
+// store). Pure decision, no Edge calls; core/shared/wear_report.h tells the
 // panel, which follows a user's choice of the default theme by clearing the
 // slot of the current Windows mode.
 //
@@ -13,7 +13,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
-#include "core/config.h"
+#include "core/shared/config.h"
 #include "theme/theme_notice.h"
 
 namespace edgeplus::theme_wear {

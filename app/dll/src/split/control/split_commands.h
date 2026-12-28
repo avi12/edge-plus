@@ -5,7 +5,7 @@
 #include <windows.h>
 #include "chrome/pane/dividers.h"
 #include "chrome/pane/grip.h"
-#include "core/channel.h"
+#include "core/shared/channel.h"
 #include "core/log.h"
 #include "edge/api/window/browser.h"
 #include "edge/api/split/split_controls.h"
