@@ -9,7 +9,9 @@ mod table_entry;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
-pub(crate) use spoken_words::{MOST_VOICES, gender_of_word, kept_words};
+pub(crate) use spoken_words::{
+    DESCRIPTION_SEPARATOR, MOST_VOICES, english_of_description, gender_of_word, kept_words,
+};
 pub(crate) use table_entry::{TableEntry, ascii_json};
 
 use crate::chatgpt::voices::ChatgptVoices;

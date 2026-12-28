@@ -125,7 +125,12 @@ fn a_page_lists_the_voices_stated_for_its_language_and_says_which_it_is() {
         }
         names
     };
-    let english = ["Flare (Female) - English", "Orbit (Energetic) - English"];
+    // Of English, a name says which: in Edge's order of the locales.
+    let english = [
+        "Capella (British Accent) - English (United Kingdom)",
+        "Flare (Female) - English (United States)",
+        "Orbit (Energetic) - English (United States)",
+    ];
     let hebrew = ["Lyra (ברור) - Hebrew", "Orbit (אנרגטי) - Hebrew"];
     assert_eq!(stated("en", &["en-US", "he"]), english);
     assert_eq!(stated("he", &["en-US", "he"]), hebrew);

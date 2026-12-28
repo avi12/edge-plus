@@ -386,12 +386,23 @@ Only the list of its voices is read through a hidden page of gemini.google.com
 
   Each voice is marked with the language that was asked for. The mark before the last says
   which one is the account's voice in use. `en` gives the list of Gemini Live's own picker.
+- **No call states each voice's accent.** Gemini's web app reads its voices from this one
+  call alone (`getAvailableVoices` in its GraphQL query `useLiveVoiceChooserQuery`), and
+  asks for `name`, `language`, `localizedDisplayName`, `localizedDescription`,
+  `playbackExamples`, `conclusionMessage` and `isNew`. [static, build `20261218.13_p0`]
+  The Gemini API's `ListVoices` has an `accent`, but lists other voices (Puck, Charon).
+- **The answer for `en-US` names an accent that is another one:** Capella is "British
+  Accent · Higher voice" there, and "Serene · Higher voice" for `en` and `en-GB`. [run] So
+  English is always asked for as `en-US`, and a voice is listed under the accent its words
+  name, else under America's. Polaris has no words and is stated as `en-US` like the rest,
+  though it sounds British: Google says so nowhere.
 - **Which languages we ask for:** the one Gemini's page states as its own (`TuX5cc`), as
   its picker does, each other in `navigator.languages`, and that of a page being read: its
   reader tells the DLL by a marked preload (`ReaderNote::kPageLanguage`), and the list is
   read once more with it. The kept list's languages are asked for again after a restart.
   A page lists the voices of its own language, or of the first of the browser's that has a
-  list, and each name ends with it, as Microsoft's do ("Orbit (...) - English").
+  list, and each name ends with it, as Microsoft's do ("Orbit (...) - English (United
+  States)", "Orbit (...) - Hebrew").
 - **The server's list is the only one** (`google/voice_list.rs`): no voice is written in
   the code, and a new list replaces the one before. The list is kept in
   `%LOCALAPPDATA%\EdgePlus\google-voices.json` until the switch goes off, and is shown

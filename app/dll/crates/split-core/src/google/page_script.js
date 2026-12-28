@@ -37,6 +37,9 @@
     }
     return [...tags.values()];
   };
+  // In its answer for plain "en" Google leaves out which English a voice speaks. For America's it
+  // names the accent of each that has another.
+  const askedAs = (tag) => (languageOf(tag) === "en" ? "en-US" : tag);
 
   return class VoiceList extends PageTask {
     #voices = null;
@@ -64,7 +67,7 @@
         hl: languages[0],
         rt: "c",
       });
-      const calls = [languages.map((tag, i) => [listCall, JSON.stringify([tag]), null, `${i + 1}`])];
+      const calls = [languages.map((tag, i) => [listCall, JSON.stringify([askedAs(tag)]), null, `${i + 1}`])];
       const response = await fetch(`${callAddress}?${query}`, {
         method: "POST",
         credentials: "include",

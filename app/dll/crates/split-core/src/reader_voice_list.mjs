@@ -29,13 +29,14 @@ const entry = (name, english, readsAnyLanguage, id) => ({ service: "Google", nam
 // A service whose voices are all of one English.
 const claude = (name) => ({ ...entry(name, "en-US", true, `claude-${name}`), service: "Claude", tag: "\u2062" });
 // A service that lists its voices by language.
-const stating = (name, language, description, id) =>
-  ({ ...entry(name, "en-US", true, id), service: "Stating", language, description, tag: "\u2064" });
+const stating = (name, language, description, id, english = "en-US") =>
+  ({ ...entry(name, english, true, id), service: "Stating", language, description, tag: "\u2064" });
 const offered = [
   { ...entry("Nova", "en-US", true, "google-nova"), description: "Calm" },
   entry("Polaris", "en-GB", false, "google-E22"),
   claude("Airy"),
   claude("Mellow"),
+  stating("Capella", "en", "British Accent", "stating-capella", "en-GB"),
   stating("Flare", "en", "Female", "stating-E20"),
   stating("Lyra", "iw", "ברור", "stating-lyra"),
   stating("Orbit", "en", "Energetic", "stating-orbit"),

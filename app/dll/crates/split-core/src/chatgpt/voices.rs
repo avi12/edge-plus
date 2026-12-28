@@ -15,16 +15,15 @@ use crate::service_page::messages::PageScript;
 use crate::service_page::speech::PageVoice;
 use crate::speech::voice::Voice;
 use crate::voice_lists::service_voice_id::ServiceVoiceId;
-use crate::voice_lists::{MOST_VOICES, ServiceVoices, TableEntry, gender_of_word, kept_words};
+use crate::voice_lists::{
+    DESCRIPTION_SEPARATOR, MOST_VOICES, ServiceVoices, TableEntry, gender_of_word, kept_words,
+};
 
 /// chatgpt.com cuts its own texts here, counted as JavaScript does, which is in UTF-16.
 const LONGEST_REQUEST: usize = 4096;
 
 /// The first request is shorter, so that the speech starts sooner, as Claude's does.
 const FIRST_REQUEST: usize = 800;
-
-/// Between the parts of a voice's description, as Google writes it.
-const DESCRIPTION_SEPARATOR: &str = " \u{B7} ";
 
 /// Who decides which voice a text is read in.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

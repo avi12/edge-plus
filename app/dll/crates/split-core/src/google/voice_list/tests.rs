@@ -125,12 +125,12 @@ fn a_voice_is_kept_once_for_each_language_and_a_language_without_a_list_is_left_
     let refused = r#"[["wrb.fr","ehqUIc",null,null,null,[3],"3"],["di",30]]"#;
     let reply = [&reply_of(english), refused, &reply_of(french)].join("\n");
     let list = GoogleVoices::read(reply).unwrap();
-    let languages: Vec<Option<&str>> = list
+    let languages: Vec<Option<LanguageCode>> = list
         .voices
         .iter()
-        .map(|voice| voice.language.as_deref())
+        .map(|voice| voice.language.clone())
         .collect();
-    assert_eq!(languages, [Some("en"), Some("fr")]);
+    assert_eq!(languages, ["en", "fr"].map(LanguageCode::of_tag));
     let table = voice_table(Some(&list));
     assert!(table.contains(r#""language":"fr""#), "{table}");
 }
@@ -200,16 +200,20 @@ fn a_refused_call_says_why() {
 }
 
 #[test]
-fn a_voice_is_listed_under_the_english_the_server_names() {
+fn a_voice_is_listed_under_the_english_whose_accent_the_server_names() {
     let voices = [
-        r#"["one","en-GB","One",null,[],null,"bye"]"#,
-        r#"["two","fr","Two",null,[],null,"bye"]"#,
+        r#"["one","en-US","One","British Accent \u00b7 Higher voice",[],null,"bye"]"#,
+        r#"["two","en-US","Two","Bright \u00b7 Higher voice",[],null,"bye"]"#,
+        r#"["three","en-US","Three","",[],null,"bye"]"#,
+        // Only the accent itself counts, not words that hold its name.
+        r#"["four","en-US","Four","Not a British Accent",[],null,"bye"]"#,
     ];
     let list = list_from(&format!("[[{}]]", voices.join(",")));
     let english: Vec<EnglishLocale> = list.voices.iter().map(ServerVoice::english).collect();
+    let american = EnglishLocale::UnitedStates;
     assert_eq!(
         english,
-        [EnglishLocale::Britain, EnglishLocale::UnitedStates]
+        [EnglishLocale::Britain, american, american, american]
     );
 }
 
@@ -227,4 +231,10 @@ fn the_servers_words_are_plain_ascii_in_the_table() {
 fn a_kept_list_with_a_broken_id_is_none() {
     let kept = r#"{"voices":[{"server_id":"../x","name":"X","description":null,"gender":null,"language":"en"}]}"#;
     assert_eq!(GoogleVoices::from_text(kept), None);
+}
+
+#[test]
+fn a_mark_that_is_no_language_leaves_the_voice_without_one() {
+    let list = list_from(r#"[[["koda","\"];alert(1)","Koda",null,[],null,"bye"]]]"#);
+    assert_eq!(list.voices[0].language, None);
 }

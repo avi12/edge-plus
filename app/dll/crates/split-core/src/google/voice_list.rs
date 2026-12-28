@@ -1,9 +1,10 @@
 //! Gemini's own list of voices, the only source of Google's: no voice is written here.
 //!
 //! It is the list Gemini Live's own picker shows, and nothing is added to it: a voice Google no
-//! longer names goes. It needs a signed-in page, changes its order from one answer to the next, and
-//! states no accent. A voice is listed under the English it names, American otherwise, and reads
-//! whatever language the text is in, as the service does.
+//! longer names goes. It needs a signed-in page and changes its order from one answer to the next.
+//! English is asked for as America's, where Google names the accent of a voice that has another: that
+//! is the English a voice is listed under. It reads whatever language the text is in, as the service
+//! does.
 
 use serde::{Deserialize, Serialize};
 
@@ -14,17 +15,15 @@ use crate::online_voices::Service;
 use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::PageScript;
 use crate::voice_lists::language_code::LanguageCode;
-use crate::voice_lists::{EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, gender_of_word};
+use crate::voice_lists::{
+    EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, english_of_description, gender_of_word,
+};
 
 #[cfg(test)]
 mod tests;
 
 /// The most entries that are kept, of every language together.
 const MOST_ENTRIES: usize = 4 * MOST_VOICES;
-
-/// How the server would write the English of Britain. Whatever else it names is listed under the
-/// American locale: Read Aloud lists a voice behind one of Microsoft's of the same locale.
-const BRITISH_LANGUAGE: &str = "en-GB";
 
 /// One voice as the server returned it for one language, and as the file keeps it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -37,8 +36,8 @@ pub struct ServerVoice {
     pub description: Option<String>,
     /// The server's word for the gender, if it says one.
     pub gender: Option<String>,
-    /// The language it was listed for, as the server returned it.
-    pub language: Option<String>,
+    /// The language it was listed for.
+    pub language: Option<LanguageCode>,
 }
 
 impl ServerVoice {
@@ -64,11 +63,7 @@ impl ServerVoice {
     }
 
     fn english(&self) -> EnglishLocale {
-        let language = self.language.as_deref().unwrap_or_default();
-        if language.eq_ignore_ascii_case(BRITISH_LANGUAGE) {
-            return EnglishLocale::Britain;
-        }
-        EnglishLocale::default()
+        english_of_description(self.description.as_deref()).unwrap_or_default()
     }
 }
 
@@ -110,15 +105,13 @@ impl ServiceVoices for GoogleVoices {
 
     fn languages(&self) -> Vec<LanguageCode> {
         let mut languages = Vec::new();
-        for tag in self
+        for language in self
             .voices
             .iter()
-            .filter_map(|voice| voice.language.as_deref())
+            .filter_map(|voice| voice.language.as_ref())
         {
-            if let Some(language) = LanguageCode::of_tag(tag)
-                && !languages.contains(&language)
-            {
-                languages.push(language);
+            if !languages.contains(language) {
+                languages.push(language.clone());
             }
         }
         languages

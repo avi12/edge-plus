@@ -8,6 +8,7 @@ use super::voice_list::ServerVoice;
 use super::voices::GoogleVoiceId;
 use crate::service_page::failure::ServiceFailure;
 use crate::voice_lists::kept_words;
+use crate::voice_lists::language_code::LanguageCode;
 
 /// The id of the call that lists the voices.
 const LIST_CALL: &str = "ehqUIc";
@@ -103,7 +104,7 @@ fn read_voice(voice: Cell) -> Option<ServerVoice> {
     let mut cells = cells.into_iter();
     let mut next_text = || cells.next().and_then(Cell::into_text);
     let server_id = GoogleVoiceId::new(&next_text()?)?;
-    let language = kept_words(next_text());
+    let language = next_text().and_then(|tag| LanguageCode::of_tag(&tag));
     let name = kept_words(next_text())?;
     let description = kept_words(next_text());
     let _samples = next_text();

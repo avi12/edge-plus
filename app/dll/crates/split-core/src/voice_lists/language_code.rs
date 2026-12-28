@@ -1,14 +1,35 @@
 //! A language that a service is asked to list its voices for.
 
-use serde::Serialize;
+use std::fmt;
+
+use serde::{Deserialize, Serialize};
 
 /// The codes of ISO 639 have two or three letters.
 const LONGEST_CODE: usize = 3;
 const SHORTEST_CODE: usize = 2;
 
 /// A language without its region, such as `he`.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
+#[serde(try_from = "String")]
 pub struct LanguageCode(String);
+
+/// A text that names no language.
+#[derive(Debug)]
+pub struct NotALanguage;
+
+impl fmt::Display for NotALanguage {
+    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {
+        formatter.write_str("not a language")
+    }
+}
+
+impl TryFrom<String> for LanguageCode {
+    type Error = NotALanguage;
+
+    fn try_from(tag: String) -> Result<Self, NotALanguage> {
+        Self::of_tag(&tag).ok_or(NotALanguage)
+    }
+}
 
 impl LanguageCode {
     /// The language of `tag`, such as `en-GB`. None for what can't be one: a page may state anything.

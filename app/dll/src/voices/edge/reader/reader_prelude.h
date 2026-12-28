@@ -166,10 +166,12 @@ const listOurVoices = (pageLanguage) => {
   // which, or every line of the list would end alike.
   const isOfSeveralEnglishes = (service) =>
     new Set(current.filter((entry) => entry.service === service).map(({ english }) => english)).size > 1;
-  // The language a name ends with, as Microsoft's do: the one the service states, if any.
+  // The language a name ends with, as Microsoft's do: the one the service states, if any, and of
+  // English which one the voice speaks.
   const languageName = (entry, english) => {
     if (entry.language) {
-      return ` - ${attempt(() => languageNames.of(entry.language)) ?? entry.language}`;
+      const spoken = languageOf(entry.language) === "en" ? entry.english : entry.language;
+      return ` - ${attempt(() => languageNames.of(spoken)) ?? spoken}`;
     }
     return isOfSeveralEnglishes(entry.service) ? ` - ${english.name.split(" - ").at(-1)}` : "";
   };
