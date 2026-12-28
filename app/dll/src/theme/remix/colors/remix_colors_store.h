@@ -30,7 +30,8 @@ inline void Load() {
 inline void Save(const remix_colors::Pair& pair) {
   g_pair = pair;
   const std::string text = remix_colors::FormatPair(pair);
-  const bool isSaved = data_file::WriteWhole(kRelativePath, text);
+  const bool isSaved = data_file::WriteAtomically(
+      kRelativePath, text.data(), static_cast<DWORD>(text.size()));
   if (!isSaved) {
     Log("[remix-theme] could not save the colour pair (error %lu, %s)",
         GetLastError(), kRelativePath);

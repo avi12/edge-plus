@@ -5,7 +5,6 @@
 #pragma once
 #include <windows.h>
 #include <string>
-#include <string_view>
 #include "core/handles.h"
 
 namespace edgeplus::data_file {
@@ -59,32 +58,14 @@ inline constexpr char kTemporarySuffix[] = ".tmp";
   return bytes;
 }
 
-// Replaces the file with `bytes`; false when it could not be opened.
-[[nodiscard]] inline bool WriteWhole(const char* relativePath,
-                                     std::string_view bytes) {
-  const std::string path = LocalAppDataPath(relativePath);
-  if (path.empty()) {
-    return false;
-  }
-  const handles::UniqueHandle file{CreateFileA(path.c_str(), GENERIC_WRITE, 0,
-                                               nullptr, CREATE_ALWAYS,
-                                               FILE_ATTRIBUTE_NORMAL, nullptr)};
-  if (!file) {
-    return false;
-  }
-  DWORD written = 0;
-  WriteFile(file.Get(), bytes.data(), static_cast<DWORD>(bytes.size()),
-            &written, nullptr);
-  return true;
-}
-
-// For a file the panel reads: written whole to a temporary file and moved over
-// the old one, so the panel never reads half of it.
-inline void WriteAtomically(const char* relativePath, const void* bytes,
+// Replaces the file with the `size` bytes at `bytes`, and tells whether it did.
+// They are written whole to a temporary file that is moved over the old one, so
+// that nobody, the panel included, ever reads half of it.
+inline bool WriteAtomically(const char* relativePath, const void* bytes,
                             DWORD size) {
   const std::string path = LocalAppDataPath(relativePath);
   if (path.empty()) {
-    return;
+    return false;
   }
   const std::string temporaryPath = path + kTemporarySuffix;
   {
@@ -92,16 +73,18 @@ inline void WriteAtomically(const char* relativePath, const void* bytes,
         CreateFileA(temporaryPath.c_str(), GENERIC_WRITE, 0, nullptr,
                     CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr)};
     if (!file) {
-      return;
+      return false;
     }
     DWORD written = 0;
     const bool isWritten =
-        WriteFile(file.Get(), bytes, size, &written, nullptr) != FALSE;
+        WriteFile(file.Get(), bytes, size, &written, nullptr) != FALSE &&
+        written == size;
     if (!isWritten) {
-      return;
+      return false;
     }
   }
-  MoveFileExA(temporaryPath.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING);
+  return MoveFileExA(temporaryPath.c_str(), path.c_str(),
+                     MOVEFILE_REPLACE_EXISTING) != FALSE;
 }
 
 }  // namespace edgeplus::data_file
