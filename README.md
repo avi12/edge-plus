@@ -84,6 +84,36 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   steps), and `? where do they discuss pricing?` asks Copilot and highlights
   just the sentences that answer, wherever they are on the page. Anything else
   is Edge's own find, as are Edge pages and PDFs (`docs/re/find-bar.md`).
+- **Google voices** — adds Google's voices to Edge's own Read Aloud, with the
+  word being said highlighted as usual. Its "Voice options" get a "Provider"
+  list, Microsoft first, and show the voices of the one you choose; choosing one
+  switches to the voice you last used from it, or its first. Google's
+  list of voices comes from Google: sign in to gemini.google.com once for it.
+  Edge+ keeps the voice you pick, for every page and after a restart. The
+  text being read goes to Google only while a Google voice is picked. When
+  Google can't be reached, the closest Microsoft voice reads on, and the text
+  goes to Microsoft then (`docs/PRIVACY.md`, `docs/re/read-aloud-voices.md`).
+- **Claude voices** — adds the five read-aloud voices of claude.ai in the same
+  way. You need to be signed in to claude.ai in the Edge profile you read in,
+  with an account that has one organization that chats, not several.
+  The text being read goes to Anthropic, under your own claude.ai account, only
+  while a Claude voice is picked. Edge+ asks from a hidden claude.ai page and
+  opens no tab for it. When Claude can't read, a Microsoft voice reads on. This
+  uses a private interface of claude.ai that can stop working at any time, and
+  Anthropic's consumer terms do not allow automated access to it: turning it on
+  is your own decision (`docs/PRIVACY.md`). In an InPrivate window the voices speak
+  through the regular profile it was opened from, under that profile's account, and
+  only after you choose Claude or one of its voices there; a Guest window has none.
+- **ChatGPT voices** — adds the voices of ChatGPT's read-aloud button in the same
+  way, each with the description ChatGPT gives it. You need to be signed in to
+  chatgpt.com in the Edge profile you read in. The text being read goes to OpenAI,
+  under your own ChatGPT account, only while a ChatGPT voice is picked. Edge+ asks
+  from a hidden chatgpt.com page and opens no tab for it, and keeps the last list
+  of voices in a small file that it deletes when you turn the switch off. When
+  ChatGPT can't read, a Microsoft voice reads on. This uses a private interface of
+  chatgpt.com that can stop working at any time, and OpenAI's terms may not allow
+  automated access to it: turning it on is your own decision (`docs/PRIVACY.md`).
+  InPrivate works as for Claude's voices.
 - **Ask to handle links, like Chrome** — when a site such as Gmail offers to
   open email or calendar links, Edge's address-bar handler icon stays an open
   question: closing its bubble or answering "Just this time" no longer blocks
@@ -101,8 +131,9 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
 - **Updates itself** — checks this repository for a newer release at start and
   every six hours, downloads the new version in the background and checks it, then
   offers **Restart to update** in the window. Edge keeps running through it.
-  The "Check for updates" switch turns it off, and with it every connection
-  Edge+ makes (`docs/RELEASING.md`).
+  The "Check for updates" switch turns it off. The only other connections
+  are to Google, for *Google voices*, to claude.ai, for *Claude voices*, and to chatgpt.com, for *ChatGPT voices*
+  (`docs/RELEASING.md`).
 
 Removed for now: the Gemini integration (Gemini in a side panel from the
 toolbar chat button, with tab sharing). Copilot is the only assistant. The code

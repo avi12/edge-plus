@@ -1,0 +1,416 @@
+# Google's, Claude's and ChatGPT's voices in Read Aloud (Edge 159.0.4402.78)
+
+How Edge's Read Aloud finds, lists and speaks with its voices, and how Edge+ puts
+Google's, Claude's and ChatGPT's among them. The code is `app/dll/src/voices/edge/`, and the speaker it hands
+the texts to is Rust, `app/dll/crates/`.
+
+Evidence: **[static]** from the public PDB, `msedge.dll`, `learning_tools.dll` and
+`resources.pak`; **[run]** in a throwaway Edge (own `--user-data-dir` marker, its
+own hidden desktop), muted.
+
+**Short answer.** Read Aloud is a script Edge puts into the page. Ours goes in
+front of it, adds the voices to the list that script sees, and marks each text
+for one of them. Edge's speech controller gets the marked text, and there the DLL
+takes it. A site sees neither the voices nor the mark.
+
+## Why the script and not the voice list
+
+A page has one voice list, whoever asks for it. On a web page Edge's script runs in
+the page's own frame, in isolated world 4, so a voice added in the browser process
+would be in the site's `speechSynthesis.getVoices()` too, and the browser can't
+tell the two apart: both ask with an empty URL. [static, run]
+
+But each world has its own `SpeechSynthesis.prototype`. What our script changes
+there exists for Edge's script only: with 13 more voices in the reader's world, the
+page still counted 324 and its functions were still `[native code]`. [run]
+
+## From script to sound
+
+| step | where | what happens |
+|---|---|---|
+| list | `GetReadAloudWebScript` `0xf37746a`, `GetReadAloudPdfScript` `0xf377494`, `GetLearningToolsReadingViewScript` `0xf377563` | Edge asks `learning_tools.dll` for the script each time it injects it; the detour puts ours in front |
+| mark | in the page | `speak` and `preload` hand the browser a copy of the utterance, whose `lang` is `<token>-<server id>`; it has no `voice`, since Blink takes only real ones |
+| speak | `TtsControllerImpl::SpeakNow` `0xf1c9628` | a marked utterance becomes the current one, with our engine id in it, and goes to the speaker |
+| fetch early | `TtsControllerImpl::Preload` `0xf1c9690` | Edge's own addition: the next block, to be fetched and not spoken; the same text comes again |
+| stop, pause, resume | `TtsExtensionEngine::Stop` `0x1012e8b0`, `Pause` `0x1012e960`, `Resume` `0x1012ea80` | ours when the engine id is ours; the controller calls these directly, past the engine's vtable |
+| answer | `TtsControllerImpl::OnTtsEvent` `0xf1c99f0` | start, words and end; Edge moves the highlight |
+
+- The token is random and new for each process. A site can set any `lang` but
+  never sees this one.
+- `SpeakNow` is taken rather than the engine below it: it first looks the voice
+  up, and where it finds none Windows' own voice reads the text. [static]
+- `OnTtsEvent` belongs to the UI thread, so the speaker's thread hands its reports
+  over through an own message-only window. A browser window would do until it
+  closes: what is still posted then is lost, and a reader that misses an end waits
+  for ever.
+- One utterance is one block of the page, up to 1000 characters. Places in it
+  count UTF-16 units. [static, run]
+- Closing the tab, leaving the page or losing the profile all end in `Stop`, the
+  last one with a null `BrowserContext`. [static, run]
+
+## Where a word is said
+
+Google doesn't time its words by the sound: it spreads a sentence's words evenly over
+it and the pause before it, up to 0.9 s off, and leaves out about one in twenty. So
+the speaker looks for the words in the sound itself, which it decodes as it arrives,
+long before it is heard (`crates/split-core/src/speech/timing/`): the lengths of the
+letters' sounds, vowel against consonant, and the pauses, laid over the sound. On 14
+recordings in 7 languages the wrong word was lit 8% of the time, against 59% with
+Google's own times. [measured outside Edge] A word that is due before enough has
+arrived is told at the best guess, and never again. Without an MP3 decoder Google's
+times stand.
+
+## Who gets the text
+
+Google, only after a pick. When Google can't read, Microsoft: the nearest of its
+voices reads on. When Microsoft fails, nobody: Google is never a stand-in. A sound
+device that can't play is nobody's failure: the reader pauses, and no text goes to
+another company. [run]
+
+- **The copy is what makes that possible** (`reader_speech.h`). Its events are told
+  on to Edge's utterance, so a second copy can read the rest with another voice and
+  Edge's script sees one `start`, words that move forward and one `end`. [run] A
+  failure is told as `error` (7) to our copy, never to Edge's utterance: Edge's
+  script would go on with the next block, and so send the whole page. [static]
+- **The second voice begins after the last word told.** The words of a sentence can
+  come after seconds of its sound, so when an answer breaks off in the middle of a
+  long one, that sentence is read again from its start. [run] A guess at the place
+  from the seconds heard could skip text, so there is none.
+- **Silence ends after 5 seconds**: for the first answer, a look for a new key
+  included, and for each reply after it. Google's replies came at most 0.3 s apart in
+  12 texts of 4 languages. [run] A key that Google turns down is met with silence
+  too, so the next text reads the key from Gemini's page first.
+- **Nearest** is the same `lang` and gender, then the same gender in another region,
+  then the same `lang`; an online voice before one of Windows'. A page is not told
+  a voice's gender, so the first name decides: `voice_names.g.h`, made by
+  `tools/Export-VoiceNames.ps1`. A name that isn't in it matches no gender.
+- **Who failed rests for five minutes**, so that the next blocks don't wait:
+  Google's voice, then all of Microsoft's online ones, then Windows'. When nobody
+  is left the reader pauses, and Play tries them all again.
+- Going offline changes no page's list, so `navigator.onLine` decides whether an
+  online voice is worth asking. Edge itself would let Windows' default voice read
+  for one that is gone. [static]
+- **A block over 1000 characters is several utterances, spoken at once.** Blink
+  starts the next one as soon as one has failed, so ours wait in a line of the
+  script's own. [static, run] Edge preloads the block after it but never the rest of
+  this one, so our script does: the parts follow each other within 0.1 s. [run]
+- **A marked text is never passed on**: with the switch off, or the DLL leaving, it
+  ends as `interrupted` (5), and Edge's script pauses. The hooks stay on with the
+  switch off for this. [run]
+- **Every hook or none**: when one can't be placed the feature stands down, and no
+  voice is listed.
+
+## Claude's voices
+
+They are listed, marked, spoken and replaced on failure the way Google's are; one
+speaker reads with both, and a voice's type says whose it is, so a text can't reach
+the other service. Each service has its own switch and its own feature bit. The hooks
+are the same ones, and Claude's need everything Google's do.
+
+- **Only a claude.ai page can ask.** The service takes the user's own session, which
+  Edge's network code adds to what such a page sends. So Rust's script runs in a page
+  of the reader's profile, in an isolated world, and no cookie is ever seen by Edge+
+  (`voices/edge/pages/`, `crates/split-core/src/service_page/`, `crates/split-core/src/claude/`). An utterance names its
+  profile: `TtsUtteranceImpl` `+0x8`, a `BrowserContext*`. InPrivate has its own, but its
+  voices speak through the page of the regular profile behind it, never another
+  regular profile's: `Profile::IsIncognitoProfile` `0x107cedc` (browser profile type 1; Guest
+  is 2, so it has no regular profile and stays without), the original at
+  `OffTheRecordProfileImpl+0xf8` (all `GetOriginalProfile` `0xe8d8bf0` does), checked with
+  `Profile::IsRegularProfile` `0x107399e`. [static] No credential is copied: the page just
+  lives in the regular profile, so its network stack adds the cookies.
+  `edge_pages.h`'s `ProfileIdOf` maps an InPrivate context to its regular one, so a page,
+  a ChatGPT voice list and a script are shared by both windows. Edge's saved pick
+  (`read_aloud.speech_preferences`) is read through into an InPrivate profile, writes stay
+  in its memory (what the live run showed is in "InPrivate picks" below).
+- **Which page:** a hidden one of our own, never a tab, not even in the background, and
+  never a tab of the user. It is a `content::WebContents` that the DLL makes and owns
+  (`edge/api/page/hidden_contents.h`): `CreateParams` for the reader's profile with
+  `initially_hidden`, `WebContents::Create`, then a load through its
+  `NavigationController`. It is in no tab strip and has no delegate and none of the
+  tab helpers, which is what puts a page into the tab search, the history, the
+  restored session and the extensions' tab events. Edge has hidden pages of its own
+  made the same way. [static] It shows `robots.txt`, which answers at once; signed out,
+  the app's sign-in page kept a script waiting for up to 90 s. [run]
+- **It must not outlive its profile**, or Edge crashes as it quits. Every end of a
+  profile goes through `Profile::MaybeSendDestroyedNotification` `0x2d75f90` while the
+  profile is still whole, an InPrivate window's and Edge's own too, so a detour there
+  closes the page. [static, run] It is opened only for a profile that a browser window
+  shows. Otherwise it closes after five idle minutes, at switch-off and before the DLL
+  leaves; never from inside an answer of its own, which its frame is still giving.
+- **Edge doesn't wait for a promise** that a script returns, so the page is asked
+  every 50 ms while a text is arriving, and never otherwise. [run] When nobody asks
+  for five seconds the script ends its request itself.
+- **The text leaves only from inside such a question**, one asked less than two seconds
+  ago. Scripts queue in a page that hangs and run when it goes on, long after a
+  Microsoft voice took over.
+- **One organization that chats, or none.** An account in several (one's own and an
+  employer's) gets no Claude voice: only a cookie says which is selected, and the text
+  must not go out under the wrong one.
+- **Every request that is given up must be aborted in the page.** Six lookups left
+  hanging used up the browser's connections to the host, and every later text failed
+  until the page was closed. [run, with a stand-in server]
+- **Words come without times**, so they are placed by the sound alone.
+- **The gender of these voices isn't known**, so any grown-up voice of Microsoft's in
+  the same `lang` reads on, then one in the same language.
+- **Failures:** signed out (401 or 403), refused, a check that this is a person, the
+  account's limit, a connection that breaks, sound that can't be decoded. Silence
+  ends after 5 seconds, and so does a page that won't load. No check is ever answered or worked around.
+- **Not proven:** nobody was signed in during any test. The protocol was tested
+  against a stand-in server.
+
+## Edge chooses voices by itself
+
+With nothing saved Edge takes the first `remote` voice whose locale equals the
+browser's, else Aria or Xiaoxiao, else the first `remote` one in the page's
+language. [static, run] So one of our voices comes directly after Microsoft's last
+online voice of the same `lang`, letter for letter, and where Microsoft has none
+there is none of ours. That also covers being offline, data protection and
+Microsoft's voices being turned off.
+
+- A service's own words for a voice stand in its name, `Nova (Calm · Mid-range voice)`.
+  The name says neither whose voice it is nor that it is multilingual: the box's
+  "Provider" list says the first, and no server says the second. Its English (` - English
+  (United Kingdom)`) ends a name only when the voices of its service are of several.
+- A voice is listed **once**, under its own English locale, on every page, and one that
+  reads any language (`readsAnyLanguage` in the voice table) is listed under the page's.
+  What it reads is the text's language, and so is the Microsoft voice that reads on when
+  the service fails.
+- Edge shows a voice by either of `name` and `voiceURI` (the box lists the second and
+  marks the current one by the first), so they are one text. Each of ours **ends with its
+  service's invisible tag** (`Service::name_tag`), which keeps the names unique and tells
+  the box whose it is.
+- The pick is saved per page language in the profile's Preferences,
+  `read_aloud.speech_preferences`. A pick of ours is accepted on a page of any language
+  (an English-labelled voice on a Hebrew or French page was saved and spoke). [run]
+- **If the voice in use leaves the list, Edge picks one of Microsoft's and saves it
+  over the user's pick.** [run] Right when the switch goes off, wrong when only the
+  DLL is replaced.
+
+## Two starts in one block freeze Edge's script
+
+Whenever Edge's script starts anew in the middle of a block (another voice or speed,
+Play), it cuts what was read off its own copy of the text, in place. It takes a whole
+copy again only when it highlights a word, and it ignores words until `start` came.
+Two starts before that cut twice, and once nothing is left `continueReading` calls
+itself for ever and the tab hangs. [static, run] Edge does this to itself, with two
+quick picks of Microsoft's voices for example. [run] The time a voice takes to answer
+is the time it can happen in, so:
+
+- `start` and the first word are told as soon as a text of ours is spoken, before
+  any sound. The bar then shows Pause at once, too.
+- When a voice in use leaves the list, Edge starts the block with another one, and
+  again 550 ms later for its speed. So the switch pauses the reader first.
+- The reader is paused with the message its own button sends (`ReadOutLoud_Pause`).
+  It keeps its place then; an `error` sends it back to the top. [static, run]
+
+## The switch, and a DLL that comes and goes
+
+An open reader has its script already, so the DLL runs one beside it:
+`WebContents` → its `LearningToolsHelper` (`SupportsUserData::GetUserData`) → the
+`ReadAloudManagerImpl` at `+0x78`, whose `+0x140` is the kind of page. Every page
+shown in a tab, of every window and profile, is reached: all the frames of a web
+page, the viewer's frame of a PDF (world 4 in both), the main world of the reading
+view. [run]
+
+| | in the readers | what is being said |
+|---|---|---|
+| on | our script, as in front of Edge's | |
+| one service off, the other on | that service's voices leave the list; the reader pauses only if one of them was picked | ends only if it is one of them |
+| both off | the reader pauses, and the voices leave the list | ends; the speaker's threads and window go too |
+| the DLL leaves | the voices stay listed, and speaking with one pauses the reader | ends |
+| the DLL comes back | they get the new token, and Play goes on where it stopped | |
+
+- **A page in the back/forward cache is not reached**, so our script takes itself out
+  as the page goes there (`pagehide`). Edge asks for its script again when such a page
+  is read, and ours comes with it. [run] On a restored page Edge's bar keeps showing
+  Pause, whatever the reader does, without the DLL as well. [run]
+- **The scripts are run without a callback.** A sleeping tab answers when it wakes,
+  and a callback into a DLL that is gone by then crashes Edge. [run] Instead the DLL
+  gives the readers a quarter of a second before the hooks go: a text marked before
+  that would reach Edge's own `SpeakNow`, and be read by Windows.
+- Nothing of the DLL stays with Edge afterwards: scripts and strings are on Edge's
+  heap, and no utterance names our engine any more. A DLL that Edge still holds
+  something of (another feature's callback, a detour that is running) pins itself, or
+  the panel would free it.
+
+**An Edge bug that shows more with our voices**: the pane is kept while it is hidden
+and only gets the `selected` attribute anew, which does nothing to an option that was
+picked before. After reading in two languages it shows the voice at the place of the
+last pick, and as the list is longer for some languages than for others, that can be
+one of a third language. The voice that reads and the saved picks are right. [run]
+
+## The voice box and its "Provider" list
+
+"Voice options" is a page of Edge's own, `edge://read-aloud-bar/pane`, in a bubble under
+the bar (`ReadAloudSettingsBubbleView`, its `WebView` at `+0x838`). Its element
+`voice-options-pane` holds a plain `<select>` in an open shadow root. Ours goes above it:
+the providers are listed once, in `crates/split-core/src/voice_providers.rs`, with their
+logos, and `voice_providers/picker.js` puts them there. No other page can have that
+address, so the script reaches no site. [static, run]
+
+- **When it runs:** as the page asks for its handler
+  (`ReadAloudUI::CreateReadAloudPageHandler`, its elements are there by then), when a
+  switch changes, and with nobody offered as the DLL leaves. Edge keeps the page while the
+  box is hidden, so it is reached then too. [run]
+- **The other providers' voices are disabled**, and CSS takes the disabled ones out of sight.
+  Hiding alone is not enough: the arrow keys pass over what is not displayed, but a letter
+  typed on the closed list picks any enabled option, seen or not. Edge fills its list anew at
+  times; an observer sorts it again before anything else can happen. [run]
+- **Choosing a provider picks a voice of it**, the one last in use from it in that page,
+  else its first: the script selects it in Edge's list and sends `change`, which Edge
+  takes as a pick. [run] Edge's own starts with other languages, so without a last one it
+  waits for a pick, as a provider with no voices yet does. A hidden option of ours, "Choose
+  a voice", is the one selected then. A provider with nothing in use is not kept: a box
+  that opens again shows the voice in use, which is what Edge's own
+  `voiceOptionsPaneState` says, watched through the element's `$fastController`. Edge keeps
+  the box's page when the bar is closed. [run]
+- **The height** is two things in Edge: the `WebView`'s preferred size, from
+  `GetLayoutConstant(0x23)`, and the bounds `CreateAndShowReadAloudSettingsBubbleView` is
+  given each time, so both grow. An open box follows a larger preferred size by itself, at
+  the wrong end of the bar, and a smaller one not at all; it gets its bounds after that.
+  Edge's own box jumps to that end too when the theme changes while it is open. [run]
+- **Edge shows the box, then moves it into place**: a new one at the wrong end of the bar
+  (without us too), a kept one where it was left, which after a swap of the DLL is that
+  end as well. Its window is cloaked while Edge shows it (`core/cloak.h`), so no frame of
+  it is drawn there. [run]
+- Escape closes the whole box, so an open provider list keeps it to itself.
+- It has a feature bit of its own: where a hook can't be placed there is one list with
+  everyone's voices.
+
+## Edge's own list
+
+- `TtsExtensionEngine::GetVoices` (`0x2f6ae80`) takes the voices of every enabled
+  extension that listens to `ttsEngine.onSpeak` and `onStop`, in the order of their
+  ids; `TtsControllerImpl::GetVoices` (`0x2fbff10`) puts Windows' own first. Both
+  run anew at every request. [static]
+- `TtsControllerImpl` `+0xE8` says that remote voices are **allowed**:
+  `OnNetworkChanged` (`0x30c16f0`) sets it for ethernet, Wi-Fi, Bluetooth and an
+  unknown connection and clears it for mobile data and none, and they are dropped
+  while it is clear. It is not the data-protection block, as this page once said.
+  That one is the fifth argument of the engine's `GetVoices`
+  (`EdgeIsDlpProtectedForConnectedServices`), and then no engine is asked. [static]
+- A page keeps the list it was sent until `VoicesChanged` (`0x302e300`) sends
+  another. [static, run]
+- **Microsoft's extension has three voice lists**: the 321 in its manifest, which a
+  new profile sees, and one from each of its two services, either of which replaces
+  them later. They differ: Sonia and Ryan are only in the first, Hollie and Oliver
+  only in the others. Names are in the voice's own script (`Microsoft הילה Online`)
+  in the manifest and the newer service, in Latin letters in the older one. Only
+  the services tell a gender. [run]
+
+## Porting
+
+The three script getters are byte-alike but for the name they look up
+(`GetWebReadAloudScript`, `GetPdfReadAloudScript`,
+`GetReadingViewLearningToolsScript`), so the signature table finds each through a
+call to it; `Pause` and `Resume` differ in the event they name
+(`ttsEngine.onPause`, `ttsEngine.onResume`) and its length. The struct offsets are
+in `off_speech.h`.
+
+## Driving it in a test
+
+`WM_COMMAND` 40410 to the browser window starts Read Aloud. [static: the jump table
+in `BrowserCommandController`; run] Speech is refused until the page has had a
+click. Google's sound comes from the browser process, so `--mute-audio` does not
+silence it: mute the process's audio session first. Its peak meter still shows the
+sound. Windows' own voices play there too, so mute every session of the process, new
+ones as they come.
+
+A copy of Edge under another file name plays no sound in its pages, and so
+Microsoft's online voices stop after `start`. It does with
+`--disable-features=AudioServiceOutOfProcess`, or `AudioServiceSandbox`. [run]
+
+## ChatGPT's voices
+
+They use the same hooks, the same hidden-page owner and the same speaker as Claude's
+(`voices/edge/pages/` is one owner for any site: a page per profile and site, the
+`robots.txt` of each, five idle minutes). A site is a typed value (`Site`, Rust's
+`service_page::script_request`), and the generated header gives C++ its origin and
+page address, so neither is written twice. ChatGPT has its own switch
+(`chatgptVoicesActive`, the last field of the config wire; a shorter file reads as off)
+and its own feature bit (`FeatureBitChatgptVoices`, 8192), carried by every signature
+that Claude's has.
+
+- **Service:** `POST /backend-api/read-aloud/synthesize?format=mp3`, a text of at
+  most 4096 characters in `{"text": ...}`, as the site's own button asks for a reply
+  it does not hold. It answers MP3 at a rate nobody knows before it comes
+  (`SoundFormat::Mp3OfAnyRate` counts frames). The access token is `GET /api/auth/session`,
+  read and used only by the script in the page; what crosses carries sound and typed
+  status, nothing else. No chat message, no conversation, no proof-of-work, no check
+  worked around; 401, 403, 429 and a check each end the request, and a Microsoft
+  voice reads on. [static, run against a stand-in server]
+- **Voices:** `GET /backend-api/settings/voices`, once the switch is on and a list is
+  needed, kept for the process and, for the next start, in
+  `%LOCALAPPDATA%\EdgePlus\chatgpt-voices.json` (ids, names, descriptions, accents; none
+  of the account's own setting). The setting is never written (`PATCH` is never
+  called). Until a first list has arrived there are no voices and the provider says so in
+  the box. The switch going off ends the reading and then deletes the file.
+  `VOICE_CHOICE` (split-core `chatgpt/voices.rs`) is the one line that shrinks the list
+  to the account's own voice, if hearing shows that a request's `voice` is not heeded.
+- **No gender:** the service sends none, so a voice that can't read is replaced by a
+  Microsoft voice of the same language.
+- **The mark** of a text names its service first (`google-`, `claude-`, `chatgpt-`; Rust's
+  `Service::mark_prefix`), then the voice's id, so that Google's `orbit` and ChatGPT's
+  `orbit` are two marks and no id can name a voice of another provider. ChatGPT's id
+  goes to Rust as text (`UtteranceView::service_voice`) and is checked there; the others
+  go by number.
+- **The list in the page:** it differs by profile, so a reader's script is made for the
+  profile of its tab (`RunInReaders` takes a function of the profile), once at the first
+  reader with the switch on from the saved list, and again for the readers of a
+  profile when its own list has been read.
+- **Not proven:** nobody was signed in during any test; the protocol was tested against a
+  stand-in server only. Whether the service heeds the `voice` of a request is unknown.
+
+## Gemini's list of Google's voices
+
+Google's speech needs neither a page nor a sign-in, and no text to read ever opens one.
+Only the list of its voices is read through a hidden page of gemini.google.com
+(`robots.txt`, as for the others), by the path ChatGPT's list takes (`split-core`'s
+`voice_lists/`, `split-native`'s `voice_lists/`).
+
+- **The call:** `ehqUIc` (`GetAvailableVoices`) with the argument `[]`, posted to
+  `/_/BardChatUi/data/batchexecute`. Signed out the server answers status 7, and status 3
+  for an argument of another shape, so `[]` is one it takes. [run, signed out] What the
+  call has to carry (`SNlM0e`, `FdrFJe`, `cfb2h`) is in the HTML of `/app`; our script's
+  world doesn't see the app's variables. The first is there for a signed-in account only.
+  They stay in the page, and only the answer's own line leaves it. With a signed-in
+  account only a stand-in server was asked so far.
+- **Nothing is written:** no voice is picked, no setting saved, no text sent.
+- **The server's list is the only one** (`google/voice_list.rs`): no voice is written in
+  the code. It is partial (Flare and Glow have not been seen in it) and states no accent
+  and no languages, so each new list takes over what was kept, and every voice is listed
+  under American English unless the server names another. The list is kept in
+  `%LOCALAPPDATA%\EdgePlus\google-voices.json` until the switch goes off, and is shown
+  signed out and offline too. Before a first list there are none, and the box says to sign
+  in to Gemini.
+- **Any voice the server names** can be read with: its id goes from the mark to the
+  request as it is (`GoogleVoiceId`). A gender the server doesn't state stays unknown.
+
+## The kept pick
+
+Edge saves a pick by the voice's name, per page language, in one profile. Edge+ keeps the
+last one itself (`voice-choice.json`, `voice_choice.rs`): an added voice by its id, one of
+Microsoft's by its name. The reader's prelude hears the pick as the box sends it
+(`ReadOutLoud_ChangeVoice`), and puts it over Edge's own when Edge's script parses its
+saved preferences. A pick made in an InPrivate or Guest window is not written, and a kept
+one never sends an InPrivate window's text to an account.
+
+Edge's own saved picks are by the whole name, so one for a voice that is worded otherwise
+now (a service rewords its voices) is found again by the voice's own name (`voiceRenamed`).
+
+## InPrivate picks
+
+- **Consent is in the voice's name.** A reader told it is InPrivate (`isPrivateWindow`,
+  from `PreludeFor`, sent when a voice box is shown: `TellPrivateReaders`) lists the voices
+  of an account as `Buttery (regular profile's account)`.
+  A pick carried over from the regular profile lacks that note, is not in the list, and
+  Edge falls back to a Microsoft voice, saving it in the InPrivate profile only. A pick
+  made there has the note, and its marks carry `private/` behind the token.
+- **The DLL checks it again** (`VoiceEngine::IsUnpickedAccountVoice`): an utterance of an
+  InPrivate profile for Claude or ChatGPT without that tag ends as failed and a Microsoft
+  voice reads on; no text goes anywhere. A reader that was never told (it was opened and
+  not yet refreshed) is refused the same way.
+- **Lifetimes.** An InPrivate profile ending (`Profile::MaybeSendDestroyedNotification`)
+  stops what it says and nothing more: the page is the regular profile's and closes with
+  it. The regular profile cannot go before the InPrivate one (Chromium destroys the
+  off-the-record profiles first).

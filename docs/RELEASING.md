@@ -74,8 +74,7 @@ Edge, so Edge itself does not restart. The launcher is the Rust crate
 `app/panel/src-tauri/launcher`), pinned by `rev` in both `Cargo.toml` files.
 
 - Only an installed copy updates itself. A build run from a checkout never does.
-- The **Check for updates** switch turns the check off, and with it every
-  connection Edge+ makes.
+- The **Check for updates** switch turns the check off.
 
 To try it without a release, point `EDGEPLUS_UPDATE_FEED` at a `releases.json`
 on this machine (a `http://localhost` address is accepted, with the zip beside

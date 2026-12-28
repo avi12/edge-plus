@@ -1,13 +1,15 @@
 # Privacy policy
 
-Last updated: 2026-10-24
+Last updated: 2026-12-25
 
 Edge+ ("the app") is open source software by Avi (<https://avi12.com>).
 
-**The app collects no personal data and sends no data anywhere.** It has no
-accounts, no analytics, no telemetry and no crash reporting. The only network
-requests its own code makes are to check for a newer version (see *Checking for
-updates*), and you can turn that off.
+**The app collects no personal data.** It has no accounts, no analytics, no
+telemetry and no crash reporting. It causes network requests for three things
+only: to check for a newer version (see *Checking for updates*), which you can
+turn off, and to have one of Google's, Claude's or ChatGPT's voices read a page
+to you. Those three are off until you turn them on (see *Google voices*, *Claude
+voices* and *ChatGPT voices*).
 
 ## What it stores on your device
 
@@ -20,6 +22,15 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
 - `themes\`: the theme files you added, as you added them.
 - `app-x.y.z\` and `packages\`: the installed versions of the app, and a newer
   one downloaded and waiting for you to restart into it.
+- `google-voices.json`: while the "Google voices" switch is on, the voices Google
+  has listed (their ids, names, descriptions and genders). It holds nothing of your
+  account. The app deletes it when you turn the switch off.
+- `voice-choice.json`: the Read Aloud voice you picked last, so that it comes back.
+  A pick made in an InPrivate or Guest window is not written.
+- `chatgpt-voices.json`: while the "ChatGPT voices" switch is on, the last list of
+  ChatGPT's voices (their ids, names and the descriptions ChatGPT gives them), so
+  that your pick is still there when Edge starts. It holds nothing of your account.
+  The app deletes it when you turn the switch off.
 - `panel.log` and `split-native.log`: a log of what the app did, kept on your
   device for troubleshooting. They never leave it.
 
@@ -27,14 +38,147 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
 
 The app loads its own library into Edge's browser process and changes how Edge
 draws and lays out its interface, in memory. It does not read your browsing
-history, page contents, passwords or sign-in data, and it does not copy
-anything out of Edge. "Enhanced find" works on the page you are searching, in
-Edge, and "Ask Copilot" sends your question and that page's text to Microsoft
-Copilot through Edge, under Edge's and Copilot's own terms and settings, not
-through this app.
+history, passwords or sign-in data. Three features work on a page's text, and only
+when you use them. "Google voices" sends the text being read to Google, and
+"Claude voices" sends it to Anthropic and "ChatGPT voices" sends it to OpenAI (see
+*Google voices*, *Claude voices* and *ChatGPT voices*).
+"Enhanced find" works on the page you are searching, in Edge,
+and "Ask Copilot" sends your question and that page's text to Microsoft Copilot
+through Edge, under Edge's and Copilot's own terms and settings, not through
+this app. The app copies nothing else out of Edge.
 
 When you add a theme from a Chrome Web Store or Edge Add-ons link, Edge
 downloads it, as it does any extension. The app only hands Edge the link.
+
+## Google voices
+
+With the "Google voices" switch on (it is off by default), Google's voices are
+in the voice list of Edge's Read Aloud. Choosing Google, Claude or ChatGPT in
+the "Provider" list above it picks one of that provider's voices for you. While
+you have a Google voice picked and
+Read Aloud is reading, the app sends Google, at
+`speechs3proto2-pa.googleapis.com`, the text of the page being read and the name
+of the voice, and Google sends back the sound. The text goes in parts as the
+reading moves along, each a little before it is spoken.
+
+Each request also carries a public key, the same one for everyone, which Google
+publishes in its own Gemini page. When the key built into the app stops working,
+the app reads that page, on `gemini.google.com`, to find the new one. None of
+your text is sent there.
+
+These are ordinary web requests, so Google sees your IP address, under Google's
+own privacy policy. They carry no account and no cookies, and nothing else about
+you, the page or your Edge. With a Microsoft voice picked, or with the switch
+off, the app sends Google nothing.
+
+The requests use Windows' own network settings. A proxy or VPN that is set only
+inside Edge, by an extension for example, does not cover them. Your pick also
+applies in InPrivate windows, as it does for Microsoft's voices.
+
+When Google can't be reached, the closest Microsoft voice reads on, and the text
+then goes to Microsoft, as with any of Edge's online voices. On the same page the
+app tries Google again after five minutes; on another page, or after a reload, at
+once. It never works the other way round: when a Microsoft voice fails, nothing
+goes to Google.
+
+## Claude voices
+
+With the "Claude voices" switch on (it is off by default), the read-aloud voices
+of claude.ai are in the voice list of Edge's Read Aloud. While you have one of
+them picked and Read Aloud is reading, the text of the page being read and the
+name of the voice go to Anthropic, the company behind Claude, and Anthropic sends
+back the sound. The text goes in parts as the reading moves along, each a little
+before it is spoken. With another voice picked, or with the switch off, the app
+sends Anthropic nothing and does not contact claude.ai.
+
+**It uses your own claude.ai sign-in.** You need to be signed in to claude.ai in
+the Edge profile you are reading in. The app asks from inside a claude.ai page in
+that profile, so Edge itself adds your sign-in to the request, as it does when you
+use claude.ai. The app never reads, keeps or sends your cookies or password. It
+does read the ID of your claude.ai organization, which the request has to name,
+and does not keep it. Anthropic can link the text to your account, may count it
+towards your limits, and handles it under its own privacy policy. If your account
+belongs to several organizations that can chat, the app can't tell which one you
+have selected, so it sends nothing and a Microsoft voice reads.
+
+**It opens no tab.** For as long as you use one of these voices, the app keeps a
+hidden page of claude.ai in Edge, one per profile: a small text file of the site,
+in no tab and no window, not in your history, and never one of your own claude.ai
+tabs. It closes that page five minutes after the last use, when you turn the switch
+off, when the app leaves Edge and when the window's profile closes. In an InPrivate
+window the voice speaks through that window's regular profile, the one it was opened
+from and no other: the hidden page lives there, so its sign-in is used as it is and
+no credential is copied. The voice list says so ("regular profile's account"). A
+voice picked in your normal windows is not carried into InPrivate: text of an
+InPrivate window goes to the account only after you choose that voice, or its
+provider, in that InPrivate session, and the pick is forgotten with the session. Nothing of the
+InPrivate window is kept in the regular profile's history or files, or in the app's
+log. A Guest window has no regular profile to use, so it stays without.
+
+**It can stop working, and it is not an official feature.** claude.ai offers this
+to its own page only. Anthropic can change or block it at any time, and its
+consumer terms do not allow automated access. Whether to turn it on is your own
+decision.
+
+When Claude can't read, for example because you are not signed in, a Microsoft
+voice of the same language reads on, and the text then goes to Microsoft, as with
+Google's voices. The app never sends to Google what Claude could not read, or the
+other way round.
+
+## ChatGPT voices
+
+With the "ChatGPT voices" switch on (it is off by default), the voices of
+ChatGPT's read-aloud button are in the voice list of Edge's Read Aloud. While you
+have one of them picked and Read Aloud is reading, the text of the page being read
+and the name of the voice go to OpenAI, the company behind ChatGPT, and OpenAI
+sends back the sound. The text goes in parts as the reading moves along, each a
+little before it is spoken. With another voice picked, or with the switch off, the
+app sends OpenAI no text. With the switch on, the app also asks chatgpt.com for
+the list of voices, but only while Read Aloud is open (see below).
+
+**It needs your own ChatGPT sign-in.** You need to be signed in to chatgpt.com in
+the Edge profile you are reading in. The app asks from inside a chatgpt.com page in
+that profile, so Edge itself adds your sign-in to the request, as it does when you
+use chatgpt.com. The page's script asks chatgpt.com for the access token of your
+session, as the site does for its own read-aloud button, and uses it only for the
+requests to chatgpt.com. The token never leaves that page: the app does not read,
+keep, log or pass on your cookies, your token or your password. OpenAI can link the
+text to your account, may count it towards your limits, and handles it under its
+own privacy policy.
+
+**It reads the list of voices once.** When Read Aloud is open with the switch
+on, the app asks chatgpt.com which voices your account has and shows each with
+the name, description and accent that ChatGPT gives it. It never changes a setting
+of your account and never sends a chat message. An InPrivate window
+asks through its regular profile (below), so it shows that account's voices. A profile that is signed out is never shown the
+voices of another account. The list file is removed, together with the temporary
+file its saving uses, when you turn the switch off. The last list is kept in
+`chatgpt-voices.json` (see *What it stores on your device*), and removed when you
+turn the switch off.
+
+**It opens no tab.** For as long as you use one of these voices, or while a list is
+read, the app keeps a hidden page of chatgpt.com in Edge, one per profile: a small
+text file of the site, in no tab and no window, not in your history, and never one
+of your own chatgpt.com tabs. It closes that page five minutes after the last use,
+when you turn the switch off, when the app leaves Edge and when the window's
+profile closes. In an InPrivate
+window the voice speaks through that window's regular profile, the one it was opened
+from and no other: the hidden page lives there, so its sign-in is used as it is and
+no credential is copied. The voice list says so ("regular profile's account"). A
+voice picked in your normal windows is not carried into InPrivate: text of an
+InPrivate window goes to the account only after you choose that voice, or its
+provider, in that InPrivate session, and the pick is forgotten with the session. Nothing of the
+InPrivate window is kept in the regular profile's history or files, or in the app's
+log. A Guest window has no regular profile to use, so it stays without.
+
+**It can stop working, and it is not an official feature.** chatgpt.com offers
+this to its own page only. OpenAI can change or block it at any time, and its terms
+of use may not allow automated access. Whether to turn it on is your own decision.
+
+When ChatGPT can't read, for example because you are not signed in, or the site
+asks for a check that you are a person (which the app never answers), a Microsoft
+voice of the same language reads on, and the text then goes to Microsoft, as with
+Google's voices. The app never sends to one provider what another could not read.
 
 ## Checking for updates
 
@@ -45,7 +189,7 @@ starts and every six hours. If it names a newer version, the app downloads that
 version's file from this repository's releases. These are ordinary web
 requests, so GitHub sees your IP address and a User-Agent naming the app and its
 version, under GitHub's own privacy statement. Nothing else about you or your
-Edge is sent. With the switch off, the app makes no network requests at all.
+Edge is sent. With the switch off, the app never contacts GitHub.
 
 ## Children
 
