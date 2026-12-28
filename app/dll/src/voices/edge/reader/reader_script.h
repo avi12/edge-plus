@@ -40,9 +40,9 @@ inline constexpr std::string_view kPickTag = "pick";
 // The voices of every table as one array. A table is one that Rust writes, an
 // array too, in plain ASCII: `[{"service":"Google","name":"Nova",
 // "description":"Calm","id":"google-nova","isFemale":false,"english":"en-US",
-// "readsAnyLanguage":true}]`. The id is what a marked text carries behind the
-// mark: the service's prefix first, so that no id of one service can name a
-// voice of another.
+// "language":"en","readsAnyLanguage":true}]`. The id is what a marked text
+// carries behind the mark: the service's prefix first, so that no id of one
+// service can name a voice of another.
 [[nodiscard]] inline std::string VoicesLiteral(
     std::span<const std::string> tables) {
   std::string literal = "[\n";

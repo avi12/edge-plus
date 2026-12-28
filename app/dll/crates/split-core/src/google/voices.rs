@@ -17,16 +17,6 @@ pub enum Gender {
     Male,
 }
 
-impl Gender {
-    /// The word the services name it by, as a list shows it.
-    pub(crate) const fn word(self) -> &'static str {
-        match self {
-            Self::Female => "Female",
-            Self::Male => "Male",
-        }
-    }
-}
-
 /// What a voice can read.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Languages {

@@ -114,6 +114,26 @@ fn an_english_that_every_voice_of_a_service_has_is_in_no_name() {
 }
 
 #[test]
+fn a_page_lists_the_voices_stated_for_its_language_and_says_which_it_is() {
+    let stated = |page: &str, languages: &[&str]| {
+        let mut names: Vec<String> = Vec::new();
+        for entry in run(page, languages).listed {
+            if let Some(name) = entry.name.strip_suffix('\u{2064}') {
+                names.push(name.to_owned());
+            }
+        }
+        names
+    };
+    let english = ["Flare (Female) - English", "Orbit (Energetic) - English"];
+    let hebrew = ["Lyra (ברור) - Hebrew", "Orbit (אנרגטי) - Hebrew"];
+    assert_eq!(stated("en", &["en-US", "he"]), english);
+    assert_eq!(stated("he", &["en-US", "he"]), hebrew);
+    // The service states no list for Japanese: the browser's own languages decide.
+    assert_eq!(stated("ja", &["en-US", "he"]), english);
+    assert_eq!(stated("ja", &["fr-FR", "en-US"]).len(), english.len());
+}
+
+#[test]
 fn the_fallback_follows_the_text_language() {
     assert_eq!(run("he", &["en-US"]).text_locale.as_deref(), Some("he-IL"));
     assert_eq!(run("fr", &["en-US"]).text_locale.as_deref(), Some("fr-FR"));

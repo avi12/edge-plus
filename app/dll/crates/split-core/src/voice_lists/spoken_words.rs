@@ -17,7 +17,7 @@ pub(crate) fn kept_words(words: Option<String>) -> Option<String> {
 /// gender is never guessed.
 pub(crate) fn gender_of_word(word: Option<&str>) -> Option<Gender> {
     let word = word?;
-    [Gender::Female, Gender::Male]
+    [("female", Gender::Female), ("male", Gender::Male)]
         .into_iter()
-        .find(|gender| word.eq_ignore_ascii_case(gender.word()))
+        .find_map(|(spelling, gender)| word.eq_ignore_ascii_case(spelling).then_some(gender))
 }

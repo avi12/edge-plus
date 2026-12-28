@@ -36,17 +36,29 @@ impl Cell {
     }
 }
 
-/// The voices in `reply`, in the server's order. One of another shape is left out.
+/// The voices in `reply`, which has a list for each language that was asked for, in the server's
+/// order. A voice of another shape is left out, and so is a language the server has no list for.
 ///
 /// # Errors
 /// When there is no list in it.
 pub(super) fn read_voices(reply: &str) -> Result<Vec<ServerVoice>, ServiceFailure> {
-    let answer = reply
-        .lines()
-        .find_map(answer_in)
-        .ok_or(ServiceFailure::Unreadable)??;
+    let mut lists = Vec::new();
+    let mut failure = ServiceFailure::Unreadable;
+    for answer in reply.lines().filter_map(answer_in) {
+        match answer.and_then(|text| voices_in(&text)) {
+            Ok(voices) => lists.push(voices),
+            Err(reason) => failure = reason,
+        }
+    }
+    if lists.is_empty() {
+        return Err(failure);
+    }
+    Ok(lists.into_iter().flatten().collect())
+}
+
+fn voices_in(answer: &str) -> Result<Vec<ServerVoice>, ServiceFailure> {
     let parts: Vec<Cell> =
-        serde_json::from_str(&answer).map_err(|_unreadable| ServiceFailure::Unreadable)?;
+        serde_json::from_str(answer).map_err(|_unreadable| ServiceFailure::Unreadable)?;
     let Some(Cell::List(voices)) = parts.into_iter().next() else {
         return Err(ServiceFailure::Unreadable);
     };
@@ -82,8 +94,8 @@ fn failure_of(rest: &[Cell]) -> ServiceFailure {
     }
 }
 
-/// `[id, "en", name, description, [samples], gender, closing line, false, false]`. None without an
-/// id to ask for or a name to show.
+/// `[id, language, name, description, [samples], gender, closing line, whether it is the voice in
+/// use, false]`. None without an id to ask for or a name to show.
 fn read_voice(voice: Cell) -> Option<ServerVoice> {
     let Cell::List(cells) = voice else {
         return None;

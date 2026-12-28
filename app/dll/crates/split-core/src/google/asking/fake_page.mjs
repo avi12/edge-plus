@@ -10,7 +10,7 @@ const voices = [
 
 const app = (values) =>
   new Response(`<script>window.WIZ_global_data = ${JSON.stringify(values)};</script>`);
-const signedIn = () => app({ cfb2h: "build-1", FdrFJe: "-42", SNlM0e: token });
+const signedIn = () => app({ cfb2h: "build-1", FdrFJe: "-42", SNlM0e: token, TuX5cc: "en" });
 // The token stands on a line of its own, which must stay in the page.
 const answering =
   (...answer) =>
@@ -63,6 +63,7 @@ async function answer(address, { method = "GET", body, redirect }) {
 
 export const globals = {
   location: { origin: scenario.origin ?? "https://gemini.google.com" },
+  navigator: { languages: ["en-US", "not a tag", "he", "en"] },
   fetch: answer,
   performance,
   reportRequests: () => JSON.stringify(requests),

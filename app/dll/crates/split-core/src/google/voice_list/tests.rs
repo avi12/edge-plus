@@ -5,7 +5,7 @@ use crate::voice_lists::voice_table;
 
 /// A full `ehqUIc` reply, framed as the batched endpoint sends it, carrying `answer`.
 fn reply_of(answer: &str) -> String {
-    let row = format!(r#"["wrb.fr","ehqUIc",{answer:?},null,null,null,"generic"]"#);
+    let row = format!(r#"["wrb.fr","ehqUIc",{answer:?},null,null,null,"1"]"#);
     [
         ")]}'",
         "",
@@ -82,10 +82,10 @@ fn a_hostile_reply_is_cut_down() {
     let voice = |index: usize| {
         format!(r#"["v{index}","en","N{index}","{long}",["s"],"neutral","bye",false,false]"#)
     };
-    let voices: Vec<String> = (0..MOST_VOICES * 2).map(voice).collect();
+    let voices: Vec<String> = (0..MOST_ENTRIES * 2).map(voice).collect();
     let answer = format!("[[{}],[\"x\"]]", voices.join(","));
     let list = list_from(&answer);
-    assert_eq!(list.voices.len(), MOST_VOICES);
+    assert_eq!(list.voices.len(), MOST_ENTRIES);
     assert_eq!(list.voices[0].description, None);
     assert_eq!(list.voices[0].sounds_like(), None);
 }
@@ -114,8 +114,25 @@ fn a_voice_without_a_description_is_listed_with_its_gender() {
     ];
     let list = list_from(&format!("[[{}]]", voices.join(",")));
     let listed: Vec<Option<String>> = list.voices.iter().map(ServerVoice::listed_words).collect();
-    let expected = [Some("Male"), Some("Energetic"), None];
+    let expected = [Some("Male"), Some("Energetic"), Some("Neutral")];
     assert_eq!(listed, expected.map(|words| words.map(str::to_owned)));
+}
+
+#[test]
+fn a_voice_is_kept_once_for_each_language_and_a_language_without_a_list_is_left_out() {
+    let english = r#"[[["orbit","en","Orbit","Energetic",["s"],"male","bye"]]]"#;
+    let french = r#"[[["orbit","fr","Orbit","Dynamique",["s"],"male","bye"]]]"#;
+    let refused = r#"[["wrb.fr","ehqUIc",null,null,null,[3],"3"],["di",30]]"#;
+    let reply = [&reply_of(english), refused, &reply_of(french)].join("\n");
+    let list = GoogleVoices::read(reply).unwrap();
+    let languages: Vec<Option<&str>> = list
+        .voices
+        .iter()
+        .map(|voice| voice.language.as_deref())
+        .collect();
+    assert_eq!(languages, [Some("en"), Some("fr")]);
+    let table = voice_table(Some(&list));
+    assert!(table.contains(r#""language":"fr""#), "{table}");
 }
 
 #[test]
@@ -201,7 +218,7 @@ fn the_servers_words_are_plain_ascii_in_the_table() {
     let voice = r#"["koda","en","Koda","Warm \u00b7 voice",["s"],"male","bye",false,false]"#;
     let table = voice_table(Some(&list_from(&format!("[[{voice}]]"))));
     assert!(table.is_ascii(), "{table}");
-    let koda = r#"{"service":"Google","name":"Koda","description":"Warm \u00b7 voice","id":"google-koda","isFemale":false,"english":"en-US","readsAnyLanguage":true,"tag":"\u2063"}"#;
+    let koda = r#"{"service":"Google","name":"Koda","description":"Warm \u00b7 voice","id":"google-koda","isFemale":false,"english":"en-US","language":"en","readsAnyLanguage":true,"tag":"\u2063"}"#;
     assert!(table.contains(koda), "{table}");
 }
 

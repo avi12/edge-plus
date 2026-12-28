@@ -18,11 +18,14 @@ use crate::voice_lists::{EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, 
 #[cfg(test)]
 mod tests;
 
+/// The most entries that are kept, of every language together.
+const MOST_ENTRIES: usize = 4 * MOST_VOICES;
+
 /// How the server would write the English of Britain. Whatever else it names is listed under the
 /// American locale: Read Aloud lists a voice behind one of Microsoft's of the same locale.
 const BRITISH_LANGUAGE: &str = "en-GB";
 
-/// One voice as the server returned it, and as the file keeps it.
+/// One voice as the server returned it for one language, and as the file keeps it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 pub struct ServerVoice {
     /// The id the service knows the voice by (`E22`, `capella`, ...).
@@ -33,7 +36,7 @@ pub struct ServerVoice {
     pub description: Option<String>,
     /// The server's word for the gender, if it says one.
     pub gender: Option<String>,
-    /// The language tag the server returned, usually `en`.
+    /// The language it was listed for, as the server returned it.
     pub language: Option<String>,
 }
 
@@ -43,15 +46,20 @@ impl ServerVoice {
         gender_of_word(self.gender.as_deref())
     }
 
-    /// What the list says of the voice: the server's description, or the gender where it sent none.
+    /// What the list says of the voice: the server's description, or its word for the gender where
+    /// it sent none.
     fn listed_words(&self) -> Option<String> {
         self.description
             .clone()
-            .or_else(|| self.sounds_like().map(|gender| gender.word().to_owned()))
+            .or_else(|| self.gender.as_deref().map(capitalized))
     }
 
-    fn is_called(&self, server_id: &str) -> bool {
-        self.server_id.as_str().eq_ignore_ascii_case(server_id)
+    fn is_same_entry(&self, other: &Self) -> bool {
+        let is_same_voice = self
+            .server_id
+            .as_str()
+            .eq_ignore_ascii_case(other.server_id.as_str());
+        is_same_voice && self.language == other.language
     }
 
     fn english(&self) -> EnglishLocale {
@@ -63,15 +71,21 @@ impl ServerVoice {
     }
 }
 
-/// The voices the server has returned.
+fn capitalized(word: &str) -> String {
+    let mut characters = word.chars();
+    let first = characters.next().into_iter().flat_map(char::to_uppercase);
+    first.chain(characters).collect()
+}
+
+/// The voices the server has returned, each once for every language it was listed for.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct GoogleVoices {
     voices: Vec<ServerVoice>,
 }
 
 impl GoogleVoices {
-    fn has(&self, server_id: &str) -> bool {
-        self.voices.iter().any(|voice| voice.is_called(server_id))
+    fn has(&self, voice: &ServerVoice) -> bool {
+        self.voices.iter().any(|kept| kept.is_same_entry(voice))
     }
 }
 
@@ -80,13 +94,13 @@ impl ServiceVoices for GoogleVoices {
     const SCRIPT: &'static PageScript = &PAGE_SCRIPT;
     /// The catalogue is the same for everybody, and speaking with a voice needs no account.
     const IS_SHOWN_SIGNED_OUT: bool = true;
-    /// The row of Gemini's reply that holds the answer.
+    /// The rows of Gemini's reply that hold the answers.
     type Answer = String;
 
     fn read(reply: String) -> Result<Self, ServiceFailure> {
         let mut list = Self::default();
         for voice in read_voices(&reply)? {
-            if list.voices.len() < MOST_VOICES && !list.has(voice.server_id.as_str()) {
+            if list.voices.len() < MOST_ENTRIES && !list.has(&voice) {
                 list.voices.push(voice);
             }
         }
@@ -96,7 +110,7 @@ impl ServiceVoices for GoogleVoices {
     /// By name, so that the order stays when the server's changes. None until a list was read.
     fn entries(known: Option<&Self>) -> Vec<TableEntry> {
         let mut voices: Vec<&ServerVoice> = known.iter().flat_map(|known| &known.voices).collect();
-        voices.sort_by(|left, right| left.name.cmp(&right.name));
+        voices.sort_by_key(|voice| (&voice.name, &voice.language));
         voices.into_iter().map(TableEntry::from).collect()
     }
 }
@@ -111,5 +125,6 @@ impl From<&ServerVoice> for TableEntry {
         .with_description(voice.listed_words())
         .with_gender(voice.sounds_like())
         .with_languages(voice.english(), true)
+        .with_stated_language(voice.language.clone())
     }
 }

@@ -368,30 +368,37 @@ Only the list of its voices is read through a hidden page of gemini.google.com
 (`robots.txt`, as for the others), by the path ChatGPT's list takes (`split-core`'s
 `voice_lists/`, `split-native`'s `voice_lists/`).
 
-- **The call:** `ehqUIc` (`GetAvailableVoices`) with the argument `["en"]`, posted to
-  `/_/BardChatUi/data/batchexecute`. Signed out the server answers status 7, and status 3
-  for an argument of another shape: it takes a text (the language) and then a number, whose
-  meaning is unknown. [run, signed out] What the
-  call has to carry (`SNlM0e`, `FdrFJe`, `cfb2h`) is in the HTML of `/app`; our script's
-  world doesn't see the app's variables. The first is there for a signed-in account only.
-  They stay in the page, and only the answer's own line leaves it. With a signed-in
-  account only a stand-in server was asked so far.
+- **The call:** `ehqUIc` (`GetAvailableVoices`) with a language as its argument, `["en"]`,
+  posted to `/_/BardChatUi/data/batchexecute`, one call for each language in one request.
+  Signed out the server answers status 7, and status 3 for an argument of another shape.
+  What the call has to carry (`SNlM0e`, `FdrFJe`, `cfb2h`) is in the HTML of `/app`; our
+  script's world doesn't see the app's variables. The first is there for a signed-in
+  account only. They stay in the page, and only the answers' own lines leave it.
 - **Nothing is written:** no voice is picked, no setting saved, no text sent.
-- **The language decides the list.** Asked for `en`, the server names the voices Gemini
-  Live's own picker shows, each marked `en`. Asked for no language it leaves out Flare and
-  Glow, names Lyra and Nova instead and marks none. [run, one signed-in account,
-  2026-12-28] The picker of `gemini.google.com/glic` makes the same call; what it sends
-  was not read, only that the voices it gets are marked `en` too.
+- **The language decides the list**, and the words that describe a voice are in it. [run,
+  one signed-in account, 2026-12-29]
+
+  | Asked for | Flare, Glow | Lyra, Nova | The other nine |
+  |---|---|---|---|
+  | `en`, `en-US` | yes | no | yes |
+  | `en-GB`, `he`, `fr`, `de`, `es`, `ja`, `ar`, `hi`, or none | no | yes | yes |
+  | any, with `true` or a number behind it | yes | yes | yes |
+
+  Each voice is marked with the language that was asked for. The mark before the last says
+  which one is the account's voice in use. `en` gives the list of Gemini Live's own picker.
+- **Which languages we ask for:** the one Gemini's page states as its own (`TuX5cc`), as
+  its picker does, and each other in `navigator.languages`. A page being read lists the
+  voices of its own language, or of the first of the browser's that has a list, and each
+  name ends with that language, as Microsoft's do ("Orbit (...) - English").
 - **The server's list is the only one** (`google/voice_list.rs`): no voice is written in
-  the code, and a new list replaces the one before. It states no accent, so every voice is
-  listed under American English unless the server names another. The list is kept in
+  the code, and a new list replaces the one before. The list is kept in
   `%LOCALAPPDATA%\EdgePlus\google-voices.json` until the switch goes off, and is shown
   signed out and offline too. Before a first list there are none, and the box says to sign
   in to Gemini.
 - **Any voice the server names** can be read with: its id goes from the mark to the
   request as it is (`GoogleVoiceId`). A gender the server doesn't state stays unknown.
-- **Polaris, Flare and Glow have no description:** the server sends an empty text for them,
-  so the list says the gender it states instead ("Flare (Female)"). [run]
+- **Polaris, Flare and Glow have no description** in any language: the server sends an empty
+  text for them, so the list says its word for the gender instead ("Flare (Female)"). [run]
 
 ## The kept pick
 

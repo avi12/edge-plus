@@ -1,22 +1,41 @@
 (PageTask, request) => {
   // Runs in a page of gemini.google.com, in a world of its own. It asks for the voices as Gemini's
-  // own picker does, with one batched call, and does nothing else: it never picks a voice, writes a
-  // setting or sends a text. The network code adds the cookies; nothing here reads them.
+  // own picker does, with batched calls in one request, and does nothing else: it never picks a
+  // voice, writes a setting or sends a text. The network code adds the cookies; nothing here reads
+  // them.
   const listCall = "ehqUIc";
-  // The list differs by language. For English it is the one Gemini Live's picker shows; for none, two
-  // of those voices are missing and two others are named in their place.
-  const listLanguage = "en";
+  const mostLanguages = 8;
   const callAddress = "/_/BardChatUi/data/batchexecute";
   // The site's app, which holds what its calls have to carry. Our own page is not the app, and our
   // world could not see the app's variables if it were.
   const appAddress = "/app";
   // The names Google gives them. The first is there for a signed-in account only.
-  const PageValue = { requestToken: "SNlM0e", session: "FdrFJe", build: "cfb2h" };
+  const PageValue = { requestToken: "SNlM0e", session: "FdrFJe", build: "cfb2h", language: "TuX5cc" };
   const { outcomes } = request;
 
   const pageValue = (html, name) => {
     const [, text] = html.match(new RegExp(`"${name}":("(?:[^"\\\\]|\\\\.)*")`)) ?? [];
     return text ? JSON.parse(text) : "";
+  };
+
+  const languageOf = (tag) => {
+    try {
+      return new Intl.Locale(tag).language;
+    } catch {
+      return "";
+    }
+  };
+  // The list differs by language: some voices speak only English, others everything but. So it is
+  // asked for in Gemini's own language, as its picker does, and in each other the browser prefers.
+  const languagesToAskFor = (geminiLanguage) => {
+    const tags = new Map();
+    for (const tag of [geminiLanguage, ...navigator.languages]) {
+      const language = languageOf(tag);
+      if (language && !tags.has(language)) {
+        tags.set(language, tag);
+      }
+    }
+    return [...tags.values()].slice(0, mostLanguages);
   };
 
   return class VoiceList extends PageTask {
@@ -35,16 +54,17 @@
         await this.#readValues();
         return;
       }
-      const { session, build, requestToken } = this.#values;
+      const { session, build, requestToken, language } = this.#values;
+      const languages = languagesToAskFor(language);
       const query = new URLSearchParams({
         rpcids: listCall,
         "source-path": appAddress,
         bl: build,
         "f.sid": session,
-        hl: listLanguage,
+        hl: languages[0],
         rt: "c",
       });
-      const calls = [[[listCall, JSON.stringify([listLanguage]), null, "generic"]]];
+      const calls = [languages.map((tag, i) => [listCall, JSON.stringify([tag]), null, `${i + 1}`])];
       const response = await fetch(`${callAddress}?${query}`, {
         method: "POST",
         credentials: "include",
@@ -60,13 +80,13 @@
       if (this.isOver()) {
         return;
       }
-      // Only the line of the answer crosses: whatever else may come could hold a token.
-      const answer = lines.find((line) => line.startsWith(`[["wrb.fr","${listCall}",`));
-      if (!answer) {
+      // Only the lines of the answers cross: whatever else may come could hold a token.
+      const answers = lines.filter((line) => line.startsWith(`[["wrb.fr","${listCall}",`));
+      if (answers.length === 0) {
         this.end(outcomes.refused);
         return;
       }
-      this.#voices = answer;
+      this.#voices = answers.join("\n");
       this.end(outcomes.complete);
     }
 
@@ -90,6 +110,7 @@
         requestToken,
         session: pageValue(html, PageValue.session),
         build: pageValue(html, PageValue.build),
+        language: pageValue(html, PageValue.language),
       };
     }
   };

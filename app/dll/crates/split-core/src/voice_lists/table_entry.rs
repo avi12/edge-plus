@@ -25,6 +25,10 @@ pub struct TableEntry {
     #[serde(skip_serializing_if = "Option::is_none")]
     is_female: Option<bool>,
     english: EnglishLocale,
+    /// The language the service lists the voice for: the reader lists it on pages of that language.
+    /// Left out when the service states none.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    language: Option<String>,
     /// Whether the voice is known to read other languages too.
     reads_any_language: bool,
     /// What ends its name in the list ([`Service::name_tag`]).
@@ -41,6 +45,7 @@ impl TableEntry {
             id: format!("{}{id}", service.mark_prefix()),
             is_female: None,
             english: EnglishLocale::default(),
+            language: None,
             reads_any_language: false,
             tag: service.name_tag(),
         }
@@ -66,6 +71,10 @@ impl TableEntry {
             reads_any_language,
             ..self
         }
+    }
+
+    pub(crate) fn with_stated_language(self, language: Option<String>) -> Self {
+        Self { language, ..self }
     }
 }
 

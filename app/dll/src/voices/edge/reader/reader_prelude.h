@@ -28,7 +28,8 @@ inline constexpr std::string_view kStateName = "edgePlusGoogleVoices";
 // `reader` is kStateName and `offered` the table of the voices whose service is
 // switched on (each with `service`, `name`, `description`: the service's own or
 // empty, `id`, `isFemale`: undefined when nobody knows, `english`: its locale for
-// English, `readsAnyLanguage`, and `tag`, which ends its name in the list).
+// English, `language`: the one its service lists it for, undefined when it states
+// none, `readsAnyLanguage`, and `tag`, which ends its name in the list).
 inline constexpr std::string_view kOpening = R"js((() => {
 "use strict";
 const attempt = (action) => {
@@ -149,10 +150,29 @@ const listOurVoices = (pageLanguage) => {
     const tag = pageLanguage();
     return languageOf(tag) && languageOf(tag) !== "en" ? localeFor(tag, locales) : undefined;
   };
+  // What is listed on this page. A service that lists its voices by language has a list for each:
+  // the page's, or else that of the first language the browser prefers which it has one for.
+  const entriesForPage = () => {
+    const wanted = [pageLanguage(), ...navigator.languages].map(languageOf);
+    const ofPage = (offered) => {
+      const stated = offered.map(({ language }) => languageOf(language));
+      const chosen = wanted.find((language) => stated.includes(language)) ?? stated[0];
+      return offered.filter((_, i) => stated[i] === chosen);
+    };
+    return [...Map.groupBy(current, ({ service }) => service).values()].flatMap(ofPage);
+  };
+  const languageNames = new Intl.DisplayNames(navigator.languages, { type: "language", languageDisplay: "standard" });
   // Whether the voices of `service` are of more than one English: only then does a name say
   // which, or every line of the list would end alike.
   const isOfSeveralEnglishes = (service) =>
     new Set(current.filter((entry) => entry.service === service).map(({ english }) => english)).size > 1;
+  // The language a name ends with, as Microsoft's do: the one the service states, if any.
+  const languageName = (entry, english) => {
+    if (entry.language) {
+      return ` - ${attempt(() => languageNames.of(entry.language)) ?? entry.language}`;
+    }
+    return isOfSeveralEnglishes(entry.service) ? ` - ${english.name.split(" - ").at(-1)}` : "";
+  };
   // One entry for each voice, under its own English on every page; what it reads is the text's
   // language (reader_speech.h). The box says whose voices it lists, so a name ends with its
   // service's invisible tag instead (picker.js). Edge shows a voice by either of `name` and
@@ -161,8 +181,7 @@ const listOurVoices = (pageLanguage) => {
     const isPrivatePick = isPrivate && accountServices.includes(entry.service);
     const notes = [entry.description, isPrivatePick && privateAccountNote].filter(Boolean);
     const description = notes.length > 0 ? ` (${notes.join(" \u00b7 ")})` : "";
-    const englishName = isOfSeveralEnglishes(entry.service) ? ` - ${english.name.split(" - ").at(-1)}` : "";
-    const name = `${entry.name}${description}${englishName}${entry.tag}`;
+    const name = `${entry.name}${description}${languageName(entry, english)}${entry.tag}`;
     const key = `${name}\n${followed.lang}`;
     if (!made.has(key)) {
       const voice = Object.freeze({ voiceURI: name, name, lang: followed.lang, localService: false, default: false });
@@ -226,7 +245,7 @@ const listOurVoices = (pageLanguage) => {
       const lastOnline = new Map(onlineVoices.map((voice) => [voice.lang, voice]));
       const followed = pageLocale([...lastOnline.keys()]);
       const afterVoice = new Map();
-      for (const entry of current) {
+      for (const entry of entriesForPage()) {
         const english = lastOnline.get(entry.english);
         const online = (entry.readsAnyLanguage && lastOnline.get(followed)) || english;
         if (english && online) {
