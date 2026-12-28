@@ -7,3 +7,6 @@
 app/panel-tauri/ui/protocol.g.ts text eol=lf
 # The formatter (oxfmt) rejects CRLF.
 app/panel/** eol=lf
+# That rule calls every file there text, and git add would drop an icon's CR bytes.
+*.png binary
+*.ico binary
