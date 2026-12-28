@@ -4,7 +4,6 @@
 // not told apart. UI thread only.
 #pragma once
 #include <windows.h>
-#include "core/address.h"
 #include "core/log.h"
 #include "edge/api/window/browser.h"
 #include "split/control/browser_windows.h"
@@ -27,27 +26,20 @@ inline void End() {
   Log("[debugging] session ended");
 }
 
-// A browser window has a tab strip; Edge's bubbles and dialogs share its window
-// class and have none.
-inline BOOL CALLBACK FindBrowserWindow(HWND window, LPARAM lparam) {
-  const bool isBrowserWindow = control::IsOurBrowserClassWindow(window) &&
-                               IsWindowVisible(window) != FALSE &&
-                               edge::TsmForWindow(window) != nullptr;
-  if (!isBrowserWindow) {
-    return TRUE;
-  }
-  *FromParameter<bool*>(lparam) = true;
-  return FALSE;
-}
-
 inline void CALLBACK OnWindowDestroyed(HWINEVENTHOOK, DWORD, HWND, LONG object,
                                        LONG, DWORD, DWORD) {
   const bool isWindow = object == OBJID_WINDOW;
   if (!isWindow) {
     return;
   }
+  // A browser window has a tab strip; Edge's bubbles and dialogs share its
+  // window class and have none.
   bool hasBrowserWindow = false;
-  EnumWindows(FindBrowserWindow, ToParameter(&hasBrowserWindow));
+  control::ForEachBrowserWindow([&hasBrowserWindow](HWND window) {
+    hasBrowserWindow =
+        hasBrowserWindow || (IsWindowVisible(window) != FALSE &&
+                             edge::TsmForWindow(window) != nullptr);
+  });
   if (!hasBrowserWindow) {
     End();
   }
