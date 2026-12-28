@@ -76,6 +76,13 @@ inline void ApplyReadingConfig(HWND hwnd, const config::Wire& wire) {
   }
 }
 
+inline void ApplyFollowConfig(const config::Wire& wire) {
+  const bool isFollowChanged = theme_follow::ApplyConfig(wire);
+  if (isFollowChanged) {
+    RefreshThemeColors();
+  }
+}
+
 inline void ApplyRemixConfig(HWND hwnd, const config::Wire& wire) {
   const bool isRemixChanged = remix_mode::ApplyConfig(wire);
   if (!isRemixChanged) {
@@ -125,10 +132,7 @@ inline void ApplyConfig(HWND hwnd, const config::Wire& wire) {
     theme::ApplyConfig(hwnd, wire);
   });
   guard::Run(Feature::kWebUiFollowsTheme, "web UI theme", [&] {
-    const bool isFollowChanged = theme_follow::ApplyConfig(wire);
-    if (isFollowChanged) {
-      RefreshThemeColors();
-    }
+    ApplyFollowConfig(wire);
   });
   guard::Run(Feature::kRemixTheme, "remix theme", [&] {
     ApplyRemixConfig(hwnd, wire);

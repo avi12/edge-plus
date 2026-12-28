@@ -9,17 +9,15 @@
 #include "chrome/pane/overlay.h"
 #include "chrome/tabs/live_preview.h"
 #include "chrome/tabs/drag/tabdrag_dock.h"
+#include "core/shared/config.h"
 #include "find/find.h"
 #include "layout/anim.h"
 #include "permissions/protocol_handlers.h"
 #include "permissions/remote_debugging.h"
 #include "split/control/appearance.h"
+#include "split/control/config_apply.h"
 #include "split/control/hotkeys.h"
 #include "split/control/split_commands.h"
-#include "theme/follow/theme_follow.h"
-#include "theme/reading/reading_mode.h"
-#include "theme/remix/pages/remix_skin_mode.h"
-#include "theme/remix/remix_mode.h"
 #include "theme/theme.h"
 #include "voices/edge/online_voices.h"
 
@@ -39,24 +37,14 @@ inline void Teardown(HWND hwnd) {
   remote_debugging::Remove();
   voices::TearDown();
   theme::CancelInstallRetry();
-  if (reading_mode::g_isActive) {
-    reading_mode::g_isActive = false;
-    reading_mode::Stop(hwnd);
-  }
+  // These one by one and not the whole ApplyConfig, which would put Edge's own
+  // theme back and skip a feature that faulted while it was on.
+  const config::Wire everySwitchOff{};
+  ApplyReadingConfig(hwnd, everySwitchOff);
   find::Apply(false);
-  const bool isFollowingTheme = theme_follow::g_isActive;
-  theme_follow::g_isActive = false;
-  if (isFollowingTheme) {
-    RefreshThemeColors();
-  }
-  const bool isRemixFollowing = remix_mode::g_isActive;
-  remix_mode::g_isActive = false;
-  if (isRemixFollowing) {
-    remix_skin_mode::Stop(hwnd);
-    RefreshThemeColors();
-  }
-  live_preview::g_isActive = false;
-  live_preview::g_isCardOpen = false;
+  ApplyFollowConfig(everySwitchOff);
+  ApplyRemixConfig(hwnd, everySwitchOff);
+  live_preview::ApplyConfig(everySwitchOff);
   drag::Cancel();
   tabdrag::Cancel();
   overlay::Remove();
