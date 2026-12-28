@@ -115,6 +115,7 @@ impl<'call> SpeechReceiver<'call> {
 mod tests {
     use super::*;
     use crate::google::words::TextRange;
+    use crate::google::words::space_segmenter::SpaceSegmenter;
     use crate::speech::{SpeechSeconds, SpokenWord};
     use crate::stop::StopSource;
     use std::fmt::Write;
@@ -129,29 +130,6 @@ mod tests {
     const KIND: u32 = 3;
     const SECONDS: u32 = 4;
     const CHARACTER: u32 = 3;
-
-    /// Words are what stands between spaces.
-    struct SpaceSegmenter;
-
-    impl WordSegmenter for SpaceSegmenter {
-        fn list_words(&self, text: &[u16]) -> Vec<TextRange> {
-            let mut start = 0;
-            text.split(|unit| *unit == 0x20)
-                .map(|word| {
-                    let range = TextRange {
-                        start,
-                        end: start + word.len(),
-                    };
-                    start = range.end + 1;
-                    range
-                })
-                .collect()
-        }
-
-        fn is_silent(&self, code_point: u32) -> bool {
-            code_point == 0x20
-        }
-    }
 
     fn varint(mut value: u64) -> Vec<u8> {
         let mut bytes = Vec::new();

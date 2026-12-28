@@ -12,3 +12,5 @@ pub(crate) mod node_page;
 pub mod page;
 pub mod script_request;
 pub mod speech;
+#[cfg(test)]
+pub(crate) mod speech_test;

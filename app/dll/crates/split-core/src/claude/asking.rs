@@ -2,22 +2,19 @@
 //! service. Needs Node, as the rest of the repository does.
 
 use std::thread;
-use std::time::{Duration, Instant, SystemTime};
+use std::time::{Duration, SystemTime};
 
 use serde::Deserialize;
 
 use super::voices::ClaudeVoiceId;
 use crate::audio::opus_packets::PacketReader;
-use crate::google::words::{TextRange, WordSegmenter};
 use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::RequestId;
 use crate::service_page::node_page::NodePage;
-use crate::service_page::speech::{SpeechRequest, fetch_speech};
-use crate::speech::SpokenWord;
-use crate::speech::backend::SpeechSink;
+use crate::service_page::speech::SpeechRequest;
+use crate::service_page::speech_test::{self, Arrived, TEXT, WORDS};
 use crate::stop::{StopSource, StopToken};
 
-const TEXT: &str = "Say \"this\"";
 /// What the fake service sends.
 const PACKET_COUNT: usize = 60;
 
@@ -54,66 +51,21 @@ fn connections_of(page: &NodePage) -> Vec<Connection> {
     page.report("reportSockets()")
 }
 
-/// Words are what is between spaces.
-struct Spaces;
-
-impl WordSegmenter for Spaces {
-    fn list_words(&self, text: &[u16]) -> Vec<TextRange> {
-        let mut start = 0;
-        text.split(|unit| *unit == u16::from(b' '))
-            .map(|word| {
-                let range = TextRange {
-                    start,
-                    end: start + word.len(),
-                };
-                start = range.end + 1;
-                range
-            })
-            .collect()
-    }
-
-    fn is_silent(&self, _code_point: u32) -> bool {
-        false
-    }
-}
-
-#[derive(Default)]
-struct Arrived {
-    packets: Vec<Vec<u8>>,
-    pieces: usize,
-    words: Vec<TextRange>,
-}
-
-impl SpeechSink for Arrived {
-    fn add_audio(&mut self, sound: &[u8]) {
-        self.pieces += 1;
+/// A piece holds whole packets, so each is read by itself.
+fn packets_of(arrived: &Arrived) -> Vec<Vec<u8>> {
+    let mut packets = Vec::new();
+    for piece in &arrived.sound {
         let mut reader = PacketReader::default();
-        reader.add(sound);
+        reader.add(piece);
         while let Some(packet) = reader.next_packet() {
-            self.packets.push(packet.to_vec());
+            packets.push(packet.to_vec());
         }
     }
-
-    fn add_word(&mut self, _word: SpokenWord) {
-        panic!("Claude times no words");
-    }
-
-    fn add_untimed_words(&mut self, words: &[TextRange]) {
-        assert_eq!(self.pieces, 0, "the words come first");
-        self.words.extend_from_slice(words);
-    }
+    packets
 }
 
 fn fetch(page: &NodePage, id: u32, stop: &StopToken) -> (Result<(), ServiceFailure>, Arrived) {
-    let text: Vec<u16> = TEXT.encode_utf16().collect();
-    let request = SpeechRequest {
-        id: RequestId(id),
-        text: &text,
-        voice: ClaudeVoiceId::Mellow,
-    };
-    let mut arrived = Arrived::default();
-    let result = fetch_speech(page, &request, &Spaces, &mut arrived, stop);
-    (result, arrived)
+    speech_test::fetch(page, id, ClaudeVoiceId::Mellow, stop)
 }
 
 fn fetch_from(scenario: &str) -> (Result<(), ServiceFailure>, Arrived, Vec<Connection>) {
@@ -129,14 +81,9 @@ fn a_text_becomes_packets_in_order() {
     for id in 1..=2 {
         let (result, arrived) = fetch(&page, id, &token);
         assert_eq!(result, Ok(()));
-        assert_eq!(arrived.packets, vec![vec![0x78, 1, 2, 3]; PACKET_COUNT]);
-        assert_eq!(
-            arrived.words,
-            [
-                TextRange { start: 0, end: 3 },
-                TextRange { start: 4, end: 10 }
-            ]
-        );
+        let sent = vec![vec![0x78, 1, 2, 3]; PACKET_COUNT];
+        assert_eq!(packets_of(&arrived), sent);
+        assert_eq!(arrived.words, WORDS);
     }
     let connections = connections_of(&page);
     assert_eq!(connections.len(), 2, "one for each text");
@@ -184,7 +131,7 @@ fn what_goes_wrong_before_the_text_is_sent() {
     ] {
         let (result, arrived, connections) = fetch_from(scenario);
         assert_eq!(result, Err(failure), "{scenario}");
-        assert_eq!(arrived.pieces, 0, "{scenario}");
+        assert!(arrived.sound.is_empty(), "{scenario}");
         assert_eq!(connections.len(), connection_count, "{scenario}");
         let is_text_kept = connections
             .iter()
@@ -200,14 +147,14 @@ fn what_goes_wrong_behind_it() {
     assert!(connections[0].is_closed);
     let (result, arrived, _) = fetch_from("breaksOff");
     assert_eq!(result, Err(ServiceFailure::Closed));
-    assert_eq!(arrived.packets.len(), 1, "what arrived is kept");
+    assert_eq!(packets_of(&arrived).len(), 1, "what arrived is kept");
 }
 
 #[test]
 fn a_page_nobody_drains_ends_the_request() {
     let (result, arrived, connections) = fetch_from("abandoned");
     assert_eq!(result, Err(ServiceFailure::Closed));
-    assert_eq!(arrived.packets.len(), 0);
+    assert_eq!(arrived.sound.len(), 0);
     assert!(connections[0].is_closed);
 }
 
@@ -250,7 +197,7 @@ fn a_text_leaves_only_while_somebody_waits() {
 fn asks_again_without_a_backend_the_service_does_not_know() {
     let (result, arrived, connections) = fetch_from("unknownBackend");
     assert_eq!(result, Ok(()));
-    assert_eq!(arrived.packets.len(), PACKET_COUNT);
+    assert_eq!(packets_of(&arrived).len(), PACKET_COUNT);
     assert_eq!(connections.len(), 2);
     assert_eq!(connections[1].query.speech_backend, None);
 }
@@ -258,16 +205,7 @@ fn asks_again_without_a_backend_the_service_does_not_know() {
 #[test]
 fn a_stop_closes_the_connection() {
     let page = NodePage::open(FAKE_PAGE, "silent");
-    let source = StopSource::new();
-    let token = source.token();
-    let begun = Instant::now();
-    thread::scope(|scope| {
-        let fetching = scope.spawn(|| fetch(&page, 1, &token).0);
-        thread::sleep(Duration::from_millis(300));
-        source.stop();
-        assert_eq!(fetching.join().unwrap(), Err(ServiceFailure::Stopped));
-    });
-    assert!(begun.elapsed() < Duration::from_secs(4));
+    speech_test::check_a_stop_ends_the_request(&page, ClaudeVoiceId::Mellow);
     assert!(
         connections_of(&page)
             .iter()
@@ -286,17 +224,12 @@ fn a_silent_service_is_given_up() {
 fn an_answer_that_is_complete_without_sound_is_a_silent_one() {
     let (result, arrived, connections) = fetch_from("completesWithoutSound");
     assert_eq!(result, Err(ServiceFailure::Silent));
-    assert_eq!(arrived.packets.len(), 0);
+    assert_eq!(arrived.sound.len(), 0);
     assert!(connections[0].is_closed);
 }
 
 #[test]
 fn a_page_that_was_loaded_again_is_a_closed_one() {
     let page = NodePage::open(FAKE_PAGE, "silent");
-    thread::scope(|scope| {
-        let fetching = scope.spawn(|| fetch(&page, 1, &StopSource::new().token()).0);
-        thread::sleep(Duration::from_millis(500));
-        page.run("delete globalThis.edgePlusPage; ''");
-        assert_eq!(fetching.join().unwrap(), Err(ServiceFailure::Closed));
-    });
+    speech_test::check_a_reloaded_page_is_a_closed_one(&page, ClaudeVoiceId::Mellow);
 }

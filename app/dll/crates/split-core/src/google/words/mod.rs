@@ -1,6 +1,8 @@
 //! Which word of the text a mark of the service is really on.
 
 pub mod code_points;
+#[cfg(test)]
+pub(crate) mod space_segmenter;
 pub mod spoken_word;
 pub mod word_reader;
 
