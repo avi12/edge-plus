@@ -62,10 +62,10 @@ try {
   # reported once, as the rule would judge them.
   $baselinePopups = @($session.Baseline | Where-Object { $_ -ne $session.Main })
   foreach ($each in $baselinePopups) {
-    $size = [SweepWin]::Size($each)
-    $topRow = [SweepWin]::TopRowMiddle($each, (Join-Path $shots 'sweep-baseline.png'))
+    $size = [ProcessWindow]::Rect($each)
+    $topRow = Get-TopRowMiddle $each (Join-Path $shots 'sweep-baseline.png')
     $verdict = Get-Verdict $topRow ([TopLine]::Line)
-    $rows.Add([Row]::new('first-run window (open from the start)', "$($size[0])x$($size[1])", "#$topRow", [TopLine]::Line, $verdict))
+    $rows.Add([Row]::new('first-run window (open from the start)', "$($size.Width)x$($size.Height)", "#$topRow", [TopLine]::Line, $verdict))
   }
 
   foreach ($popup in $catalogue) {
@@ -81,11 +81,11 @@ try {
     for ($index = 0; $index -lt $open.Count; $index++) {
       $isNamed = $index -lt $popup.WindowNames.Count
       $name = if ($isNamed) { $popup.WindowNames[$index] } else { 'UNNAMED WINDOW' }
-      $size = [SweepWin]::Size($open[$index])
-      $topRow = [SweepWin]::TopRowMiddle($open[$index], (Join-Path $shots "sweep-$slug-$index.png"))
+      $size = [ProcessWindow]::Rect($open[$index])
+      $topRow = Get-TopRowMiddle $open[$index] (Join-Path $shots "sweep-$slug-$index.png")
       $expected = if ($isNamed) { [string]$popup.Expected[$index] } else { '?' }
       $verdict = if ($isNamed) { Get-Verdict $topRow $popup.Expected[$index] } else { [Verdict]::Unknown }
-      $rows.Add([Row]::new("$($popup.Name): $name", "$($size[0])x$($size[1])", "#$topRow", $expected, $verdict))
+      $rows.Add([Row]::new("$($popup.Name): $name", "$($size.Width)x$($size.Height)", "#$topRow", $expected, $verdict))
     }
     if ($open.Count -lt $popup.WindowNames.Count) {
       $rows.Add([Row]::new("$($popup.Name): only $($open.Count) of $($popup.WindowNames.Count) windows opened", '-', '-', '-', [Verdict]::Fail))

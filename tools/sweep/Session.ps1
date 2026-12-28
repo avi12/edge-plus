@@ -51,8 +51,8 @@ function Start-EdgeSession([string]$outRoot, [string]$dllPath, [string]$injectPa
   $session.Main = [IntPtr]::Zero
   for ($tries = 0; $tries -lt 60 -and $session.Main -eq [IntPtr]::Zero; $tries++) {
     Start-Sleep -Milliseconds 500
-    foreach ($each in [SweepWin]::Of($session.ProcessId)) {
-      if ([SweepWin]::Cls($each) -eq $script:MainClass -and [SweepWin]::Size($each)[0] -eq 1200) {
+    foreach ($each in [ProcessWindow]::Of($session.ProcessId)) {
+      if ([ProcessWindow]::ClassName($each) -eq $script:MainClass -and [ProcessWindow]::Rect($each).Width -eq 1200) {
         $session.Main = $each
       }
     }
@@ -75,14 +75,14 @@ function Start-EdgeSession([string]$outRoot, [string]$dllPath, [string]$injectPa
   Start-Sleep -Milliseconds 800
   Send-Control $session ([ControlCode]::Theme) 2
   Start-Sleep -Seconds 2
-  $session.Baseline = @([SweepWin]::Of($session.ProcessId) | Where-Object { [SweepWin]::Cls($_) -eq $script:MainClass })
+  $session.Baseline = @([ProcessWindow]::Of($session.ProcessId) | Where-Object { [ProcessWindow]::ClassName($_) -eq $script:MainClass })
   return $session
 }
 
 function Send-Control([EdgeSession]$session, [ControlCode]$code, [int]$argument) {
   Assert-Mine $session.Main $session.ProcessId
-  $message = [SweepWin]::RegisterWindowMessageW('edgeplus.addpane')
-  [void][SweepWin]::PostMessageW($session.Main, $message, [IntPtr][int]$code, [IntPtr]$argument)
+  $message = [SweepInput]::RegisterWindowMessageW('edgeplus.addpane')
+  [void][SweepInput]::PostMessageW($session.Main, $message, [IntPtr][int]$code, [IntPtr]$argument)
 }
 
 # Kills only the processes whose command line carries this session's marker, then

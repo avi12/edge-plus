@@ -11,9 +11,10 @@ Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\window-tools.ps1"
 
-[IntPtr] $hwnd = [ExampleWin]::Find([uint32]$ProcessId)
+[IntPtr] $hwnd = [ProcessWindow]::Find([uint32]$ProcessId)
 [bool] $hasWindow = $hwnd -ne [IntPtr]::Zero
 if (-not $hasWindow) {
   throw 'no window'
 }
-[ExampleWin]::Save($hwnd, $Path)
+[System.Drawing.Bitmap] $bitmap = Get-WindowBitmap $hwnd
+$bitmap.Save($Path, [System.Drawing.Imaging.ImageFormat]::Png)

@@ -1,4 +1,4 @@
-# Does one thing to a control of an example's window, the way a user or an
+# Does one thing to a control of the panel's window, the way a user or an
 # assistive tool does, through UI Automation: the window is found by the pid
 # we started (never by its title), the control by its AutomationId. The result
 # is one line of JSON on stdout.
@@ -68,7 +68,7 @@ function Find-Window {
   [System.Windows.Automation.PropertyCondition] $condition = New-Object System.Windows.Automation.PropertyCondition(
     $automation::ProcessIdProperty, $ProcessId)
   # A TextBox makes Windows add a text input indicator window to the process,
-  # which can be listed first: the example's own window is the WinUI one.
+  # which can be listed first: the panel's own window is the WinUI one.
   [System.Windows.Automation.AutomationElementCollection] $windows = $automation::RootElement.FindAll('Children', $condition)
   [System.Windows.Automation.AutomationElement] $window = $windows | Where-Object {
     $_.Current.ClassName -eq 'WinUIDesktopWin32WindowClass' } |
@@ -181,9 +181,9 @@ function Invoke-Action {
   if ($Action -eq 'pixel') {
     [System.Windows.Automation.AutomationElement] $element = Find-Control $Id
     $rect = $element.Current.BoundingRectangle
-    [IntPtr] $hwnd = [ExampleWin]::Find([uint32]$ProcessId)
-    [System.Drawing.Bitmap] $bitmap = [ExampleWin]::Capture($hwnd)
-    $window = [ExampleWin]::Rect($hwnd)
+    [IntPtr] $hwnd = [ProcessWindow]::Find([uint32]$ProcessId)
+    [System.Drawing.Bitmap] $bitmap = Get-WindowBitmap $hwnd
+    $window = [ProcessWindow]::Rect($hwnd)
     [double] $fraction = if ($Value -ne '') { [double]$Value } else { $defaultPixelFraction }
     [int] $x = [int]($rect.X + $rect.Width * $fraction - $window.L)
     [int] $y = [int]($rect.Y + $rect.Height / 2 - $window.T)
