@@ -357,9 +357,9 @@ inline void TearDown() {
     g_areReadersLeft = true;
     guard::Run(
         edge155::signatures::Feature::kGoogleVoices, "voices going away", [] {
-          const int readerCount = edge::RunInReaders(SwitchedOnNow().IsEmpty()
-                                                         ? ReaderRemoveScript()
-                                                         : ReaderSleepScript());
+          const int readerCount = edge::RunInAllReaders(
+              SwitchedOnNow().IsEmpty() ? ReaderRemoveScript()
+                                        : ReaderSleepScript());
           Log("[voices] going away, from %d open reader frame(s)", readerCount);
           UpdateProviderBoxes(ServiceSet{});
         });

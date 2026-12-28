@@ -98,8 +98,9 @@ inline int RunInReaders(const ScriptForProfile& scriptFor) {
   return reachedCount;
 }
 
-// The same script in every reader.
-inline int RunInReaders(std::string_view utf8Script) {
+// The same script in every reader. Not an overload: edge-re, which reads what each
+// feature calls, knows a helper by its name alone.
+inline int RunInAllReaders(std::string_view utf8Script) {
   return RunInReaders([utf8Script](const void*) {
     return std::string(utf8Script);
   });
