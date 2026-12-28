@@ -79,29 +79,22 @@ inline void* TilePanes(void* mcv, void* out, int width, int height, int panes,
   anim::Apply(mcv, placed, shouldSnap);
 
   void* childLayouts = edge::SubobjectAt(out, edge155::off::PL_child_layouts);
-  void** containers = edge::McvContainers(mcv);
+  void* const* containers = edge::McvContainers(mcv);
   for (const LeafRect& leafRect : placed) {
     void* container = containers[leafRect.leaf];
     edge::SetViewVisible(container, true);
-    bool isVisible = true;
-    Rect rect = leafRect.rect;
-    edge::EmplaceChildLayout(childLayouts, &container, &isVisible, &rect);
+    edge::EmplaceChildLayout(childLayouts, container, true, leafRect.rect);
   }
   // Shrunk to nothing but kept visible: its grip holds the drag's mouse
   // capture, which hiding the pane would take away.
   if (isHoldingOut) {
-    bool isVisible = true;
-    Rect zeroRect{0, 0, 0, 0};
-    edge::EmplaceChildLayout(childLayouts, &containers[g_heldOut.pane],
-                             &isVisible, &zeroRect);
+    edge::EmplaceChildLayout(childLayouts, containers[g_heldOut.pane], true,
+                             Rect{});
   }
   // Zeroed too, so they leave no stale pixels.
   for (int i = shownPanes; i < count; i++) {
     edge::SetViewVisible(containers[i], false);
-    bool isVisible = false;
-    Rect zeroRect{0, 0, 0, 0};
-    edge::EmplaceChildLayout(childLayouts, &containers[i], &isVisible,
-                             &zeroRect);
+    edge::EmplaceChildLayout(childLayouts, containers[i], false, Rect{});
   }
   dividers::Place(mcv, root, Rect{0, 0, width, height}, childLayouts);
   Log("[layout] tiled %zu/%d panes in %dx%d (%s)", placed.size(), count, width,

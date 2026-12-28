@@ -59,15 +59,12 @@ inline Rect RectOf(const Seam& seam) {
 inline void Place(void* mcv, const Node& tree, const Rect& area,
                   void* childLayouts) {
   auto entry = Pools().find(mcv);
-  bool isShown = true;
-  bool isHidden = false;
-  Rect zeroRect{};
   // Edge's own two-pane handle stays VISIBLE but zero-sized (it cannot be hit):
   // UpdateContentsBorderAndOverlay reads its visibility as "this is a split",
   // and a hidden handle turns every pane's hover bar and border off.
   if (void* edgeHandle = edge::McvResizeArea(mcv)) {
     edge::SetViewVisible(edgeHandle, true);
-    edge::EmplaceChildLayout(childLayouts, &edgeHandle, &isShown, &zeroRect);
+    edge::EmplaceChildLayout(childLayouts, edgeHandle, true, Rect{});
   }
   const bool isMissing = entry == Pools().end();
   if (isMissing) {
@@ -79,12 +76,11 @@ inline void Place(void* mcv, const Node& tree, const Rect& area,
     void* view = pool.views[i];
     const bool hasSeam = i < pool.seams.size();
     if (hasSeam) {
-      Rect rect = RectOf(pool.seams[i]);
       edge::SetViewVisible(view, true);
-      edge::EmplaceChildLayout(childLayouts, &view, &isShown, &rect);
+      edge::EmplaceChildLayout(childLayouts, view, true, RectOf(pool.seams[i]));
     } else {
       edge::SetViewVisible(view, false);
-      edge::EmplaceChildLayout(childLayouts, &view, &isHidden, &zeroRect);
+      edge::EmplaceChildLayout(childLayouts, view, false, Rect{});
     }
   }
 }

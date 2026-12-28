@@ -54,13 +54,12 @@ inline void RelayoutNow(void* view) {
 }
 
 // absl::InlinedVector<ChildLayout, 8>::emplace_back<View*, bool, const
-// gfx::Rect&>.
-// `viewSlot` -> View*, `visibleSlot` -> bool, `rectSlot` -> gfx::Rect (our Rect).
-inline void EmplaceChildLayout(void* vector, void* viewSlot, void* visibleSlot,
-                               void* rectSlot) {
-  using Fn = void*(__fastcall*)(void*, void*, void*, void*);
-  Callable<Fn>(edge155::rva::ChildLayouts_emplace_back)(vector, viewSlot,
-                                                        visibleSlot, rectSlot);
+// gfx::Rect&>. Edge copies the three values out of the addresses it is given.
+inline void EmplaceChildLayout(void* childLayouts, void* view, bool isVisible,
+                               const Rect& bounds) {
+  using Fn = void*(__fastcall*)(void*, void**, const bool*, const Rect*);
+  Callable<Fn>(edge155::rva::ChildLayouts_emplace_back)(childLayouts, &view,
+                                                        &isVisible, &bounds);
 }
 
 inline void ViewSetTooltip(void* view, const char* utf8) {
