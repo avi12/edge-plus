@@ -26,6 +26,7 @@ fn export_the_window_types() {
         ThemeRow::decl(),
         ThemeOption::decl(),
         ThemingView::decl(),
+        OwnCard::decl(),
         SwitchKey::decl(),
         EdgeBuild::decl(),
         CardHold::decl(),
@@ -151,6 +152,26 @@ fn a_window_request_parses() {
             ..
         })
     ));
+}
+
+fn set_switch(key: &str) -> serde_json::Result<Action> {
+    serde_json::from_str(&format!(
+        r#"{{"kind":"setSwitch","key":"{key}","isOn":true}}"#
+    ))
+}
+
+#[test]
+fn a_switch_is_named_by_its_feature_or_own_card() {
+    for (name, key) in [
+        ("cyberpunkSkin", SwitchKey::Feature(Feature::CyberpunkSkin)),
+        ("autoInject", SwitchKey::Own(OwnCard::AutoInject)),
+    ] {
+        assert_eq!(
+            set_switch(name).expect("a known switch"),
+            Action::SetSwitch { key, is_on: true }
+        );
+    }
+    assert!(set_switch("tabSpine").is_err(), "an unknown switch");
 }
 
 #[test]

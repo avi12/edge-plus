@@ -62,9 +62,8 @@ owns.
   `ui/window_host.rs`, its work in `panel_actions.rs`; regenerate the TS types.
 - A DLL feature: `Feature` (+ `ALL`), `Features` (`is_on` / `set`), its bit in
   `dll_status::feature_bit` (from `shared.g.rs`), its offset in
-  `config_wire::switch_offset` (mirroring config.h), `SwitchKey` and
-  `view::switch_key`, and its card in `ui/panel_layout.rs`. Exhaustive matches
-  make the compiler list each spot.
+  `config_wire::switch_offset` (mirroring config.h), and its card in
+  `ui/panel_layout.rs`. Exhaustive matches make the compiler list each spot.
 
 ## Tests
 

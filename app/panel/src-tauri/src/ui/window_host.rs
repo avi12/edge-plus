@@ -23,10 +23,11 @@ use crate::platform::actions::panel_log;
 use crate::platform::locking::lock;
 use crate::platform::service::background_service::{self, ServiceEvent};
 use crate::ui::inject_offer::{self, InjectOffer};
-use crate::ui::panel_layout::{CardSlot, OwnCard};
+use crate::ui::panel_layout::OwnCard;
 use crate::ui::panel_state::PanelState;
 use crate::ui::protocol::{
-    Action, Bounds, CoreMessage, Incoming, RequestFrame, ResponseFrame, UiMessage, parse_incoming,
+    Action, Bounds, CoreMessage, Incoming, RequestFrame, ResponseFrame, SwitchKey, UiMessage,
+    parse_incoming,
 };
 use crate::ui::{view, window_kit, wording};
 
@@ -264,10 +265,9 @@ fn shown(error: &ActionError) -> String {
 
 fn perform(action: Action) -> ActionResult<PanelState> {
     match action {
-        Action::SetSwitch { key, is_on } => match view::slot_of(key) {
-            Some(CardSlot::Feature { feature, .. }) => panel_actions::set_feature(feature, is_on),
-            Some(CardSlot::Own(own)) => set_own(own, is_on),
-            None => Err(ActionError::Internal(format!("no card for {key:?}"))),
+        Action::SetSwitch { key, is_on } => match key {
+            SwitchKey::Feature(feature) => panel_actions::set_feature(feature, is_on),
+            SwitchKey::Own(own) => set_own(own, is_on),
         },
         Action::Inject => Ok(panel_actions::inject()),
         Action::AddStoreTheme {

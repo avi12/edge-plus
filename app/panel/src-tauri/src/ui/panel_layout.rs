@@ -2,10 +2,14 @@
 //! each sits in, in which order and saying what, is the window's markup
 //! (`ui/window/page/PanelCards.svelte`).
 
+use serde::{Deserialize, Serialize};
+
 use crate::platform::settings::Feature;
 
 /// Edge+'s own cards: about Edge+ itself, not a feature it adds to Edge.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+#[cfg_attr(test, derive(ts_rs::TS))]
 pub(crate) enum OwnCard {
     StartWithWindows,
     AutoInject,

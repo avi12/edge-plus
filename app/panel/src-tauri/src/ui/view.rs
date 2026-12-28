@@ -27,37 +27,6 @@ impl EdgeBuild {
 }
 
 #[must_use]
-pub(crate) fn switch_key(slot: CardSlot) -> SwitchKey {
-    match slot {
-        CardSlot::Feature { feature, .. } => match feature {
-            Feature::NativeSplit => SwitchKey::NativeSplit,
-            Feature::Theming => SwitchKey::Theming,
-            Feature::QuietDevMode => SwitchKey::QuietDevMode,
-            Feature::ProtocolHandlers => SwitchKey::ProtocolHandlers,
-            Feature::EnhancedFind => SwitchKey::EnhancedFind,
-            Feature::WebUiFollowsTheme => SwitchKey::WebUiFollowsTheme,
-            Feature::LivePreview => SwitchKey::LivePreview,
-            Feature::CyberpunkSkin => SwitchKey::CyberpunkSkin,
-            Feature::ReadingTheme => SwitchKey::ReadingTheme,
-            Feature::RemixTheme => SwitchKey::RemixTheme,
-            Feature::RemoteDebugging => SwitchKey::RemoteDebugging,
-            Feature::GoogleVoices => SwitchKey::GoogleVoices,
-            Feature::ClaudeVoices => SwitchKey::ClaudeVoices,
-            Feature::ChatgptVoices => SwitchKey::ChatgptVoices,
-        },
-        CardSlot::Own(OwnCard::StartWithWindows) => SwitchKey::StartWithWindows,
-        CardSlot::Own(OwnCard::AutoInject) => SwitchKey::AutoInject,
-        CardSlot::Own(OwnCard::AutoUpdate) => SwitchKey::AutoUpdate,
-    }
-}
-
-/// The card a switch key names.
-#[must_use]
-pub(crate) fn slot_of(key: SwitchKey) -> Option<CardSlot> {
-    panel_layout::all_cards().find(|&slot| switch_key(slot) == key)
-}
-
-#[must_use]
 pub(crate) fn build(state: &PanelState, offer: InjectOffer, update: Option<&ReadyUpdate>) -> View {
     View {
         product_name: product::NAME.to_owned(),
@@ -89,10 +58,9 @@ fn edge_build(state: &PanelState) -> Option<EdgeBuild> {
 }
 
 fn card(state: &PanelState, slot: CardSlot) -> CardView {
-    let key = switch_key(slot);
     match slot {
         CardSlot::Own(own) => CardView {
-            key,
+            key: SwitchKey::Own(own),
             is_on: match own {
                 OwnCard::StartWithWindows => state.is_start_with_windows,
                 OwnCard::AutoInject => state.is_auto_inject,
@@ -109,7 +77,7 @@ fn card(state: &PanelState, slot: CardSlot) -> CardView {
                 .filter(|_| is_needed_off)
                 .map(|needed| CardHold::Needs { feature: needed });
             CardView {
-                key,
+                key: SwitchKey::Feature(feature),
                 is_on: state.features.is_on(feature),
                 is_locked: state.is_locked(feature) || is_needed_off,
                 hold: build_hold(state, feature).or(needs_hold),
@@ -237,17 +205,25 @@ mod tests {
         }
     }
 
-    fn hold_of(view: &View, key: SwitchKey) -> Option<CardHold> {
+    fn card_of(view: &View, feature: Feature) -> &CardView {
         view.cards
             .iter()
-            .find(|card| card.key == key)
-            .and_then(|card| card.hold.clone())
+            .find(|card| card.key == SwitchKey::Feature(feature))
+            .expect("every feature has a card")
     }
 
+    fn hold_of(view: &View, feature: Feature) -> Option<CardHold> {
+        card_of(view, feature).hold.clone()
+    }
+
+    /// An own card named like a feature would come back as the feature.
     #[test]
-    fn every_switch_key_names_one_card() {
-        for slot in panel_layout::all_cards() {
-            assert_eq!(Some(slot), slot_of(switch_key(slot)));
+    fn every_switch_key_comes_back_as_itself() {
+        let view = build(&state(Features::none(), None), InjectOffer::Hidden, None);
+        for card in view.cards {
+            let name = serde_json::to_string(&card.key).expect("a key is a name");
+            let read_back: SwitchKey = serde_json::from_str(&name).expect("a known key");
+            assert_eq!(card.key, read_back, "{name}");
         }
     }
 
@@ -263,31 +239,27 @@ mod tests {
         };
         assert_eq!(
             Some(CardHold::Paused { edge: edge.clone() }),
-            hold_of(&updated, SwitchKey::NativeSplit)
+            hold_of(&updated, Feature::NativeSplit)
         );
         assert_eq!(
             Some(CardHold::Unavailable { edge }),
-            hold_of(&updated, SwitchKey::LivePreview)
+            hold_of(&updated, Feature::LivePreview)
         );
-        assert_eq!(None, hold_of(&updated, SwitchKey::QuietDevMode));
+        assert_eq!(None, hold_of(&updated, Feature::QuietDevMode));
         assert_eq!(
             vec![Feature::NativeSplit, Feature::CyberpunkSkin],
             updated.paused
         );
 
         let supported = build(&state(choice, Some(SUPPORTED)), InjectOffer::Hidden, None);
-        assert_eq!(None, hold_of(&supported, SwitchKey::NativeSplit));
+        assert_eq!(None, hold_of(&supported, Feature::NativeSplit));
         assert_eq!(
             Some(CardHold::Needs {
                 feature: Feature::Theming
             }),
-            hold_of(&supported, SwitchKey::CyberpunkSkin)
+            hold_of(&supported, Feature::CyberpunkSkin)
         );
-        let cyberpunk_skin = supported
-            .cards
-            .iter()
-            .find(|card| card.key == SwitchKey::CyberpunkSkin)
-            .expect("a Cyberpunk skin card");
+        let cyberpunk_skin = card_of(&supported, Feature::CyberpunkSkin);
         assert!(cyberpunk_skin.is_on && cyberpunk_skin.is_locked);
     }
 
@@ -296,6 +268,6 @@ mod tests {
         let view = build(&state(Features::default(), None), InjectOffer::Hidden, None);
         assert_eq!(None, view.edge);
         assert_eq!(Vec::<Feature>::new(), view.paused);
-        assert_eq!(None, hold_of(&view, SwitchKey::NativeSplit));
+        assert_eq!(None, hold_of(&view, Feature::NativeSplit));
     }
 }

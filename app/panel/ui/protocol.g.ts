@@ -28,7 +28,9 @@ defaultTheme: ThemeRow,
  */
 themes: Array<ThemeRow>, };
 
-export type SwitchKey = "nativeSplit" | "theming" | "quietDevMode" | "protocolHandlers" | "enhancedFind" | "webUiFollowsTheme" | "livePreview" | "cyberpunkSkin" | "readingTheme" | "remixTheme" | "remoteDebugging" | "googleVoices" | "claudeVoices" | "chatgptVoices" | "startWithWindows" | "autoInject" | "autoUpdate";
+export type OwnCard = "startWithWindows" | "autoInject" | "autoUpdate";
+
+export type SwitchKey = Feature | OwnCard;
 
 export type EdgeBuild = { version: string, isUpdated: boolean, };
 

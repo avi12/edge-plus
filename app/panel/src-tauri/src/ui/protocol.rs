@@ -8,6 +8,7 @@ use ts_rs::TS;
 
 use crate::platform::settings::{ColorMode, Feature};
 use crate::ui::inject_offer::InjectOffer;
+use crate::ui::panel_layout::OwnCard;
 
 /// What a theme row says about the theme, beside its name.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -61,28 +62,14 @@ pub(crate) struct ThemingView {
     pub themes: Vec<ThemeRow>,
 }
 
-/// Which switch a card is: echoed back in `Action::SetSwitch`.
+/// Which switch a card is: echoed back in `Action::SetSwitch`. On the wire it is
+/// the bare name, so an own card may not be named like a feature.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(untagged)]
 #[cfg_attr(test, derive(TS))]
 pub(crate) enum SwitchKey {
-    NativeSplit,
-    Theming,
-    QuietDevMode,
-    ProtocolHandlers,
-    EnhancedFind,
-    WebUiFollowsTheme,
-    LivePreview,
-    CyberpunkSkin,
-    ReadingTheme,
-    RemixTheme,
-    RemoteDebugging,
-    GoogleVoices,
-    ClaudeVoices,
-    ChatgptVoices,
-    StartWithWindows,
-    AutoInject,
-    AutoUpdate,
+    Feature(Feature),
+    Own(OwnCard),
 }
 
 /// The Edge build the panel reads, and whether it is newer than the one Edge+
