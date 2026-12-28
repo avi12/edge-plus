@@ -390,6 +390,8 @@ Only the list of its voices is read through a hidden page of gemini.google.com
   in to Gemini.
 - **Any voice the server names** can be read with: its id goes from the mark to the
   request as it is (`GoogleVoiceId`). A gender the server doesn't state stays unknown.
+- **Polaris, Flare and Glow have no description:** the server sends an empty text for them,
+  so the list says the gender it states instead ("Flare (Female)"). [run]
 
 ## The kept pick
 

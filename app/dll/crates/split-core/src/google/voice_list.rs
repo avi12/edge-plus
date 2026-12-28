@@ -43,6 +43,13 @@ impl ServerVoice {
         gender_of_word(self.gender.as_deref())
     }
 
+    /// What the list says of the voice: the server's description, or the gender where it sent none.
+    fn listed_words(&self) -> Option<String> {
+        self.description
+            .clone()
+            .or_else(|| self.sounds_like().map(|gender| gender.word().to_owned()))
+    }
+
     fn is_called(&self, server_id: &str) -> bool {
         self.server_id.as_str().eq_ignore_ascii_case(server_id)
     }
@@ -101,7 +108,7 @@ impl From<&ServerVoice> for TableEntry {
             voice.server_id.as_str(),
             voice.name.clone(),
         )
-        .with_description(voice.description.clone())
+        .with_description(voice.listed_words())
         .with_gender(voice.sounds_like())
         .with_languages(voice.english(), true)
     }

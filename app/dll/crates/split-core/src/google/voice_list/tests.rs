@@ -106,6 +106,19 @@ fn a_null_description_or_gender_keeps_the_voice() {
 }
 
 #[test]
+fn a_voice_without_a_description_is_listed_with_its_gender() {
+    let voices = [
+        r#"["E5","en","Glow","",["s"],"male","bye"]"#,
+        r#"["orbit","en","Orbit","Energetic",["s"],"male","bye"]"#,
+        r#"["koda","en","Koda","",["s"],"neutral","bye"]"#,
+    ];
+    let list = list_from(&format!("[[{}]]", voices.join(",")));
+    let listed: Vec<Option<String>> = list.voices.iter().map(ServerVoice::listed_words).collect();
+    let expected = [Some("Male"), Some("Energetic"), None];
+    assert_eq!(listed, expected.map(|words| words.map(str::to_owned)));
+}
+
+#[test]
 fn an_over_long_name_is_dropped() {
     let long = "x".repeat(500);
     let voices = [
