@@ -14,6 +14,9 @@ inline std::string TextOf(const edge::U16View view) {
   return edge::Utf16ToUtf8(view);
 }
 
+// The calls are spelled out, not left to OwnedU16String: tools/re follows calls,
+// not owning types, to learn which features need Edge's allocator, and the find
+// must stand down on a build without it.
 inline std::u16string Utf16FromUtf8(const std::string& utf8) {
   edge::U16String converted{};
   edge::Utf8ToUtf16(&converted, utf8);

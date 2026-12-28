@@ -63,10 +63,9 @@ inline void EmplaceChildLayout(void* childLayouts, void* view, bool isVisible,
 }
 
 inline void ViewSetTooltip(void* view, const char* utf8) {
-  U16String text{};
-  Utf8ToUtf16(&text, utf8);
-  using Fn = void(__fastcall*)(void*, const void*);
-  Callable<Fn>(edge155::rva::View_SetTooltipText)(view, &text);
+  const OwnedU16String tooltip(utf8);
+  using Fn = void(__fastcall*)(void*, const U16String*);
+  Callable<Fn>(edge155::rva::View_SetTooltipText)(view, &tooltip.text);
 }
 
 inline bool ViewIsMouseHovered(void* view) {
