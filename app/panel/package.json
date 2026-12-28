@@ -43,7 +43,6 @@
     "@microsoft/dynwinrt-codegen": "0.1.0-preview.24",
     "@microsoft/winappcli": "0.8.0",
     "@types/node": "^24.10.0",
-    "esbuild": "~0.25.12",
     "fallow": "2.103.0",
     "lint-config": "github:avi12/lint-config#v0.16.0",
     "oxfmt": "^0.83.0",

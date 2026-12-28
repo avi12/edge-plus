@@ -25,7 +25,6 @@
   "workspaces": ["app/panel"],
   "trustedDependencies": [
     "@ast-grep/cli",
-    "esbuild",
     "fallow",
     "spawn-sync"
   ]
