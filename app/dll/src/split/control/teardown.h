@@ -20,6 +20,7 @@
 #include "theme/reading/reading_mode.h"
 #include "theme/remix/pages/remix_skin_mode.h"
 #include "theme/remix/remix_mode.h"
+#include "theme/theme.h"
 
 namespace edgeplus::control {
 
@@ -35,6 +36,7 @@ inline void Teardown(HWND hwnd) {
   // On this thread, so no config apply can switch it back on behind us.
   protocol_handlers::Remove();
   remote_debugging::Remove();
+  theme::CancelInstallRetry();
   if (reading_mode::g_isActive) {
     reading_mode::g_isActive = false;
     reading_mode::Stop(hwnd);

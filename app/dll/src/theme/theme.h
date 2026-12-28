@@ -97,13 +97,26 @@ inline constinit int g_installRetries = 0;
 // A thread timer, not a window one: a fresh launch was seen to lose the window
 // timer, leaving the dark theme uninstalled until the next config change. The
 // callback only posts to the channel, which applies on the UI thread.
-inline void CALLBACK InstallRetryFired(HWND, UINT, UINT_PTR timerId, DWORD) {
-  KillTimer(nullptr, timerId);
+inline constinit UINT_PTR g_installRetryTimer = 0;
+
+// On the UI thread, whose timer it is; also before unload, or Edge would call
+// into the freed DLL.
+inline void CancelInstallRetry() {
+  if (g_installRetryTimer != 0) {
+    KillTimer(nullptr, g_installRetryTimer);
+    g_installRetryTimer = 0;
+  }
+}
+
+inline void CALLBACK InstallRetryFired(HWND, UINT, UINT_PTR, DWORD) {
+  CancelInstallRetry();
   channel::Post(channel::CodeOf(channel::Command::kApplyTheme));
 }
 
 inline void ScheduleInstallRetry() {
-  SetTimer(nullptr, 0, kInstallRetryDelayMs, InstallRetryFired);
+  CancelInstallRetry();
+  g_installRetryTimer =
+      SetTimer(nullptr, 0, kInstallRetryDelayMs, InstallRetryFired);
 }
 
 inline void Apply(void* hwnd, bool isDark) {
