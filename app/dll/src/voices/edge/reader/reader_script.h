@@ -55,20 +55,6 @@ inline constexpr std::string_view kPickTag = "pick";
   return literal;
 }
 
-// The names of the services whose voices speak through an account, as a
-// JavaScript array.
-[[nodiscard]] inline std::string AccountServicesLiteral() {
-  std::string literal = "[";
-  for (const Service service : kServices) {
-    if (UsesAccount(service)) {
-      literal += web_text::JsStringLiteral(NameOf(service));
-      literal += ", ";
-    }
-  }
-  literal += "]";
-  return literal;
-}
-
 // `const NAME = VALUE;`, a line of the prelude.
 [[nodiscard]] inline std::string JsConstant(std::string_view name,
                                             std::string_view value) {
@@ -85,7 +71,7 @@ inline constexpr std::string_view kPickTag = "pick";
 [[nodiscard]] inline std::string ReaderCode() {
   std::string code = JsConstant(
       "reader", web_text::JsStringLiteral(reader_prelude::kStateName));
-  code += JsConstant("accountServices", AccountServicesLiteral());
+  code += JsConstant("accountServices", ServiceNamesLiteral(kAccountServices));
   code += JsConstant("privateAccountNote",
                      web_text::JsStringLiteral(kPrivateAccountNote));
   code +=
