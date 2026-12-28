@@ -57,17 +57,4 @@ inline std::array<edge::HookSite, 2> BoxHookSites() {
                        h_show_voice_box, &o_show_voice_box)};
 }
 
-// Without it the voices of all are in one list.
-inline void InstallProviderBoxes() {
-  using edge155::signatures::Feature;
-  if (!availability::IsAvailable(Feature::kVoiceProviders)) {
-    return;
-  }
-  const bool isInstalled =
-      edge::InstallHooks(BoxHookSites(), "voice providers");
-  if (!isInstalled) {
-    availability::StandDown(Feature::kVoiceProviders);
-  }
-}
-
 }  // namespace edgeplus::voices

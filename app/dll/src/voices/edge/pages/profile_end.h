@@ -6,7 +6,6 @@
 #include "edge/api/binding.h"
 #include "edge/api/page/scripts.h"
 #include "edge/offsets.h"
-#include "edge/resolve/availability.h"
 #include "voices/edge/online_voices.h"
 
 namespace edgeplus::voices::service_pages {
@@ -27,22 +26,6 @@ inline void __fastcall h_profile_destroyed(void* profile) {
 inline std::array<edge::HookSite, 1> ProfileEndSites() {
   return {edge::HookAt(edge155::rva::Profile_MaybeSendDestroyedNotification,
                        h_profile_destroyed, &o_profile_destroyed)};
-}
-
-// No Claude or ChatGPT without it. Google's voices need no page.
-inline void InstallProfileEnd() {
-  using edge155::signatures::Feature;
-  const bool isNeeded = availability::IsAvailable(Feature::kClaudeVoices) ||
-                        availability::IsAvailable(Feature::kChatgptVoices);
-  if (!isNeeded) {
-    return;
-  }
-  const bool isInstalled =
-      edge::InstallHooks(ProfileEndSites(), "the voices' pages");
-  if (!isInstalled) {
-    availability::StandDown(Feature::kClaudeVoices);
-    availability::StandDown(Feature::kChatgptVoices);
-  }
 }
 
 }  // namespace edgeplus::voices::service_pages

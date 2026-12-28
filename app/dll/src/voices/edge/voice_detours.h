@@ -5,13 +5,16 @@
 // The controller calls the extension engine's Stop, Pause and Resume directly,
 // past its vtable, so those are hooked where they are.
 #pragma once
+#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <span>
 #include "edge/api/binding.h"
 #include "edge/api/page/scripts.h"
 #include "edge/api/strings.h"
 #include "edge/offsets.h"
 #include "edge/resolve/availability.h"
+#include "voices/edge/pages/page_bridge.h"
 #include "voices/edge/pages/profile_end.h"
 #include "voices/edge/online_voices.h"
 #include "voices/edge/engine/voice_engine.h"
@@ -124,20 +127,41 @@ inline std::array<edge::HookSite, kHookCount> HookSites() {
                    &o_resume)};
 }
 
+// Hooks that only `features` need: skipped once all of those stood down, and a
+// failure stands them all down.
+inline void InstallOptional(
+    std::span<const edge155::signatures::Feature> features,
+    std::span<const edge::HookSite> sites, const char* name) {
+  const bool isNeeded =
+      std::ranges::any_of(features, availability::IsAvailable);
+  if (!isNeeded) {
+    return;
+  }
+  const bool isInstalled = edge::InstallHooks(sites, name);
+  if (!isInstalled) {
+    std::ranges::for_each(features, availability::StandDown);
+  }
+}
+
 // Every hook or no voice: a script that marks texts without the hooks that take
 // them would have Microsoft read what one of ours was picked for. They stay on
 // with the voices switched off, to refuse a text a reader marked just before.
 inline void Install() {
+  using edge155::signatures::Feature;
   const bool isInstalled = edge::InstallHooks(HookSites(), "read aloud voices");
   if (!isInstalled) {
-    availability::StandDown(edge155::signatures::Feature::kGoogleVoices);
-    availability::StandDown(edge155::signatures::Feature::kClaudeVoices);
-    availability::StandDown(edge155::signatures::Feature::kChatgptVoices);
-    availability::StandDown(edge155::signatures::Feature::kVoiceProviders);
+    availability::StandDown(Feature::kGoogleVoices);
+    std::ranges::for_each(service_pages::kPageFeatures,
+                          availability::StandDown);
+    availability::StandDown(Feature::kVoiceProviders);
     return;
   }
-  service_pages::InstallProfileEnd();
-  InstallProviderBoxes();
+  // No Claude or ChatGPT without this one; Google's voices need no page.
+  InstallOptional(service_pages::kPageFeatures,
+                  service_pages::ProfileEndSites(), "the voices' pages");
+  // Without these the voices of all are in one list.
+  InstallOptional(std::array{Feature::kVoiceProviders}, BoxHookSites(),
+                  "voice providers");
 }
 
 }  // namespace edgeplus::voices
