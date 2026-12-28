@@ -197,12 +197,12 @@ const listOurVoices = (pageLanguage) => {
       if (!voiceURI || voices.some((voice) => voice.voiceURI === voiceURI)) {
         return undefined;
       }
-      const [first, second] = voiceURI.split(/[ \u2062\u2063\u2064]/);
       return voices.find((voice) => {
         const entry = entries.get(voice);
         if (!entry || entry.isPrivatePick || languageOf(voice.lang) !== language) {
           return false;
         }
+        const [first, second] = voiceURI.replaceAll(entry.tag, " ").split(" ");
         const isOwnNameFirst = first === entry.name && voiceURI.endsWith(entry.tag);
         const isAfterService = first === entry.service && second === entry.name;
         return isOwnNameFirst || isAfterService;

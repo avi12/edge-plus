@@ -49,6 +49,7 @@ const renamedIn = (among) => [
   "Airy (Soft)\u2062",
   "Nova (Calm) - en-US\u2063",
   "Nova",
+  "Nova\u2063",
 ].map((saved) => list.voiceRenamed(saved, among, pageLanguage)?.name ?? null);
 const renamed = renamedIn(voices);
 list.offer(offered, true);

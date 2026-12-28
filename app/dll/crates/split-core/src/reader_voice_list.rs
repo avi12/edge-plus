@@ -123,19 +123,29 @@ fn the_fallback_follows_the_text_language() {
 #[test]
 fn a_saved_pick_finds_its_voice_under_the_new_name() {
     let airy = "Airy\u{2062}";
-    let expected = |names: [Option<&str>; 5]| names.map(|name| name.map(str::to_owned));
+    let expected = |names: [Option<&str>; 6]| names.map(|name| name.map(str::to_owned));
     let english = run("en", &["en-US"]);
     assert_eq!(
         english.renamed,
-        expected([Some(NOVA), Some(POLARIS), Some(airy), None, None])
+        expected([
+            Some(NOVA),
+            Some(POLARIS),
+            Some(airy),
+            None,
+            None,
+            Some(NOVA)
+        ])
     );
     // A voice of one English only reads no Hebrew page.
     let hebrew = run("he", &["en-US"]).renamed;
-    assert_eq!(hebrew, expected([Some(NOVA), None, Some(airy), None, None]));
+    assert_eq!(
+        hebrew,
+        expected([Some(NOVA), None, Some(airy), None, None, Some(NOVA)])
+    );
     // An InPrivate window's text goes to an account only after a pick made there.
     assert_eq!(
         english.renamed_in_private,
-        expected([Some(NOVA), Some(POLARIS), None, None, None])
+        expected([Some(NOVA), Some(POLARIS), None, None, None, Some(NOVA)])
     );
 }
 
