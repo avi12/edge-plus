@@ -5,7 +5,6 @@
 #include <cstddef>
 #include <vector>
 #include "edge/api/binding.h"
-#include "edge/api/tabs/tab_layout.h"
 #include "edge/api/tabs/tab_objects.h"
 #include "edge/api/ui/views.h"
 #include "core/log.h"
@@ -231,14 +230,7 @@ inline void LayOutDetached(const BoundsList& list, const DetachLayout& detach,
 }
 
 // A pair is Edge's to take apart, so only a grown split gets the preview.
-inline void ApplyDetachPreview(void* helper, void* result) {
-  const BoundsList list{helper, edge::IdealBoundsRects(result),
-                        edge::IdealBoundsCount(result)};
-  const bool hasRectPerSlot =
-      (list.rects != nullptr) && list.count == edge::TabLayoutSlotCount(helper);
-  if (!hasRectPerSlot) {
-    return;
-  }
+inline void ApplyDetachPreview(const BoundsList& list) {
   for (size_t i = 0; i < list.count && !g_listView; i++) {
     void* firstTab = list.TabAt(i);
     g_listView = firstTab ? edge::ViewParent(firstTab) : nullptr;

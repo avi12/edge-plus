@@ -61,14 +61,7 @@ inline void SpreadRun(const BoundsList& list, size_t start,
 // Spreads a piled-up split over as many rows as it needs, at the strip's own row
 // pitch, and pushes every later tab down. The container's preferred height is
 // computed from these rects too, so this fixes both.
-inline void SpreadPiledSplits(void* helper, void* result) {
-  const BoundsList list{helper, edge::IdealBoundsRects(result),
-                        edge::IdealBoundsCount(result)};
-  const bool hasRectPerSlot =
-      (list.rects != nullptr) && list.count == edge::TabLayoutSlotCount(helper);
-  if (!hasRectPerSlot) {
-    return;
-  }
+inline void SpreadPiledSplits(const BoundsList& list) {
   int pushedDown = 0;
   for (size_t iIndex = 0; iIndex < list.count;) {
     const bool isPushedDown = pushedDown != 0;
@@ -170,8 +163,14 @@ inline constinit CalculateIdealBounds_t o_calculate_ideal_bounds = nullptr;
 inline void* __fastcall h_calculate_ideal_bounds(void* helper, void* out,
                                                  uint64_t availableWidth) {
   void* result = o_calculate_ideal_bounds(helper, out, availableWidth);
-  SpreadPiledSplits(helper, out);
-  ApplyDetachPreview(helper, out);
+  const BoundsList list{helper, edge::IdealBoundsRects(out),
+                        edge::IdealBoundsCount(out)};
+  const bool hasRectPerSlot =
+      (list.rects != nullptr) && list.count == edge::TabLayoutSlotCount(helper);
+  if (hasRectPerSlot) {
+    SpreadPiledSplits(list);
+    ApplyDetachPreview(list);
+  }
   return result;
 }
 
