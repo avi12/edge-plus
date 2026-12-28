@@ -76,6 +76,12 @@ inline void ShowBarByCommand(HWND hwnd, int pane) {
   if (hasPane) {
     void* webContents =
         edge::ContainerWebContents(edge::McvContainerAt(mcv, pane));
+    // Edge keeps a second pane without a page while no split is shown, and its
+    // own function reads the page without looking.
+    if (!webContents) {
+      Log("[control] show bar pane=%d: it has no page", pane);
+      return;
+    }
     const bool isShown = edge::ShowControlButtonFor(
         edge::BrowserOf(edge::McvBrowserView(mcv)), webContents);
     Log("[control] show bar pane=%d wc=%p -> %d", pane, webContents,
