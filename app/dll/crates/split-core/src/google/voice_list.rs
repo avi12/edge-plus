@@ -14,7 +14,7 @@ use super::voices::{Gender, GoogleVoiceId};
 use crate::online_voices::Service;
 use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::PageScript;
-use crate::voice_lists::{EnglishLocale, MOST_VOICES, ServiceVoices, SpokenGender, TableEntry};
+use crate::voice_lists::{EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, gender_of_word};
 
 #[cfg(test)]
 mod tests;
@@ -41,7 +41,7 @@ pub struct ServerVoice {
 impl ServerVoice {
     /// None in a word unknown here, or when the server said none.
     fn sounds_like(&self) -> Option<Gender> {
-        SpokenGender::from_word(self.gender.as_deref()).map(Gender::from)
+        gender_of_word(self.gender.as_deref())
     }
 
     fn is_called(&self, server_id: &str) -> bool {

@@ -15,7 +15,7 @@ use crate::service_page::messages::PageScript;
 use crate::service_page::speech::PageVoice;
 use crate::speech::voice::Voice;
 use crate::voice_lists::service_voice_id::ServiceVoiceId;
-use crate::voice_lists::{MOST_VOICES, ServiceVoices, SpokenGender, TableEntry, kept_words};
+use crate::voice_lists::{MOST_VOICES, ServiceVoices, TableEntry, gender_of_word, kept_words};
 
 /// chatgpt.com cuts its own texts here, counted as JavaScript does, which is in UTF-16.
 const LONGEST_REQUEST: usize = 4096;
@@ -100,7 +100,7 @@ impl ChatgptVoice {
     /// Whose voice it sounds like; none when the service doesn't say, or in a word unknown here. A
     /// voice that takes its place can then only be of the same language.
     pub fn sounds_like(&self) -> Option<Gender> {
-        SpokenGender::from_word(self.gender.as_deref()).map(Gender::from)
+        gender_of_word(self.gender.as_deref())
     }
 
     /// What stands behind the name in the list, each part as the service wrote it. Empty when it

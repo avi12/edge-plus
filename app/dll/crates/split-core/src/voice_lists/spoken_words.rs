@@ -13,28 +13,11 @@ pub(crate) fn kept_words(words: Option<String>) -> Option<String> {
     words.filter(|words| !words.trim().is_empty() && words.len() <= LONGEST_WORDS)
 }
 
-/// The words of the services that name a gender, whatever their case; any other word is none.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) enum SpokenGender {
-    Female,
-    Male,
-}
-
-impl SpokenGender {
-    /// None when `word` is missing or unknown: a gender is never guessed.
-    pub(crate) fn from_word(word: Option<&str>) -> Option<Self> {
-        let word = word?;
-        [("female", Self::Female), ("male", Self::Male)]
-            .into_iter()
-            .find_map(|(spelling, gender)| word.eq_ignore_ascii_case(spelling).then_some(gender))
-    }
-}
-
-impl From<SpokenGender> for Gender {
-    fn from(spoken: SpokenGender) -> Self {
-        match spoken {
-            SpokenGender::Female => Self::Female,
-            SpokenGender::Male => Self::Male,
-        }
-    }
+/// The gender a service's word names, whatever its case. None when `word` is missing or unknown: a
+/// gender is never guessed.
+pub(crate) fn gender_of_word(word: Option<&str>) -> Option<Gender> {
+    let word = word?;
+    [("female", Gender::Female), ("male", Gender::Male)]
+        .into_iter()
+        .find_map(|(spelling, gender)| word.eq_ignore_ascii_case(spelling).then_some(gender))
 }
