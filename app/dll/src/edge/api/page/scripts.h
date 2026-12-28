@@ -147,17 +147,23 @@ inline bool RunScriptInFrame(const void* frame, const std::string& utf8Script,
   return true;
 }
 
-// Run `utf8Script` in the page's main frame, in isolated world `worldId`
-// (ours unless named), and never wait for an answer: no callback is built, so
-// this needs no BindStateBase.
+// Run `utf8Script` in the live `frame`, in isolated world `worldId`, and never
+// wait for an answer: no callback is built, so this needs no BindStateBase.
+inline void RunScriptUnansweredInFrame(const void* frame,
+                                       std::string_view utf8Script,
+                                       int worldId) {
+  const void* noCallback = nullptr;
+  ExecuteScriptInFrame(frame, utf8Script, &noCallback, worldId);
+}
+
+// The same in the page's main frame, in our own world unless named.
 inline bool RunScriptUnanswered(void* webContents, std::string_view utf8Script,
                                 int worldId = edge155::off::kScriptWorldId) {
   const void* frame = LiveMainFrame(webContents);
   if (!frame) {
     return false;
   }
-  const void* noCallback = nullptr;
-  ExecuteScriptInFrame(frame, utf8Script, &noCallback, worldId);
+  RunScriptUnansweredInFrame(frame, utf8Script, worldId);
   return true;
 }
 
@@ -169,31 +175,29 @@ inline bool RunScriptUnanswered(void* webContents, std::string_view utf8Script,
       edge155::rva::RenderFrameHostImpl_CanExecuteJavaScript)(frame);
 }
 
-// Hand `utf8Script` to Edge to run in the frame's own (main) world, with
-// `callbackSlot` as for ExecuteScriptInFrame. Only where CanRunInMainWorld says
-// yes: ExecuteJavaScript CHECKs that and would bring Edge down.
-inline void ExecuteMainWorldScriptInFrame(const void* frame,
-                                          std::string_view utf8Script,
-                                          const void** callbackSlot) {
+// Run `utf8Script` in the own (main) world of the live `frame`, never waiting
+// for an answer. False when Edge does not allow it there: ExecuteJavaScript
+// CHECKs that and would bring Edge down.
+inline bool RunMainWorldScriptUnansweredInFrame(const void* frame,
+                                                std::string_view utf8Script) {
+  if (!CanRunInMainWorld(frame)) {
+    return false;
+  }
   const OwnedU16String script(utf8Script);
+  const void* noCallback = nullptr;
   using ExecuteFn =
       void(__fastcall*)(const void*, const U16String*, const void**);
   Callable<ExecuteFn>(edge155::rva::RenderFrameHostImpl_ExecuteJavaScript)(
-      frame, &script.text, callbackSlot);
+      frame, &script.text, &noCallback);
+  return true;
 }
 
-// Run `utf8Script` in the page's own (main) world of its main frame, never
-// waiting for an answer. False when Edge does not allow it there.
+// The same in the page's main frame.
 inline bool RunMainWorldScriptUnanswered(void* webContents,
                                          std::string_view utf8Script) {
   const void* frame = LiveMainFrame(webContents);
-  const bool canRun = frame != nullptr && CanRunInMainWorld(frame);
-  if (!canRun) {
-    return false;
-  }
-  const void* noCallback = nullptr;
-  ExecuteMainWorldScriptInFrame(frame, utf8Script, &noCallback);
-  return true;
+  return frame != nullptr &&
+         RunMainWorldScriptUnansweredInFrame(frame, utf8Script);
 }
 
 inline bool RunScript(void* webContents, const std::string& utf8Script,

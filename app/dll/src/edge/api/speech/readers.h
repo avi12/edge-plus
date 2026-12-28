@@ -71,7 +71,6 @@ using ScriptForProfile = std::function<std::string(const void* browserContext)>;
 // a sleeping tab gives it when it wakes, and this DLL may be gone by then.
 // Returns how many frames were reached.
 inline int RunInReaders(const ScriptForProfile& scriptFor) {
-  const void* noCallback = nullptr;
   int reachedCount = 0;
   std::map<const void*, std::string> scripts;
   for (void* webContents : AllWebContents()) {
@@ -87,17 +86,13 @@ inline int RunInReaders(const ScriptForProfile& scriptFor) {
     const bool isInMainWorld =
         ReaderPageKindOf(manager) == ReaderPageKind::kReadingView;
     for (const void* frame : ReaderFrames(webContents, manager)) {
-      const bool canRun = !isInMainWorld || CanRunInMainWorld(frame);
-      if (!canRun) {
-        continue;
+      if (!isInMainWorld) {
+        RunScriptUnansweredInFrame(frame, utf8Script,
+                                   edge155::off::kReadAloudWorldId);
+        reachedCount++;
+      } else if (RunMainWorldScriptUnansweredInFrame(frame, utf8Script)) {
+        reachedCount++;
       }
-      if (isInMainWorld) {
-        ExecuteMainWorldScriptInFrame(frame, utf8Script, &noCallback);
-      } else {
-        ExecuteScriptInFrame(frame, utf8Script, &noCallback,
-                             edge155::off::kReadAloudWorldId);
-      }
-      reachedCount++;
     }
   }
   return reachedCount;
