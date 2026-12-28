@@ -22,9 +22,10 @@ it by hand).
 
 ## Changing it
 
-- A new switch: add its key in the core (`protocol.rs`, then `cargo test export_the_window_types`),
-  then a `FeatureCard` with `cardOf("key")` in `window/page/PanelCards.svelte`; a feature's title goes
-  in `shared-wording.json` under `featureTitles`
+- A new switch: add it in the core (`Feature`, or `OwnCard` for one about Edge+ itself, then
+  `cargo test export_the_window_types`), then a `FeatureCard` with `cardOf("key")` and the description
+  in `window/page/PanelCards.svelte`; a feature's title goes in `shared-wording.json` under
+  `featureTitles`, an own card's in its `title`
 - A setting is the core's (`src-tauri/src/platform/`); the window only shows its card and sends `setSwitch`
 - Words the window shows live in its `.svelte` markup; sentences the core says too live in
   `shared-wording.json`; the core's own (toasts, action errors) in `src-tauri/src/ui/wording.rs`

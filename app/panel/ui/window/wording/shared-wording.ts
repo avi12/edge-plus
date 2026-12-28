@@ -10,8 +10,6 @@ const EDGE_PLACEHOLDER = "{edge}";
 const LEAD_PLACEHOLDER = "{lead}";
 const TITLES_PLACEHOLDER = "{titles}";
 
-export const featureTitles: Readonly<Record<Feature, string>> = shared.featureTitles;
-
 function isFeature(key: SwitchKey): key is Feature {
   return Object.hasOwn(shared.featureTitles, key);
 }
