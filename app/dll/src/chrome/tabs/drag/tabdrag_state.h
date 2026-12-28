@@ -71,9 +71,7 @@ inline constinit ShownPages g_shown;
 
 // Every layout of a window's split view (split_view_detours.h h_calc).
 inline void OnLaidOut(void* mcv) {
-  void* tsm = edge::McvTabStripModel(mcv);
-  void* tab = tsm ? edge::ActiveTab(tsm) : nullptr;
-  void* webContents = tab ? edge::TabContents(tab) : nullptr;
+  void* webContents = edge::ActiveTabContents(edge::McvTabStripModel(mcv));
   const bool isNewPage =
       (webContents != nullptr) && webContents != g_shown.current;
   if (isNewPage) {

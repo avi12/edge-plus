@@ -73,8 +73,7 @@ inline State* StateFor(std::map<void*, State>& states, void* mcv) {
 // The Profile (BrowserContext) behind a TabStripModel's active tab, our bridge
 // to that profile's ThemeService and ExtensionRegistry.
 inline void* ProfileForTabStrip(void* tsm) {
-  void* tab = tsm ? ActiveTab(tsm) : nullptr;
-  void* webContents = tab ? TabContents(tab) : nullptr;
+  void* webContents = ActiveTabContents(tsm);
   return webContents ? BrowserContextOf(webContents) : nullptr;
 }
 

@@ -41,9 +41,8 @@ inline void BreakUpWindowSplits(HWND hwnd) {
     // split, so the window starts collapsing before the hooks come off. The
     // grown MCV keeps surplus containers, so the final full-width layout may
     // still settle on the user's next interaction with the window.
-    void* active = edge::ActiveTab(tsm);
     edge::MaybeUpdateSplitView(edge::McvBrowserView(mcv),
-                               active ? edge::TabContents(active) : nullptr);
+                               edge::ActiveTabContents(tsm));
     ForgetTree(mcv);
   }
   // Every window, dissolved or not: a split collapsed earlier is in the same

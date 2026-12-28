@@ -21,6 +21,12 @@ inline void* TabContents(void* tab) {
   return VirtualFunction<Fn>(tab, edge155::off::TABMODEL_vtbl_GetContents)(tab);
 }
 
+// The active tab's page; null without a strip, an active tab or a page.
+inline void* ActiveTabContents(void* tsm) {
+  void* activeTab = tsm ? ActiveTab(tsm) : nullptr;
+  return activeTab ? TabContents(activeTab) : nullptr;
+}
+
 inline void* GetTabAtIndexRecursive(void* rootCollection, int index) {
   using Fn = void*(__fastcall*)(void*, int);
   return Callable<Fn>(edge155::rva::GetTabAtIndexRecursive)(rootCollection,

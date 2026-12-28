@@ -43,10 +43,9 @@ inline int LeafShowing(void* mcv, const void* webContents) {
 // which can lag the strip: Edge may activate a pane while a rebuild has it
 // hidden, and split_view_detours.h ignores that.
 inline int ActiveLeaf(void* mcv) {
-  void* tsm = edge::McvTabStripModel(mcv);
-  void* active = tsm ? edge::ActiveTab(tsm) : nullptr;
-  const int leaf =
-      active ? LeafShowing(mcv, edge::TabContents(active)) : kNoLeaf;
+  const void* webContents =
+      edge::ActiveTabContents(edge::McvTabStripModel(mcv));
+  const int leaf = webContents ? LeafShowing(mcv, webContents) : kNoLeaf;
   return leaf != kNoLeaf ? leaf : 0;
 }
 

@@ -27,9 +27,7 @@ inline void* FindTab(void* mcv, const std::string& tabId) {
 }
 
 inline void* ActiveContents(void* mcv) {
-  void* tsm = edge::McvTabStripModel(mcv);
-  void* tab = tsm ? edge::ActiveTab(tsm) : nullptr;
-  return tab ? edge::TabContents(tab) : nullptr;
+  return edge::ActiveTabContents(edge::McvTabStripModel(mcv));
 }
 
 }  // namespace edgeplus::tab_list
