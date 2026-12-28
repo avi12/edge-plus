@@ -6,6 +6,9 @@ app/*/obj/
 .vs/
 *.tmp
 
+# Left on disk by the removed C# panel; nothing of it is tracked
+/app/panel-winui/
+
 # Claude Code agent worktrees
 .claude/worktrees/
 __pycache__/
