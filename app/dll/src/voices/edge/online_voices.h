@@ -67,19 +67,19 @@ inline constinit std::optional<ServiceSet> g_readersHave;
 inline constinit bool g_areReadersLeft = false;
 
 // Whose switch is on. Claude's and ChatGPT's voices need all that Google's do,
-// and more.
-[[nodiscard]] inline ServiceSet SwitchedOn(const config::Wire& wire) {
-  using edge155::signatures::Feature;
-  const bool canList = availability::IsAvailable(Feature::kGoogleVoices) &&
-                       !ProcessToken().empty();
+// and more. Masked here, not only when the config is loaded: a feature may have
+// stood down since.
+[[nodiscard]] inline ServiceSet SwitchedOn(config::Wire wire) {
+  const bool canList =
+      availability::IsAvailable(edge155::signatures::Feature::kGoogleVoices) &&
+      !ProcessToken().empty();
   if (!canList) {
     return {};
   }
+  availability::Mask(&wire);
   return {.hasGoogle = wire.googleVoicesActive != 0,
-          .hasClaude = wire.claudeVoicesActive != 0 &&
-                       availability::IsAvailable(Feature::kClaudeVoices),
-          .hasChatgpt = wire.chatgptVoicesActive != 0 &&
-                        availability::IsAvailable(Feature::kChatgptVoices)};
+          .hasClaude = wire.claudeVoicesActive != 0,
+          .hasChatgpt = wire.chatgptVoicesActive != 0};
 }
 
 // As the config file says now.
