@@ -4,7 +4,6 @@
 // others running.
 #pragma once
 #include <windows.h>
-#include <cstdint>
 #include "core/log.h"
 #include "edge/resolve/availability.h"
 
@@ -43,10 +42,23 @@ inline bool Run(edge155::signatures::Feature feature, const char* name,
   if (isFinished) {
     return true;
   }
-  availability::g_features = static_cast<uint16_t>(
-      availability::g_features & ~edge155::signatures::BitOf(feature));
+  availability::StandDown(feature);
   Log("[guard] %s faulted inside Edge; switched off until Edge restarts", name);
   return false;
+}
+
+// Runs `step`, which gives back what a feature holds of Edge, also when it was
+// stood down: what is left behind would take Edge down later.
+template <class Step>
+inline void Undo(const char* name, Step step) {
+  const bool isFinished = detail::RunProtected(
+      [](void* context) {
+        (*static_cast<Step*>(context))();
+      },
+      &step);
+  if (!isFinished) {
+    Log("[guard] %s faulted inside Edge", name);
+  }
 }
 
 }  // namespace edgeplus::guard

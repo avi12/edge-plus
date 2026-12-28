@@ -1,0 +1,151 @@
+// voice_detours.h — the detours of our voices (online_voices.h): Edge's
+// three getters of its reader script, and what its speech controller does with
+// an utterance. Everything that is not marked as ours passes to Edge untouched.
+//
+// The controller calls the extension engine's Stop, Pause and Resume directly,
+// past its vtable, so those are hooked where they are.
+#pragma once
+#include <array>
+#include <cstddef>
+#include "edge/api/binding.h"
+#include "edge/api/page/scripts.h"
+#include "edge/api/strings.h"
+#include "edge/offsets.h"
+#include "edge/resolve/availability.h"
+#include "voices/edge/pages/profile_end.h"
+#include "voices/edge/online_voices.h"
+#include "voices/edge/engine/voice_engine.h"
+#include "voices/edge/providers/box_detours.h"
+
+namespace edgeplus::voices {
+
+// Each fills the std::string it is given and returns it.
+using GetReaderScript_t = void*(__fastcall*)(void*);
+inline constinit GetReaderScript_t o_web_script = nullptr;
+inline constinit GetReaderScript_t o_pdf_script = nullptr;
+inline constinit GetReaderScript_t o_reading_view_script = nullptr;
+
+inline void* __fastcall h_web_script(void* script) {
+  const edge::RunningDetour running;
+  o_web_script(script);
+  AddPrelude(script);
+  return script;
+}
+inline void* __fastcall h_pdf_script(void* script) {
+  const edge::RunningDetour running;
+  o_pdf_script(script);
+  AddPrelude(script);
+  return script;
+}
+inline void* __fastcall h_reading_view_script(void* script) {
+  const edge::RunningDetour running;
+  o_reading_view_script(script);
+  AddPrelude(script);
+  return script;
+}
+
+// `owner` is the std::unique_ptr<TtsUtterance> these two take over.
+using TakeUtterance_t = void(__fastcall*)(void*, void**);
+inline constinit TakeUtterance_t o_speak_now = nullptr;
+inline constinit TakeUtterance_t o_preload = nullptr;
+
+inline void __fastcall h_speak_now(void* controller, void** owner) {
+  const edge::RunningDetour running;
+  if (IsMarked(*owner)) {
+    SpeakMarked(controller, owner);
+    return;
+  }
+  o_speak_now(controller, owner);
+}
+inline void __fastcall h_preload(void* controller, void** owner) {
+  const edge::RunningDetour running;
+  if (IsMarked(*owner)) {
+    PreloadMarked(controller, owner);
+    return;
+  }
+  o_preload(controller, owner);
+}
+
+// The browser context can be null: its profile is going away.
+using EngineCommand_t = void(__fastcall*)(void*, void*, const void*);
+inline constinit EngineCommand_t o_stop = nullptr;
+inline constinit EngineCommand_t o_pause = nullptr;
+inline constinit EngineCommand_t o_resume = nullptr;
+
+// Gives `command` to our engine when `engineId`, a std::string, names it.
+// Whether it did.
+inline bool RunIfOurs(const void* engineId, void (VoiceEngine::*command)()) {
+  const bool isOurs = IsOurEngine(edge::LibcxxStringCharacters<char>(engineId));
+  const bool shouldRun = isOurs && g_engine != nullptr;
+  if (shouldRun) {
+    (g_engine->*command)();
+  }
+  return isOurs;
+}
+
+inline void __fastcall h_stop(void* engine, void* browserContext,
+                              const void* engineId) {
+  const edge::RunningDetour running;
+  if (!RunIfOurs(engineId, &VoiceEngine::Stop)) {
+    o_stop(engine, browserContext, engineId);
+  }
+}
+inline void __fastcall h_pause(void* engine, void* browserContext,
+                               const void* engineId) {
+  const edge::RunningDetour running;
+  if (!RunIfOurs(engineId, &VoiceEngine::Pause)) {
+    o_pause(engine, browserContext, engineId);
+  }
+}
+inline void __fastcall h_resume(void* engine, void* browserContext,
+                                const void* engineId) {
+  const edge::RunningDetour running;
+  if (!RunIfOurs(engineId, &VoiceEngine::Resume)) {
+    o_resume(engine, browserContext, engineId);
+  }
+}
+
+inline constexpr size_t kHookCount = 8;
+inline std::array<edge::HookSite, kHookCount> HookSites() {
+  return {
+      edge::HookAt(edge155::rva::LearningTools_GetReadAloudWebScript,
+                   h_web_script, &o_web_script),
+      edge::HookAt(edge155::rva::LearningTools_GetReadAloudPdfScript,
+                   h_pdf_script, &o_pdf_script),
+      edge::HookAt(edge155::rva::LearningTools_GetReadingViewScript,
+                   h_reading_view_script, &o_reading_view_script),
+      edge::HookAt(edge155::rva::TtsControllerImpl_SpeakNow, h_speak_now,
+                   &o_speak_now),
+      edge::HookAt(edge155::rva::TtsControllerImpl_Preload, h_preload,
+                   &o_preload),
+      edge::HookAt(edge155::rva::TtsExtensionEngine_Stop, h_stop, &o_stop),
+      edge::HookAt(edge155::rva::TtsExtensionEngine_Pause, h_pause, &o_pause),
+      edge::HookAt(edge155::rva::TtsExtensionEngine_Resume, h_resume,
+                   &o_resume)};
+}
+
+// Every hook or no voice: a script that marks texts without the hooks that take
+// them would have Microsoft read what one of ours was picked for.
+inline void Install() {
+  const bool isInstalled = edge::InstallHooks(HookSites(), "read aloud voices");
+  if (!isInstalled) {
+    availability::StandDown(edge155::signatures::Feature::kGoogleVoices);
+    availability::StandDown(edge155::signatures::Feature::kClaudeVoices);
+    availability::StandDown(edge155::signatures::Feature::kChatgptVoices);
+    availability::StandDown(edge155::signatures::Feature::kVoiceProviders);
+    return;
+  }
+  service_pages::InstallProfileEnd();
+  InstallProviderBoxes();
+}
+
+// The hooks stay on with both switches off, to refuse a text a reader marked just
+// before. Not split hooks: config_apply.h switches them back on after it
+// disables the split's.
+inline void EnableHooks() {
+  edge::EnableHooks(HookSites());
+  service_pages::EnableProfileEnd();
+  EnableProviderBoxes();
+}
+
+}  // namespace edgeplus::voices

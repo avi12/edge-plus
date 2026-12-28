@@ -5,6 +5,8 @@ pub mod chatgpt;
 pub mod claude;
 pub mod google;
 pub mod online_voices;
+#[cfg(test)]
+mod reader_voice_list;
 pub mod service_page;
 pub mod speech;
 pub mod stop;

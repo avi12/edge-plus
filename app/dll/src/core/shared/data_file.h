@@ -25,6 +25,26 @@ inline constexpr char kTemporarySuffix[] = ".tmp";
   return std::string(localAppData, length) + relativePath;
 }
 
+// As above, in UTF-16, for a folder with letters the ANSI code page lacks.
+[[nodiscard]] inline std::wstring LocalAppDataWidePath(
+    const wchar_t* relativePath) {
+  wchar_t localAppData[MAX_PATH] = {};
+  const DWORD length =
+      GetEnvironmentVariableW(L"LOCALAPPDATA", localAppData, MAX_PATH);
+  const bool isBadLength = length == 0 || length >= MAX_PATH;
+  if (isBadLength) {
+    return std::wstring();
+  }
+  return std::wstring(localAppData, length) + relativePath;
+}
+
+// Deletes the file; nothing happens when there is none.
+inline void Remove(const std::wstring& path) {
+  if (!path.empty()) {
+    DeleteFileW(path.c_str());
+  }
+}
+
 // Up to `maxBytes` of the file; empty when it is missing or cannot be read.
 [[nodiscard]] inline std::string ReadWhole(const char* relativePath,
                                            DWORD maxBytes) {

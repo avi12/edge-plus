@@ -28,7 +28,7 @@ std = 20
 defines = UNICODE, _UNICODE, WIN32_LEAN_AND_MEAN, NOMINMAX
 runtime_library = MultiThreaded
 cflags = /EHsc /GS- /W4 /WX /permissive-
-libs = version.lib, comctl32.lib, split_native.lib, winhttp.lib, icu.lib, ole32.lib, ntdll.lib, userenv.lib, ws2_32.lib, dbghelp.lib, synchronization.lib
+libs = version.lib, comctl32.lib, split_native.lib, winhttp.lib, icu.lib, ole32.lib, ntdll.lib, userenv.lib, ws2_32.lib, dbghelp.lib, synchronization.lib, dwmapi.lib
 libdirs = crates/target/release
 project_references = minhook
 

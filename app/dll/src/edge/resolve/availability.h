@@ -19,6 +19,12 @@ inline constinit uint16_t g_features =
   return (g_features & signatures::BitOf(feature)) != 0;
 }
 
+// Switches the feature off for the rest of the process: something it needs is
+// not there after all.
+inline void StandDown(signatures::Feature feature) {
+  g_features = static_cast<uint16_t>(g_features & ~signatures::BitOf(feature));
+}
+
 // The panel's choice, with every feature this build cannot run switched off.
 inline void Mask(config::Wire* wire) {
   struct Switch {

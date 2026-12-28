@@ -1,0 +1,174 @@
+//! The reader's list of our voices (`reader_prelude.h`): one entry for each voice, whatever the
+//! languages of the page and the browser.
+
+use std::io::Write;
+use std::process::{Command, Stdio};
+
+use serde::{Deserialize, Serialize};
+
+use crate::voice_choice::VoiceChoice;
+
+const PRELUDE: &str = include_str!("../../../src/voices/edge/reader/reader_prelude.h");
+const NOVA: &str = "Nova (Calm) - en-US\u{2063}";
+const POLARIS: &str = "Polaris - en-GB\u{2063}";
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct Scenario<'a> {
+    source: &'a str,
+    page_language: &'a str,
+    languages: &'a [&'a str],
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Shown {
+    listed: Vec<Entry>,
+    picked: Vec<Picked>,
+    renamed: Vec<Option<String>>,
+    renamed_in_private: Vec<Option<String>>,
+    text_locale: Option<String>,
+}
+
+/// What a pick of one listed voice is kept as, and the voice that gives back.
+#[derive(Debug, Deserialize)]
+struct Picked {
+    pick: VoiceChoice,
+    back: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+struct Entry {
+    name: String,
+    lang: String,
+}
+
+/// The text of the list script: what is between the first `R"js(` after its comment and `)js"`.
+fn voice_list_source() -> &'static str {
+    let from = PRELUDE
+        .find("const listOurVoices")
+        .expect("the list script");
+    let rest = &PRELUDE[from..];
+    &rest[..rest.find(")js\"").expect("the end of the raw string")]
+}
+
+fn run(page_language: &str, languages: &[&str]) -> Shown {
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/src/reader_voice_list.mjs");
+    let mut process = Command::new("node")
+        .arg(script)
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .spawn()
+        .expect("Node is needed");
+    let scenario = Scenario {
+        source: voice_list_source(),
+        page_language,
+        languages,
+    };
+    process
+        .stdin
+        .take()
+        .unwrap()
+        .write_all(serde_json::to_string(&scenario).unwrap().as_bytes())
+        .unwrap();
+    let output = process.wait_with_output().unwrap();
+    serde_json::from_slice(&output.stdout).expect("the list tells what it shows")
+}
+
+fn ours(listed: &Shown) -> Vec<(&str, &str)> {
+    listed
+        .listed
+        .iter()
+        .filter(|entry| entry.name.ends_with('\u{2063}'))
+        .map(|entry| (entry.name.as_str(), entry.lang.as_str()))
+        .collect()
+}
+
+#[test]
+fn a_voice_is_listed_once_with_the_same_name_on_every_page() {
+    for page in ["he", "fr", "en", "ja"] {
+        let listed = run(page, &["he-IL", "en-US", "fr-FR"]);
+        let names: Vec<&str> = ours(&listed).iter().map(|(name, _)| *name).collect();
+        assert_eq!(names, [POLARIS, NOVA], "{page}");
+    }
+}
+
+#[test]
+fn a_multilingual_voice_follows_the_page_so_edge_restores_a_pick() {
+    let langs = |page| {
+        let listed = run(page, &["he-IL", "en-US", "fr-FR"]);
+        ours(&listed)
+            .iter()
+            .map(|(_, lang)| lang.to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(langs("he"), ["en-GB", "he-IL"]);
+    assert_eq!(langs("fr"), ["en-GB", "fr-FR"]);
+    assert_eq!(langs("en"), ["en-GB", "en-US"]);
+    assert_eq!(langs("ja"), ["en-GB", "en-US"]);
+}
+
+#[test]
+fn a_name_says_nothing_the_box_already_says() {
+    let listed = run("he", &["he-IL"]);
+    let names: Vec<&str> = ours(&listed).iter().map(|(name, _)| *name).collect();
+    assert_eq!(names, [POLARIS, NOVA]);
+    let is_repeating = |name: &&str| name.contains("Google") || name.contains("Multilingual");
+    assert!(!names.iter().any(is_repeating));
+}
+
+#[test]
+fn an_english_that_every_voice_of_a_service_has_is_in_no_name() {
+    let listed = run("en", &["en-US"]);
+    let names: Vec<&str> = listed
+        .listed
+        .iter()
+        .map(|entry| entry.name.as_str())
+        .filter(|name| name.ends_with('\u{2062}'))
+        .collect();
+    assert_eq!(names, ["Airy\u{2062}", "Mellow\u{2062}"]);
+}
+
+#[test]
+fn the_fallback_follows_the_text_language() {
+    assert_eq!(run("he", &["en-US"]).text_locale.as_deref(), Some("he-IL"));
+    assert_eq!(run("fr", &["en-US"]).text_locale.as_deref(), Some("fr-FR"));
+    assert_eq!(run("en", &["en-US"]).text_locale.as_deref(), Some("en-US"));
+}
+
+#[test]
+fn a_saved_pick_finds_its_voice_under_the_new_name() {
+    let airy = "Airy\u{2062}";
+    let expected = |names: [Option<&str>; 5]| names.map(|name| name.map(str::to_owned));
+    let english = run("en", &["en-US"]);
+    assert_eq!(
+        english.renamed,
+        expected([Some(NOVA), Some(POLARIS), Some(airy), None, None])
+    );
+    // A voice of one English only reads no Hebrew page.
+    let hebrew = run("he", &["en-US"]).renamed;
+    assert_eq!(hebrew, expected([Some(NOVA), None, Some(airy), None, None]));
+    // An InPrivate window's text goes to an account only after a pick made there.
+    assert_eq!(
+        english.renamed_in_private,
+        expected([Some(NOVA), Some(POLARIS), None, None, None])
+    );
+}
+
+#[test]
+fn a_pick_is_kept_by_id_and_given_back_where_the_voice_reads_the_page() {
+    let back_of = |page: &str, pick: VoiceChoice| {
+        let listed = run(page, &["he-IL", "en-US"]);
+        let mut picked = listed.picked.into_iter();
+        picked.find(|one| one.pick == pick).and_then(|one| one.back)
+    };
+    let nova = VoiceChoice::Added("google-nova".to_owned());
+    let polaris = VoiceChoice::Added("google-E22".to_owned());
+    let hila = VoiceChoice::Edges("Microsoft Hila - he-IL".to_owned());
+    assert_eq!(back_of("he", nova.clone()).as_deref(), Some(NOVA));
+    assert_eq!(back_of("en", nova).as_deref(), Some(NOVA));
+    assert_eq!(back_of("he", polaris.clone()), None);
+    assert_eq!(back_of("en", polaris).as_deref(), Some(POLARIS));
+    assert!(back_of("he", hila.clone()).is_some());
+    assert_eq!(back_of("en", hila), None);
+}

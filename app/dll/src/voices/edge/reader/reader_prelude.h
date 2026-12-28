@@ -1,0 +1,457 @@
+// reader_prelude.h — the page script that adds Google's and Claude's voices to
+// Read Aloud's list, in the pieces ReaderPrelude (reader_script.h) joins. Pure: text only.
+//
+// It runs in front of Edge's Read Aloud script, in the reader's own world: the
+// SpeechSynthesis.prototype changed here is not the page's, so a site never
+// sees these voices. What it relies on in Edge's script (159.0.4402.78):
+// - A voice is known by its `voiceURI`, compared with `===` or by letters, and
+//   the objects of the list are kept and compared, so a voice is one object for
+//   good.
+// - The default is the page's language's first online voice with exactly the
+//   browser's locale, else Aria or Xiaoxiao, else its first online voice, and
+//   with none online the same among all voices, else the first of the list. Each
+//   rule looks at `lang` and `localService` alone or at Microsoft's own names,
+//   so a voice that comes after one of Microsoft's with the same `lang` can't
+//   win: a text only goes to Google or Anthropic after a pick.
+// - The pick is saved for the page's language, and looked up in the list once
+//   that language is known. A voice missing then loses its place to
+//   Microsoft's, so the list must know the language by that moment.
+#pragma once
+#include <string_view>
+
+namespace edgeplus::voices::reader_prelude {
+
+// The only name the scripts leave in the reader's world. Looked up as an own
+// property: an element of the page with this id is not ours.
+inline constexpr std::string_view kStateName = "edgePlusGoogleVoices";
+
+// `reader` is kStateName and `offered` the table of the voices whose service is
+// switched on (each with `service`, `name`, `description`: the service's own or
+// empty, `id`, `isFemale`: undefined when nobody knows, `english`: its locale for
+// English, `readsAnyLanguage`, and `tag`, which ends its name in the list).
+inline constexpr std::string_view kOpening = R"js((() => {
+"use strict";
+const attempt = (action) => {
+  try {
+    return action();
+  } catch {
+    return undefined;
+  }
+};
+const languageOf = (tag) => attempt(() => new Intl.Locale(tag).language);
+)js";
+
+// The language of the page as Edge's reader finds it, always before it asks for
+// its voices. On a web page the browser answers with a message, in a PDF the
+// viewer sends an event, and the reading view has the text looked at. A reader
+// that was open before us has asked already, so for it we have the text of the
+// page looked at again (an open PDF has none here: its language is known the
+// next time it is read).
+inline constexpr std::string_view kPageLanguage = R"js(
+const watchPageLanguage = (onVoicePicked) => {
+  const longestText = 65535;
+  const isKnown = (language) => Boolean(language) && language !== "und";
+  let runtime;
+  let subscription;
+  let found;
+  const onMessage = ([type, language]) => {
+    if (type === "ReadAloud_DetectedLanguage") {
+      found = language;
+    }
+  };
+  const onPdfData = ({ detail }) => {
+    if (detail?.eventName === "pdf-language-data") {
+      const { language, documentLanguage } = detail.eventData ?? {};
+      found = isKnown(language) ? language : documentLanguage;
+    }
+  };
+  let raise;
+  const leaveRuntime = () => {
+    subscription?.release();
+    delete runtime?.detectTextLanguage;
+    if (runtime && raise) {
+      runtime.raiseMessageFromHost = raise;
+    }
+  };
+  const followRuntime = () => {
+    const current = globalThis.learningToolsRuntime;
+    if (current === runtime) {
+      return;
+    }
+    leaveRuntime();
+    runtime = current;
+    subscription = runtime.onMessageFromHost().subscribe(onMessage);
+    // Edge's reader hears a pick of the user before anything else here would: it is taken first,
+    // so that the saved pick Edge's script then reads is already the new one.
+    raise = runtime.raiseMessageFromHost;
+    runtime.raiseMessageFromHost = function (message) {
+      attempt(() => {
+        const [type, voiceURI] = message;
+        if (type === "ReadOutLoud_ChangeVoice") {
+          onVoicePicked(voiceURI);
+        }
+      });
+      return raise.call(this, message);
+    };
+    const { detectTextLanguage } = runtime;
+    runtime.detectTextLanguage = function (text) {
+      found = detectTextLanguage.call(this, text);
+      return found;
+    };
+  };
+  addEventListener("pdf-read-aloud-data-event", onPdfData, true);
+  if (Object.hasOwn(globalThis, "learningToolsRuntime")) {
+    attempt(followRuntime);
+    attempt(() => runtime.detectTextLanguage(document.body.innerText.slice(0, longestText)));
+  }
+  return {
+    current() {
+      attempt(followRuntime);
+      return isKnown(found) ? found : document.documentElement.lang;
+    },
+    stop() {
+      removeEventListener("pdf-read-aloud-data-event", onPdfData, true);
+      attempt(leaveRuntime);
+    },
+  };
+};
+)js";
+
+// Our voices in Edge's list, each once: directly after Microsoft's last online
+// voice of its `lang`: the English of a voice that reads English only, the page's
+// language for one known to speak others (Edge restores a saved pick only for a
+// voice of the page's language). Where Microsoft has no such voice (or none at
+// all: offline, forbidden, turned off) there is none of ours.
+inline constexpr std::string_view kVoiceList = R"js(
+const listOurVoices = (pageLanguage) => {
+  let current = [];
+  // Whether the reader's window is an InPrivate one: the voices of an account then say so
+  // in their names, which is how a pick made there differs from one carried over from the
+  // regular profile (whose names lack it, and so are not found in this list).
+  let isPrivate = false;
+  const made = new Map();
+  const entries = new WeakMap();
+  const likeliest = (tag) => {
+    const { language, region } = new Intl.Locale(tag).maximize();
+    return `${language}-${region}`;
+  };
+  const localeFor = (tag, locales) => {
+    const language = languageOf(tag);
+    const isSameLanguage = (locale) => languageOf(locale) === language;
+    const wanted = [new Intl.Locale(tag).toString(), ...navigator.languages, likeliest(tag), likeliest(language)];
+    return wanted.filter(isSameLanguage).find((locale) => locales.includes(locale)) ??
+        locales.find(isSameLanguage);
+  };
+  // The locale of the online voices that a voice known to speak other languages follows: the
+  // page's language. Edge puts a saved pick back only when its `lang` is the page's, so a pick of
+  // ours that kept its English `lang` would be lost on the next Hebrew or French page (run).
+  const pageLocale = (locales) => {
+    const tag = pageLanguage();
+    return languageOf(tag) && languageOf(tag) !== "en" ? localeFor(tag, locales) : undefined;
+  };
+  // Whether the voices of `service` are of more than one English: only then does a name say
+  // which, or every line of the list would end alike.
+  const isOfSeveralEnglishes = (service) =>
+    new Set(current.filter((entry) => entry.service === service).map(({ english }) => english)).size > 1;
+  // One entry for each voice, under its own English on every page; what it reads is the text's
+  // language (reader_speech.h). The box says whose voices it lists, so a name ends with its
+  // service's invisible tag instead (picker.js). Edge shows a voice by either of `name` and
+  // `voiceURI`, so they are one text, as Blink's are.
+  const voiceFor = (entry, english, followed) => {
+    const isPrivatePick = isPrivate && accountServices.includes(entry.service);
+    const notes = [entry.description, isPrivatePick && privateAccountNote].filter(Boolean);
+    const description = notes.length > 0 ? ` (${notes.join(" \u00b7 ")})` : "";
+    const englishName = isOfSeveralEnglishes(entry.service) ? ` - ${english.name.split(" - ").at(-1)}` : "";
+    const name = `${entry.name}${description}${englishName}${entry.tag}`;
+    const key = `${name}\n${followed.lang}`;
+    if (!made.has(key)) {
+      const voice = Object.freeze({ voiceURI: name, name, lang: followed.lang, localService: false, default: false });
+      made.set(key, voice);
+      entries.set(voice, { ...entry, isPrivatePick });
+    }
+    return made.get(key);
+  };
+  const voiceNamed = (voiceURI) => [...made.values()].find((voice) => voice.voiceURI === voiceURI);
+  return {
+    voiceNamed,
+    entryOf: (voice) => entries.get(voice),
+    // A pick as Edge+ keeps it (voice_choice.rs): ours by the id a marked text carries, which
+    // stays when its name changes, Edge's by its name.
+    pickNamed(voiceURI) {
+      const ours = voiceNamed(voiceURI);
+      return ours ? { added: entries.get(ours).id } : { edges: voiceURI };
+    },
+    // The voice of `voices` that `pick` names, when it can read a page in `language`. An InPrivate
+    // window's text goes to an account only after a pick of its own, never by a kept one.
+    voicePicked(pick, voices, language) {
+      const found = voices.find((voice) => {
+        const entry = entries.get(voice);
+        return entry ? entry.id === pick.added && !entry.isPrivatePick : voice.voiceURI === pick.edges;
+      });
+      return found && languageOf(found.lang) === language ? found : undefined;
+    },
+    // The added voice that a saved pick of Edge's named before its words changed: Edge keeps a
+    // pick by the whole name, which starts with the voice's own, and in earlier builds with the
+    // service's before it. An InPrivate window gets no account voice this way either.
+    voiceRenamed(voiceURI, voices, language) {
+      if (!voiceURI || voices.some((voice) => voice.voiceURI === voiceURI)) {
+        return undefined;
+      }
+      const [first, second] = voiceURI.split(/[ \u2062\u2063\u2064]/);
+      return voices.find((voice) => {
+        const entry = entries.get(voice);
+        if (!entry || entry.isPrivatePick || languageOf(voice.lang) !== language) {
+          return false;
+        }
+        const isOwnNameFirst = first === entry.name && voiceURI.endsWith(entry.tag);
+        const isAfterService = first === entry.service && second === entry.name;
+        return isOwnNameFirst || isAfterService;
+      });
+    },
+    // The locale of the online voices that reads what the page says, English when it has none.
+    textLocale(voices) {
+      const locales = voices.filter((voice) => !voice.localService).map(({ lang }) => lang);
+      return localeFor(pageLanguage() || "en", locales);
+    },
+    isOffered: ({ id }) => current.some((entry) => entry.id === id),
+    // Whether the list is another one now.
+    offer(newVoices, isPrivateNow) {
+      const isChanged = JSON.stringify(newVoices) !== JSON.stringify(current) || isPrivateNow !== isPrivate;
+      current = newVoices;
+      isPrivate = isPrivateNow;
+      return isChanged;
+    },
+    addTo(voices) {
+      const onlineVoices = voices.filter((voice) => !voice.localService);
+      const lastOnline = new Map(onlineVoices.map((voice) => [voice.lang, voice]));
+      const followed = pageLocale([...lastOnline.keys()]);
+      const afterVoice = new Map();
+      for (const entry of current) {
+        const english = lastOnline.get(entry.english);
+        const online = (entry.readsAnyLanguage && lastOnline.get(followed)) || english;
+        if (english && online) {
+          afterVoice.set(online, [...(afterVoice.get(online) ?? []), voiceFor(entry, english, online)]);
+        }
+      }
+      return voices.flatMap((voice) => [voice, ...(afterVoice.get(voice) ?? [])]);
+    },
+  };
+};
+)js";
+
+// The reader's speech with our voices in it. Blink takes only its own voices, so
+// an utterance remembers which of ours it was given. What is spoken for it is a
+// copy (reader_speech.h), whose `lang` tells the DLL the voice.
+//
+// The reader is paused before our voices leave its list: Edge's script would
+// go on with one of Microsoft's, starting the block twice (reader_speech.h).
+// Nothing of ours stays in a page that goes to the back/forward cache, where
+// the DLL can't reach it. Edge's script is run again, ours in front of it, when
+// such a page is read once more.
+inline constexpr std::string_view kInstall = R"js(
+const install = () => {
+  let currentMark = mark;
+  // The voice the user last picked, in this reader or, as Edge+ keeps it, anywhere before.
+  let pick = null;
+  let isPickedPrivately = false;
+  let isPrivate = false;
+  const page = watchPageLanguage((voiceURI) => {
+    pick = pickNamed(voiceURI);
+    isPickedPrivately = isPrivate;
+    tellPick();
+  });
+  const { addTo, entryOf, isOffered, offer, pickNamed, textLocale, voiceNamed, voicePicked, voiceRenamed } =
+      listOurVoices(page.current);
+  const synthesis = SpeechSynthesis.prototype;
+  const { getVoices, speak, preload } = synthesis;
+  const reading = makeReading({
+    entryOf,
+    isOffered,
+    textLocale,
+    nativeVoices: () => getVoices.call(speechSynthesis),
+    nativeSpeak: (utterance) => speak.call(speechSynthesis, utterance),
+    nativePreload: (utterance) => preload?.call(speechSynthesis, 0, [utterance]),
+  });
+  const { picks } = reading;
+  const undo = [];
+  const replace = (owner, name, replacementOf) => {
+    const native = Object.getOwnPropertyDescriptor(owner, name);
+    if (native) {
+      Object.defineProperty(owner, name, { ...native, ...replacementOf(native) });
+      undo.push(() => Object.defineProperty(owner, name, native));
+    }
+  };
+  const refresh = () => attempt(() => speechSynthesis.onvoiceschanged?.(new Event("voiceschanged")));
+  // Tells the DLL the pick: a preload of a text marked for that, which is never fetched or spoken.
+  const tellPick = () => attempt(() => {
+    if (currentMark) {
+      const note = new SpeechSynthesisUtterance(JSON.stringify(pick));
+      note.lang = `${currentMark}${pickTag}`;
+      preload?.call(speechSynthesis, 0, [note]);
+    }
+  });
+  // Puts the pick where Edge's script looks up the voice it saved for the page's language, so
+  // that it selects it itself, on every page whose language the voice can read. Without such a
+  // pick, a saved voice of ours that is named otherwise by now is found again.
+  const putPick = (settings) => {
+    const language = languageOf(page.current());
+    if (!language) {
+      return;
+    }
+    const voices = addTo(getVoices.call(speechSynthesis));
+    const saved = settings.find((setting) => languageOf(setting.language) === language);
+    const voice = (pick && voicePicked(pick, voices, language)) || voiceRenamed(saved?.voiceURI, voices, language);
+    if (!voice) {
+      return;
+    }
+    if (saved) {
+      saved.voiceURI = voice.voiceURI;
+    } else {
+      settings.push({ language, voiceURI: voice.voiceURI, rate: 1, version: 1 });
+    }
+  };
+  // Edge's saved picks, as its script parses them: looked at, they have the kept pick in them.
+  const keepPickIn = (preferences) => {
+    let settings = preferences?.languageSettings;
+    if (!Array.isArray(settings)) {
+      return;
+    }
+    Object.defineProperty(preferences, "languageSettings", {
+      configurable: true,
+      enumerable: true,
+      get() {
+        attempt(() => putPick(settings));
+        return settings;
+      },
+      set(next) {
+        settings = next;
+      },
+    });
+  };
+  const sleep = () => {
+    currentMark = "";
+    reading.setMark("");
+  };
+  const uninstall = () => {
+    sleep();
+    pick = null;
+    page.stop();
+    removeEventListener("pagehide", onPageHide);
+    undo.forEach((restore) => restore());
+    delete globalThis[reader];
+  };
+  const onPageHide = ({ persisted }) => {
+    if (persisted) {
+      uninstall();
+    }
+  };
+  const remove = () => {
+    reading.pauseIfReading(() => true);
+    uninstall();
+    refresh();
+  };
+  // The list is only sent again when it is new: an open reader then shows our
+  // voices at once.
+  const update = (newMark, newVoices, isPrivateNow, newKeptPick) => {
+    currentMark = newMark;
+    reading.setMark(newMark);
+    isPrivate = isPrivateNow;
+    // An InPrivate window's own pick is kept nowhere else, so it stays.
+    if (!isPickedPrivately) {
+      pick = newKeptPick;
+    }
+    const isStaying = (entry) => newVoices.some(({ id }) => id === entry.id);
+    reading.pauseIfReading((entry) => !isStaying(entry));
+    if (offer(newVoices, isPrivateNow)) {
+      // A service that refused a text of a window not yet known to be InPrivate may be asked again.
+      reading.forgetRests();
+      refresh();
+    }
+  };
+  const patch = () => {
+    replace(JSON, "parse", (native) => ({
+      value(...parsed) {
+        const value = native.value.apply(this, parsed);
+        attempt(() => keepPickIn(value));
+        return value;
+      },
+    }));
+    replace(synthesis, "getVoices", (native) => ({
+      value() {
+        const voices = native.value.call(this);
+        return attempt(() => addTo(voices)) ?? voices;
+      },
+    }));
+    replace(synthesis, "speak", (native) => ({
+      value(spoken) {
+        if (picks.has(spoken)) {
+          reading.read(spoken);
+        } else {
+          native.value.call(this, spoken);
+        }
+      },
+    }));
+    replace(synthesis, "cancel", (native) => ({
+      value() {
+        reading.stop();
+        native.value.call(this);
+      },
+    }));
+    replace(synthesis, "preload", (native) => ({
+      value(index, utterances) {
+        const copies = utterances.map((each) => picks.has(each) ? reading.copyOf(each)?.copy : each);
+        native.value.call(this, index, copies.filter(Boolean));
+      },
+    }));
+    replace(SpeechSynthesisUtterance.prototype, "voice", (native) => ({
+      get() {
+        return picks.get(this) ?? native.get.call(this);
+      },
+      set(voice) {
+        // Edge may still hold a voice that an earlier copy of this script made: it is the one of
+        // that name now, and Blink takes only its own.
+        const isEarlier = voice && !entryOf(voice) && !(voice instanceof SpeechSynthesisVoice);
+        const wanted = isEarlier ? (voiceNamed(voice.voiceURI) ?? null) : voice;
+        if (entryOf(wanted)) {
+          picks.set(this, wanted);
+        } else {
+          native.set.call(this, wanted);
+          picks.delete(this);
+        }
+      },
+    }));
+  };
+  const state = { remove, sleep, update, version };
+  try {
+    patch();
+    addEventListener("pagehide", onPageHide);
+    Object.defineProperty(globalThis, reader, { value: state, configurable: true });
+  } catch (error) {
+    remove();
+    throw error;
+  }
+};
+)js";
+
+// `mark` is what a marked `lang` starts with. A state here that another copy of
+// this script left (`version`) runs that copy's code, so it is replaced. It goes
+// without the reader hearing of it: the reader would save one of Microsoft's
+// voices over the pick.
+inline constexpr std::string_view kStart = R"js(
+attempt(() => {
+  const stateLeft = Object.hasOwn(globalThis, reader) ? globalThis[reader] : undefined;
+  if (stateLeft && stateLeft.version !== version) {
+    const { onvoiceschanged } = speechSynthesis;
+    speechSynthesis.onvoiceschanged = null;
+    attempt(stateLeft.remove);
+    speechSynthesis.onvoiceschanged = onvoiceschanged;
+  }
+  if (!Object.hasOwn(globalThis, reader)) {
+    install();
+  }
+  globalThis[reader].update(mark, offered, isPrivateWindow, keptPick);
+});
+})();
+)js";
+
+}  // namespace edgeplus::voices::reader_prelude
