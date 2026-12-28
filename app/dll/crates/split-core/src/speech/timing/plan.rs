@@ -6,9 +6,11 @@
 mod rough;
 mod untimed;
 
+use std::ops::Range;
+
 use super::aligner::{FoundWord, SoundEnd, WordToFind, find_words};
 use super::sound::Sound;
-use super::spectrum::{Frame, FrameReader, features, heard_frames};
+use super::spectrum::{Features, Frame, FrameReader, features, heard_frames};
 use super::text_words::Break;
 use super::timed_word::{
     KnownTime, SYLLABLE_SECONDS, TimedWord, frame_at, seconds_of, spoken_seconds,
@@ -294,21 +296,12 @@ impl Plan {
 
     fn find(
         &self,
-        range: std::ops::Range<usize>,
+        range: Range<usize>,
         first_frame: usize,
         end_frame: usize,
     ) -> Option<Vec<FoundWord>> {
         let words = self.words.get(range.clone())?;
         let frame_count = end_frame.checked_sub(first_frame)?;
-        let known_count = end_frame
-            .min(self.frame_end())
-            .checked_sub(self.dropped_count)?;
-        let frames = self.frames.get(..known_count)?;
-        let skipped_count = first_frame.checked_sub(self.dropped_count)?;
-        let known = features(frames);
-        let known = known.get(skipped_count..)?;
-        let is_heard = heard_frames(frames);
-        let is_heard = is_heard.get(skipped_count..)?;
 
         let is_anchored = self.settled_count > 0;
         let mut to_find: Vec<WordToFind<'_>> = words
@@ -351,12 +344,33 @@ impl Plan {
             to_find.latest = latest.min(to_find.latest);
         }
 
-        let mut found = find_words(&to_find, known, frame_count, SoundEnd::BehindWords)
-            .or_else(|| find_words(&unlimited, known, frame_count, SoundEnd::BehindWords))?;
+        self.find_among(first_frame..end_frame, |known| {
+            find_words(&to_find, known, frame_count, SoundEnd::BehindWords)
+                .or_else(|| find_words(&unlimited, known, frame_count, SoundEnd::BehindWords))
+        })
+    }
+
+    /// Has `find` look at those of `frames` that have arrived, counted from the start of the
+    /// speech; the places it gives are counted from the first of them. The voice is known by all
+    /// the frames that are kept from before, not only by these.
+    fn find_among(
+        &self,
+        frames: Range<usize>,
+        find: impl FnOnce(&[Features]) -> Option<Vec<FoundWord>>,
+    ) -> Option<Vec<FoundWord>> {
+        let known_end = frames.end.min(self.frame_end());
+        let known_count = known_end.checked_sub(self.dropped_count)?;
+        let skipped_count = frames.start.checked_sub(self.dropped_count)?;
+        let kept = self.frames.get(..known_count)?;
+        let known = features(kept);
+        let is_heard = heard_frames(kept);
+        let is_heard = is_heard.get(skipped_count..)?;
+
+        let mut found = find(known.get(skipped_count..)?)?;
         for word in &mut found {
             word.start = after_silence(*word, is_heard);
-            word.start += first_frame;
-            word.end += first_frame;
+            word.start += frames.start;
+            word.end += frames.start;
         }
         Some(found)
     }

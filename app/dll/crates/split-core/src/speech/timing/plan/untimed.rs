@@ -8,10 +8,9 @@
 use std::ops::Range;
 
 use super::super::aligner::{FoundWord, SoundEnd, WordToFind, find_words, usual_seconds};
-use super::super::spectrum::{features, heard_frames};
 use super::super::text_words::Break;
 use super::super::timed_word::{KnownTime, TimedWord, frame_at, seconds_of};
-use super::{LEAST_SOUND_FRAMES, Plan, TextEnd, after_silence};
+use super::{LEAST_SOUND_FRAMES, Plan, TextEnd};
 
 /// The most sound looked at together: 20 seconds.
 const MOST_FRAMES: usize = 2_000;
@@ -109,23 +108,10 @@ impl Plan {
     }
 
     fn find_untimed(&self, range: Range<usize>, window: &Window) -> Option<Vec<FoundWord>> {
-        let first_frame = window.frames.start;
-        let skipped_count = first_frame.checked_sub(self.dropped_count)?;
-        let known_count = window.frames.end.checked_sub(self.dropped_count)?;
-        let frames = self.frames.get(..known_count)?;
-        let known = features(frames);
-        let known = known.get(skipped_count..)?;
-        let is_heard = heard_frames(frames);
-        let is_heard = is_heard.get(skipped_count..)?;
-
         let to_find = self.untimed_to_find(range, &window.frames)?;
-        let mut found = find_words(&to_find, known, window.frames.len(), window.end)?;
-        for word in &mut found {
-            word.start = after_silence(*word, is_heard);
-            word.start += first_frame;
-            word.end += first_frame;
-        }
-        Some(found)
+        self.find_among(window.frames.clone(), |known| {
+            find_words(&to_find, known, window.frames.len(), window.end)
+        })
     }
 
     fn untimed_to_find(
