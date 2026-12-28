@@ -4,53 +4,28 @@
 
 use crate::dll::theme_hold;
 use crate::dll::wire_field::{self, FIELD_BYTES};
-use crate::platform::settings::{Features, Settings};
+use crate::platform::settings::{Feature, Features, Settings};
 use crate::platform::shared;
 
 /// A theme id is an extension id, or empty for the default theme.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct DllConfig {
-    pub is_split_active: bool,
-    pub is_theming_active: bool,
-    pub is_protocol_handlers_active: bool,
+    /// As they apply on the current Edge build (a paused feature off).
+    pub features: Features,
     pub light_id: String,
     pub dark_id: String,
     /// The theme being installed without being worn (`dll::theme_hold`).
     pub hold_id: String,
-    pub is_enhanced_find_active: bool,
-    pub is_web_ui_follows_theme_active: bool,
-    pub is_live_preview_active: bool,
-    pub is_cyberpunk_skin_active: bool,
-    pub is_reading_theme_active: bool,
-    pub is_remix_theme_active: bool,
-    pub is_remote_debugging_active: bool,
-    pub is_google_voices_active: bool,
-    pub is_claude_voices_active: bool,
-    pub is_chatgpt_voices_active: bool,
 }
 
 impl DllConfig {
-    /// `features` as they apply on the current Edge build (a paused feature
-    /// off).
     #[must_use]
     pub(crate) fn from_features(settings: &Settings, features: &Features) -> Self {
         Self {
-            is_split_active: features.is_native_split_enabled,
-            is_theming_active: features.is_theming_enabled,
-            is_protocol_handlers_active: features.is_protocol_handlers_enabled,
+            features: *features,
             light_id: settings.theming.light.clone(),
             dark_id: settings.theming.dark.clone(),
             hold_id: theme_hold::held(),
-            is_enhanced_find_active: features.is_enhanced_find_enabled,
-            is_web_ui_follows_theme_active: features.is_web_ui_follows_theme_enabled,
-            is_live_preview_active: features.is_live_preview_enabled,
-            is_cyberpunk_skin_active: features.is_cyberpunk_skin_enabled,
-            is_reading_theme_active: features.is_reading_theme_enabled,
-            is_remix_theme_active: features.is_remix_theme_enabled,
-            is_remote_debugging_active: features.is_remote_debugging_enabled,
-            is_google_voices_active: features.is_google_voices_enabled,
-            is_claude_voices_active: features.is_claude_voices_enabled,
-            is_chatgpt_voices_active: features.is_chatgpt_voices_enabled,
         }
     }
 }
@@ -92,16 +67,35 @@ const _: () = assert!(
     "the wire must match config.h"
 );
 
+/// Where a feature's switch goes; None for a feature that does not go through the
+/// DLL.
+const fn switch_offset(feature: Feature) -> Option<usize> {
+    match feature {
+        Feature::NativeSplit => Some(SPLIT_ACTIVE_OFFSET),
+        Feature::Theming => Some(THEMING_ACTIVE_OFFSET),
+        Feature::ProtocolHandlers => Some(PROTOCOL_HANDLERS_ACTIVE_OFFSET),
+        Feature::EnhancedFind => Some(ENHANCED_FIND_ACTIVE_OFFSET),
+        Feature::WebUiFollowsTheme => Some(WEB_UI_FOLLOWS_THEME_ACTIVE_OFFSET),
+        Feature::LivePreview => Some(LIVE_PREVIEW_ACTIVE_OFFSET),
+        Feature::CyberpunkSkin => Some(CYBERPUNK_SKIN_ACTIVE_OFFSET),
+        Feature::ReadingTheme => Some(READING_THEME_ACTIVE_OFFSET),
+        Feature::RemixTheme => Some(REMIX_THEME_ACTIVE_OFFSET),
+        Feature::RemoteDebugging => Some(REMOTE_DEBUGGING_ACTIVE_OFFSET),
+        Feature::GoogleVoices => Some(GOOGLE_VOICES_ACTIVE_OFFSET),
+        Feature::ClaudeVoices => Some(CLAUDE_VOICES_ACTIVE_OFFSET),
+        Feature::ChatgptVoices => Some(CHATGPT_VOICES_ACTIVE_OFFSET),
+        Feature::QuietDevMode => None,
+    }
+}
+
 #[must_use]
 pub(crate) fn encode(config: &DllConfig) -> [u8; SIZE] {
     let mut wire = [0_u8; SIZE];
-    write_flag(&mut wire, SPLIT_ACTIVE_OFFSET, config.is_split_active);
-    write_flag(&mut wire, THEMING_ACTIVE_OFFSET, config.is_theming_active);
-    write_flag(
-        &mut wire,
-        PROTOCOL_HANDLERS_ACTIVE_OFFSET,
-        config.is_protocol_handlers_active,
-    );
+    for feature in Feature::ALL {
+        if let Some(offset) = switch_offset(feature) {
+            wire_field::write(&mut wire, offset, u32::from(config.features.is_on(feature)));
+        }
+    }
     write_id(
         &mut wire,
         LIGHT_LENGTH_OFFSET,
@@ -114,67 +108,13 @@ pub(crate) fn encode(config: &DllConfig) -> [u8; SIZE] {
         DARK_ID_OFFSET,
         &config.dark_id,
     );
-    write_flag(
-        &mut wire,
-        ENHANCED_FIND_ACTIVE_OFFSET,
-        config.is_enhanced_find_active,
-    );
-    write_flag(
-        &mut wire,
-        WEB_UI_FOLLOWS_THEME_ACTIVE_OFFSET,
-        config.is_web_ui_follows_theme_active,
-    );
-    write_flag(
-        &mut wire,
-        LIVE_PREVIEW_ACTIVE_OFFSET,
-        config.is_live_preview_active,
-    );
-    write_flag(
-        &mut wire,
-        CYBERPUNK_SKIN_ACTIVE_OFFSET,
-        config.is_cyberpunk_skin_active,
-    );
-    write_flag(
-        &mut wire,
-        READING_THEME_ACTIVE_OFFSET,
-        config.is_reading_theme_active,
-    );
     write_id(
         &mut wire,
         HOLD_LENGTH_OFFSET,
         HOLD_ID_OFFSET,
         &config.hold_id,
     );
-    write_flag(
-        &mut wire,
-        REMIX_THEME_ACTIVE_OFFSET,
-        config.is_remix_theme_active,
-    );
-    write_flag(
-        &mut wire,
-        REMOTE_DEBUGGING_ACTIVE_OFFSET,
-        config.is_remote_debugging_active,
-    );
-    write_flag(
-        &mut wire,
-        GOOGLE_VOICES_ACTIVE_OFFSET,
-        config.is_google_voices_active,
-    );
-    write_flag(
-        &mut wire,
-        CLAUDE_VOICES_ACTIVE_OFFSET,
-        config.is_claude_voices_active,
-    );
-    write_flag(
-        &mut wire,
-        CHATGPT_VOICES_ACTIVE_OFFSET,
-        config.is_chatgpt_voices_active,
-    );
     wire
-}
-
-fn write_flag(wire: &mut [u8], offset: usize, is_on: bool) {
-    wire_field::write(wire, offset, u32::from(is_on));
 }
 
 /// An id longer than its field is cut to it, never spilling into the next.
@@ -198,35 +138,25 @@ mod tests {
     use crate::dll::config_wire::*;
     use crate::platform::settings::ColorMode;
 
-    fn from_settings(settings: &Settings) -> DllConfig {
-        DllConfig::from_features(settings, &settings.features)
-    }
-
     fn u32_at(wire: &[u8], offset: usize) -> u32 {
         let mut field = [0_u8; FIELD_BYTES];
         field.copy_from_slice(&wire[offset..offset + FIELD_BYTES]);
         u32::from_le_bytes(field)
     }
 
-    fn config(light_id: &str, is_on: bool) -> DllConfig {
+    fn config(light_id: &str, features: Features) -> DllConfig {
         DllConfig {
-            is_split_active: false,
-            is_theming_active: is_on,
-            is_protocol_handlers_active: is_on,
+            features,
             light_id: light_id.to_owned(),
             dark_id: String::new(),
             hold_id: String::new(),
-            is_enhanced_find_active: is_on,
-            is_web_ui_follows_theme_active: is_on,
-            is_live_preview_active: is_on,
-            is_cyberpunk_skin_active: is_on,
-            is_reading_theme_active: is_on,
-            is_remix_theme_active: is_on,
-            is_remote_debugging_active: is_on,
-            is_google_voices_active: is_on,
-            is_claude_voices_active: is_on,
-            is_chatgpt_voices_active: is_on,
         }
+    }
+
+    fn only(feature: Feature) -> Features {
+        let mut features = Features::none();
+        features.set(feature, true);
+        features
     }
 
     #[test]
@@ -238,94 +168,52 @@ mod tests {
         );
     }
 
+    /// Written out, not read from the code under test: the DLL reads each
+    /// switch at exactly this place.
+    const SWITCH_OFFSETS: [(Feature, usize); 13] = [
+        (Feature::NativeSplit, 0),
+        (Feature::Theming, 4),
+        (Feature::ProtocolHandlers, 8),
+        (Feature::EnhancedFind, 152),
+        (Feature::WebUiFollowsTheme, 156),
+        (Feature::LivePreview, 160),
+        (Feature::CyberpunkSkin, 164),
+        (Feature::ReadingTheme, 168),
+        (Feature::RemixTheme, 240),
+        (Feature::RemoteDebugging, 244),
+        (Feature::GoogleVoices, 248),
+        (Feature::ClaudeVoices, 252),
+        (Feature::ChatgptVoices, 256),
+    ];
+
     #[test]
-    fn every_field_lands_at_its_offset() {
-        let wire = encode(&config("abc", true));
-        assert_eq!(
-            164, CYBERPUNK_SKIN_ACTIVE_OFFSET,
-            "the Cyberpunk skin at 164"
-        );
-        assert_eq!(1, u32_at(&wire, 164), "the Cyberpunk skin on");
-        assert_eq!(
-            168, READING_THEME_ACTIVE_OFFSET,
-            "the reading theme switch at 168"
-        );
-        assert_eq!(1, u32_at(&wire, 168), "reading theme on");
-        let defaults = encode(&from_settings(&Settings::default()));
-        assert_eq!(0, u32_at(&defaults, 168), "reading mode is off by default");
-        assert_eq!(0, u32_at(&wire, 0), "split off at 0");
-        assert_eq!(1, u32_at(&wire, 4), "theming on at 4");
-        assert_eq!(1, u32_at(&wire, 8), "link handlers on at 8");
+    fn each_switch_writes_its_own_field_and_no_other() {
+        for (feature, offset) in SWITCH_OFFSETS {
+            let mut expected = [0_u8; SIZE];
+            expected[offset] = 1;
+            assert_eq!(expected, encode(&config("", only(feature))), "{feature:?}");
+        }
+    }
+
+    #[test]
+    fn the_quiet_dev_mode_switch_stays_off_the_wire() {
+        let wire = encode(&config("", only(Feature::QuietDevMode)));
+        assert_eq!([0_u8; SIZE], wire);
+    }
+
+    #[test]
+    fn each_id_lands_at_its_field() {
+        let mut ids = config("abc", Features::none());
+        ids.dark_id = "dark-id".to_owned();
+        ids.hold_id = "held-id".to_owned();
+        let wire = encode(&ids);
         assert_eq!(3, u32_at(&wire, 12), "the light id's length at 12");
-        assert_eq!(0, u32_at(&wire, 16), "no dark id at 16");
+        assert_eq!(7, u32_at(&wire, 16), "the dark id's length at 16");
         assert_eq!(b"abc", &wire[20..23], "the light id at 20");
-        assert_eq!(
-            0,
-            u32_at(&wire, RESERVED_OFFSET),
-            "the reserved field is zero"
-        );
-        assert_eq!(152, ENHANCED_FIND_ACTIVE_OFFSET, "find at 152");
-        assert_eq!(156, WEB_UI_FOLLOWS_THEME_ACTIVE_OFFSET, "WebUI at 156");
-        assert_eq!(160, LIVE_PREVIEW_ACTIVE_OFFSET, "live preview at 160");
-        assert_eq!(1, u32_at(&wire, 152), "find on");
-        assert_eq!(1, u32_at(&wire, 156), "WebUI on");
-        assert_eq!(1, u32_at(&wire, 160), "live preview on");
-    }
-
-    #[test]
-    fn the_held_theme_follows_the_reading_theme_switch() {
-        let mut held = config("abc", true);
-        held.hold_id = "held-id".to_owned();
-        let wire = encode(&held);
-        assert_eq!(172, HOLD_LENGTH_OFFSET, "the hold after the reading switch");
-        assert_eq!(7, u32_at(&wire, HOLD_LENGTH_OFFSET));
-        assert_eq!(b"held-id", &wire[HOLD_ID_OFFSET..HOLD_ID_OFFSET + 7]);
-        assert_eq!(0, u32_at(&encode(&config("abc", true)), HOLD_LENGTH_OFFSET));
-    }
-
-    #[test]
-    fn the_chatgpt_voices_switch_ends_the_wire() {
-        let wire = encode(&config("abc", true));
-        assert_eq!(256, CHATGPT_VOICES_ACTIVE_OFFSET);
-        assert_eq!(1, u32_at(&wire, CHATGPT_VOICES_ACTIVE_OFFSET));
-        let defaults = encode(&from_settings(&Settings::default()));
-        assert_eq!(0, u32_at(&defaults, CHATGPT_VOICES_ACTIVE_OFFSET), "off");
-    }
-
-    #[test]
-    fn the_claude_voices_switch_follows_the_google_voices_switch() {
-        let wire = encode(&config("abc", true));
-        assert_eq!(252, CLAUDE_VOICES_ACTIVE_OFFSET);
-        assert_eq!(1, u32_at(&wire, CLAUDE_VOICES_ACTIVE_OFFSET));
-        let defaults = encode(&from_settings(&Settings::default()));
-        assert_eq!(0, u32_at(&defaults, CLAUDE_VOICES_ACTIVE_OFFSET), "off");
-    }
-
-    #[test]
-    fn the_google_voices_switch_follows_the_debugging_switch() {
-        let wire = encode(&config("abc", true));
-        assert_eq!(248, GOOGLE_VOICES_ACTIVE_OFFSET);
-        assert_eq!(1, u32_at(&wire, GOOGLE_VOICES_ACTIVE_OFFSET));
-        let defaults = encode(&from_settings(&Settings::default()));
-        assert_eq!(0, u32_at(&defaults, GOOGLE_VOICES_ACTIVE_OFFSET), "off");
-    }
-
-    #[test]
-    fn the_debugging_switch_follows_the_remix_switch() {
-        let wire = encode(&config("abc", true));
-        assert_eq!(244, REMOTE_DEBUGGING_ACTIVE_OFFSET);
-        assert_eq!(1, u32_at(&wire, REMOTE_DEBUGGING_ACTIVE_OFFSET));
-        let defaults = encode(&from_settings(&Settings::default()));
-        assert_eq!(0, u32_at(&defaults, REMOTE_DEBUGGING_ACTIVE_OFFSET), "off");
-    }
-
-    #[test]
-    fn the_remix_switch_follows_the_hold() {
-        let wire = encode(&config("abc", true));
-        assert_eq!(240, REMIX_THEME_ACTIVE_OFFSET, "the remix switch at 240");
-        assert_eq!(1, u32_at(&wire, REMIX_THEME_ACTIVE_OFFSET));
-        let defaults = encode(&from_settings(&Settings::default()));
-        assert_eq!(0, u32_at(&defaults, REMIX_THEME_ACTIVE_OFFSET), "off");
+        assert_eq!(b"dark-id", &wire[84..91], "the dark id at 84");
+        assert_eq!(0, u32_at(&wire, 148), "the reserved field is zero");
+        assert_eq!(7, u32_at(&wire, 172), "the held id's length at 172");
+        assert_eq!(b"held-id", &wire[176..183], "the held id at 176");
     }
 
     const OVERLONG_ID_LETTERS: usize = 100;
@@ -333,7 +221,7 @@ mod tests {
 
     #[test]
     fn an_id_is_cut_to_its_field() {
-        let too_long = encode(&config(&"x".repeat(OVERLONG_ID_LETTERS), false));
+        let too_long = encode(&config(&"x".repeat(OVERLONG_ID_LETTERS), Features::none()));
         assert_eq!(
             shared::WIRE_ID_CAPACITY,
             u32_at(&too_long, LIGHT_ID_LENGTH_OFFSET)
@@ -348,9 +236,9 @@ mod tests {
     fn the_config_follows_the_settings() {
         let mut settings = Settings::default();
         settings.theming.assign(ColorMode::Dark, "dark-id");
-        let from_settings = from_settings(&settings);
-        assert!(
-            from_settings.is_split_active && !from_settings.is_theming_active,
+        let from_settings = DllConfig::from_features(&settings, &settings.features);
+        assert_eq!(
+            settings.features, from_settings.features,
             "the config follows the switches"
         );
         assert_eq!(
