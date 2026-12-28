@@ -1,0 +1,124 @@
+//! The voices each service offers, as the reader in Edge lists them. Whichever service: one route
+//! from what it says of its voices to the reader's table.
+
+pub mod service_voice_id;
+mod spoken_words;
+mod table_entry;
+
+use serde::de::DeserializeOwned;
+use serde::{Deserialize, Serialize};
+
+pub(crate) use spoken_words::{MOST_VOICES, SpokenGender, kept_words};
+pub(crate) use table_entry::{TableEntry, ascii_json};
+
+use crate::chatgpt::voices::ChatgptVoices;
+use crate::claude::voices::CLAUDE_VOICES;
+use crate::google::voice_list::GoogleVoices;
+use crate::online_voices::Service;
+use crate::service_page::asking::ask;
+use crate::service_page::failure::ServiceFailure;
+use crate::service_page::messages::{ArrivedVoices, PageRequest, PageScript, RequestId};
+use crate::service_page::page::ServicePage;
+use crate::stop::StopToken;
+
+/// The English a voice is listed under. Edge restores a pick by this label, so it is the voice's own
+/// and does not follow the page.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
+pub enum EnglishLocale {
+    /// Also where nothing says how a voice speaks English.
+    #[default]
+    #[serde(rename = "en-US")]
+    UnitedStates,
+    /// Britain's.
+    #[serde(rename = "en-GB")]
+    Britain,
+}
+
+/// The voices of a service that says itself which it has. Written down as it is kept in a file: what
+/// was said of each voice, and nothing of the account.
+pub trait ServiceVoices:
+    Clone + Serialize + DeserializeOwned + PartialEq + Send + Sync + 'static
+{
+    /// Whose they are.
+    const SERVICE: Service;
+    /// How the service is asked.
+    const SCRIPT: &'static PageScript;
+    /// Whether the kept list is still shown to a profile whose own can't be read.
+    const IS_SHOWN_SIGNED_OUT: bool = false;
+    /// The list as the service's script passes it on.
+    type Answer: DeserializeOwned + PartialEq;
+
+    /// Reads what the script passed on.
+    ///
+    /// # Errors
+    /// When there is no list in it.
+    fn read(answer: Self::Answer) -> Result<Self, ServiceFailure>;
+
+    /// The list just read, with what of the `kept` one still stands.
+    #[must_use]
+    fn with_kept(self, _kept: &Self) -> Self {
+        self
+    }
+
+    /// What the reader lists for a profile whose voices are `known`, or none of whose are.
+    fn entries(known: Option<&Self>) -> Vec<TableEntry>;
+
+    /// The list as [`to_text`](Self::to_text) kept it. None when it can't be read.
+    fn from_text(text: &str) -> Option<Self> {
+        serde_json::from_str(text).ok()
+    }
+
+    /// The list as a file keeps it.
+    fn to_text(&self) -> Option<String> {
+        serde_json::to_string(self).ok()
+    }
+}
+
+/// Blocks until the voices of the account that is signed in are known.
+///
+/// # Errors
+/// When they can't be had.
+pub fn fetch_voices<List: ServiceVoices>(
+    page: &impl ServicePage,
+    id: RequestId,
+    stop: &StopToken,
+) -> Result<List, ServiceFailure> {
+    let request = PageRequest::for_voices(List::SCRIPT, id);
+    let mut answer = None;
+    ask(page, request, stop, |news: ArrivedVoices<List::Answer>| {
+        answer = news.voices.or(answer.take());
+        Ok(())
+    })?;
+    List::read(answer.ok_or(ServiceFailure::Unreadable)?)
+}
+
+/// The reader's table of a service's voices, a JavaScript array in plain ASCII, for a profile whose
+/// own are `known`. What a service offers to everybody is there without them.
+pub fn voice_table<List: ServiceVoices>(known: Option<&List>) -> String {
+    table_entry::array_of(&List::entries(known))
+}
+
+/// The same, of a service as it is for a profile nothing is known of.
+pub fn standing_table(service: Service) -> String {
+    match service {
+        Service::Google => voice_table::<GoogleVoices>(None),
+        Service::Chatgpt => voice_table::<ChatgptVoices>(None),
+        Service::Claude => table_entry::array_of(&CLAUDE_VOICES.map(TableEntry::from)),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn only_a_service_without_a_list_has_voices_before_one_is_read() {
+        assert_eq!(standing_table(Service::Google), "[]");
+        assert_eq!(standing_table(Service::Chatgpt), "[]");
+        // Nobody knows its gender, so it says none.
+        let airy = r#"{"service":"Claude","name":"Airy","description":"","id":"claude-airy","english":"en-US","readsAnyLanguage":true,"tag":"\u2062"}"#;
+        let table = standing_table(Service::Claude);
+        assert!(table.contains(airy), "{table}");
+        assert!(table.is_ascii());
+    }
+}

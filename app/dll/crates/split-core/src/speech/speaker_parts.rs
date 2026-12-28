@@ -1,0 +1,43 @@
+//! What the DLL's C++ gives a new speaker: the functions it is called back through, and what they
+//! are called with. Laid out as C++ reads it.
+
+use std::ffi::c_void;
+
+use super::utterance::SpeechReport;
+use crate::service_page::script_request::{ProfileId, ScriptRequest};
+
+/// Takes a report, good during the call, on the speaker's own thread. It has to return soon, must
+/// not throw, and must not free the speaker.
+pub type SpeechListener = unsafe extern "C" fn(context: *mut c_void, report: *const SpeechReport);
+
+/// Told on a thread of the voice lists' own that the voices of a profile are known now. It has to
+/// return soon and must not throw, wait for another thread, or free the speaker.
+pub type VoicesListener = unsafe extern "C" fn(context: *mut c_void, profile: ProfileId);
+
+/// Has C++ run a script. Called from any thread; copies the script and never waits. False when no
+/// answer will come.
+pub type AskPage = unsafe extern "C" fn(asked: *mut c_void, request: *const ScriptRequest) -> bool;
+
+/// What C++ gives a new speaker. Every pointer and function stays good, from any thread, until it
+/// is freed.
+#[repr(C)]
+#[derive(Clone, Copy, Debug)]
+pub struct SpeakerParts {
+    /// Told how what is being said goes.
+    pub listener: SpeechListener,
+    /// What `listener` is called with.
+    pub context: *mut c_void,
+    /// Has a script run in a page.
+    pub ask_page: AskPage,
+    /// What `ask_page` is called with.
+    pub pages: *mut c_void,
+    /// Told that the voices of a profile are known.
+    pub voices_listener: VoicesListener,
+    /// What `voices_listener` is called with.
+    pub voices_context: *mut c_void,
+    /// UTF-16: Edge+'s data folder, which keeps the last list of each service's voices
+    /// ([`voices_file_name`](crate::online_voices::Service::voices_file_name)).
+    pub data_folder: *const u16,
+    /// How many units it has.
+    pub data_folder_length: usize,
+}

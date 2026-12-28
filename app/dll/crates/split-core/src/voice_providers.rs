@@ -1,0 +1,101 @@
+//! Whose voices Read Aloud can speak with, for the "Provider" list above the voices in Edge's own
+//! "Voice options" box. A provider is added here alone.
+
+use std::io;
+
+use serde::Serialize;
+
+use crate::online_voices::Service;
+use crate::voice_lists::ascii_json;
+use logos::Logo;
+
+mod logos;
+
+/// Someone whose voices are in Edge's list.
+#[derive(Clone, Copy, Debug)]
+pub struct VoiceProvider {
+    /// Nobody of ours: Edge lists these voices itself, and they are there whatever is switched on.
+    service: Option<Service>,
+    logo: Logo,
+    /// What the box says while the provider has no voice to pick: its voices are read from the
+    /// service when the box is first needed, and for a signed-in account only.
+    empty_hint: Option<&'static str>,
+}
+
+/// Each of them, in the order they are listed.
+pub const VOICE_PROVIDERS: [VoiceProvider; 4] = [
+    VoiceProvider {
+        service: None,
+        logo: logos::MICROSOFT,
+        empty_hint: None,
+    },
+    VoiceProvider {
+        service: Some(Service::Google),
+        logo: logos::GOOGLE,
+        empty_hint: Some("Sign in to Gemini for its voices"),
+    },
+    VoiceProvider {
+        service: Some(Service::Claude),
+        logo: logos::CLAUDE,
+        empty_hint: None,
+    },
+    VoiceProvider {
+        service: Some(Service::Chatgpt),
+        logo: logos::CHATGPT,
+        empty_hint: Some("Sign in to ChatGPT for its voices"),
+    },
+];
+
+/// Whose voices Edge lists itself.
+const EDGES_OWN_NAME: &str = "Microsoft";
+
+/// How much higher the box gets for the list: its title, itself and the gaps, in CSS pixels.
+pub const BOX_GROWTH: i32 = 64;
+
+/// The script that puts the list into the box: a function of [`box_literal`] and the names of the
+/// services that are switched on. With none it takes the list out again. Plain ASCII.
+pub const PICKER_SCRIPT: &str = include_str!("voice_providers/picker.js");
+
+#[derive(Serialize)]
+struct ProviderBox {
+    growth: i32,
+    providers: Vec<ListedProvider>,
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct ListedProvider {
+    name: &'static str,
+    is_edges_own: bool,
+    logo: Logo,
+    empty_hint: Option<&'static str>,
+    /// What ends the names of its voices; none for Edge's own.
+    tag: Option<&'static str>,
+}
+
+impl From<VoiceProvider> for ListedProvider {
+    fn from(provider: VoiceProvider) -> Self {
+        Self {
+            name: provider.service.map_or(EDGES_OWN_NAME, Service::name),
+            tag: provider.service.map(Service::name_tag),
+            is_edges_own: provider.service.is_none(),
+            logo: provider.logo,
+            empty_hint: provider.empty_hint,
+        }
+    }
+}
+
+/// What [`PICKER_SCRIPT`] has to know of the providers, as a JavaScript value.
+///
+/// # Errors
+/// None that can happen: all of it is text.
+pub fn box_literal() -> io::Result<String> {
+    let listed = ProviderBox {
+        growth: BOX_GROWTH,
+        providers: VOICE_PROVIDERS.map(ListedProvider::from).into(),
+    };
+    ascii_json(&listed).ok_or_else(|| io::Error::other("the providers can't be written"))
+}
+
+#[cfg(test)]
+mod tests;

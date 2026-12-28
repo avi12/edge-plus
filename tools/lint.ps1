@@ -1,12 +1,13 @@
 <#
 .SYNOPSIS
-The repo's lint gate over the DLL's C++ and the panel's Rust and TypeScript; non-zero exit on any finding.
+The repo's lint gate over the DLL's C++ and Rust and the panel's Rust and TypeScript; non-zero exit on any finding.
 .DESCRIPTION
-Passes: clang-format, clang-tidy, C++ restricted syntax, shared.g.rs
+Passes: clang-format, clang-tidy, C++ restricted syntax, rustfmt and clippy
+over the DLL's Rust (app\dll\crates), shared.g.rs
 freshness, signatures.g.h listing exactly offsets.h's entries, the panel's own gate (oxlint, oxfmt, stylelint, clippy, rustfmt, tsc,
 fallow, winui-svelte's check:editor), and ui/protocol.g.ts freshness.
 .PARAMETER Fix
-Apply clang-format -i, clang-tidy --fix and the panel's fixers, then re-check.
+Apply clang-format -i, clang-tidy --fix, cargo fmt, clippy --fix and the panel's fixers, then re-check.
 .PARAMETER Staged
 Only files staged for commit (what the pre-commit hook runs).
 .PARAMETER InstallHook
@@ -51,7 +52,9 @@ function Select-Sources {
 [string[]] $files = if ($Staged) {
     Select-Sources (git -C $root diff --cached --name-only --diff-filter=ACMR)
 } else {
-    Select-Sources (git -C $root ls-files '*.cpp' '*.h')
+    # Files on disk, new ones too: git's index still names a moved file's old path.
+    Select-Sources (git -C $root ls-files -co --exclude-standard '*.cpp' '*.h' | Sort-Object -Unique |
+        Where-Object { Test-Path (Join-Path $root $_) })
 }
 [string[]] $full = @($files | ForEach-Object { Join-Path $root $_ })
 [bool] $hasCppInScope = $full.Count -gt 0
@@ -74,7 +77,7 @@ if ($hasCppInScope) {
     # Headers are analysed through the units that include them (HeaderFilterRegex
     # decides what is reported), so a staged header alone still needs every unit.
     # clang-cl reads the MSVC build's own flags from edgeplus-split.buildscript.
-    [string[]] $units = @(Select-Sources (git -C $root ls-files '*.cpp') |
+    [string[]] $units = @(Select-Sources (git -C $root ls-files -co --exclude-standard '*.cpp' | Sort-Object -Unique | Where-Object { Test-Path (Join-Path $root $_) }) |
         ForEach-Object { Join-Path $root $_ })
     [string] $vcvars = Get-VcVarsPath
 
@@ -133,6 +136,26 @@ if ($hasCppInScope) {
     }
 }
 
+# The DLL's Rust, from its own folder: .cargo\config.toml lies there. Like the
+# panel's, it is checked as a project, not a file list.
+[bool] $cratesOk = $true
+if (-not $Staged) {
+    Write-Host "[lint] the DLL's Rust (rustfmt, clippy)"
+    Push-Location (Join-Path $root "$nativeRoot/crates")
+    try {
+        if ($Fix) {
+            & cargo clippy --quiet --workspace --all-targets --locked --fix --allow-dirty --allow-staged
+            & cargo fmt --all
+        }
+        & cargo fmt --all --check
+        [bool] $isRustFormatted = $LASTEXITCODE -eq 0
+        & cargo clippy --quiet --workspace --all-targets --locked -- -D warnings
+        $cratesOk = $isRustFormatted -and $LASTEXITCODE -eq 0
+    } finally {
+        Pop-Location
+    }
+}
+
 # A checked-in shared.g.rs that disagrees with the @share markers means a C++
 # value moved and the commit carries a stale generated file.
 [bool] $sharedOk = $true
@@ -174,10 +197,10 @@ if (-not $Staged) {
     }
 }
 
-[bool] $isClean = $formatOk -and $tidyOk -and $syntaxOk -and $sharedOk -and $signaturesOk -and $panelOk
+[bool] $isClean = $formatOk -and $tidyOk -and $syntaxOk -and $cratesOk -and $sharedOk -and $signaturesOk -and $panelOk
 if ($isClean) {
     Write-Host "[lint] clean"
     exit 0
 }
-Write-Host "[lint] FAILED (format=$formatOk tidy=$tidyOk syntax=$syntaxOk shared=$sharedOk signatures=$signaturesOk panel=$panelOk)"
+Write-Host "[lint] FAILED (format=$formatOk tidy=$tidyOk syntax=$syntaxOk crates=$cratesOk shared=$sharedOk signatures=$signaturesOk panel=$panelOk)"
 exit 1

@@ -1,0 +1,3 @@
+# The DLL carries its own C runtime, so it never depends on the one Edge ships.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]
