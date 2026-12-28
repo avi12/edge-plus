@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use std::fs;
 use std::hash::{DefaultHasher, Hash, Hasher};
 use std::io;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
@@ -15,6 +15,7 @@ use crate::platform::actions::panel_log;
 use crate::platform::locking::lock;
 use crate::platform::service::poll_thread::PollThread;
 use crate::platform::settings::{Settings, ThemeEntry, ThemeSource};
+use crate::themes::package::theme_packer;
 use crate::themes::theme_library;
 use crate::ui::wording;
 
@@ -131,8 +132,7 @@ fn fingerprint(path: &Path) -> Option<u64> {
     if !path.is_dir() {
         return None;
     }
-    let mut files = Vec::new();
-    collect_files(path, &mut files).ok()?;
+    let mut files = theme_packer::list_files(path).ok()?;
     files.sort();
     for file in files {
         file.hash(&mut hasher);
@@ -145,18 +145,6 @@ fn add_file(hasher: &mut DefaultHasher, file: &Path) -> io::Result<()> {
     let metadata = fs::metadata(file)?;
     metadata.len().hash(hasher);
     metadata.modified()?.hash(hasher);
-    Ok(())
-}
-
-fn collect_files(folder: &Path, files: &mut Vec<PathBuf>) -> io::Result<()> {
-    for entry in fs::read_dir(folder)? {
-        let path = entry?.path();
-        if path.is_dir() {
-            collect_files(&path, files)?;
-        } else {
-            files.push(path);
-        }
-    }
     Ok(())
 }
 

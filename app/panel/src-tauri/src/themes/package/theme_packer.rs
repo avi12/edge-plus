@@ -127,10 +127,8 @@ fn load_or_create_key(key_file: &Path) -> io::Result<RsaKey> {
 }
 
 fn zip_folder(root: &Path) -> ThemeFileResult<Vec<u8>> {
-    let mut files = Vec::new();
-    collect_files(root, &mut files)?;
     let mut writer = ZipWriter::new(Cursor::new(Vec::new()));
-    for file in files {
+    for file in list_files(root)? {
         let Ok(relative) = file.strip_prefix(root) else {
             continue;
         };
@@ -147,16 +145,19 @@ fn zip_folder(root: &Path) -> ThemeFileResult<Vec<u8>> {
     Ok(writer.finish().map_err(io::Error::other)?.into_inner())
 }
 
-fn collect_files(folder: &Path, files: &mut Vec<PathBuf>) -> io::Result<()> {
+/// Every file below a theme's folder, in the order the folder gives: what is
+/// packed, and so what an edit is watched by (`theme_watch`).
+pub(crate) fn list_files(folder: &Path) -> io::Result<Vec<PathBuf>> {
+    let mut files = Vec::new();
     for entry in fs::read_dir(folder)? {
         let path = entry?.path();
         if path.is_dir() {
-            collect_files(&path, files)?;
+            files.extend(list_files(&path)?);
         } else {
             files.push(path);
         }
     }
-    Ok(())
+    Ok(files)
 }
 
 #[cfg(test)]
