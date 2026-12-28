@@ -1,11 +1,9 @@
 //! The reader's list of our voices (`reader_prelude.h`): one entry for each voice, whatever the
 //! languages of the page and the browser.
 
-use std::io::Write;
-use std::process::{Command, Stdio};
-
 use serde::{Deserialize, Serialize};
 
+use crate::node_script;
 use crate::voice_choice::VoiceChoice;
 
 const PRELUDE: &str = include_str!("../../../src/voices/edge/reader/reader_prelude.h");
@@ -53,26 +51,12 @@ fn voice_list_source() -> &'static str {
 }
 
 fn run(page_language: &str, languages: &[&str]) -> Shown {
-    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/src/reader_voice_list.mjs");
-    let mut process = Command::new("node")
-        .arg(script)
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("Node is needed");
     let scenario = Scenario {
         source: voice_list_source(),
         page_language,
         languages,
     };
-    process
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(serde_json::to_string(&scenario).unwrap().as_bytes())
-        .unwrap();
-    let output = process.wait_with_output().unwrap();
-    serde_json::from_slice(&output.stdout).expect("the list tells what it shows")
+    node_script::ask("reader_voice_list.mjs", &[], &scenario).expect("the list tells what it shows")
 }
 
 fn ours(listed: &Shown) -> Vec<(&str, &str)> {

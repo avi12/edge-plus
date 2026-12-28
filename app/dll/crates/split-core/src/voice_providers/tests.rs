@@ -1,9 +1,7 @@
-use std::io::Write;
-use std::process::{Command, Stdio};
-
 use serde::Deserialize;
 
 use super::*;
+use crate::node_script;
 
 const MICROSOFT_VOICE: &str = "Microsoft Ava - English (United States)";
 const CLAUDE_VOICE: &str = "Airy\u{2062}";
@@ -24,30 +22,12 @@ struct Shown {
 
 /// Plays a scenario of `fake_voice_box.mjs`.
 fn play(scenario: &str) -> Vec<Shown> {
-    let page = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/src/voice_providers/fake_voice_box.mjs"
-    );
-    let mut process = Command::new("node")
-        .args([page, scenario])
-        .env_remove("NO_COLOR")
-        .stdin(Stdio::piped())
-        .stdout(Stdio::piped())
-        .spawn()
-        .expect("Node is needed");
+    let page = "voice_providers/fake_voice_box.mjs";
     let script = format!(
         "(offered) => ({PICKER_SCRIPT})({}, offered)",
         box_literal().unwrap()
     );
-    let line = serde_json::to_string(&script).unwrap();
-    process
-        .stdin
-        .take()
-        .unwrap()
-        .write_all(line.as_bytes())
-        .unwrap();
-    let output = process.wait_with_output().unwrap();
-    serde_json::from_slice(&output.stdout).expect("the box tells what it shows")
+    node_script::ask(page, &[scenario], &script).expect("the box tells what it shows")
 }
 
 fn provider_and_voice(steps: &[Shown]) -> Vec<(Option<&str>, &str)> {

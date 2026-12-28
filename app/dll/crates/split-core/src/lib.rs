@@ -4,6 +4,8 @@ pub mod audio;
 pub mod chatgpt;
 pub mod claude;
 pub mod google;
+#[cfg(test)]
+mod node_script;
 pub mod online_voices;
 #[cfg(test)]
 mod reader_voice_list;

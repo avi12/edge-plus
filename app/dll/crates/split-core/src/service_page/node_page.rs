@@ -1,13 +1,14 @@
 //! A page in a process of Node's: a service's page script and the code that drives it, against a
-//! made-up service. Needs Node, as the rest of the repository does.
+//! made-up service.
 
 use std::io::{BufRead, BufReader, Write};
-use std::process::{Child, ChildStdin, ChildStdout, Command, Stdio};
+use std::process::{Child, ChildStdin, ChildStdout};
 use std::sync::Mutex;
 
 use serde::de::DeserializeOwned;
 
 use super::page::{ScriptFailure, ServicePage};
+use crate::node_script;
 use crate::stop::StopToken;
 
 /// What each token of a fake service starts with, and that in base64 at each of its three offsets.
@@ -31,14 +32,7 @@ pub(crate) struct NodePage {
 impl NodePage {
     /// `fake_page` is a script beside the sources of a service.
     pub(crate) fn open(fake_page: &str, scenario: &str) -> Self {
-        let script = format!("{}/src/{fake_page}", env!("CARGO_MANIFEST_DIR"));
-        let mut process = Command::new("node")
-            .args([&script, scenario])
-            .env_remove("NO_COLOR")
-            .stdin(Stdio::piped())
-            .stdout(Stdio::piped())
-            .spawn()
-            .expect("Node is needed");
+        let mut process = node_script::start(fake_page, &[scenario]);
         let pipes = Pipes {
             scripts: process.stdin.take().unwrap(),
             answers: BufReader::new(process.stdout.take().unwrap()),
