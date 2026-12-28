@@ -76,25 +76,12 @@ inline std::map<void*, Chat>& Chats() {
   return chats;
 }
 
-// A closed window destroyed its views.
-inline bool IsLive(void* mcv, const Chat& chat) {
-  return (IsWindow(chat.window) != 0) && edge::McvForWindow(chat.window) == mcv;
-}
-
 inline void DropStale() {
-  for (auto iEntry = Chats().begin(); iEntry != Chats().end();) {
-    if (IsLive(iEntry->first, iEntry->second)) {
-      ++iEntry;
-    } else {
-      iEntry = Chats().erase(iEntry);
-    }
-  }
+  edge::DropClosedWindows(Chats());
 }
 
 inline Chat* ChatFor(void* mcv) {
-  DropStale();
-  const auto entry = Chats().find(mcv);
-  return entry == Chats().end() ? nullptr : &entry->second;
+  return edge::StateFor(Chats(), mcv);
 }
 
 inline Chat* Current(void* mcv, unsigned long long token) {

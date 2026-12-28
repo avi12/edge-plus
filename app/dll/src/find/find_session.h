@@ -58,26 +58,12 @@ inline bool IsSpinning(const Session& session) {
   return session.isBusy && (session.findBarView != nullptr);
 }
 
-// A closed window destroyed its views.
-inline bool IsLive(void* mcv, const Session& session) {
-  return (IsWindow(session.window) != 0) &&
-         edge::McvForWindow(session.window) == mcv;
-}
-
 inline void DropStale() {
-  for (auto iEntry = Sessions().begin(); iEntry != Sessions().end();) {
-    if (IsLive(iEntry->first, iEntry->second)) {
-      ++iEntry;
-    } else {
-      iEntry = Sessions().erase(iEntry);
-    }
-  }
+  edge::DropClosedWindows(Sessions());
 }
 
 inline Session* SessionFor(void* mcv) {
-  DropStale();
-  const auto entry = Sessions().find(mcv);
-  return entry == Sessions().end() ? nullptr : &entry->second;
+  return edge::StateFor(Sessions(), mcv);
 }
 
 // A callback can arrive after the bar was closed.

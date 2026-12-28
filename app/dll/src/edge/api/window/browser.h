@@ -1,6 +1,9 @@
 // browser.h — a browser window: from its HWND to its BrowserView, Browser,
-// TabStripModel, MultiContentsView and Profile.
+// TabStripModel, MultiContentsView and Profile; and the state a feature keeps
+// per window.
 #pragma once
+#include <windows.h>
+#include <map>
 #include "edge/api/binding.h"
 #include "edge/api/tabs/tab_strip.h"
 #include "edge/api/page/web_contents.h"
@@ -44,6 +47,27 @@ inline void* TsmForWindow(void* hwnd) {
 inline void* McvForWindow(void* hwnd) {
   void* browserView = BrowserViewForWindow(hwnd);
   return browserView ? BrowserViewMcv(browserView) : nullptr;
+}
+
+// Drops the state kept for closed windows: a closed window destroyed its views.
+// `states` maps each window's MultiContentsView to a State whose `window` is
+// that window.
+template <class State>
+inline void DropClosedWindows(std::map<void*, State>& states) {
+  std::erase_if(states, [](const auto& entry) {
+    const auto& [mcv, state] = entry;
+    const bool isOpen =
+        IsWindow(state.window) != 0 && McvForWindow(state.window) == mcv;
+    return !isOpen;
+  });
+}
+
+// The state kept for `mcv`'s window, null when there is none.
+template <class State>
+inline State* StateFor(std::map<void*, State>& states, void* mcv) {
+  DropClosedWindows(states);
+  const auto entry = states.find(mcv);
+  return entry == states.end() ? nullptr : &entry->second;
 }
 
 // The Profile (BrowserContext) behind a TabStripModel's active tab, our bridge
