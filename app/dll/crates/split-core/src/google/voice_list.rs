@@ -59,10 +59,6 @@ impl ServerVoice {
             .or_else(|| self.gender.as_deref().map(capitalized))
     }
 
-    fn names_accent(&self) -> bool {
-        english_of_description(self.description.as_deref()).is_some()
-    }
-
     fn is_same_entry(&self, other: &Self) -> bool {
         let is_same_voice = self
             .server_id
@@ -82,17 +78,11 @@ pub struct GoogleVoices {
 }
 
 impl GoogleVoices {
-    /// Of two entries for one voice and language, the one whose words name an accent stays.
     fn add(&mut self, voice: ServerVoice) {
         let has_room = self.voices.len() < MOST_ENTRIES;
-        let same = self
-            .voices
-            .iter_mut()
-            .find(|kept| kept.is_same_entry(&voice));
-        match same {
-            Some(kept) if voice.names_accent() => *kept = voice,
-            None if has_room => self.voices.push(voice),
-            Some(_) | None => {}
+        let is_new = !self.voices.iter().any(|kept| kept.is_same_entry(&voice));
+        if has_room && is_new {
+            self.voices.push(voice);
         }
     }
 

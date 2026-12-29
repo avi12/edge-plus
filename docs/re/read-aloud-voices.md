@@ -436,10 +436,9 @@ Only the list of its voices is read through a hidden page of gemini.google.com
   `playbackExamples`, `conclusionMessage` and `isNew`. [static, build `20261218.13_p0`]
   The Gemini API's `ListVoices` has an `accent`, but lists other voices (Puck, Charon).
 - **The answer for `en-US` names an accent that is another one:** Capella is "British
-  Accent · Higher voice" there, and "Serene · Higher voice" for `en` and `en-GB`. [run] So
-  English is asked for as `en-US`, with `true` and without (whether the full list names the
-  accent too is not known; the words that name one are kept), and a voice is listed under the
-  accent its words name, else under America's. Polaris has no words and is stated as `en-US` like the rest,
+  Accent · Higher voice" there, and "Serene · Higher voice" for `en` and `en-GB`. [run] The
+  full list (`true`) names it too. [run by two sister projects] So English is asked for as
+  `en-US`, and a voice is listed under the accent its words name, else under America's. Polaris has no words and is stated as `en-US` like the rest,
   though it sounds British: Google says so nowhere.
 - **A voice without words is heard instead** (`speech/accent.rs`, `google/voice_sample.rs`):
   today Polaris, Flare and Glow. Google's speech service says one text of Edge+'s own with

@@ -40,9 +40,8 @@
   // Without this Google leaves two voices out of the list for each language.
   const isEveryVoiceListed = true;
   // Which English a voice speaks, Google says only for America's: there it names the accent of each
-  // that has another. Whether it does so for every voice is not known, so that is asked for as well.
-  const listsFor = (tag) =>
-    languageOf(tag) === "en" ? [["en-US", isEveryVoiceListed], ["en-US"]] : [[tag, isEveryVoiceListed]];
+  // that has another.
+  const listFor = (tag) => [languageOf(tag) === "en" ? "en-US" : tag, isEveryVoiceListed];
 
   return class VoiceList extends PageTask {
     #voices = null;
@@ -70,7 +69,7 @@
         hl: languages[0],
         rt: "c",
       });
-      const lists = languages.flatMap(listsFor);
+      const lists = languages.map(listFor);
       const calls = [lists.map((list, i) => [listCall, JSON.stringify(list), null, `${i + 1}`])];
       const response = await fetch(`${callAddress}?${query}`, {
         method: "POST",
