@@ -1,9 +1,9 @@
 //! Gemini's own list of voices, the only source of Google's: no voice is written here.
 //!
-//! It is the list Gemini Live's own picker shows, and nothing is added to it: a voice Google no
-//! longer names goes. It needs a signed-in page and changes its order from one answer to the next.
-//! English is asked for as America's, where Google names the accent of a voice that has another: that
-//! is the English a voice is listed under. Of some voices it says nothing at all; those it has say a
+//! Every voice Google has is asked for: Gemini Live's own picker leaves out two for each language.
+//! Nothing is added to the answer, and a voice Google no longer names goes. It needs a signed-in page
+//! and changes its order from one answer to the next. English is asked for as America's, where Google
+//! names the accent of a voice that has another: that is the English a voice is listed under. Of some voices it says nothing at all; those it has say a
 //! text once, and their sound tells ([`english_of_speech`]). A voice reads whatever language the text
 //! is in, as the service does.
 
@@ -59,6 +59,10 @@ impl ServerVoice {
             .or_else(|| self.gender.as_deref().map(capitalized))
     }
 
+    fn names_accent(&self) -> bool {
+        english_of_description(self.description.as_deref()).is_some()
+    }
+
     fn is_same_entry(&self, other: &Self) -> bool {
         let is_same_voice = self
             .server_id
@@ -84,8 +88,18 @@ pub struct GoogleVoices {
 }
 
 impl GoogleVoices {
-    fn has(&self, voice: &ServerVoice) -> bool {
-        self.voices.iter().any(|kept| kept.is_same_entry(voice))
+    /// Of two entries for one voice and language, the one whose words name an accent stays.
+    fn add(&mut self, voice: ServerVoice) {
+        let has_room = self.voices.len() < MOST_ENTRIES;
+        let same = self
+            .voices
+            .iter_mut()
+            .find(|kept| kept.is_same_entry(&voice));
+        match same {
+            Some(kept) if voice.names_accent() => *kept = voice,
+            None if has_room => self.voices.push(voice),
+            Some(_) | None => {}
+        }
     }
 
     /// The accent that the words for any language name, else what was heard. Words that name none
@@ -133,9 +147,7 @@ impl ServiceVoices for GoogleVoices {
     fn read(reply: String) -> Result<Self, ServiceFailure> {
         let mut list = Self::default();
         for voice in read_voices(&reply)? {
-            if list.voices.len() < MOST_ENTRIES && !list.has(&voice) {
-                list.voices.push(voice);
-            }
+            list.add(voice);
         }
         Ok(list)
     }

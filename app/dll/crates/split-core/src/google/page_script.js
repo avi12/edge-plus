@@ -24,9 +24,9 @@
       return "";
     }
   };
-  // The list differs by language: some voices speak only English, others everything but. So it is
-  // asked for in Gemini's own language, as its picker does, in those of the pages that were read, and
-  // in each other the browser prefers.
+  // The words that describe a voice are in the language it is listed for. So the list is asked for in
+  // Gemini's own language, as its picker does, in those of the pages that were read, and in each
+  // other the browser prefers.
   const languagesToAskFor = (geminiLanguage) => {
     const tags = new Map();
     for (const tag of [geminiLanguage, ...pageLanguages, ...navigator.languages]) {
@@ -37,9 +37,12 @@
     }
     return [...tags.values()];
   };
-  // In its answer for plain "en" Google leaves out which English a voice speaks. For America's it
-  // names the accent of each that has another.
-  const askedAs = (tag) => (languageOf(tag) === "en" ? "en-US" : tag);
+  // Without this Google leaves two voices out of the list for each language.
+  const isEveryVoiceListed = true;
+  // Which English a voice speaks, Google says only for America's: there it names the accent of each
+  // that has another. Whether it does so for every voice is not known, so that is asked for as well.
+  const listsFor = (tag) =>
+    languageOf(tag) === "en" ? [["en-US", isEveryVoiceListed], ["en-US"]] : [[tag, isEveryVoiceListed]];
 
   return class VoiceList extends PageTask {
     #voices = null;
@@ -67,7 +70,8 @@
         hl: languages[0],
         rt: "c",
       });
-      const calls = [languages.map((tag, i) => [listCall, JSON.stringify([askedAs(tag)]), null, `${i + 1}`])];
+      const lists = languages.flatMap(listsFor);
+      const calls = [lists.map((list, i) => [listCall, JSON.stringify(list), null, `${i + 1}`])];
       const response = await fetch(`${callAddress}?${query}`, {
         method: "POST",
         credentials: "include",

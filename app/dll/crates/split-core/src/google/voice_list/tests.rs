@@ -53,6 +53,25 @@ fn reads_each_voice_in_the_server_order() {
     assert_eq!(list.voices[0].description, None);
 }
 
+/// The full list says nothing of an accent that the picker's own names, and either can come first.
+#[test]
+fn an_accent_is_kept_whichever_answer_names_it() {
+    let full = r#"[[["capella","en-US","Capella","Serene \u00b7 Higher voice",["s"],"female","bye",false,false],
+        ["lyra","en-US","Lyra","Bright \u00b7 Higher voice",["s"],"female","bye",false,false]]]"#;
+    let pickers = r#"[[["capella","en-US","Capella","British Accent \u00b7 Higher voice",["s"],"female","bye",false,false]]]"#;
+    for replies in [[full, pickers], [pickers, full]] {
+        let list = GoogleVoices::read(replies.map(reply_of).join("\n")).unwrap();
+        let entries: Vec<(&str, EnglishLocale)> = list
+            .voices
+            .iter()
+            .map(|voice| (voice.name.as_str(), list.english_of(voice.server_id)))
+            .collect();
+        assert_eq!(entries.len(), 2, "each voice once");
+        assert!(entries.contains(&("Capella", EnglishLocale::Britain)));
+        assert!(entries.contains(&("Lyra", EnglishLocale::UnitedStates)));
+    }
+}
+
 #[test]
 fn a_reply_without_the_answer_row_is_none() {
     for reply in ["", ")]}'\n\n[[\"di\",1]]", "not json at all"] {

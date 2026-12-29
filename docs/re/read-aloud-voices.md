@@ -380,8 +380,9 @@ Only the list of its voices is read through a hidden page of gemini.google.com
 (`robots.txt`, as for the others), by the path ChatGPT's list takes (`split-core`'s
 `voice_lists/`, `split-native`'s `voice_lists/`).
 
-- **The call:** `ehqUIc` (`GetAvailableVoices`) with a language as its argument, `["en"]`,
-  posted to `/_/BardChatUi/data/batchexecute`, one call for each language in one request.
+- **The call:** `ehqUIc` (`GetAvailableVoices`) with a language as its argument, `["en"]`, or
+  `["en", true]` for every voice, posted to `/_/BardChatUi/data/batchexecute`, one call for
+  each language in one request.
   Signed out the server answers status 7, and status 3 for an argument of another shape.
   What the call has to carry (`SNlM0e`, `FdrFJe`, `cfb2h`) is in the HTML of `/app`; our
   script's world doesn't see the app's variables. The first is there for a signed-in
@@ -397,7 +398,11 @@ Only the list of its voices is read through a hidden page of gemini.google.com
   | any, with `true` or a number behind it | yes | yes | yes |
 
   Each voice is marked with the language that was asked for. The mark before the last says
-  which one is the account's voice in use. `en` gives the list of Gemini Live's own picker.
+  which one is the account's voice in use. `en` gives the list of Gemini Live's own picker,
+  which leaves two out. Edge+ asks with `true`, so all 13 are listed on every page.
+- **Three voices are one outside English.** The speech service says a Hebrew text in one and
+  the same voice for Polaris, Flare and Glow, byte for byte, and a French one in Orbit's for
+  all three. In English all 13 differ. [run, 2026-12-29]
 - **No call states each voice's accent.** Gemini's web app reads its voices from this one
   call alone (`getAvailableVoices` in its GraphQL query `useLiveVoiceChooserQuery`), and
   asks for `name`, `language`, `localizedDisplayName`, `localizedDescription`,
@@ -405,8 +410,9 @@ Only the list of its voices is read through a hidden page of gemini.google.com
   The Gemini API's `ListVoices` has an `accent`, but lists other voices (Puck, Charon).
 - **The answer for `en-US` names an accent that is another one:** Capella is "British
   Accent · Higher voice" there, and "Serene · Higher voice" for `en` and `en-GB`. [run] So
-  English is always asked for as `en-US`, and a voice is listed under the accent its words
-  name, else under America's. Polaris has no words and is stated as `en-US` like the rest,
+  English is asked for as `en-US`, with `true` and without (whether the full list names the
+  accent too is not known; the words that name one are kept), and a voice is listed under the
+  accent its words name, else under America's. Polaris has no words and is stated as `en-US` like the rest,
   though it sounds British: Google says so nowhere.
 - **A voice without words is heard instead** (`speech/accent.rs`, `google/voice_sample.rs`):
   today Polaris, Flare and Glow. Google's speech service says one text of Edge+'s own with

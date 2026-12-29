@@ -76,7 +76,7 @@ fn a_signed_in_page_lists_the_voices_and_does_nothing_else() {
         // The calls that read the list, in Gemini's language, a page's and the browser's other one,
         // and none that writes a setting.
         calls: some(
-            r#"[[["ehqUIc","[\"en-US\"]",null,"1"],["ehqUIc","[\"fr\"]",null,"2"],["ehqUIc","[\"he\"]",null,"3"]]]"#,
+            r#"[[["ehqUIc","[\"en-US\",true]",null,"1"],["ehqUIc","[\"en-US\"]",null,"2"],["ehqUIc","[\"fr\",true]",null,"3"],["ehqUIc","[\"he\",true]",null,"4"]]]"#,
         ),
         is_redirect_refused: true,
     };
