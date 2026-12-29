@@ -2,8 +2,8 @@
 //! arrive. The text goes to Google, so only a voice the user picked may bring it here.
 
 use super::api_key::{self, KeyTrust};
-use super::https_stream::{HttpStatus, HttpsRequest, HttpsStream, Redirects, StreamEnd};
 use super::word_segments::IcuSegmenter;
+use crate::https::{HttpStatus, HttpsRequest, HttpsStream, Redirects, StreamEnd};
 use crate::log;
 use split_core::google::speech_receiver::{ReceiverState, SpeechReceiver};
 use split_core::google::spoken_text::spoken_text_of;
@@ -12,6 +12,7 @@ use split_core::google::wire::channel_url::{
     CHANNEL_HOST, ChannelRequest, REQUEST_ID_LIMIT, channel_target,
 };
 use split_core::google::wire::messages::speech_messages;
+use split_core::online_voices::Service;
 use split_core::speech::backend::SpeechSink;
 use split_core::stop::StopToken;
 use std::hash::{BuildHasher, RandomState};
@@ -148,6 +149,7 @@ fn speak_with_key(
     let begin = Instant::now();
     let mut deadline = attempt.deadline;
     let channel = HttpsRequest {
+        owner: Service::Google.name(),
         host: CHANNEL_HOST,
         target: &channel_target_for(request, attempt.key),
         redirects: Redirects::Refuse,

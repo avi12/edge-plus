@@ -5,7 +5,5 @@
 
 mod api_key;
 pub mod client;
-mod https_stream;
-mod internet;
 pub(crate) mod voice_sample;
 pub mod word_segments;

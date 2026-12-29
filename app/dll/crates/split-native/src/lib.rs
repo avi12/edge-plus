@@ -5,6 +5,7 @@ pub mod boundary;
 mod event;
 mod foreign_memory;
 pub mod google;
+mod https;
 pub mod log;
 pub mod online_voices;
 pub mod service_page;

@@ -32,7 +32,7 @@ use windows_sys::w;
 /// The HTTP statuses that make a difference here.
 #[repr(u32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum HttpStatus {
+pub(crate) enum HttpStatus {
     /// The answer has what was asked for.
     Success = 200,
     BadRequest = 400,
@@ -68,7 +68,7 @@ const BUFFER_SIZE: usize = 16 * 1024;
 
 /// What the stream does when the answer is somewhere else.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Redirects {
+pub(crate) enum Redirects {
     /// Asks there, but only ever another https address.
     Follow,
     /// Takes the redirect for the answer.
@@ -76,16 +76,18 @@ pub(super) enum Redirects {
 }
 
 /// What to ask for.
-pub(super) struct HttpsRequest<'request> {
-    pub(super) host: &'request str,
+pub(crate) struct HttpsRequest<'request> {
+    /// Whose server it is, as the log names them.
+    pub(crate) owner: &'static str,
+    pub(crate) host: &'request str,
     /// The path and the query, ready to send.
-    pub(super) target: &'request str,
-    pub(super) redirects: Redirects,
+    pub(crate) target: &'request str,
+    pub(crate) redirects: Redirects,
 }
 
 /// Why nothing more comes from a stream.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum StreamEnd {
+pub(crate) enum StreamEnd {
     /// The answer is complete.
     Complete,
     /// A stop was asked for.
@@ -139,7 +141,8 @@ impl Exchange {
 
 /// An answer that is arriving. The fields go in this order: the handles are closed and the
 /// session's last callback is over before the memory `WinHTTP` writes to goes.
-pub(super) struct HttpsStream {
+pub(crate) struct HttpsStream {
+    owner: &'static str,
     request: InternetHandle,
     _connection: InternetHandle,
     _session: Session,
@@ -153,13 +156,13 @@ pub(super) struct HttpsStream {
 
 impl HttpsStream {
     /// Sends the request and waits for the answer's headers.
-    pub(super) fn open(
+    pub(crate) fn open(
         request: &HttpsRequest<'_>,
         stop: &StopToken,
         deadline: Instant,
     ) -> Result<Self, StreamEnd> {
-        let mut stream =
-            Self::prepare(request, stop).map_err(|error| fail(Operation::Open, &error))?;
+        let mut stream = Self::prepare(request, stop)
+            .map_err(|error| fail(request.owner, Operation::Open, &error))?;
         let context = Arc::as_ptr(&stream.exchange).expose_provenance();
         // SAFETY: the request is open, sends neither headers nor a body, and its context stays
         // until the last callback is over.
@@ -197,6 +200,7 @@ impl HttpsStream {
             move || stop_requested.signal()
         });
         Ok(Self {
+            owner: request.owner,
             request: handle,
             _connection: connection,
             _session: session,
@@ -209,7 +213,7 @@ impl HttpsStream {
     }
 
     /// The HTTP status; 0 without one.
-    pub(super) fn status(&self) -> u32 {
+    pub(crate) fn status(&self) -> u32 {
         let mut status = 0_u32;
         let mut size = u32::BITS / u8::BITS;
         // SAFETY: the request has its headers, and `status` has the `size` bytes of a number.
@@ -227,7 +231,7 @@ impl HttpsStream {
     }
 
     /// Waits for the next bytes of the body, however few.
-    pub(super) fn read(&mut self, deadline: Instant) -> Result<&[u8], StreamEnd> {
+    pub(crate) fn read(&mut self, deadline: Instant) -> Result<&[u8], StreamEnd> {
         // An operation that was given up may still be running.
         if let Some(end) = self.end {
             return Err(end);
@@ -267,7 +271,7 @@ impl HttpsStream {
         deadline: Instant,
     ) -> Result<(), StreamEnd> {
         let outcome = succeeded(is_started)
-            .map_err(|error| fail(operation, &error))
+            .map_err(|error| fail(self.owner, operation, &error))
             .and_then(|()| self.wait(operation, deadline));
         self.end = outcome.err();
         outcome
@@ -287,10 +291,10 @@ impl HttpsStream {
             STOPPED => Err(StreamEnd::Stopped),
             ENDED => match self.exchange.error.load(Ordering::Relaxed) {
                 ERROR_SUCCESS => Ok(()),
-                error => Err(fail(operation, &os_error(error))),
+                error => Err(fail(self.owner, operation, &os_error(error))),
             },
             WAIT_TIMEOUT => Err(StreamEnd::TimedOut),
-            _ => Err(fail(operation, &io::Error::last_os_error())),
+            _ => Err(fail(self.owner, operation, &io::Error::last_os_error())),
         }
     }
 }
@@ -385,9 +389,9 @@ fn milliseconds_until(deadline: Instant) -> u32 {
     u32::try_from(left.as_nanos().div_ceil(NANOSECONDS)).map_or(LONGEST, |left| left.min(LONGEST))
 }
 
-fn fail(operation: Operation, error: &io::Error) -> StreamEnd {
+fn fail(owner: &str, operation: Operation, error: &io::Error) -> StreamEnd {
     log::write(format_args!(
-        "[voices] Google: {} failed ({})",
+        "[voices] {owner}: {} failed ({})",
         operation.name(),
         error.raw_os_error().unwrap_or_default()
     ));

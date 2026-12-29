@@ -2,11 +2,12 @@
 //! (`tools/Export-GoogleKey.ps1`), until the service stops taking it and the page is read again
 //! here. The key is never logged.
 
-use super::https_stream::{HttpStatus, HttpsRequest, HttpsStream, Redirects, StreamEnd};
+use crate::https::{HttpStatus, HttpsRequest, HttpsStream, Redirects, StreamEnd};
 use crate::log;
 use split_core::google::api_key_page::{
     API_KEY_PAGE_HOST, API_KEY_PAGE_PATH, API_KEY_SPAN, find_api_key,
 };
+use split_core::online_voices::Service;
 use split_core::stop::StopToken;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
@@ -60,6 +61,7 @@ pub(super) fn read_key_from_page(stop: &StopToken, deadline: Instant) -> Option<
     const MAX_PAGE_SIZE: usize = 4 * 1024 * 1024;
 
     let request = HttpsRequest {
+        owner: Service::Google.name(),
         host: API_KEY_PAGE_HOST,
         target: API_KEY_PAGE_PATH,
         redirects: Redirects::Follow,
