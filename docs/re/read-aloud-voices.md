@@ -369,15 +369,18 @@ that Claude's has.
   worked around; 401, 403, 429 and a check each end the request, and a Microsoft
   voice reads on. [static, run against a stand-in server]
 - **The voice of a text:** the site names none: the server reads in the one set in the
-  account (`voiceName`). [static] One in the address changes nothing: all voices sound the
-  same. [heard, 2026-12-29] One beside the text was tried too, and nothing showed that it is
-  heeded. Only the older `GET /synthesize` takes a voice, and it reads a message of a chat,
-  never a free text. [static] So Edge+ sets the picked voice in the account before a text, as the site's own voice settings do:
-  `PATCH /backend-api/settings/account_user_setting?feature=voice_name&value=<id>` with
+  account (`voiceName`). [static] One in the address changes nothing: all voices sound
+  the same. [heard, 2026-12-29] One beside the text was tried too, and nothing showed
+  that it is heeded. Only the older `GET /synthesize` takes a voice, and it reads a
+  message of a chat, never a free text. [static] So Edge+ sets the picked voice in the
+  account before a text, as the site's own voice settings do: `PATCH
+  /backend-api/settings/account_user_setting?feature=voice_name&value=<id>` with
   `ChatGPT-Account-ID` (`account.id` of the session). [static] That is the voice of the
-  user's ChatGPT everywhere, and the panel and `docs/PRIVACY.md` say so. It is sent when another voice is picked
-  and with each new access token (a minute), as the user may change it in ChatGPT. When it
-  is refused, the text is not read in the wrong voice: a Microsoft voice reads on.
+  user's ChatGPT everywhere, and the panel and `docs/PRIVACY.md` say so. It is sent when
+  another voice is picked and with each new access token (a minute), as the user may
+  change it in ChatGPT. One change is sent at a time and none is aborted with its text:
+  one given up could still land after the next. When it is refused, the text is not read
+  in the wrong voice: a Microsoft voice reads on.
 - **Voices:** `GET /backend-api/settings/voices`, once the switch is on and a list is
   needed, kept for the process and, for the next start, in
   `%LOCALAPPDATA%\EdgePlus\chatgpt-voices.json` (ids, names, descriptions, accents; not

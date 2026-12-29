@@ -139,6 +139,40 @@ fn a_picked_voice_reads_from_the_next_text_on() {
     assert_eq!(changes, 3, "the voice is set only when it is another one");
 }
 
+/// A change that was given up could still reach the service after the one that follows it.
+#[test]
+fn the_voice_picked_last_stays_when_an_earlier_change_is_slow() {
+    let text: Vec<u16> = TEXT.encode_utf16().collect();
+    let given_up = SpeechRequest {
+        id: RequestId(1),
+        text: &text,
+        voice: voice_called("cove"),
+    }
+    .page_request();
+    let page = NodePage::open(FAKE_PAGE, "firstVoiceSlow");
+    page.run(&given_up.start_script().unwrap());
+    while received_at(&page, "account_user_setting").is_empty() {
+        page.run(&given_up.drain_script(SystemTime::now()));
+        thread::sleep(Duration::from_millis(5));
+    }
+    page.run(&given_up.stop_script());
+
+    let token = StopSource::new().token();
+    for id in 2..=3 {
+        let (result, _) = speech_test::fetch(&page, id, voice_called("orbit"), &token);
+        assert_eq!(result, Ok(()));
+        thread::sleep(Duration::from_millis(250));
+    }
+    let read_in: Vec<_> = received_at(&page, "synthesize")
+        .into_iter()
+        .map(|piece| piece.account_voice)
+        .collect();
+    assert_eq!(read_in, ["orbit", "orbit"]);
+    let changes = received_at(&page, "account_user_setting");
+    assert_eq!(changes.len(), 2);
+    assert!(changes.iter().all(|change| !change.is_aborted));
+}
+
 /// The user may have picked another voice in `ChatGPT` meanwhile, so it is set again, too.
 #[test]
 fn a_token_is_looked_up_again_after_a_minute() {

@@ -6,7 +6,7 @@ import { pathToFileURL } from "node:url";
 import { createContext, runInContext } from "node:vm";
 
 const { globals } = await import(pathToFileURL(process.argv.at(-1)));
-const world = createContext({ URLSearchParams, AbortController, ...globals });
+const world = createContext({ URLSearchParams, AbortController, AbortSignal, ...globals });
 
 for await (const line of createInterface({ input: process.stdin })) {
   const given = runInContext(JSON.parse(line), world);

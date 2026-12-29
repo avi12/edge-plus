@@ -6,6 +6,7 @@
   const { outcomes } = request;
   // The user may sign in as somebody else meanwhile, and a text must not go out under the old account.
   const longestTokenUse = 60_000;
+  const longestVoiceChange = 5_000;
   const modelHeader = "OAI-Read-Aloud-Model";
   const knownModels = ["legacy", "latest"];
   // The site's own pages are HTML with the access token in them, so nothing but sound is passed on.
@@ -39,6 +40,7 @@
     // The voice this page set in the account. It is set again with each new token: meanwhile the user
     // may have picked another one in ChatGPT.
     #voice = null;
+    #lastVoiceChange = Promise.resolve();
 
     hasToken() {
       return this.#token !== null && performance.now() - this.#readAt < longestTokenUse;
@@ -81,14 +83,25 @@
     }
 
     // As the site's own voice settings do. The service reads every text in the voice of the account:
-    // it heeds none in the address of a text (heard), and the site names none.
-    async setVoice(voice, signal) {
+    // it heeds none in the address of a text (heard), and the site names none. A change that is given
+    // up could still reach the service after the next one, so each waits for the one before, and none
+    // is aborted with its task once it was sent.
+    setVoice(voice, signal) {
+      const change = this.#lastVoiceChange.then(() => {
+        signal.throwIfAborted();
+        return this.#changeVoice(voice);
+      });
+      this.#lastVoiceChange = change.catch(() => {});
+      return change;
+    }
+
+    async #changeVoice(voice) {
       this.#voice = null;
       const setting = new URLSearchParams({ feature: "voice_name", value: voice });
       const response = await this.#fetch(`/backend-api/settings/account_user_setting?${setting}`, {
         method: "PATCH",
         headers: this.#accountId ? { "ChatGPT-Account-ID": this.#accountId } : {},
-        signal,
+        signal: AbortSignal.timeout(longestVoiceChange),
       });
       if (response.ok) {
         this.#voice = voice;

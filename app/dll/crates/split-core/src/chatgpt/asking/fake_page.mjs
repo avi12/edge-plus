@@ -102,6 +102,16 @@ const scenarios = {
   broken: { speech: refusing(500) },
   badText: { speech: refusing(400) },
   voiceNotSet: { setting: refusing(403) },
+  // The first change takes long, and is made also when the page no longer waits for it.
+  firstVoiceSlow: {
+    setting(request) {
+      const isFirst = requests.filter(({ path }) => path === settingPath).length === 1;
+      const change = new Promise((resolve) => {
+        setTimeout(() => resolve(setAccountVoice(request)), isFirst ? 200 : 0);
+      });
+      return Promise.race([change, hang(request)]);
+    },
+  },
   challenged: { speech: refusing(403, { ...html, "cf-mitigated": "challenge" }) },
   // The site's own page in place of the sound; it holds the token.
   pageInsteadOfSound: { speech: refusing(200) },
