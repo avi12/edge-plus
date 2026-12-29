@@ -47,7 +47,7 @@ impl LanguageCode {
 }
 
 /// A language as a service states it for a voice, with its region where it says one, such as `fr-CA`.
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(try_from = "String")]
 pub struct LanguageTag(String);
 

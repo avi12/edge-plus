@@ -10,8 +10,7 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 pub(crate) use spoken_words::{
-    DESCRIPTION_SEPARATOR, MOST_VOICES, capitalized, english_of_description, gender_of_word,
-    kept_words,
+    MOST_VOICES, VoiceWords, accent_named_in, english_of_description, joined_words, kept_words,
 };
 pub(crate) use table_entry::{TableEntry, ascii_json};
 
@@ -72,7 +71,7 @@ pub trait ServiceVoices:
     /// `kept` knows is not asked for again.
     fn hear(&mut self, _kept: Option<&Self>, _sample: &VoiceSample<'_>) {}
 
-    /// What the reader lists.
+    /// What the reader lists, in any order.
     fn entries(&self) -> Vec<TableEntry>;
 
     /// The list as [`to_text`](Self::to_text) kept it. None when it can't be read.
@@ -113,6 +112,6 @@ pub const NO_VOICES: &str = "[]";
 pub fn voice_table<List: ServiceVoices>(known: Option<&List>) -> String {
     known.map_or_else(
         || NO_VOICES.to_owned(),
-        |list| table_entry::array_of(&list.entries()),
+        |list| table_entry::array_of(list.entries()),
     )
 }

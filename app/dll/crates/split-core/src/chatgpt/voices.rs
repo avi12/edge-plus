@@ -6,16 +6,13 @@ use serde::{Deserialize, Serialize};
 use super::PAGE_SCRIPT;
 use super::mp3_frames::Mp3Framing;
 use crate::audio::sound_format::SoundFormat;
-use crate::google::voices::Gender;
 use crate::online_voices::Service;
 use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::PageScript;
 use crate::service_page::speech::PageVoice;
 use crate::speech::voice::Voice;
 use crate::voice_lists::service_voice_id::ServiceVoiceId;
-use crate::voice_lists::{
-    DESCRIPTION_SEPARATOR, MOST_VOICES, ServiceVoices, TableEntry, gender_of_word, kept_words,
-};
+use crate::voice_lists::{MOST_VOICES, ServiceVoices, TableEntry, VoiceWords, kept_words};
 
 /// chatgpt.com cuts its own texts here, counted as JavaScript does, which is in UTF-16.
 const LONGEST_REQUEST: usize = 4096;
@@ -74,23 +71,8 @@ pub struct ChatgptVoice {
     /// How it speaks, if the service says so.
     pub accent: Option<String>,
     /// The service's word for its gender. The site's code reads none, so there may never be one.
+    /// Without it, a voice that takes its place can only be of the same language.
     pub gender: Option<String>,
-}
-
-impl ChatgptVoice {
-    /// Whose voice it sounds like; none when the service doesn't say, or in a word unknown here. A
-    /// voice that takes its place can then only be of the same language.
-    pub fn sounds_like(&self) -> Option<Gender> {
-        gender_of_word(self.gender.as_deref())
-    }
-
-    /// What stands behind the name in the list, each part as the service wrote it. Empty when it
-    /// says nothing.
-    pub fn full_description(&self) -> String {
-        let parts = [&self.description, &self.accent, &self.gender];
-        let parts: Vec<&str> = parts.into_iter().filter_map(Option::as_deref).collect();
-        parts.join(DESCRIPTION_SEPARATOR)
-    }
 }
 
 /// The voices of an account. Written down and read again as the page passes it on.
@@ -177,9 +159,11 @@ impl ServiceVoices for ChatgptVoices {
 
 impl From<&ChatgptVoice> for TableEntry {
     fn from(voice: &ChatgptVoice) -> Self {
-        Self::new(Service::Chatgpt, voice.id.as_str(), voice.name.clone())
-            .with_description(Some(voice.full_description()))
-            .with_gender(voice.sounds_like())
+        Self::new(Service::Chatgpt, voice.id.as_str(), voice.name.clone()).with_words(&VoiceWords {
+            gender: voice.gender.as_deref(),
+            description: voice.description.as_deref(),
+            accent: voice.accent.as_deref(),
+        })
     }
 }
 
@@ -213,10 +197,28 @@ mod tests {
             (arbor.id.as_str(), arbor.name.as_str()),
             ("fathom", "Arbor")
         );
-        assert_eq!(arbor.full_description(), "Easygoing \u{B7} British");
-        assert_eq!(arbor.sounds_like(), None);
-        assert_eq!(sol.full_description(), "Female");
-        assert_eq!(sol.sounds_like(), Some(Gender::Female));
+        assert_eq!(arbor.description.as_deref(), Some("Easygoing"));
+        assert_eq!(arbor.accent.as_deref(), Some("British"));
+        assert_eq!(sol.description, None);
+    }
+
+    #[test]
+    fn a_row_has_the_gender_the_words_and_the_accent_by_name() {
+        let list = list_of(
+            r#"{"voices":[
+              {"id":"glimmer","name":"Sol","description":"Savvy","accent":"English (US)","gender":"female"},
+              {"id":"fathom","name":"Arbor","description":"Easygoing","accent":null,"gender":null}]}"#,
+        );
+        let table: Vec<serde_json::Value> =
+            serde_json::from_str(&voice_table(Some(&list))).unwrap();
+        let rows = table
+            .iter()
+            .map(|voice| [&voice["name"], &voice["description"]]);
+        let expected = [
+            ["Arbor", "Easygoing"],
+            ["Sol", "Female · Savvy · English (US)"],
+        ];
+        assert!(rows.eq(expected), "{table:?}");
     }
 
     #[test]
@@ -238,7 +240,6 @@ mod tests {
         let list = ChatgptVoices::from_text(&text).unwrap();
         assert_eq!(list.offered().len(), MOST_VOICES);
         assert_eq!(list.offered()[0].description, None);
-        assert_eq!(list.offered()[0].sounds_like(), None);
     }
 
     #[test]

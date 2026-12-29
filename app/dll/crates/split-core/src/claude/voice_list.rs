@@ -10,7 +10,7 @@ use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::PageScript;
 use crate::voice_lists::language_code::LanguageTag;
 use crate::voice_lists::{
-    EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, capitalized, gender_of_word, kept_words,
+    EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, VoiceWords, kept_words,
 };
 
 /// Each language has two voices or five.
@@ -86,7 +86,6 @@ impl ServiceVoices for ClaudeVoices {
         Ok(Self { voices })
     }
 
-    /// In the server's order, whose first voice is the one Claude's apps begin with.
     fn entries(&self) -> Vec<TableEntry> {
         self.voices.iter().map(TableEntry::from).collect()
     }
@@ -96,9 +95,40 @@ impl ServiceVoices for ClaudeVoices {
 impl From<&ClaudeVoice> for TableEntry {
     fn from(voice: &ClaudeVoice) -> Self {
         Self::new(Service::Claude, voice.id.as_str(), voice.name.clone())
-            .with_description(voice.gender.as_deref().map(capitalized))
-            .with_gender(gender_of_word(voice.gender.as_deref()))
+            .with_words(&VoiceWords {
+                gender: voice.gender.as_deref(),
+                description: None,
+                accent: None,
+            })
             .with_languages(EnglishLocale::Unstated, true)
             .with_stated_language(Some(voice.language.clone()))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::voice_lists::voice_table;
+
+    #[test]
+    fn the_voices_are_listed_by_name_with_their_gender() {
+        let kept = r#"{"voices":[
+          {"id":"rounded","name":"Rounded","gender":"male","language":"en"},
+          {"id":"fr-ca-calm","name":"Calm","gender":"female","language":"fr-CA"},
+          {"id":"fr-calm","name":"Calm","gender":"female","language":"fr"},
+          {"id":"airy","name":"Airy","gender":null,"language":"en"}]}"#;
+        let list = ClaudeVoices::from_text(kept).unwrap();
+        let table: Vec<serde_json::Value> =
+            serde_json::from_str(&voice_table(Some(&list))).unwrap();
+        let rows = table
+            .iter()
+            .map(|voice| [&voice["id"], &voice["name"], &voice["description"]]);
+        let expected = [
+            ["claude-airy", "Airy", ""],
+            ["claude-fr-calm", "Calm", "Female"],
+            ["claude-fr-ca-calm", "Calm", "Female"],
+            ["claude-rounded", "Rounded", "Male"],
+        ];
+        assert!(rows.eq(expected), "{table:?}");
     }
 }

@@ -1,9 +1,9 @@
 // Runs the reader's list of our voices (reader_prelude.h) against a fake voice list of Edge's, for a
-// page language read from the command line, and prints what Edge's script would be given, as JSON.
+// page language and saved picks read from its input, and prints what Edge's script would be given, as JSON.
 import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 
-const { source, pageLanguage, languages } = JSON.parse(readFileSync(process.stdin.fd, "utf8"));
+const { source, pageLanguage, languages, saved } = JSON.parse(readFileSync(process.stdin.fd, "utf8"));
 const world = createContext({ Intl, Object, JSON, Map, WeakMap, navigator: { languages } });
 const list = runInContext(
   `(() => {
@@ -25,32 +25,36 @@ const edgeVoices = [
   online("fr-FR", "Denise"),
   native("en-US", "Microsoft Zira", true),
 ];
-const entry = (name, english, readsAnyLanguage, id) => ({ service: "Google", name, description: "", id, english, readsAnyLanguage, tag: "\u2063" });
-// A service whose voices are all of one English.
-const claude = (name) => ({ ...entry(name, "en-US", true, `claude-${name}`), service: "Claude", tag: "\u2062" });
+const entry = (name, english, readsAnyLanguage, id, description = "") =>
+  ({ service: "Google", name, description, id, english, readsAnyLanguage, tag: "\u2063" });
+// A service that needs an account.
+const claude = (name, description) =>
+  ({ ...entry(name, "en-US", true, `claude-${name}`, description), service: "Claude", tag: "\u2062" });
 // A service that lists its voices by language.
 const stating = (name, language, description, id, english = "en-US") =>
-  ({ ...entry(name, english, true, id), service: "Stating", language, description, tag: "\u2064" });
+  ({ ...entry(name, english, true, id, description), service: "Stating", language, tag: "\u2064" });
 // A service that has other voices for each language.
 const speaking = (name, language, isFemale) =>
-  ({ ...entry(name, "en", true, `speaking-${name}`), service: "Speaking", language, isFemale, tag: "\u2061" });
+  ({ ...entry(name, "en", true, `speaking-${name}-${language}`), service: "Speaking", language, isFemale, tag: "\u2061" });
 const offered = [
-  { ...entry("Nova", "en-US", true, "google-nova"), description: "Calm" },
-  entry("Polaris", "en-GB", false, "google-E22"),
-  claude("Airy"),
+  entry("Nova", "en-US", true, "google-nova", "Male · Calm"),
+  entry("Polaris", "en-GB", false, "google-E22", "Female · British Accent"),
+  claude("Airy", "Female"),
   claude("Mellow"),
-  stating("Capella", "en", "British Accent", "stating-capella", "en-GB"),
-  stating("Flare", "en", "Female", "stating-E20"),
+  stating("Capella", "en", "Female · Serene · Higher voice · British Accent", "stating-capella", "en-GB"),
+  stating("Capella", "iw", "Female · רגוע · British Accent", "stating-capella", "en-GB"),
+  stating("Flare", "en", "Female · American Accent", "stating-E20"),
   stating("Glow", "en", "Male", "stating-E5", "en"),
-  stating("Lyra", "iw", "ברור", "stating-lyra"),
-  stating("Orbit", "en", "Energetic", "stating-orbit"),
-  stating("Orbit", "iw", "אנרגטי", "stating-orbit"),
-  stating("Pavo", "en", "Female", "stating-pavo", "en-GB"),
-  stating("Ursa", "en", "Engaged", "stating-ursa"),
+  stating("Orbit", "en", "Male · Energetic", "stating-orbit"),
+  stating("Orbit", "iw", "Male · אנרגטי", "stating-orbit"),
+  stating("Pavo", "en", "", "stating-pavo", "en-GB"),
+  stating("Ursa", "en", "Female · Engaged", "stating-ursa"),
+  stating("Ursa Minor", "en", "Female · Bright", "stating-minor"),
   speaking("Dan", "en", false),
   speaking("Dana", "en", true),
   speaking("Gila", "he", true),
   speaking("Gil", "he", false),
+  speaking("Luc", "fr", false),
   speaking("Luc", "fr-CA", false),
 ];
 list.offer(offered);
@@ -65,19 +69,15 @@ const picked = voices.map(({ voiceURI }) => {
 const carried = Object.fromEntries(offered.map(({ id, name }) =>
   [name, list.voicePicked({ added: id }, voices, pageLanguage)?.name ?? null]));
 // Which voice a saved pick of Edge's gives back when it may name one by other words.
-const renamedIn = (among) => [
-  "Nova (Bright)\u2063",
-  "Google Polaris - English (United Kingdom)",
-  "Airy (Soft)\u2062",
-  "Nova (Calm) - en-US\u2063",
-  "Nova",
-  "Nova\u2063",
-].map((saved) => list.voiceRenamed(saved, among, pageLanguage)?.name ?? null);
+const renamedIn = (among) =>
+  Object.fromEntries(saved.map((name) => [name, list.voiceRenamed(name, among, pageLanguage)?.name ?? null]));
 const renamed = renamedIn(voices);
 list.offer(offered, true);
-const renamedInPrivate = renamedIn(list.addTo(edgeVoices));
+const privateVoices = list.addTo(edgeVoices);
+const listedInPrivate = privateVoices.map(({ name }) => name);
+const renamedInPrivate = renamedIn(privateVoices);
 // The English each voice is taken for where its text is read by another one.
 const english = Object.fromEntries(voices.map((voice) => list.entryOf(voice)).filter(Boolean).map((ours) => [ours.id, ours.english]));
 const textLocale = list.textLocale(edgeVoices);
 const unlistedLanguage = list.unlistedLanguage() ?? null;
-console.log(JSON.stringify({ listed, picked, carried, renamed, renamedInPrivate, english, textLocale, unlistedLanguage }));
+console.log(JSON.stringify({ listed, listedInPrivate, picked, carried, renamed, renamedInPrivate, english, textLocale, unlistedLanguage }));

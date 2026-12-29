@@ -26,11 +26,11 @@ namespace edgeplus::voices::reader_prelude {
 inline constexpr std::string_view kStateName = "edgePlusGoogleVoices";
 
 // `reader` is kStateName and `offered` the table of the voices whose service is
-// switched on (each with `service`, `name`, `description`: the service's own or
-// empty, `id`, `isFemale`: undefined when nobody knows, `english`: its locale for
-// English, just "en" when nobody knows which, `language`: the one its service lists
-// it for, undefined when it states none, `readsAnyLanguage`, and `tag`, which ends
-// its name in the list).
+// switched on (each with `service`, `name`, `description`: what follows it in the
+// list, or empty, `id`, `isFemale`: undefined when nobody knows, `english`: its
+// locale for English, just "en" when nobody knows which, `language`: the one its
+// service lists it for, undefined when it states none, `readsAnyLanguage`, and
+// `tag`, which ends its name in the list).
 inline constexpr std::string_view kOpening = R"js((() => {
 "use strict";
 const attempt = (action) => {
@@ -123,8 +123,8 @@ const watchPageLanguage = (onVoicePicked) => {
 // reads English only, the page's language for one known to speak others (Edge
 // restores a saved pick only for a voice of the page's language). Where Microsoft
 // has no online voice of that `lang` (or none at all: offline, forbidden, turned
-// off) there is none of ours. A service's voices stay together in its own order,
-// whatever their accents, behind Microsoft's last one of any `lang` they have.
+// off) there is none of ours. A service's voices stay together in their table's
+// order, whatever their accents, behind Microsoft's last one of any `lang` they have.
 inline constexpr std::string_view kVoiceList = R"js(
 const listOurVoices = (pageLanguage) => {
   let current = [];
@@ -164,18 +164,13 @@ const listOurVoices = (pageLanguage) => {
     return [...Map.groupBy(current, ({ service }) => service).values()].flatMap(ofPage);
   };
   const languageNames = new Intl.DisplayNames(navigator.languages, { type: "language", languageDisplay: "standard" });
-  // Whether the voices of `service` are of more than one English: only then does a name say
-  // which, or every line of the list would end alike.
-  const isOfSeveralEnglishes = (service) =>
-    new Set(current.filter((entry) => entry.service === service).map(({ english }) => english)).size > 1;
-  // The language a name ends with, as Microsoft's do: the one the service states, if any, and of
-  // English which one the voice speaks.
-  const languageName = (entry, english) => {
-    if (entry.language) {
-      const spoken = languageOf(entry.language) === "en" ? entry.english : entry.language;
-      return ` - ${attempt(() => languageNames.of(spoken)) ?? spoken}`;
-    }
-    return isOfSeveralEnglishes(entry.service) ? ` - ${english.name.split(" - ").at(-1)}` : "";
+  // Claude has two voices of one name and gender for French, one of them Canada's. Edge knows a
+  // voice by its name alone, so only such a pair says which language each is listed for.
+  const languageOfNamesake = (entry) => {
+    const isNamesake = (other) => other.id !== entry.id && other.service === entry.service &&
+      other.name === entry.name && other.description === entry.description &&
+      languageOf(other.language) === languageOf(entry.language);
+    return current.some(isNamesake) && (attempt(() => languageNames.of(entry.language)) ?? entry.language);
   };
   // One entry for each voice, under its own English on every page; what it reads is the text's
   // language (reader_speech.h). The box says whose voices it lists, so a name ends with its
@@ -183,9 +178,8 @@ const listOurVoices = (pageLanguage) => {
   // `voiceURI`, so they are one text, as Blink's are.
   const voiceFor = (entry, english, followed) => {
     const isPrivatePick = isPrivate && accountServices.includes(entry.service);
-    const notes = [entry.description, isPrivatePick && privateAccountNote].filter(Boolean);
-    const description = notes.length > 0 ? ` (${notes.join(" \u00b7 ")})` : "";
-    const name = `${entry.name}${description}${languageName(entry, english)}${entry.tag}`;
+    const parts = [entry.name, entry.description, languageOfNamesake(entry), isPrivatePick && privateAccountNote];
+    const name = `${parts.filter(Boolean).join(" \u00b7 ")}${entry.tag}`;
     const key = `${name}\n${followed.lang}`;
     if (!made.has(key)) {
       const voice = Object.freeze({ voiceURI: name, name, lang: followed.lang, localService: false, default: false });
@@ -223,7 +217,8 @@ const listOurVoices = (pageLanguage) => {
     },
     // The added voice that a saved pick of Edge's named before its words changed: Edge keeps a
     // pick by the whole name, which starts with the voice's own, and in earlier builds with the
-    // service's before it. An InPrivate window gets no account voice this way either.
+    // service's before it. What follows stood in brackets or behind a dash once. An InPrivate window
+    // gets no account voice this way either.
     voiceRenamed(voiceURI, voices, language) {
       if (!voiceURI || voices.some((voice) => voice.voiceURI === voiceURI)) {
         return undefined;
@@ -233,9 +228,9 @@ const listOurVoices = (pageLanguage) => {
         if (!entry || entry.isPrivatePick || languageOf(voice.lang) !== language) {
           return false;
         }
-        const [first, second] = voiceURI.replaceAll(entry.tag, " ").split(" ");
-        const isOwnNameFirst = first === entry.name && voiceURI.endsWith(entry.tag);
-        const isAfterService = first === entry.service && second === entry.name;
+        const [savedName] = voiceURI.replace(entry.tag, "").split(/ \u00b7 | \(| - /);
+        const isOwnNameFirst = savedName === entry.name && voiceURI.endsWith(entry.tag);
+        const isAfterService = savedName === `${entry.service} ${entry.name}`;
         return isOwnNameFirst || isAfterService;
       });
     },

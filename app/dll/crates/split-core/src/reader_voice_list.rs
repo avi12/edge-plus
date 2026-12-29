@@ -9,8 +9,34 @@ use crate::node_script;
 use crate::voice_choice::VoiceChoice;
 
 const PRELUDE: &str = include_str!("../../../src/voices/edge/reader/reader_prelude.h");
-const NOVA: &str = "Nova (Calm) - en-US\u{2063}";
-const POLARIS: &str = "Polaris - en-GB\u{2063}";
+const NOVA: &str = "Nova · Male · Calm\u{2063}";
+const POLARIS: &str = "Polaris · Female · British Accent\u{2063}";
+const ORBIT: &str = "Orbit · Male · Energetic\u{2064}";
+const URSA_MINOR: &str = "Ursa Minor · Female · Bright\u{2064}";
+/// A voice of an account.
+const AIRY: &str = "Airy · Female\u{2062}";
+
+/// Picks as Edge saved them under the names of today and before.
+const SAVED_PICKS: [(&str, Option<&str>); 13] = [
+    ("Nova · Male · Bright\u{2063}", Some(NOVA)),
+    ("Nova (Bright)\u{2063}", Some(NOVA)),
+    ("Nova (Calm) - English (United States)\u{2063}", Some(NOVA)),
+    ("Nova\u{2063}", Some(NOVA)),
+    ("Google Polaris - English (United Kingdom)", Some(POLARIS)),
+    ("Airy (Soft)\u{2062}", Some(AIRY)),
+    (
+        "Orbit (Energetic · Deeper voice) - Hebrew\u{2064}",
+        Some(ORBIT),
+    ),
+    ("Ursa Minor (Clear) - Hebrew\u{2064}", Some(URSA_MINOR)),
+    ("Ursa Minor - English\u{2064}", Some(URSA_MINOR)),
+    ("Stating Ursa Minor - English", Some(URSA_MINOR)),
+    // It has its name of today, so nothing has to be found.
+    (NOVA, None),
+    // Of no service that is known.
+    ("Nova", None),
+    ("Ursa Major (Clear)\u{2064}", None),
+];
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -18,16 +44,18 @@ struct Scenario<'a> {
     source: &'a str,
     page_language: &'a str,
     languages: &'a [&'a str],
+    saved: Vec<&'a str>,
 }
 
 #[derive(Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Shown {
     listed: Vec<Entry>,
+    listed_in_private: Vec<String>,
     picked: Vec<Picked>,
     carried: HashMap<String, Option<String>>,
-    renamed: Vec<Option<String>>,
-    renamed_in_private: Vec<Option<String>>,
+    renamed: HashMap<String, Option<String>>,
+    renamed_in_private: HashMap<String, Option<String>>,
     english: HashMap<String, String>,
     text_locale: Option<String>,
     unlisted_language: Option<String>,
@@ -60,6 +88,7 @@ fn run(page_language: &str, languages: &[&str]) -> Shown {
         source: voice_list_source(),
         page_language,
         languages,
+        saved: SAVED_PICKS.iter().map(|(saved, _)| *saved).collect(),
     };
     node_script::ask("reader_voice_list.mjs", &[], &scenario).expect("the list tells what it shows")
 }
@@ -107,19 +136,20 @@ fn a_name_says_nothing_the_box_already_says() {
 }
 
 #[test]
-fn an_english_that_every_voice_of_a_service_has_is_in_no_name() {
+fn a_voice_of_an_account_says_so_in_an_inprivate_window() {
     let listed = run("en", &["en-US"]);
-    let names: Vec<&str> = listed
-        .listed
+    let names = &listed.listed_in_private;
+    let of_account: Vec<&str> = names
         .iter()
-        .map(|entry| entry.name.as_str())
-        .filter(|name| name.ends_with('\u{2062}'))
+        .filter_map(|name| name.strip_suffix('\u{2062}'))
         .collect();
-    assert_eq!(names, ["Airy\u{2062}", "Mellow\u{2062}"]);
+    assert_eq!(of_account, ["Airy · Female · private", "Mellow · private"]);
+    assert!(names.iter().any(|name| name == NOVA));
+    assert!(listed.listed.iter().any(|entry| entry.name == AIRY));
 }
 
 #[test]
-fn a_page_lists_the_voices_stated_for_its_language_and_says_which_it_is() {
+fn a_page_lists_the_voices_stated_for_its_language() {
     let stated = |page: &str, languages: &[&str]| {
         let mut names: Vec<String> = Vec::new();
         for entry in run(page, languages).listed {
@@ -129,16 +159,19 @@ fn a_page_lists_the_voices_stated_for_its_language_and_says_which_it_is() {
         }
         names
     };
-    // Of English, a name says which.
     let english = [
-        "Capella (British Accent) - English (United Kingdom)",
-        "Flare (Female) - English (United States)",
-        "Glow (Male) - English",
-        "Orbit (Energetic) - English (United States)",
-        "Pavo (Female) - English (United Kingdom)",
-        "Ursa (Engaged) - English (United States)",
+        "Capella · Female · Serene · Higher voice · British Accent",
+        "Flare · Female · American Accent",
+        "Glow · Male",
+        "Orbit · Male · Energetic",
+        "Pavo",
+        "Ursa · Female · Engaged",
+        "Ursa Minor · Female · Bright",
     ];
-    let hebrew = ["Lyra (ברור) - Hebrew", "Orbit (אנרגטי) - Hebrew"];
+    let hebrew = [
+        "Capella · Female · רגוע · British Accent",
+        "Orbit · Male · אנרגטי",
+    ];
     assert_eq!(stated("en", &["en-US", "he"]), english);
     assert_eq!(stated("he", &["en-US", "he"]), hebrew);
     // The service states no list for Japanese: the browser's own languages decide.
@@ -184,13 +217,23 @@ fn a_pick_stands_for_the_most_like_it_on_a_page_of_another_language() {
         let name = run(page, &["en-US"]).carried[picked].clone();
         name.map(|name| name.trim_end_matches('\u{2061}').to_owned())
     };
-    assert_eq!(reader_of("en", "Dana").as_deref(), Some("Dana - English"));
-    assert_eq!(reader_of("he", "Dana").as_deref(), Some("Gila - Hebrew"));
-    assert_eq!(reader_of("he", "Dan").as_deref(), Some("Gil - Hebrew"));
-    assert_eq!(reader_of("en", "Gil").as_deref(), Some("Dan - English"));
-    // No woman reads French there, so the man does.
-    let luc = "Luc - French (Canada)";
-    assert_eq!(reader_of("fr", "Dana").as_deref(), Some(luc));
+    assert_eq!(reader_of("en", "Dana").as_deref(), Some("Dana"));
+    assert_eq!(reader_of("he", "Dana").as_deref(), Some("Gila"));
+    assert_eq!(reader_of("he", "Dan").as_deref(), Some("Gil"));
+    assert_eq!(reader_of("en", "Gil").as_deref(), Some("Dan"));
+    // No woman reads French there, so a man does.
+    assert_eq!(reader_of("fr", "Dana").as_deref(), Some("Luc · French"));
+}
+
+/// Edge knows a voice by its name alone, so two of one name would be one.
+#[test]
+fn two_voices_of_one_name_say_which_language_they_are_listed_for() {
+    let listed = run("fr", &["en-US"]).listed;
+    let names: Vec<&str> = listed
+        .iter()
+        .filter_map(|entry| entry.name.strip_suffix('\u{2061}'))
+        .collect();
+    assert_eq!(names, ["Luc · French", "Luc · French (Canada)"]);
 }
 
 #[test]
@@ -202,31 +245,19 @@ fn the_fallback_follows_the_text_language() {
 
 #[test]
 fn a_saved_pick_finds_its_voice_under_the_new_name() {
-    let airy = "Airy\u{2062}";
-    let expected = |names: [Option<&str>; 6]| names.map(|name| name.map(str::to_owned));
     let english = run("en", &["en-US"]);
-    assert_eq!(
-        english.renamed,
-        expected([
-            Some(NOVA),
-            Some(POLARIS),
-            Some(airy),
-            None,
-            None,
-            Some(NOVA)
-        ])
-    );
-    // A voice of one English only reads no Hebrew page.
+    for (saved, expected) in SAVED_PICKS {
+        assert_eq!(english.renamed[saved].as_deref(), expected, "{saved}");
+        // An InPrivate window's text goes to an account only after a pick made there.
+        let in_private = expected.filter(|name| *name != AIRY);
+        let found = english.renamed_in_private[saved].as_deref();
+        assert_eq!(found, in_private, "{saved}");
+    }
     let hebrew = run("he", &["en-US"]).renamed;
-    assert_eq!(
-        hebrew,
-        expected([Some(NOVA), None, Some(airy), None, None, Some(NOVA)])
-    );
-    // An InPrivate window's text goes to an account only after a pick made there.
-    assert_eq!(
-        english.renamed_in_private,
-        expected([Some(NOVA), Some(POLARIS), None, None, None, Some(NOVA)])
-    );
+    let orbit = hebrew["Orbit (Energetic · Deeper voice) - Hebrew\u{2064}"].as_deref();
+    assert_eq!(orbit, Some("Orbit · Male · אנרגטי\u{2064}"));
+    // A voice of one English only reads no Hebrew page.
+    assert_eq!(hebrew["Google Polaris - English (United Kingdom)"], None);
 }
 
 #[test]

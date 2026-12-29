@@ -7,7 +7,7 @@ use std::time::{Duration, SystemTime};
 
 use serde::Deserialize;
 
-use super::voices::{ChatgptVoiceId, ChatgptVoices};
+use super::voices::{ChatgptVoice, ChatgptVoiceId, ChatgptVoices};
 use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::RequestId;
 use crate::service_page::node_page::NodePage;
@@ -308,20 +308,17 @@ fn lists_the_voices_while_a_text_is_read() {
         assert_eq!(speaking.join().unwrap(), Ok(()));
         voices
     });
-    let shown: Vec<_> = voices
-        .offered()
-        .iter()
-        .map(|voice| {
-            (
-                voice.id.as_str(),
-                voice.name.as_str(),
-                voice.full_description(),
-            )
-        })
-        .collect();
-    let arbor = "Easygoing and versatile \u{B7} American".to_owned();
-    let sol = "Savvy and relaxed".to_owned();
-    assert_eq!(shown, [("fathom", "Arbor", arbor), ("glimmer", "Sol", sol)]);
+    let words = |voice: &ChatgptVoice| [voice.description.clone(), voice.accent.clone()];
+    let [arbor, sol] = voices.offered() else {
+        panic!("the page has two voices")
+    };
+    assert_eq!((arbor.id.as_str(), sol.id.as_str()), ("fathom", "glimmer"));
+    let some = |text: &str| Some(text.to_owned());
+    assert_eq!(
+        words(arbor),
+        [some("Easygoing and versatile"), some("American")]
+    );
+    assert_eq!(words(sol), [some("Savvy and relaxed"), None]);
     let asked = &received_at(&page, "voices")[0];
     assert_eq!((asked.method.as_str(), asked.body.is_none()), ("GET", true));
 }

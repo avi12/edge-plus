@@ -7,8 +7,9 @@ use std::io;
 use serde::Serialize;
 use serde_json::ser::{Formatter, Serializer};
 
-use super::EnglishLocale;
 use super::language_code::LanguageTag;
+use super::spoken_words::gender_of_word;
+use super::{EnglishLocale, VoiceWords};
 use crate::google::voices::Gender;
 use crate::online_voices::Service;
 
@@ -18,7 +19,7 @@ use crate::online_voices::Service;
 pub struct TableEntry {
     service: &'static str,
     name: String,
-    /// The service's own words, as it wrote them. Empty when it says none.
+    /// What follows the name in its row. Empty when the service says nothing of the voice.
     description: String,
     /// What a marked text carries behind the mark: the service's prefix, then the voice's id.
     id: String,
@@ -52,16 +53,10 @@ impl TableEntry {
         }
     }
 
-    pub(crate) fn with_description(self, description: Option<String>) -> Self {
+    pub(crate) fn with_words(self, words: &VoiceWords<'_>) -> Self {
         Self {
-            description: description.unwrap_or_default(),
-            ..self
-        }
-    }
-
-    pub(crate) fn with_gender(self, gender: Option<Gender>) -> Self {
-        Self {
-            is_female: gender.map(|gender| gender == Gender::Female),
+            description: words.row(),
+            is_female: gender_of_word(words.gender).map(|gender| gender == Gender::Female),
             ..self
         }
     }
@@ -76,6 +71,11 @@ impl TableEntry {
 
     pub(crate) fn with_stated_language(self, language: Option<LanguageTag>) -> Self {
         Self { language, ..self }
+    }
+
+    /// Its place in the list: by name, so that it stays when the service's own order changes.
+    fn place(&self) -> (&str, Option<&LanguageTag>, &str) {
+        (&self.name, self.language.as_ref(), &self.id)
     }
 }
 
@@ -117,7 +117,8 @@ pub(crate) fn ascii_json<Value: Serialize + ?Sized>(value: &Value) -> Option<Str
     String::from_utf8(written).ok()
 }
 
-/// The entries as a JavaScript array in plain ASCII. `[]` for none.
-pub(super) fn array_of(entries: &[TableEntry]) -> String {
-    ascii_json(entries).unwrap_or_else(|| "[]".to_owned())
+/// The entries by name, as a JavaScript array in plain ASCII. `[]` for none.
+pub(super) fn array_of(mut entries: Vec<TableEntry>) -> String {
+    entries.sort_unstable_by(|one, other| one.place().cmp(&other.place()));
+    ascii_json(&entries).unwrap_or_else(|| "[]".to_owned())
 }

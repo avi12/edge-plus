@@ -186,10 +186,13 @@ Microsoft's voices being turned off. A service's voices stay together by name, b
 the last of Microsoft's voices that any of them has to follow: sorted in by accent,
 Polaris left its place for the top once it was known to be British, and seemed gone.
 
-- A service's own words for a voice stand in its name, `Nova (Calm · Mid-range voice)`.
-  The name says neither whose voice it is nor that it is multilingual: the box's
-  "Provider" list says the first, and no server says the second. Its English (` - English
-  (United Kingdom)`) ends a name only when the voices of its service are of several.
+- **A row is one line: name · gender · the service's own words · accent**, as `Capella ·
+  Female · Serene · Higher voice · British Accent`, a part nobody states left out, and the
+  rows of a service by name. That is the wording of Code Walkthrough's list, which Avi
+  picked. It doesn't say whose voice it is, which the box's "Provider" list does, nor the
+  language, as only voices of the page's are listed, nor "multilingual", which no server says.
+  Only two of Claude's that would read the same, of France and of Canada, add theirs: Edge
+  knows a voice by its name alone.
 - A voice is listed **once**, under its own English locale, on every page, and one that
   reads any language (`readsAnyLanguage` in the voice table) is listed under the page's.
   What it reads is the text's language, and so is the Microsoft voice that reads on when
@@ -436,15 +439,15 @@ Only the list of its voices is read through a hidden page of gemini.google.com
   `playbackExamples`, `conclusionMessage` and `isNew`. [static, build `20261218.13_p0`]
   The Gemini API's `ListVoices` has an `accent`, but lists other voices (Puck, Charon).
 - **The answer for `en-US` names an accent that is another one:** Capella is "British
-  Accent · Higher voice" there, and "Serene · Higher voice" for `en` and `en-GB`. [run] The
-  full list (`true`) names it too. [run by two sister projects] So English is asked for as
-  `en-US`, and a voice is listed under the accent its words name, else under America's. Polaris has no words and is stated as `en-US` like the rest,
-  though it sounds British: Google says so nowhere.
+  Accent · Higher voice" there, and "Serene · Higher voice" for `en` and `en-GB`. [run] So
+  English is asked for as both, and the words are joined. A voice is listed under the
+  accent its words name, else under America's. Polaris has no words and is stated as
+  `en-US` like the rest, though it sounds British: Google says so nowhere.
 - **A voice without words is heard instead** (`speech/accent.rs`, `google/voice_sample.rs`):
   today Polaris, Flare and Glow. Google's speech service says one text of Edge+'s own with
   it, about 60 KB, and the sound tells whether the R in "her" and "bird" is said. The result
   is kept with the list, so each voice is asked for once; when it can't be, or the sound lies
-  between the two, the list says just "English". Never guess an accent here. [run,
+  between the two, the row names no accent. Never guess an accent here. [run,
   2026-12-29] The share of 2,300 to 3,300 Hz beside 1,100 to 2,300 Hz, as a logarithm:
 
   | Voices | Lowest | Highest |
@@ -463,8 +466,7 @@ Only the list of its voices is read through a hidden page of gemini.google.com
   reader tells the DLL by a marked preload (`ScriptNote::kPageLanguage`), and the list is
   read once more with it. The kept list's languages are asked for again after a restart.
   A page lists the voices of its own language, or of the first of the browser's that has a
-  list, and each name ends with it, as Microsoft's do ("Orbit (...) - English (United
-  States)", "Orbit (...) - Hebrew").
+  list.
 - **The server's list is the only one** (`google/voice_list.rs`): no voice is written in
   the code, and a new list replaces the one before. The list is kept in
   `%LOCALAPPDATA%\EdgePlus\google-voices.json` until the switch goes off, and is shown
@@ -473,7 +475,8 @@ Only the list of its voices is read through a hidden page of gemini.google.com
 - **Any voice the server names** can be read with: its id goes from the mark to the
   request as it is (`GoogleVoiceId`). A gender the server doesn't state stays unknown.
 - **Polaris, Flare and Glow have no description** in any language: the server sends an empty
-  text for them, so the list says its word for the gender instead ("Flare (Female)"). [run]
+  text for them, so a row has the gender and the accent that was heard (`Flare · Female ·
+  American Accent`). [run]
 
 ## The kept pick
 
@@ -491,7 +494,7 @@ now (a service rewords its voices) is found again by the voice's own name (`voic
 
 - **Consent is in the voice's name.** A reader told it is InPrivate (`isPrivateWindow`,
   from `PreludeFor`, sent when a voice box is shown: `TellPrivateReaders`) lists the voices
-  of an account as `Buttery (regular profile's account)`.
+  of an account as `Buttery · Male · regular profile's account`.
   A pick carried over from the regular profile lacks that note, is not in the list, and
   Edge falls back to a Microsoft voice, saving it in the InPrivate profile only. A pick
   made there has the note, and its marks carry `private/` behind the token.

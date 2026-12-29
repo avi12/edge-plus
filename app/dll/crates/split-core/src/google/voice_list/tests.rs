@@ -48,7 +48,7 @@ fn reads_each_voice_in_the_server_order() {
         orbit.description.as_deref(),
         Some("Energetic \u{b7} Deeper voice")
     );
-    assert_eq!(orbit.sounds_like(), Some(Gender::Male));
+    assert_eq!(orbit.gender.as_deref(), Some("male"));
     // Flare's empty description is none, not an empty string.
     assert_eq!(list.voices[0].description, None);
 }
@@ -89,7 +89,6 @@ fn a_hostile_reply_is_cut_down() {
     let list = list_from(&answer);
     assert_eq!(list.voices.len(), MOST_ENTRIES);
     assert_eq!(list.voices[0].description, None);
-    assert_eq!(list.voices[0].sounds_like(), None);
 }
 
 #[test]
@@ -107,17 +106,95 @@ fn a_null_description_or_gender_keeps_the_voice() {
     assert!(!voice_table(Some(&list)).contains(r#""id":"google-koda","isFemale""#));
 }
 
+/// The rows of `list` for `language`, as the reader writes them.
+fn rows_of(list: &GoogleVoices, language: &str) -> Vec<String> {
+    let table: Vec<serde_json::Value> = serde_json::from_str(&voice_table(Some(list))).unwrap();
+    let of_language = table.iter().filter(|voice| voice["language"] == language);
+    of_language
+        .map(|voice| [&voice["name"], &voice["description"]].map(|text| text.as_str().unwrap()))
+        .map(|[name, words]| format!("{name}: {words}"))
+        .collect()
+}
+
 #[test]
-fn a_voice_without_a_description_is_listed_with_its_gender() {
+fn a_row_has_the_gender_the_words_and_the_accent_by_name() {
     let voices = [
-        r#"["E5","en","Glow","",["s"],"male","bye"]"#,
-        r#"["orbit","en","Orbit","Energetic",["s"],"male","bye"]"#,
-        r#"["koda","en","Koda","",["s"],"neutral","bye"]"#,
+        r#"["orbit","en","Orbit","Energetic \u00b7 Deeper voice",[],"male","bye"]"#,
+        r#"["koda","en","Koda",null,[],"neutral","bye"]"#,
+        r#"["vega","en","Vega","Bright",[],null,"bye"]"#,
+        r#"["one","en","One","Australian Accent \u00b7 Warm",[],"female","bye"]"#,
+        r#"["bare","en","Bare",null,[],null,"bye"]"#,
     ];
     let list = list_from(&format!("[[{}]]", voices.join(",")));
-    let listed: Vec<Option<String>> = list.voices.iter().map(ServerVoice::listed_words).collect();
-    let expected = [Some("Male"), Some("Energetic"), Some("Neutral")];
-    assert_eq!(listed, expected.map(|words| words.map(str::to_owned)));
+    let expected = [
+        "Bare: ",
+        "Koda: Neutral",
+        "One: Female · Warm · Australian Accent",
+        "Orbit: Male · Energetic · Deeper voice",
+        "Vega: Bright",
+    ];
+    assert_eq!(rows_of(&list, "en"), expected);
+}
+
+#[test]
+fn both_answers_for_english_make_one_row_whichever_comes_first() {
+    let answer = |language: &str, words: &str| {
+        let capella = format!(r#"["capella","{language}","Capella","{words}",[],"female","bye"]"#);
+        // Its words are the same in both.
+        let orbit = format!(r#"["orbit","{language}","Orbit","Energetic",[],"male","bye"]"#);
+        reply_of(&format!("[[{capella},{orbit}]]"))
+    };
+    let everybodys = answer("en", r"Serene \u00b7 Higher voice");
+    let americas = answer("en-US", r"British Accent \u00b7 Higher voice");
+    let hebrew = answer("he", "רגוע");
+    let list_of = |answers: [&str; 3]| GoogleVoices::read(answers.join("\n")).unwrap();
+    for list in [
+        list_of([&everybodys, &americas, &hebrew]),
+        list_of([&hebrew, &americas, &everybodys]),
+    ] {
+        let capella = "Capella: Female · Serene · Higher voice · British Accent";
+        assert_eq!(rows_of(&list, "en"), [capella, "Orbit: Male · Energetic"]);
+        // The words for another language don't name how she says English.
+        let in_hebrew = [
+            "Capella: Female · רגוע · British Accent",
+            "Orbit: Male · Energetic",
+        ];
+        assert_eq!(rows_of(&list, "he"), in_hebrew);
+        let kept = GoogleVoices::from_text(&list.to_text().unwrap()).unwrap();
+        assert_eq!(rows_of(&kept, "en"), rows_of(&list, "en"));
+    }
+}
+
+#[test]
+fn a_voice_without_words_is_listed_with_the_accent_that_was_heard() {
+    let voices = ["en", "he"].map(|language| {
+        let voices = [
+            ("E20", "Flare", "female"),
+            ("E22", "Polaris", "female"),
+            ("E5", "Glow", "male"),
+        ];
+        let voices = voices.map(|(id, name, gender)| {
+            format!(r#"["{id}","{language}","{name}","",[],"{gender}","bye"]"#)
+        });
+        voices.join(",")
+    });
+    let mut list = list_from(&format!("[[{}]]", voices.join(",")));
+    for (id, english) in [
+        ("E20", EnglishLocale::UnitedStates),
+        ("E22", EnglishLocale::Britain),
+        // Its sound lies between the two.
+        ("E5", EnglishLocale::Unstated),
+    ] {
+        let id = GoogleVoiceId::new(id).unwrap();
+        list.heard_english.insert(id, english);
+    }
+    let rows = [
+        "Flare: Female · American Accent",
+        "Glow: Male",
+        "Polaris: Female · British Accent",
+    ];
+    assert_eq!(rows_of(&list, "en"), rows);
+    assert_eq!(rows_of(&list, "he"), rows);
 }
 
 #[test]
@@ -281,7 +358,7 @@ fn the_servers_words_are_plain_ascii_in_the_table() {
     let voice = r#"["koda","en","Koda","Warm \u00b7 voice",["s"],"male","bye",false,false]"#;
     let table = voice_table(Some(&list_from(&format!("[[{voice}]]"))));
     assert!(table.is_ascii(), "{table}");
-    let koda = r#"{"service":"Google","name":"Koda","description":"Warm \u00b7 voice","id":"google-koda","isFemale":false,"english":"en-US","language":"en","readsAnyLanguage":true,"tag":"\u2063"}"#;
+    let koda = r#"{"service":"Google","name":"Koda","description":"Male \u00b7 Warm \u00b7 voice","id":"google-koda","isFemale":false,"english":"en-US","language":"en","readsAnyLanguage":true,"tag":"\u2063"}"#;
     assert!(table.contains(koda), "{table}");
 }
 
