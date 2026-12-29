@@ -131,9 +131,9 @@ inline void ReadVoicesOf(const ServiceSet& offered) {
   const ProfileId profile = service_pages::ProfileIdOf(browserContext);
   std::vector<std::string> tables;
   for (const Service service : kServices) {
-    if (offered.Contains(service)) {
-      tables.push_back(g_engine ? g_engine->VoiceTable(service, profile)
-                                : Speaker::StandingVoiceTable(service));
+    const bool canList = g_engine != nullptr && offered.Contains(service);
+    if (canList) {
+      tables.push_back(g_engine->VoiceTable(service, profile));
     }
   }
   return ReaderPrelude(ProcessToken(), tables,

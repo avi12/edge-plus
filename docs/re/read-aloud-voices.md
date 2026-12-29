@@ -145,8 +145,8 @@ are the same ones, and Claude's need everything Google's do.
   `display_name` and `voices[]` of `id`, `display_name`, `preview_url` and, for some, `gender`
   (`female`, `male`). No accent and no other words. [static, claude.ai's own code
   19.28495.1.0] On 2026-12-29 it named the five English voices (`buttery`, `airy`, `mellow`,
-  `glassy`, `rounded`) and two for each other language, a woman's and a man's, Hebrew's `he-a`
-  and `he-b` among them; every voice had a gender. [run] So a page lists the voices of its own
+  `glassy`, `rounded`) and 105 for 53 others, a woman's and a man's for each but Arabic, Hebrew's
+  `he-a` and `he-b` among them; every voice had a gender. [run] So a page lists the voices of its own
   language, as Claude's app does, and no voice stands in Edge+'s code. The answer tells of the
   account too, so the script passes on nothing but the voices.
 - **A pick stands for the one most like it** where a service has other voices for the page's

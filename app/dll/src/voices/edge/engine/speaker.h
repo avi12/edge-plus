@@ -106,15 +106,12 @@ class Speaker {
 
   // The entries of the service's voices for `profile` as an array for the
   // prelude's table, in plain ASCII. As long as none of the profile's own are
-  // known, those that were read last or that the service offers to everybody.
+  // known, those that were read last.
   [[nodiscard]] std::string VoiceTable(Service service,
                                        ProfileId profile) const {
-    return TableFrom(handle_.get(), service, profile);
-  }
-
-  // The same without a speaker: what the service offers to everybody.
-  [[nodiscard]] static std::string StandingVoiceTable(Service service) {
-    return TableFrom(nullptr, service, ProfileId{});
+    std::string table = "[]";
+    split_voice_table(handle_.get(), service, profile, &KeepText, &table);
+    return table;
   }
 
   // After it returns, no report about what was being said comes any more.
@@ -142,14 +139,6 @@ class Speaker {
 
   static void TellOfVoices(void* context, ProfileId profile) noexcept {
     (*static_cast<const VoicesListener*>(context))(profile);
-  }
-
-  [[nodiscard]] static std::string TableFrom(const SpeakerHandle* handle,
-                                             Service service,
-                                             ProfileId profile) {
-    std::string table = "[]";
-    split_voice_table(handle, service, profile, &KeepText, &table);
-    return table;
   }
 
   static void LogLine(const char* line, size_t length) noexcept {
