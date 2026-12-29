@@ -77,7 +77,7 @@ fn a_voice_is_listed_once_with_the_same_name_on_every_page() {
     for page in ["he", "fr", "en", "ja"] {
         let listed = run(page, &["he-IL", "en-US", "fr-FR"]);
         let names: Vec<&str> = ours(&listed).iter().map(|(name, _)| *name).collect();
-        assert_eq!(names, [POLARIS, NOVA], "{page}");
+        assert_eq!(names, [NOVA, POLARIS], "{page}");
     }
 }
 
@@ -90,17 +90,17 @@ fn a_multilingual_voice_follows_the_page_so_edge_restores_a_pick() {
             .map(|(_, lang)| lang.to_string())
             .collect::<Vec<_>>()
     };
-    assert_eq!(langs("he"), ["en-GB", "he-IL"]);
-    assert_eq!(langs("fr"), ["en-GB", "fr-FR"]);
-    assert_eq!(langs("en"), ["en-GB", "en-US"]);
-    assert_eq!(langs("ja"), ["en-GB", "en-US"]);
+    assert_eq!(langs("he"), ["he-IL", "en-GB"]);
+    assert_eq!(langs("fr"), ["fr-FR", "en-GB"]);
+    assert_eq!(langs("en"), ["en-US", "en-GB"]);
+    assert_eq!(langs("ja"), ["en-US", "en-GB"]);
 }
 
 #[test]
 fn a_name_says_nothing_the_box_already_says() {
     let listed = run("he", &["he-IL"]);
     let names: Vec<&str> = ours(&listed).iter().map(|(name, _)| *name).collect();
-    assert_eq!(names, [POLARIS, NOVA]);
+    assert_eq!(names, [NOVA, POLARIS]);
     let is_repeating = |name: &&str| name.contains("Google") || name.contains("Multilingual");
     assert!(!names.iter().any(is_repeating));
 }
@@ -128,12 +128,14 @@ fn a_page_lists_the_voices_stated_for_its_language_and_says_which_it_is() {
         }
         names
     };
-    // Of English, a name says which: in Edge's order of the locales.
+    // Of English, a name says which.
     let english = [
         "Capella (British Accent) - English (United Kingdom)",
         "Flare (Female) - English (United States)",
         "Glow (Male) - English",
         "Orbit (Energetic) - English (United States)",
+        "Pavo (Female) - English (United Kingdom)",
+        "Ursa (Engaged) - English (United States)",
     ];
     let hebrew = ["Lyra (ברור) - Hebrew", "Orbit (אנרגטי) - Hebrew"];
     assert_eq!(stated("en", &["en-US", "he"]), english);
@@ -141,6 +143,18 @@ fn a_page_lists_the_voices_stated_for_its_language_and_says_which_it_is() {
     // The service states no list for Japanese: the browser's own languages decide.
     assert_eq!(stated("ja", &["en-US", "he"]), english);
     assert_eq!(stated("ja", &["fr-FR", "en-US"]).len(), english.len());
+}
+
+#[test]
+fn an_accent_moves_no_voice_and_ours_come_behind_microsofts() {
+    let listed = run("en", &["en-US"]).listed;
+    let place_of = |start: &str| {
+        listed
+            .iter()
+            .position(|entry| entry.name.starts_with(start))
+    };
+    let places = ["Microsoft Ava", "Orbit", "Pavo", "Ursa", "Microsoft Hila"].map(place_of);
+    assert!(places.is_sorted() && places[0].is_some(), "{places:?}");
 }
 
 #[test]

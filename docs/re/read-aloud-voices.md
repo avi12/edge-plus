@@ -162,10 +162,12 @@ are the same ones, and Claude's need everything Google's do.
 
 With nothing saved Edge takes the first `remote` voice whose locale equals the
 browser's, else Aria or Xiaoxiao, else the first `remote` one in the page's
-language. [static, run] So one of our voices comes directly after Microsoft's last
+language. [static, run] So one of our voices comes after Microsoft's last
 online voice of the same `lang`, letter for letter, and where Microsoft has none
 there is none of ours. That also covers being offline, data protection and
-Microsoft's voices being turned off.
+Microsoft's voices being turned off. A service's voices stay together by name, behind
+the last of Microsoft's voices that any of them has to follow: sorted in by accent,
+Polaris left its place for the top once it was known to be British, and seemed gone.
 
 - A service's own words for a voice stand in its name, `Nova (Calm · Mid-range voice)`.
   The name says neither whose voice it is nor that it is multilingual: the box's

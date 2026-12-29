@@ -42,6 +42,8 @@ const offered = [
   stating("Lyra", "iw", "ברור", "stating-lyra"),
   stating("Orbit", "en", "Energetic", "stating-orbit"),
   stating("Orbit", "iw", "אנרגטי", "stating-orbit"),
+  stating("Pavo", "en", "Female", "stating-pavo", "en-GB"),
+  stating("Ursa", "en", "Engaged", "stating-ursa"),
 ];
 list.offer(offered);
 const voices = list.addTo(edgeVoices);

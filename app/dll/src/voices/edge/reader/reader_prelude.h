@@ -119,11 +119,12 @@ const watchPageLanguage = (onVoicePicked) => {
 };
 )js";
 
-// Our voices in Edge's list, each once: directly after Microsoft's last online
-// voice of its `lang`: the English of a voice that reads English only, the page's
-// language for one known to speak others (Edge restores a saved pick only for a
-// voice of the page's language). Where Microsoft has no such voice (or none at
-// all: offline, forbidden, turned off) there is none of ours.
+// Our voices in Edge's list, each once. Its `lang` is the English of a voice that
+// reads English only, the page's language for one known to speak others (Edge
+// restores a saved pick only for a voice of the page's language). Where Microsoft
+// has no online voice of that `lang` (or none at all: offline, forbidden, turned
+// off) there is none of ours. A service's voices stay together in its own order,
+// whatever their accents, behind Microsoft's last one of any `lang` they have.
 inline constexpr std::string_view kVoiceList = R"js(
 const listOurVoices = (pageLanguage) => {
   let current = [];
@@ -256,15 +257,21 @@ const listOurVoices = (pageLanguage) => {
       const followed = pageLocale(locales);
       // Of unknown English, a voice is listed with those of the browser's.
       const englishOf = ({ english }) => (new Intl.Locale(english).region ? english : localeFor(english, locales));
-      const afterVoice = new Map();
+      const ofServices = new Map();
       for (const entry of entriesForPage()) {
         const english = lastOnline.get(englishOf(entry));
         const online = (entry.readsAnyLanguage && lastOnline.get(followed)) || english;
         if (english && online) {
-          afterVoice.set(online, [...(afterVoice.get(online) ?? []), voiceFor(entry, english, online)]);
+          const { behind, listed } = ofServices.get(entry.service) ?? { behind: 0, listed: [] };
+          ofServices.set(entry.service, {
+            behind: Math.max(behind, voices.indexOf(online)),
+            listed: [...listed, voiceFor(entry, english, online)],
+          });
         }
       }
-      return voices.flatMap((voice) => [voice, ...(afterVoice.get(voice) ?? [])]);
+      const listedBehind = (i) =>
+        [...ofServices.values()].filter(({ behind }) => behind === i).flatMap(({ listed }) => listed);
+      return voices.flatMap((voice, i) => [voice, ...listedBehind(i)]);
     },
   };
 };
