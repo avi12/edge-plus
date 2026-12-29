@@ -28,8 +28,9 @@ inline constexpr std::string_view kStateName = "edgePlusGoogleVoices";
 // `reader` is kStateName and `offered` the table of the voices whose service is
 // switched on (each with `service`, `name`, `description`: the service's own or
 // empty, `id`, `isFemale`: undefined when nobody knows, `english`: its locale for
-// English, `language`: the one its service lists it for, undefined when it states
-// none, `readsAnyLanguage`, and `tag`, which ends its name in the list).
+// English, just "en" when nobody knows which, `language`: the one its service lists
+// it for, undefined when it states none, `readsAnyLanguage`, and `tag`, which ends
+// its name in the list).
 inline constexpr std::string_view kOpening = R"js((() => {
 "use strict";
 const attempt = (action) => {
@@ -188,7 +189,7 @@ const listOurVoices = (pageLanguage) => {
     if (!made.has(key)) {
       const voice = Object.freeze({ voiceURI: name, name, lang: followed.lang, localService: false, default: false });
       made.set(key, voice);
-      entries.set(voice, { ...entry, isPrivatePick });
+      entries.set(voice, { ...entry, english: english.lang, isPrivatePick });
     }
     return made.get(key);
   };
@@ -251,10 +252,13 @@ const listOurVoices = (pageLanguage) => {
     addTo(voices) {
       const onlineVoices = voices.filter((voice) => !voice.localService);
       const lastOnline = new Map(onlineVoices.map((voice) => [voice.lang, voice]));
-      const followed = pageLocale([...lastOnline.keys()]);
+      const locales = [...lastOnline.keys()];
+      const followed = pageLocale(locales);
+      // Of unknown English, a voice is listed with those of the browser's.
+      const englishOf = ({ english }) => (new Intl.Locale(english).region ? english : localeFor(english, locales));
       const afterVoice = new Map();
       for (const entry of entriesForPage()) {
-        const english = lastOnline.get(entry.english);
+        const english = lastOnline.get(englishOf(entry));
         const online = (entry.readsAnyLanguage && lastOnline.get(followed)) || english;
         if (english && online) {
           afterVoice.set(online, [...(afterVoice.get(online) ?? []), voiceFor(entry, english, online)]);

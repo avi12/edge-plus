@@ -17,6 +17,7 @@ pub(crate) use table_entry::{TableEntry, ascii_json};
 use crate::chatgpt::voices::ChatgptVoices;
 use crate::claude::voices::CLAUDE_VOICES;
 use crate::google::voice_list::GoogleVoices;
+use crate::google::voices::GoogleVoiceId;
 use crate::online_voices::Service;
 use crate::service_page::asking::ask;
 use crate::service_page::failure::ServiceFailure;
@@ -29,14 +30,20 @@ use language_code::LanguageCode;
 /// and does not follow the page.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub enum EnglishLocale {
-    /// Also where nothing says how a voice speaks English.
+    /// Also where a service tells of its voices and names no accent.
     #[default]
     #[serde(rename = "en-US")]
     UnitedStates,
     /// Britain's.
     #[serde(rename = "en-GB")]
     Britain,
+    /// Nobody knows which, so the list says just "English".
+    #[serde(rename = "en")]
+    Unstated,
 }
+
+/// Has a voice say a text, and gives its sound. None when it couldn't.
+pub type VoiceSample<'sample> = dyn Fn(GoogleVoiceId, &str) -> Option<Vec<f32>> + 'sample;
 
 /// The voices of a service that says itself which it has. Written down as it is kept in a file: what
 /// was said of each voice, and nothing of the account.
@@ -62,6 +69,10 @@ pub trait ServiceVoices:
     fn languages(&self) -> Vec<LanguageCode> {
         Vec::new()
     }
+
+    /// Finds out of the voices' sound what their service doesn't say of them. What the list that was
+    /// `kept` knows is not asked for again.
+    fn hear(&mut self, _kept: Option<&Self>, _sample: &VoiceSample<'_>) {}
 
     /// What the reader lists for a profile whose voices are `known`, or none of whose are.
     fn entries(known: Option<&Self>) -> Vec<TableEntry>;

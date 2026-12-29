@@ -12,7 +12,6 @@ mod aligner;
 mod plan;
 mod sound;
 mod sound_model;
-mod spectrum;
 #[cfg(test)]
 mod tests;
 mod text_words;

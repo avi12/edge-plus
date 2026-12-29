@@ -7,8 +7,8 @@ use std::collections::BTreeMap;
 
 use super::sound::Sound;
 use super::sound_model::{PAUSE_MEAN, PAUSE_PRECISION, SOUND_MODELS, SoundModel};
-use super::spectrum::{FRAMES_PER_SECOND, Features, real_of};
 use super::text_words::Break;
+use crate::speech::spectrum::{FRAMES_PER_SECOND, Features, real_of};
 pub(super) use way_back::FoundWord;
 use way_back::{Choices, WayEnd, WordChoices, trace, trace_partly};
 

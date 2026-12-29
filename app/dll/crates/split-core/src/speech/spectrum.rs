@@ -1,13 +1,15 @@
-//! The sound as the word timing sees it: how loud each of eight bands of it is, a hundred times a
-//! second.
+//! The sound as the word timing and the accent see it: how loud each of eight bands of it is, a
+//! hundred times a second.
 
 use std::f32::consts::TAU;
+use std::ops::Range;
 
 use crate::audio::sound_format::SAMPLES_PER_SECOND;
 
 /// Frames in a second.
 pub(super) const FRAMES_PER_SECOND: u16 = 100;
-const HOP_SAMPLES: usize = 240;
+/// From one frame to the next.
+pub(super) const HOP_SAMPLES: usize = 240;
 /// The same as `SAMPLES_PER_SECOND`, as a number to calculate with.
 const SAMPLE_RATE: f32 = 24_000.0;
 const _: () = assert!(
@@ -19,7 +21,7 @@ const WINDOW_SAMPLES: usize = 512;
 /// The first window starts this long before the sound, so that it lies around its frame.
 const LEAD_SAMPLES: usize = (WINDOW_SAMPLES - HOP_SAMPLES) / 2;
 
-const BAND_COUNT: usize = 8;
+pub(super) const BAND_COUNT: usize = 8;
 /// Where the bands end, in Hz. Below the first is the hum that some voices have in their pauses.
 const BAND_EDGES: [f32; BAND_COUNT + 1] = [
     150.0, 400.0, 700.0, 1100.0, 1600.0, 2300.0, 3300.0, 4800.0, 7500.0,
@@ -37,6 +39,14 @@ pub(super) type Features = [f32; FEATURE_COUNT];
 pub(super) struct Frame {
     bands: [f32; BAND_COUNT],
     loudness: f32,
+}
+
+impl Frame {
+    /// The energy in all of `bands` together.
+    pub(super) fn energy_in(&self, bands: Range<usize>) -> f32 {
+        let bands = self.bands.get(bands).unwrap_or_default();
+        bands.iter().map(|band| band.exp()).sum()
+    }
 }
 
 #[derive(Clone, Copy)]
@@ -197,6 +207,12 @@ fn loudest_of(frames: &[Frame]) -> f32 {
 pub(super) fn heard_frames(frames: &[Frame]) -> Vec<bool> {
     let quiet = loudest_of(frames) - SPEECH_RANGE;
     frames.iter().map(|frame| frame.loudness > quiet).collect()
+}
+
+/// The frames less than `range` quieter than the voice at its loudest, as a logarithm.
+pub(super) fn frames_within(frames: &[Frame], range: f32) -> impl Iterator<Item = &Frame> {
+    let quiet = loudest_of(frames) - range;
+    frames.iter().filter(move |frame| frame.loudness > quiet)
 }
 
 /// The frames without what is the voice's own or the recording's: each band beside its mean over

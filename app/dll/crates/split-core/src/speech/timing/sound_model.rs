@@ -1,9 +1,9 @@
-//! What each sound looks like in a [`Frame`](super::spectrum::Frame) and how long it lasts, learned
+//! What each sound looks like in a [`Frame`](crate::speech::spectrum::Frame) and how long it lasts, learned
 //! from 52 recordings of 16 languages whose word times are known. Generated numbers: a new training
 //! replaces all of them.
 
 use super::sound::Sound;
-use super::spectrum::FEATURE_COUNT;
+use crate::speech::spectrum::FEATURE_COUNT;
 
 /// A normal distribution of features and a log-normal one of lengths.
 pub(super) struct SoundModel {

@@ -406,6 +406,24 @@ Only the list of its voices is read through a hidden page of gemini.google.com
   English is always asked for as `en-US`, and a voice is listed under the accent its words
   name, else under America's. Polaris has no words and is stated as `en-US` like the rest,
   though it sounds British: Google says so nowhere.
+- **A voice without words is heard instead** (`speech/accent.rs`, `google/voice_sample.rs`):
+  today Polaris, Flare and Glow. Google's speech service says one text of Edge+'s own with
+  it, about 60 KB, and the sound tells whether the R in "her" and "bird" is said. The result
+  is kept with the list, so each voice is asked for once; when it can't be, or the sound lies
+  between the two, the list says just "English". Never guess an accent here. [run,
+  2026-12-29] The share of 2,300 to 3,300 Hz beside 1,100 to 2,300 Hz, as a logarithm:
+
+  | Voices | Lowest | Highest |
+  |---|---|---|
+  | Google's Polaris, Capella | -2.61 | -2.60 |
+  | Google's other eleven | -8.3 | -3.86 (Orbit) |
+  | Microsoft's of Britain, Australia, New Zealand, South Africa | -2.63 | above -2.6 |
+  | Microsoft's of the United States, Canada | below -4.2 | -4.15 |
+  | Microsoft's of Ireland | -5.5 (Connor) | -3.54 (Emily) |
+
+  Google returns the same bytes every time for the same text and voice. It can't tell
+  Australia from Britain, nor Ireland or Canada from the United States. Formants found by
+  linear prediction were tried first and took two of Microsoft's American voices for British.
 - **Which languages we ask for:** the one Gemini's page states as its own (`TuX5cc`), as
   its picker does, each other in `navigator.languages`, and that of a page being read: its
   reader tells the DLL by a marked preload (`ScriptNote::kPageLanguage`), and the list is

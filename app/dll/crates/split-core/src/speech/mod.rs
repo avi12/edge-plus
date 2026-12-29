@@ -1,5 +1,6 @@
 //! Speaking a text: what the parts that fetch, play and follow speech tell each other.
 
+pub mod accent;
 pub mod backend;
 mod listening;
 mod performance;
@@ -7,6 +8,7 @@ mod recording;
 pub mod speaker;
 pub mod speaker_parts;
 mod speaker_state;
+mod spectrum;
 mod speech_queue;
 mod timing;
 pub mod utterance;

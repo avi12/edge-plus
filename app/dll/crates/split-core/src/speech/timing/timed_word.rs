@@ -2,8 +2,8 @@
 
 use super::aligner::FoundWord;
 use super::sound::{Sound, sounds_of};
-use super::spectrum::FRAMES_PER_SECOND;
 use super::text_words::Break;
+use crate::speech::spectrum::FRAMES_PER_SECOND;
 use crate::speech::{SpeechSeconds, SpokenWord};
 
 /// About how long a syllable lasts.

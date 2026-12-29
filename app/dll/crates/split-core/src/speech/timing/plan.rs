@@ -10,12 +10,12 @@ use std::ops::Range;
 
 use super::aligner::{FoundWord, SoundEnd, WordToFind, find_words};
 use super::sound::Sound;
-use super::spectrum::{Features, Frame, FrameReader, features, heard_frames};
 use super::text_words::Break;
 use super::timed_word::{
     KnownTime, SYLLABLE_SECONDS, TimedWord, frame_at, seconds_of, spoken_seconds,
 };
 use crate::speech::SpokenWord;
+use crate::speech::spectrum::{Features, Frame, FrameReader, features, heard_frames};
 
 /// The most speech looked at together, in seconds.
 const STRETCH_SECONDS: f64 = 12.0;

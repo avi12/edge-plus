@@ -16,6 +16,7 @@ use split_core::voice_lists::language_code::LanguageCode;
 use split_core::voice_lists::{ServiceVoices, fetch_voices};
 
 use super::voice_file::VoiceFile;
+use crate::google::voice_sample::speech_of;
 use crate::log;
 use crate::service_page::speech_service::log_failure;
 
@@ -226,7 +227,9 @@ impl<List: ServiceVoices, Pages: ServicePages> Shared<List, Pages> {
     ) {
         let page = self.pages.page_of(profile);
         match fetch_voices::<List>(&page, id, languages, stop) {
-            Ok(list) => {
+            Ok(mut list) => {
+                let kept = self.state().latest.clone();
+                list.hear(kept.as_deref(), &|voice, text| speech_of(voice, text, stop));
                 let list = Arc::new(list);
                 if self.keep(profile, id, KnownList::Read(Arc::clone(&list))) {
                     self.remember(&list);

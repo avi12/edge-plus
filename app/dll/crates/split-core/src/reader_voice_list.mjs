@@ -38,6 +38,7 @@ const offered = [
   claude("Mellow"),
   stating("Capella", "en", "British Accent", "stating-capella", "en-GB"),
   stating("Flare", "en", "Female", "stating-E20"),
+  stating("Glow", "en", "Male", "stating-E5", "en"),
   stating("Lyra", "iw", "ברור", "stating-lyra"),
   stating("Orbit", "en", "Energetic", "stating-orbit"),
   stating("Orbit", "iw", "אנרגטי", "stating-orbit"),
@@ -62,6 +63,8 @@ const renamedIn = (among) => [
 const renamed = renamedIn(voices);
 list.offer(offered, true);
 const renamedInPrivate = renamedIn(list.addTo(edgeVoices));
+// The English each voice is taken for where its text is read by another one.
+const english = Object.fromEntries(voices.map((voice) => list.entryOf(voice)).filter(Boolean).map((ours) => [ours.id, ours.english]));
 const textLocale = list.textLocale(edgeVoices);
 const unlistedLanguage = list.unlistedLanguage() ?? null;
-console.log(JSON.stringify({ listed, picked, renamed, renamedInPrivate, textLocale, unlistedLanguage }));
+console.log(JSON.stringify({ listed, picked, renamed, renamedInPrivate, english, textLocale, unlistedLanguage }));

@@ -1,6 +1,8 @@
 //! The reader's list of our voices (`reader_prelude.h`): one entry for each voice, whatever the
 //! languages of the page and the browser.
 
+use std::collections::HashMap;
+
 use serde::{Deserialize, Serialize};
 
 use crate::node_script;
@@ -25,6 +27,7 @@ struct Shown {
     picked: Vec<Picked>,
     renamed: Vec<Option<String>>,
     renamed_in_private: Vec<Option<String>>,
+    english: HashMap<String, String>,
     text_locale: Option<String>,
     unlisted_language: Option<String>,
 }
@@ -129,6 +132,7 @@ fn a_page_lists_the_voices_stated_for_its_language_and_says_which_it_is() {
     let english = [
         "Capella (British Accent) - English (United Kingdom)",
         "Flare (Female) - English (United States)",
+        "Glow (Male) - English",
         "Orbit (Energetic) - English (United States)",
     ];
     let hebrew = ["Lyra (ברור) - Hebrew", "Orbit (אנרגטי) - Hebrew"];
@@ -137,6 +141,15 @@ fn a_page_lists_the_voices_stated_for_its_language_and_says_which_it_is() {
     // The service states no list for Japanese: the browser's own languages decide.
     assert_eq!(stated("ja", &["en-US", "he"]), english);
     assert_eq!(stated("ja", &["fr-FR", "en-US"]).len(), english.len());
+}
+
+#[test]
+fn a_voice_of_unknown_english_reads_with_that_of_the_browser() {
+    let english_of = |id: &str, languages: &[&str]| run("en", languages).english[id].clone();
+    assert_eq!(english_of("stating-E5", &["en-GB"]), "en-GB");
+    assert_eq!(english_of("stating-E5", &["he-IL"]), "en-US");
+    // What is known of a voice doesn't follow the browser.
+    assert_eq!(english_of("stating-E20", &["en-GB"]), "en-US");
 }
 
 #[test]

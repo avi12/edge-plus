@@ -3,8 +3,11 @@
 //! It is the list Gemini Live's own picker shows, and nothing is added to it: a voice Google no
 //! longer names goes. It needs a signed-in page and changes its order from one answer to the next.
 //! English is asked for as America's, where Google names the accent of a voice that has another: that
-//! is the English a voice is listed under. It reads whatever language the text is in, as the service
-//! does.
+//! is the English a voice is listed under. Of some voices it says nothing at all; those it has say a
+//! text once, and their sound tells ([`english_of_speech`]). A voice reads whatever language the text
+//! is in, as the service does.
+
+use std::collections::HashMap;
 
 use serde::{Deserialize, Serialize};
 
@@ -14,9 +17,11 @@ use super::voices::{Gender, GoogleVoiceId};
 use crate::online_voices::Service;
 use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::PageScript;
+use crate::speech::accent::{ACCENT_TEXT, english_of_speech};
 use crate::voice_lists::language_code::LanguageCode;
 use crate::voice_lists::{
-    EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, english_of_description, gender_of_word,
+    EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, VoiceSample, english_of_description,
+    gender_of_word,
 };
 
 #[cfg(test)]
@@ -61,10 +66,6 @@ impl ServerVoice {
             .eq_ignore_ascii_case(other.server_id.as_str());
         is_same_voice && self.language == other.language
     }
-
-    fn english(&self) -> EnglishLocale {
-        english_of_description(self.description.as_deref()).unwrap_or_default()
-    }
 }
 
 fn capitalized(word: &str) -> String {
@@ -77,11 +78,47 @@ fn capitalized(word: &str) -> String {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct GoogleVoices {
     voices: Vec<ServerVoice>,
+    /// The English of each voice that Google says nothing of, as its sound told it.
+    #[serde(default, skip_serializing_if = "HashMap::is_empty")]
+    heard_english: HashMap<GoogleVoiceId, EnglishLocale>,
 }
 
 impl GoogleVoices {
     fn has(&self, voice: &ServerVoice) -> bool {
         self.voices.iter().any(|kept| kept.is_same_entry(voice))
+    }
+
+    /// The accent that the words for any language name, else what was heard. Words that name none
+    /// mean America's.
+    fn english_of(&self, id: GoogleVoiceId) -> EnglishLocale {
+        let descriptions = || {
+            let entries = self
+                .voices
+                .iter()
+                .filter(move |voice| voice.server_id == id);
+            entries.filter_map(|voice| voice.description.as_deref())
+        };
+        if let Some(english) = descriptions().find_map(|words| english_of_description(Some(words)))
+        {
+            return english;
+        }
+        if descriptions().next().is_some() {
+            return EnglishLocale::default();
+        }
+        let heard = self.heard_english.get(&id);
+        heard.copied().unwrap_or(EnglishLocale::Unstated)
+    }
+
+    fn entry_of(&self, voice: &ServerVoice) -> TableEntry {
+        TableEntry::new(
+            Service::Google,
+            voice.server_id.as_str(),
+            voice.name.clone(),
+        )
+        .with_description(voice.listed_words())
+        .with_gender(voice.sounds_like())
+        .with_languages(self.english_of(voice.server_id), true)
+        .with_stated_language(voice.language.clone())
     }
 }
 
@@ -117,24 +154,34 @@ impl ServiceVoices for GoogleVoices {
         languages
     }
 
+    fn hear(&mut self, kept: Option<&Self>, sample: &VoiceSample<'_>) {
+        for voice in &self.voices {
+            let id = voice.server_id;
+            let is_known = voice.description.is_some() || self.heard_english.contains_key(&id);
+            if is_known {
+                continue;
+            }
+            let heard_before = kept.and_then(|kept| kept.heard_english.get(&id)).copied();
+            let heard = heard_before
+                .or_else(|| sample(id, ACCENT_TEXT).map(|speech| english_of_speech(&speech)));
+            let Some(english) = heard else {
+                // Google can't be reached now. The next reading of the list asks again.
+                return;
+            };
+            self.heard_english.insert(id, english);
+        }
+    }
+
     /// By name, so that the order stays when the server's changes. None until a list was read.
     fn entries(known: Option<&Self>) -> Vec<TableEntry> {
-        let mut voices: Vec<&ServerVoice> = known.iter().flat_map(|known| &known.voices).collect();
+        let Some(known) = known else {
+            return Vec::new();
+        };
+        let mut voices: Vec<&ServerVoice> = known.voices.iter().collect();
         voices.sort_by_key(|voice| (&voice.name, &voice.language));
-        voices.into_iter().map(TableEntry::from).collect()
-    }
-}
-
-impl From<&ServerVoice> for TableEntry {
-    fn from(voice: &ServerVoice) -> Self {
-        Self::new(
-            Service::Google,
-            voice.server_id.as_str(),
-            voice.name.clone(),
-        )
-        .with_description(voice.listed_words())
-        .with_gender(voice.sounds_like())
-        .with_languages(voice.english(), true)
-        .with_stated_language(voice.language.clone())
+        voices
+            .into_iter()
+            .map(|voice| known.entry_of(voice))
+            .collect()
     }
 }

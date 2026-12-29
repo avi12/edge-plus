@@ -1,5 +1,7 @@
 //! What becomes of the server's replies, and of the list that was kept.
 
+use std::cell::RefCell;
+
 use super::*;
 use crate::voice_lists::voice_table;
 
@@ -204,17 +206,74 @@ fn a_voice_is_listed_under_the_english_whose_accent_the_server_names() {
     let voices = [
         r#"["one","en-US","One","British Accent \u00b7 Higher voice",[],null,"bye"]"#,
         r#"["two","en-US","Two","Bright \u00b7 Higher voice",[],null,"bye"]"#,
-        r#"["three","en-US","Three","",[],null,"bye"]"#,
+        // The words for another language needn't name the accent.
+        r#"["one","he","One","Serene",[],null,"bye"]"#,
         // Only the accent itself counts, not words that hold its name.
-        r#"["four","en-US","Four","Not a British Accent",[],null,"bye"]"#,
+        r#"["three","en-US","Three","Not a British Accent",[],null,"bye"]"#,
+        r#"["four","en-US","Four","",[],null,"bye"]"#,
     ];
     let list = list_from(&format!("[[{}]]", voices.join(",")));
-    let english: Vec<EnglishLocale> = list.voices.iter().map(ServerVoice::english).collect();
+    let british = EnglishLocale::Britain;
     let american = EnglishLocale::UnitedStates;
-    assert_eq!(
-        english,
-        [EnglishLocale::Britain, american, american, american]
-    );
+    let expected = [
+        british,
+        american,
+        british,
+        american,
+        // Nothing is said of it, and it wasn't heard.
+        EnglishLocale::Unstated,
+    ];
+    assert_eq!(english_of_all(&list), expected);
+}
+
+fn english_of_all(list: &GoogleVoices) -> Vec<EnglishLocale> {
+    let ids = list.voices.iter().map(|voice| voice.server_id);
+    ids.map(|id| list.english_of(id)).collect()
+}
+
+#[test]
+fn only_a_voice_that_google_says_nothing_of_is_heard_and_once() {
+    let asked = RefCell::new(Vec::new());
+    let sample = |id: GoogleVoiceId, _: &str| {
+        asked.borrow_mut().push(id.as_str().to_owned());
+        // Silence, of which no accent can be told.
+        Some(vec![0.0; 48_000])
+    };
+    let mut list = list_from(&server_answer());
+    list.hear(None, &sample);
+    assert_eq!(asked.take(), ["E20"]);
+    // It stays known in the file and when the list is read anew.
+    let kept = GoogleVoices::from_text(&list.to_text().unwrap()).unwrap();
+    assert_eq!(kept, list);
+    let mut next = list_from(&server_answer());
+    next.hear(Some(&kept), &sample);
+    assert_eq!(next, list);
+    assert!(asked.borrow().is_empty());
+}
+
+#[test]
+fn what_was_heard_is_the_english_of_a_voice_without_words() {
+    let mut list = list_from(&server_answer());
+    let flare = list.voices[0].server_id;
+    let british = EnglishLocale::Britain;
+    list.heard_english.insert(flare, british);
+    let american = EnglishLocale::UnitedStates;
+    assert_eq!(english_of_all(&list), [british, american, american]);
+}
+
+#[test]
+fn a_voice_that_could_not_be_heard_is_asked_again_with_the_next_list() {
+    let mut list = list_from(&server_answer());
+    list.hear(None, &|_, _| None);
+    assert_eq!(english_of_all(&list)[0], EnglishLocale::Unstated);
+    assert!(list.heard_english.is_empty());
+}
+
+#[test]
+fn a_list_kept_before_anything_was_heard_is_read() {
+    let kept = r#"{"voices":[{"server_id":"E20","name":"Flare","description":null,"gender":null,"language":"en"}]}"#;
+    let list = GoogleVoices::from_text(kept).unwrap();
+    assert_eq!(english_of_all(&list), [EnglishLocale::Unstated]);
 }
 
 #[test]
