@@ -8,16 +8,17 @@ use serde::Serialize;
 
 use crate::online_voices::Service;
 use crate::voice_lists::{DESCRIPTION_SEPARATOR, ascii_json};
-use logos::Logo;
+use picture::Picture;
 
 mod logos;
+mod picture;
 
 /// Someone whose voices are in Edge's list.
 #[derive(Clone, Copy, Debug)]
 pub struct VoiceProvider {
     /// Nobody of ours: Edge lists these voices itself, and they are there whatever is switched on.
     service: Option<Service>,
-    logo: Logo,
+    logo: Picture,
     /// What the box says while the provider has no voice to pick: its voices are read from the
     /// service when the box is first needed, and for a signed-in account only.
     empty_hint: Option<&'static str>,
@@ -80,7 +81,7 @@ struct ProviderBox {
 struct ListedProvider {
     name: &'static str,
     is_edges_own: bool,
-    logo: Logo,
+    logo: Picture,
     empty_hint: Option<&'static str>,
     /// What ends the names of its voices; none for Edge's own.
     tag: Option<&'static str>,

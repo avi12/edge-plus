@@ -1,30 +1,9 @@
 //! The providers' own marks, as they draw them, in their own colors.
 
-use serde::Serialize;
-
-/// A picture made of filled shapes.
-#[derive(Clone, Copy, Debug, Serialize)]
-#[serde(rename_all = "camelCase")]
-pub(super) struct Logo {
-    /// What SVG's `viewBox` says: left, top, width and height.
-    view_box: &'static str,
-    shapes: &'static [Shape],
-}
-
-#[derive(Clone, Copy, Debug, Serialize)]
-struct Shape {
-    /// A color as CSS writes it.
-    fill: &'static str,
-    /// SVG path data.
-    path: &'static str,
-}
-
-const fn shape(fill: &'static str, path: &'static str) -> Shape {
-    Shape { fill, path }
-}
+use super::picture::{Picture, shape};
 
 /// The four squares.
-pub(super) const MICROSOFT: Logo = Logo {
+pub(super) const MICROSOFT: Picture = Picture {
     view_box: "1 1 21 21",
     shapes: &[
         shape("#f25022", "M1 1h10v10H1z"),
@@ -35,7 +14,7 @@ pub(super) const MICROSOFT: Logo = Logo {
 };
 
 /// The G.
-pub(super) const GOOGLE: Logo = Logo {
+pub(super) const GOOGLE: Picture = Picture {
     view_box: "0 0 48 48",
     shapes: &[
         shape(
@@ -62,7 +41,7 @@ pub(super) const GOOGLE: Logo = Logo {
 };
 
 /// The A and the stroke beside it, in the orange of Claude: Anthropic draws it in black or white alone.
-pub(super) const ANTHROPIC: Logo = Logo {
+pub(super) const ANTHROPIC: Picture = Picture {
     view_box: "0 0 24 24",
     shapes: &[shape(
         "#d97757",
@@ -72,7 +51,7 @@ pub(super) const ANTHROPIC: Logo = Logo {
 };
 
 /// The knot, in the green of `ChatGPT`: `OpenAI` too draws it in black or white alone.
-pub(super) const OPENAI: Logo = Logo {
+pub(super) const OPENAI: Picture = Picture {
     view_box: "0 0 24 24",
     shapes: &[shape(
         "#10a37f",
