@@ -3,17 +3,17 @@
 use std::sync::Arc;
 use std::time::Instant;
 
+use split_core::audio::audio_output::AudioOutput;
 use split_core::audio::playback::{Playback, PlayerOutcome};
 use split_core::audio::stretched_speech::StretchedSpeech;
-use windows::Win32::Media::Audio::{IMMDeviceEnumerator, MMDeviceEnumerator};
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoCreateInstance};
 use windows::Win32::System::Threading::{
     GetCurrentThread, SetThreadPriority, THREAD_PRIORITY_HIGHEST,
 };
 
+use super::audio_outputs::{AudioOutputs, windows_devices};
 use super::com_apartment::ComApartment;
 use super::decoding::sound_decoder::SoundDecoder;
-use super::default_device_watch::DefaultDeviceWatch;
+use super::device_watch::DeviceWatch;
 use super::player::PlayerSettings;
 use super::player_state::PlayerState;
 use super::sound_output::WindowsDevices;
@@ -51,44 +51,55 @@ pub(super) fn play(state: &PlayerState, settings: PlayerSettings) {
 struct PreparedPlayer {
     playback: Playback<WindowsDevices, SoundDecoder>,
     period: Arc<Event>,
-    device_changed: Arc<Event>,
-    _device_watch: Option<DefaultDeviceWatch>,
+    devices_changed: Arc<Event>,
+    _device_watch: Option<DeviceWatch>,
+    outputs: Arc<AudioOutputs>,
+    /// The choice as of the last look at the devices.
+    chosen: AudioOutput,
 }
 
 impl PreparedPlayer {
     fn prepare(settings: PlayerSettings) -> Option<Self> {
         let period = Arc::new(Event::new(EventReset::Automatic).ok()?);
-        let device_changed = Arc::new(Event::new(EventReset::Automatic).ok()?);
-        // SAFETY: the class has this interface; COM checks both.
-        let devices: IMMDeviceEnumerator =
-            unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_INPROC_SERVER) }.ok()?;
+        let devices_changed = Arc::new(Event::new(EventReset::Automatic).ok()?);
+        let devices = windows_devices().ok()?;
         let decoder = SoundDecoder::create(settings.format)?;
         let speech = StretchedSpeech::new(decoder, settings.format, settings.rate);
-        let device_watch = DefaultDeviceWatch::start(devices.clone(), Arc::clone(&device_changed));
-        let outputs = WindowsDevices {
+        let device_watch = DeviceWatch::start(devices.clone(), {
+            let devices_changed = Arc::clone(&devices_changed);
+            move || devices_changed.signal()
+        });
+        let outputs = settings.outputs;
+        let chosen = outputs.chosen();
+        let devices = WindowsDevices {
             devices,
+            outputs: Arc::clone(&outputs),
             period: Arc::clone(&period),
             volume: settings.volume,
         };
         Some(Self {
-            playback: Playback::open(outputs, speech, Instant::now())?,
+            playback: Playback::open(devices, speech, Instant::now())?,
             period,
-            device_changed,
+            devices_changed,
             _device_watch: device_watch,
+            outputs,
+            chosen,
         })
     }
 
     fn run(mut self, state: &PlayerState) -> PlayerOutcome {
         loop {
             // The first one signalled wins, so the device's steady beat comes last.
-            let events = [&*self.device_changed, state.wake(), &*self.period];
-            let is_default_device_changed = wait_for_any(events, self.playback.patience());
+            let events = [&*self.devices_changed, state.wake(), &*self.period];
+            let have_devices_changed = wait_for_any(events, self.playback.patience());
             let orders = state.take(self.playback.recording_mut());
             if orders.is_stopping {
                 return PlayerOutcome::Failed;
             }
-            if is_default_device_changed {
-                self.playback.leave_former_default_device();
+            // Nothing tells of another choice, but the beat of a playing device comes soon.
+            if have_devices_changed || !self.outputs.is_chosen(&self.chosen) {
+                self.chosen = self.outputs.chosen();
+                self.playback.leave_unwanted_device();
             }
             let outcome = self.playback.go_on(orders, Instant::now());
             state.report_heard(self.playback.heard_sound());

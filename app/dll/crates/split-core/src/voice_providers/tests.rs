@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use super::*;
 use crate::node_script;
@@ -32,19 +32,60 @@ struct Shown {
     voice_count: usize,
     /// What the DLL was told of Edge's link to more voices.
     told_of_link: Vec<String>,
+    /// Each with its name after its id.
+    outputs: Vec<String>,
+    output: Option<String>,
+    told_of_output: Vec<String>,
     rows: Vec<Row>,
     /// How often a label was set or taken away.
     label_changes: usize,
 }
 
+/// What the page runs.
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+struct PageScripts {
+    /// A function of all but [`box_literal`].
+    script: String,
+    show_outputs_function: &'static str,
+}
+
 /// Plays a scenario of `fake_voice_box.mjs`.
 fn play(scenario: &str) -> Vec<Shown> {
     let page = "voice_providers/fake_voice_box.mjs";
-    let script = format!(
-        "(...given) => ({PICKER_SCRIPT})({}, ...given)",
-        box_literal().unwrap()
-    );
-    node_script::ask(page, &[scenario], &script).expect("the box tells what it shows")
+    let scripts = PageScripts {
+        script: format!(
+            "(...given) => ({PICKER_SCRIPT})({}, ...given)",
+            box_literal().unwrap()
+        ),
+        show_outputs_function: SHOW_OUTPUTS_FUNCTION,
+    };
+    node_script::ask(page, &[scenario], &scripts).expect("the box tells what it shows")
+}
+
+#[test]
+fn the_outputs_are_listed_with_the_one_in_use_and_a_pick_is_told() {
+    const WINDOWS_DEFAULT: &str = "default Windows default";
+    const HEADSET: &str = "{headset} Headset";
+    let steps = play("outputs");
+    let listed: Vec<_> = steps
+        .iter()
+        .map(|step| (step.outputs.as_slice(), step.output.as_deref()))
+        .collect();
+    let both = [WINDOWS_DEFAULT.to_owned(), HEADSET.to_owned()];
+    let nothing: (&[String], Option<&str>) = (&[], None);
+    assert_eq!(listed[0], nothing, "a box without our lists shows none");
+    assert_eq!(listed[1], (&both[..], Some("default")));
+    assert_eq!(listed[2], (&both[..], Some("{headset}")));
+    assert_eq!(listed[3], (&both[..1], Some("default")), "unplugged");
+    assert_eq!(listed[4], (&both[..], Some("{headset}")), "plugged in");
+    assert_eq!(listed[5], nothing, "no outputs are known");
+    assert_eq!(listed[6], nothing, "still none");
+    assert_eq!(listed[7], nothing, "with everybody off");
+    for (i, step) in steps.iter().enumerate() {
+        let want: &[&str] = if i == 2 { &["{headset}"] } else { &[] };
+        assert_eq!(step.told_of_output, want, "step {i}");
+    }
 }
 
 fn provider_and_voice(steps: &[Shown]) -> Vec<(Option<&str>, &str)> {

@@ -1,4 +1,4 @@
-//! A stream of sound to the default playback device (WASAPI, shared with every other program).
+//! A stream of sound to a playback device (WASAPI, shared with every other program).
 
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -9,14 +9,14 @@ use windows::Win32::Foundation::HANDLE;
 use windows::Win32::Media::Audio::{
     AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
     AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, IAudioClient,
-    IAudioClock, IAudioRenderClient, IMMDevice, IMMDeviceEnumerator, WAVEFORMATEX, eConsole,
-    eRender,
+    IAudioClock, IAudioRenderClient, IMMDevice, IMMDeviceEnumerator, WAVEFORMATEX,
 };
 use windows::Win32::Media::Multimedia::WAVE_FORMAT_IEEE_FLOAT;
-use windows::Win32::System::Com::{CLSCTX_INPROC_SERVER, CoTaskMemFree};
+use windows::Win32::System::Com::CLSCTX_INPROC_SERVER;
 use windows::Win32::System::Performance::{QueryPerformanceCounter, QueryPerformanceFrequency};
 use windows::core::Result;
 
+use super::audio_outputs::{AudioOutputs, device_of, id_of};
 use crate::event::Event;
 
 /// 200 ms in units of 100 ns: enough to ride out a busy computer; stopping doesn't wait for it.
@@ -32,6 +32,7 @@ const SAMPLE_BITS: u16 = 8 * SAMPLE_BYTES;
 #[derive(Debug)]
 pub(super) struct WindowsDevices {
     pub(super) devices: IMMDeviceEnumerator,
+    pub(super) outputs: Arc<AudioOutputs>,
     /// Signalled each time a playing stream has taken more sound.
     pub(super) period: Arc<Event>,
     /// From 0 to 1.
@@ -39,30 +40,29 @@ pub(super) struct WindowsDevices {
 }
 
 impl WindowsDevices {
-    fn default_device(&self) -> Result<IMMDevice> {
-        // SAFETY: takes no pointers.
-        unsafe { self.devices.GetDefaultAudioEndpoint(eRender, eConsole) }
+    fn wanted_device(&self) -> Option<IMMDevice> {
+        device_of(&self.devices, &self.outputs.chosen()).ok()
     }
 }
 
 impl SoundDevices for WindowsDevices {
     type Output = WindowsOutput;
 
-    fn open_default(&self) -> Option<WindowsOutput> {
-        let device = self.default_device().ok()?;
+    fn open_wanted(&self) -> Option<WindowsOutput> {
+        let device = self.wanted_device()?;
         WindowsOutput::open(&device, Arc::clone(&self.period), self.volume).ok()
     }
 
-    fn is_default(&self, output: &WindowsOutput) -> bool {
-        let default_id = self.default_device().ok().and_then(|device| id_of(&device));
-        output.device_id == default_id
+    fn is_wanted(&self, output: &WindowsOutput) -> bool {
+        let wanted_id = self.wanted_device().and_then(|device| id_of(&device));
+        output.device_id == wanted_id
     }
 }
 
 /// An open stream to one device.
 #[derive(Debug)]
 pub(super) struct WindowsOutput {
-    device_id: Option<Vec<u16>>,
+    device_id: Option<String>,
     client: IAudioClient,
     renderer: IAudioRenderClient,
     clock: IAudioClock,
@@ -200,16 +200,6 @@ impl Drop for WindowsOutput {
     fn drop(&mut self) {
         self.stop();
     }
-}
-
-fn id_of(device: &IMMDevice) -> Option<Vec<u16>> {
-    // SAFETY: takes no pointers.
-    let text = unsafe { device.GetId() }.ok()?;
-    // SAFETY: Windows gave a text that ends with a zero.
-    let device_id = unsafe { text.as_wide() }.to_vec();
-    // SAFETY: the text is ours to free, once, and was copied.
-    unsafe { CoTaskMemFree(Some(text.0.cast_const().cast())) };
-    Some(device_id)
 }
 
 /// When the performance counter was at `counted_at`, in units of 100 ns.

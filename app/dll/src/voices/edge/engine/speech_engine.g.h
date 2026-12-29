@@ -61,19 +61,21 @@ inline constexpr std::array kServices = {Service::kGoogle, Service::kClaude, Ser
   return L"";
 }
 
-// The "Provider" list of Read Aloud's voice box: how much higher it makes the box and
-// how much of that goes with Edge's link to more voices, in DIPs, who is in it, and the
-// script that puts it there, a function of that, of the names of the services that are
-// switched on and of what it tells the DLL with.
+// The "Provider" and "Audio output" lists of Read Aloud's voice box: how much higher each
+// makes the box and how much of that goes with Edge's link to more voices, in DIPs; the
+// providers; the script that puts the lists there, a function of those, of the names of
+// the services that are switched on, of what it tells the DLL with, of what Microsoft says
+// of its voices and of the outputs; and the function it leaves there to show other outputs.
 // clang-format off: a page's own script.
-inline constexpr int kVoiceProvidersGrowth = 64;
+inline constexpr int kVoiceBoxListGrowth = 64;
 inline constexpr int kMoreVoicesLinkHeight = 27;
 inline constexpr std::string_view kVoiceProviderBox = R"js({"growth":64,"separator":" \u00b7 ","providers":[{"name":"Microsoft","isEdgesOwn":true,"logo":{"viewBox":"1 1 21 21","shapes":[{"fill":"#f25022","path":"M1 1h10v10H1z"},{"fill":"#7fba00","path":"M12 1h10v10H12z"},{"fill":"#00a4ef","path":"M1 12h10v10H1z"},{"fill":"#ffb900","path":"M12 12h10v10H12z"}]},"emptyHint":null,"tag":null},{"name":"Google","isEdgesOwn":false,"logo":{"viewBox":"0 0 48 48","shapes":[{"fill":"#ea4335","path":"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"},{"fill":"#4285f4","path":"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"},{"fill":"#fbbc05","path":"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"},{"fill":"#34a853","path":"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"}]},"emptyHint":"Sign in to Gemini for its voices","tag":"\u2063"},{"name":"Anthropic","isEdgesOwn":false,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#d97757","path":"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"}]},"emptyHint":null,"tag":"\u2062"},{"name":"OpenAI","isEdgesOwn":false,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#10a37f","path":"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0 -.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"}]},"emptyHint":"Sign in to ChatGPT for its voices","tag":"\u2064"}]})js";
-inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, linkNotes, edgeVoiceDetails) => {
+inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, notes, edgeVoiceDetails, outputList) => {
   // Runs in Edge's own "Voice options" box of Read Aloud, next to its script: puts a "Provider" list
   // above the voices, which then shows one provider's only; choosing one there puts a voice of it in
-  // use. A run takes the place of the one before it; one with nobody offered leaves the box as Edge
-  // made it. What it relies on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
+  // use. Below them goes an "Audio output" list of the devices to hear them from. A run takes the
+  // place of the one before it; one with nobody offered leaves the box as Edge made it. What it relies
+  // on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
   "use strict";
   const { providers, growth, separator } = box;
   const stateName = "edgePlusVoiceProviders";
@@ -81,6 +83,8 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
   const promptId = "edgePlusVoicePrompt";
   const lastVoicesKey = "edgePlusLastVoices";
   const providerTitle = "Provider";
+  const outputTitle = "Audio output";
+  const addedList = "edge-plus-list";
   const svgNamespace = "http://www.w3.org/2000/svg";
   // As a box opens, Edge has its page show the voice of its own last pick, and the one in use only
   // some 10 ms later.
@@ -136,12 +140,51 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
   const optionOf = (provider) =>
     element("option", { value: provider.name }, [logoOf(provider), element("span", { textContent: provider.name })]);
 
-  // Tells the DLL whether Edge's link to more voices is in the box, whose height it sets: a preload of
-  // a text marked for that, which is never fetched or spoken.
-  const tellLink = (isShown) => {
-    const note = new SpeechSynthesisUtterance(linkNotes.boxName);
-    note.lang = isShown ? linkNotes.shown : linkNotes.hidden;
+  // A list of ours, with a title as Edge's have one.
+  const listOf = (title, properties, options) => {
+    const list = element("select", { className: addedList, ariaLabel: title, ...properties }, [
+      element("button", {}, [element("selectedcontent")]),
+      ...options,
+    ]);
+    // Escape anywhere in the box closes the box.
+    list.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && list.matches(":open")) {
+        event.stopPropagation();
+      }
+    });
+    const container = element("div", { className: "edge-plus-list-container" }, [
+      element("div", { className: "voice-title", textContent: title }),
+      list,
+    ]);
+    return { list, container };
+  };
+
+  // Tells the DLL something: a preload of a text marked for that, which is never fetched or spoken.
+  const tell = (mark, text) => {
+    const note = new SpeechSynthesisUtterance(text);
+    note.lang = mark;
     speechSynthesis.preload?.(0, [note]);
+  };
+
+  const makeOutputList = (first) => {
+    const { list, container } = listOf(outputTitle, {}, []);
+    let written;
+    const showOutputs = ({ outputs, inUse }) => {
+      const wanted = JSON.stringify(outputs);
+      // An open list would close.
+      if (wanted !== written) {
+        written = wanted;
+        const options = outputs.map(({ id, name }) =>
+          element("option", { value: id, title: name }, [element("span", { textContent: name })]));
+        list.replaceChildren(list.firstElementChild, ...options);
+      }
+      if (list.value !== inUse) {
+        list.value = inUse;
+      }
+    };
+    showOutputs(first);
+    list.addEventListener("change", () => tell(notes.output, list.value));
+    return { container, showOutputs };
   };
 
   // The box's own rules for a `select` apply to ours too; these undo what `base-select` changes, and
@@ -158,7 +201,7 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
       height: auto;
       min-height: 100vh;
     }
-    .voice-provider-container {
+    .edge-plus-list-container {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -166,10 +209,10 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
       box-sizing: border-box;
       height: calc(${growth}px - var(--smtc-padding-content-x-small));
     }
-    #${pickerId}, #${pickerId}::picker(select) {
+    .${addedList}, .${addedList}::picker(select) {
       appearance: base-select;
     }
-    #${pickerId} {
+    .${addedList} {
       box-sizing: border-box;
       justify-content: space-between;
       padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);
@@ -178,6 +221,7 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
         content: "";
         width: 10px;
         height: 6px;
+        flex: none;
         background: currentColor;
         clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);
       }
@@ -189,6 +233,8 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
         border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);
         border-radius: var(--smtc-corner-ctrl-sm-rest);
         background: var(--smtc-background-flyout-solid);
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;
       }
       button, selectedcontent, option {
         display: flex;
@@ -199,6 +245,15 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
         flex: none;
         width: 16px;
         height: 16px;
+      }
+      /* A name that is too long is cut, not the arrow. */
+      button, selectedcontent, span {
+        min-width: 0;
+      }
+      span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       option {
         min-height: 28px;
@@ -218,7 +273,7 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
       }
     }
     @media (forced-colors: active) {
-      #${pickerId} {
+      .${addedList} {
         &::picker-icon {
           background: ButtonText;
         }
@@ -258,14 +313,8 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
       disabled: true,
       textContent: voices.ariaLabel,
     });
-    const picker = element("select", { id: pickerId, ariaLabel: providerTitle }, [
-      element("button", {}, [element("selectedcontent")]),
-      ...listed.map(optionOf),
-    ]);
-    const container = element("div", { className: "voice-provider-container" }, [
-      element("div", { className: "voice-title", textContent: providerTitle }),
-      picker,
-    ]);
+    const { list: picker, container } = listOf(providerTitle, { id: pickerId }, listed.map(optionOf));
+    const outputs = outputList && makeOutputList(outputList);
 
     // Disabled and not only out of sight: a letter typed on the closed list picks any voice that is
     // enabled, displayed or not, and the text would go to a provider nobody chose.
@@ -287,7 +336,7 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
       }
       telling = setTimeout(() => {
         wasLinkShown = isLinkShown;
-        tellLink(isLinkShown);
+        tell(isLinkShown ? notes.linkShown : notes.linkHidden, notes.boxName);
       }, wasLinkShown === undefined ? settleMilliseconds : 0);
     };
     // Sets only what differs: Edge's own changes are watched, and an open list would close.
@@ -337,12 +386,6 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
     };
 
     picker.addEventListener("change", () => useVoiceOf(listed.find(({ name }) => name === picker.value)));
-    // Escape anywhere in the box closes the box.
-    picker.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && picker.matches(":open")) {
-        event.stopPropagation();
-      }
-    });
     voices.addEventListener("change", () => {
       voiceInUse = voices.value;
       showVoiceInUse();
@@ -373,6 +416,9 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
     shadowRoot.adoptedStyleSheets.push(styles);
     voices.prepend(prompt);
     voicesContainer.prepend(container);
+    if (outputs) {
+      voicesContainer.append(outputs.container);
+    }
     showVoice();
 
     const remove = () => {
@@ -381,6 +427,7 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
       optionsWatcher.disconnect();
       pane.$fastController.unsubscribe(stateWatcher, "voiceOptionsPaneState");
       container.remove();
+      outputs?.container.remove();
       prompt.remove();
       for (const option of voices.options) {
         option.disabled = false;
@@ -393,7 +440,7 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
       }
       delete globalThis[stateName];
     };
-    globalThis[stateName] = { remove };
+    globalThis[stateName] = { remove, showOutputs: outputs?.showOutputs };
   };
 
   globalThis[stateName]?.remove();
@@ -402,6 +449,7 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, li
     install(pane);
   }
 })js";
+inline constexpr std::string_view kShowOutputsFunction = "globalThis.edgePlusVoiceProviders?.showOutputs?.";
 // clang-format on
 
 enum class SpeechEvent : int32_t {
@@ -552,6 +600,8 @@ using AskPage = bool (*)(void* pages, const ScriptRequest* request);
 using VoicesListener = void (*)(void* context, ProfileId profile);
 // The same, when more is known of the voices in Edge's own list.
 using EdgeVoicesListener = void (*)(void* context);
+// The same, when the list of the playback devices is known or changed.
+using OutputsListener = void (*)(void* context);
 // Takes a text, good during the call.
 using TakeText = void (*)(void* context, const char* text, size_t length);
 
@@ -566,11 +616,13 @@ struct SpeakerParts {
   void* voicesContext;
   EdgeVoicesListener edgeVoicesListener;
   void* edgeVoicesContext;
+  OutputsListener outputsListener;
+  void* outputsContext;
   // The version of Edge whose voices are asked for.
   const char* edgeVersion;
   size_t edgeVersionLength;
   // UTF-16: the folder that keeps the last list of each service's voices
-  // (VoicesFileNameOf). Empty keeps none.
+  // (VoicesFileNameOf) and the chosen playback device. Empty keeps none.
   const wchar_t* dataFolder;
   size_t dataFolderLength;
 };
@@ -581,8 +633,8 @@ inline constexpr std::array kSpeechReportInRust = {size_t{0}, size_t{4}, size_t{
 static_assert(kSpeechReportInRust == std::array{offsetof(SpeechReport, utteranceId), offsetof(SpeechReport, event), offsetof(SpeechReport, charIndex), offsetof(SpeechReport, length), sizeof(SpeechReport)});
 inline constexpr std::array kUtteranceViewInRust = {size_t{0}, size_t{8}, size_t{16}, size_t{24}, size_t{32}, size_t{40}, size_t{48}, size_t{56}, size_t{64}, size_t{72}};
 static_assert(kUtteranceViewInRust == std::array{offsetof(UtteranceView, text), offsetof(UtteranceView, textLength), offsetof(UtteranceView, service), offsetof(UtteranceView, voice), offsetof(UtteranceView, voiceLength), offsetof(UtteranceView, utteranceId), offsetof(UtteranceView, rate), offsetof(UtteranceView, volume), offsetof(UtteranceView, profile), sizeof(UtteranceView)});
-inline constexpr std::array kSpeakerPartsInRust = {size_t{0}, size_t{8}, size_t{16}, size_t{24}, size_t{32}, size_t{40}, size_t{48}, size_t{56}, size_t{64}, size_t{72}, size_t{80}, size_t{88}, size_t{96}};
-static_assert(kSpeakerPartsInRust == std::array{offsetof(SpeakerParts, listener), offsetof(SpeakerParts, context), offsetof(SpeakerParts, askPage), offsetof(SpeakerParts, pages), offsetof(SpeakerParts, voicesListener), offsetof(SpeakerParts, voicesContext), offsetof(SpeakerParts, edgeVoicesListener), offsetof(SpeakerParts, edgeVoicesContext), offsetof(SpeakerParts, edgeVersion), offsetof(SpeakerParts, edgeVersionLength), offsetof(SpeakerParts, dataFolder), offsetof(SpeakerParts, dataFolderLength), sizeof(SpeakerParts)});
+inline constexpr std::array kSpeakerPartsInRust = {size_t{0}, size_t{8}, size_t{16}, size_t{24}, size_t{32}, size_t{40}, size_t{48}, size_t{56}, size_t{64}, size_t{72}, size_t{80}, size_t{88}, size_t{96}, size_t{104}, size_t{112}};
+static_assert(kSpeakerPartsInRust == std::array{offsetof(SpeakerParts, listener), offsetof(SpeakerParts, context), offsetof(SpeakerParts, askPage), offsetof(SpeakerParts, pages), offsetof(SpeakerParts, voicesListener), offsetof(SpeakerParts, voicesContext), offsetof(SpeakerParts, edgeVoicesListener), offsetof(SpeakerParts, edgeVoicesContext), offsetof(SpeakerParts, outputsListener), offsetof(SpeakerParts, outputsContext), offsetof(SpeakerParts, edgeVersion), offsetof(SpeakerParts, edgeVersionLength), offsetof(SpeakerParts, dataFolder), offsetof(SpeakerParts, dataFolderLength), sizeof(SpeakerParts)});
 inline constexpr std::array kScriptRequestInRust = {size_t{0}, size_t{8}, size_t{16}, size_t{24}, size_t{32}, size_t{40}, size_t{48}};
 static_assert(kScriptRequestInRust == std::array{offsetof(ScriptRequest, site), offsetof(ScriptRequest, profile), offsetof(ScriptRequest, id), offsetof(ScriptRequest, script), offsetof(ScriptRequest, scriptLength), offsetof(ScriptRequest, need), sizeof(ScriptRequest)});
 inline constexpr std::array kScriptAnswerInRust = {size_t{0}, size_t{8}, size_t{16}, size_t{24}, size_t{32}};
@@ -621,6 +673,19 @@ void split_speaker_read_edge_voices(const SpeakerHandle* speaker) noexcept;
 // object literal of a script.
 void split_edge_voice_details(const SpeakerHandle* speaker, TakeText take,
                               void* context) noexcept;
+// The playback device speech goes to, by the id Edge knows it by; the list of all
+// there are, a literal for the script in the voice box; and another choice, told
+// by its id: whether it was one and is kept.
+void split_audio_output(const SpeakerHandle* speaker, TakeText take,
+                        void* context) noexcept;
+void split_audio_output_list(const SpeakerHandle* speaker, TakeText take,
+                             void* context) noexcept;
+bool split_choose_audio_output(const SpeakerHandle* speaker, const wchar_t* id,
+                               size_t idLength) noexcept;
+// Has the ISpVoice `voice`, on the thread it is used on, speak to the device that
+// split_audio_output named. Whether it will.
+bool split_set_windows_voice_output(void* voice, const char* id,
+                                    size_t idLength) noexcept;
 // Deletes the last list of the service's voices from `folder`. Only once nothing
 // can write it any more: after split_speaker_end_voices.
 void split_remove_voices(const wchar_t* folder, size_t folderLength,

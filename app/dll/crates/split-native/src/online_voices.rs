@@ -1,5 +1,7 @@
 //! A speaker with the voices of every service.
 
+use std::sync::Arc;
+
 use split_core::audio::sound_format::SoundFormat;
 use split_core::online_voices::{OnlineVoice, Service};
 use split_core::service_page::page::ServicePages;
@@ -7,6 +9,7 @@ use split_core::speech::backend::{SpeechBackend, SpeechSink};
 use split_core::speech::utterance::PlaybackSettings;
 use split_core::stop::StopToken;
 
+use crate::audio::audio_outputs::AudioOutputs;
 use crate::audio::decoding::sound_decoder::SoundDecoder;
 use crate::audio::player::Player;
 use crate::google::client::{SpeechRequest, SynthesisResult, synthesize};
@@ -18,16 +21,18 @@ use crate::service_page::speech_service::SpeechService;
 pub struct OnlineBackend<Pages> {
     claude: SpeechService<Pages>,
     chatgpt: SpeechService<Pages>,
+    outputs: Arc<AudioOutputs>,
 }
 
 impl<Pages: ServicePages> OnlineBackend<Pages> {
     /// Reaches each service that speaks through its site by what `pages_of` gives for it. Google's
-    /// speech needs no page: it is asked for directly.
-    pub fn new(pages_of: impl Fn(Service) -> Pages) -> Self {
+    /// speech needs no page: it is asked for directly. All of it plays to what is chosen of `outputs`.
+    pub fn new(pages_of: impl Fn(Service) -> Pages, outputs: Arc<AudioOutputs>) -> Self {
         let speaking = |service| SpeechService::new(service, pages_of(service));
         Self {
             claude: speaking(Service::Claude),
             chatgpt: speaking(Service::Chatgpt),
+            outputs,
         }
     }
 }
@@ -54,7 +59,7 @@ impl<Pages: ServicePages> SpeechBackend for OnlineBackend<Pages> {
     }
 
     fn create_player(&self, settings: &PlaybackSettings, format: SoundFormat) -> Option<Player> {
-        Player::create(settings, format)
+        Player::create(settings, format, Arc::clone(&self.outputs))
     }
 
     fn create_decoder(&self, format: SoundFormat) -> Option<SoundDecoder> {

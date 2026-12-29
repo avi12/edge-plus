@@ -10,7 +10,7 @@
 #include <cstddef>
 #include <span>
 #include "edge/api/binding.h"
-#include "edge/api/page/scripts.h"
+#include "edge/api/in_flight.h"
 #include "edge/api/strings.h"
 #include "edge/offsets.h"
 #include "edge/resolve/availability.h"
@@ -18,6 +18,7 @@
 #include "voices/edge/pages/profile_end.h"
 #include "voices/edge/online_voices.h"
 #include "voices/edge/engine/voice_engine.h"
+#include "voices/edge/output/output_detours.h"
 #include "voices/edge/providers/box_detours.h"
 
 namespace edgeplus::voices {
@@ -154,6 +155,7 @@ inline void Install() {
     std::ranges::for_each(service_pages::kPageFeatures,
                           availability::StandDown);
     availability::StandDown(Feature::kVoiceProviders);
+    availability::StandDown(Feature::kAudioOutput);
     return;
   }
   // No Claude or ChatGPT without this one; Google's voices need no page.
@@ -162,6 +164,9 @@ inline void Install() {
   // Without these the voices of all are in one list.
   InstallOptional(std::array{Feature::kVoiceProviders}, BoxHookSites(),
                   "voice providers");
+  // Without these the user can't choose where the voices are heard.
+  InstallOptional(std::array{Feature::kAudioOutput}, OutputHookSites(),
+                  "audio output");
 }
 
 }  // namespace edgeplus::voices

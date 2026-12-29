@@ -56,10 +56,11 @@ pub(super) const SITE_OF_SERVICE_OPENING: &str =
   switch (service) {
 ";
 
-pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider" list of Read Aloud's voice box: how much higher it makes the box and
-// how much of that goes with Edge's link to more voices, in DIPs, who is in it, and the
-// script that puts it there, a function of that, of the names of the services that are
-// switched on and of what it tells the DLL with.
+pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider" and "Audio output" lists of Read Aloud's voice box: how much higher each
+// makes the box and how much of that goes with Edge's link to more voices, in DIPs; the
+// providers; the script that puts the lists there, a function of those, of the names of
+// the services that are switched on, of what it tells the DLL with, of what Microsoft says
+// of its voices and of the outputs; and the function it leaves there to show other outputs.
 "#;
 
 pub(super) const PAGE_NEED_COMMENT: &str =
@@ -147,6 +148,8 @@ using AskPage = bool (*)(void* pages, const ScriptRequest* request);
 using VoicesListener = void (*)(void* context, ProfileId profile);
 // The same, when more is known of the voices in Edge's own list.
 using EdgeVoicesListener = void (*)(void* context);
+// The same, when the list of the playback devices is known or changed.
+using OutputsListener = void (*)(void* context);
 // Takes a text, good during the call.
 using TakeText = void (*)(void* context, const char* text, size_t length);
 
@@ -161,11 +164,13 @@ struct SpeakerParts {
   void* voicesContext;
   EdgeVoicesListener edgeVoicesListener;
   void* edgeVoicesContext;
+  OutputsListener outputsListener;
+  void* outputsContext;
   // The version of Edge whose voices are asked for.
   const char* edgeVersion;
   size_t edgeVersionLength;
   // UTF-16: the folder that keeps the last list of each service's voices
-  // (VoicesFileNameOf). Empty keeps none.
+  // (VoicesFileNameOf) and the chosen playback device. Empty keeps none.
   const wchar_t* dataFolder;
   size_t dataFolderLength;
 };
@@ -205,6 +210,19 @@ void split_speaker_read_edge_voices(const SpeakerHandle* speaker) noexcept;
 // object literal of a script.
 void split_edge_voice_details(const SpeakerHandle* speaker, TakeText take,
                               void* context) noexcept;
+// The playback device speech goes to, by the id Edge knows it by; the list of all
+// there are, a literal for the script in the voice box; and another choice, told
+// by its id: whether it was one and is kept.
+void split_audio_output(const SpeakerHandle* speaker, TakeText take,
+                        void* context) noexcept;
+void split_audio_output_list(const SpeakerHandle* speaker, TakeText take,
+                             void* context) noexcept;
+bool split_choose_audio_output(const SpeakerHandle* speaker, const wchar_t* id,
+                               size_t idLength) noexcept;
+// Has the ISpVoice `voice`, on the thread it is used on, speak to the device that
+// split_audio_output named. Whether it will.
+bool split_set_windows_voice_output(void* voice, const char* id,
+                                    size_t idLength) noexcept;
 // Deletes the last list of the service's voices from `folder`. Only once nothing
 // can write it any more: after split_speaker_end_voices.
 void split_remove_voices(const wchar_t* folder, size_t folderLength,

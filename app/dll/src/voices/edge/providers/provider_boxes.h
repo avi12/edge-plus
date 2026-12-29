@@ -1,6 +1,6 @@
-// provider_boxes.h — the "Provider" list in the voice boxes that Edge has: whose
-// voices to choose from, above the voices; and how high a box is with it. UI
-// thread only.
+// provider_boxes.h — the lists we add to the voice boxes that Edge has: "Provider",
+// whose voices to choose from, above the voices, and "Audio output", where to hear
+// them, below; and how high a box is with them. UI thread only.
 #pragma once
 #include <algorithm>
 #include <string>
@@ -19,15 +19,21 @@
 
 namespace edgeplus::voices {
 
-// How much higher than Edge makes it a box is with the list for `offered` in it,
+// Whether the device the voices are heard from can be chosen.
+[[nodiscard]] inline bool CanChooseOutput() {
+  return availability::IsAvailable(edge155::signatures::Feature::kAudioOutput);
+}
+
+// How much higher than Edge makes it a box is with the lists for `offered` in it,
 // which may have taken Edge's link to more voices out.
 [[nodiscard]] inline int BoxGrowthFor(const ServiceSet& offered,
                                       bool isLinkShown) {
   if (offered.IsEmpty()) {
     return 0;
   }
-  return isLinkShown ? kVoiceProvidersGrowth
-                     : kVoiceProvidersGrowth - kMoreVoicesLinkHeight;
+  const int listCount = CanChooseOutput() ? 2 : 1;
+  const int listsGrowth = listCount * kVoiceBoxListGrowth;
+  return isLinkShown ? listsGrowth : listsGrowth - kMoreVoicesLinkHeight;
 }
 
 // The same for a box whose script has not told yet: the link is out while a
@@ -57,23 +63,28 @@ inline void FitVoiceBox(const std::string& boxName, const ServiceSet& offered,
   }
 }
 
-// Gives each box the list for `offered`, or takes it out when that is empty.
-// `edgeVoiceDetails` is for its script (provider_script.h).
-inline void UpdateProviderBoxes(const ServiceSet& offered,
-                                std::string_view edgeVoiceDetails) {
+// Gives each box the lists with `contents`, or takes them out when no service is
+// offered.
+inline void UpdateProviderBoxes(const VoiceBoxContents& contents) {
   using edge155::signatures::Feature;
   if (!availability::IsAvailable(Feature::kVoiceProviders)) {
     return;
   }
-  const int growth = LikelyBoxGrowthFor(offered);
+  const int growth = LikelyBoxGrowthFor(contents.offered);
   for (void* voiceBox : edge::LiveVoiceBoxes()) {
     edge::ResizeVoiceBox(voiceBox, growth);
     const bool hasRun = edge::RunMainWorldScriptUnanswered(
         voiceBox,
-        ProviderPickerScript(offered, ProcessToken(), VoiceBoxName(voiceBox),
-                             edgeVoiceDetails));
-    Log("[voices] the provider list of a voice box: %s",
+        ProviderPickerScript(contents, ProcessToken(), VoiceBoxName(voiceBox)));
+    Log("[voices] the lists of a voice box: %s",
         hasRun ? "updated" : "not reached");
+  }
+}
+
+// The boxes that have the lists show `outputs`, a literal of the playback devices.
+inline void ShowOutputsInBoxes(std::string_view outputs) {
+  for (void* voiceBox : edge::LiveVoiceBoxes()) {
+    edge::RunMainWorldScriptUnanswered(voiceBox, ShowOutputsScript(outputs));
   }
 }
 

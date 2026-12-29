@@ -22,7 +22,7 @@ struct Stream {
 /// The computer: its devices, and who listens.
 struct Computer {
     now: Instant,
-    default_device: Option<u32>,
+    wanted_device: Option<u32>,
     streams: Vec<Stream>,
     is_clock_stuck: bool,
     listener: Vec<f32>,
@@ -89,9 +89,9 @@ struct FakeDevices(SharedComputer);
 impl SoundDevices for FakeDevices {
     type Output = FakeOutput;
 
-    fn open_default(&self) -> Option<FakeOutput> {
+    fn open_wanted(&self) -> Option<FakeOutput> {
         let mut computer = self.0.borrow_mut();
-        let device = computer.default_device?;
+        let device = computer.wanted_device?;
         computer.streams.push(Stream {
             device,
             waiting: Vec::new(),
@@ -104,9 +104,9 @@ impl SoundDevices for FakeDevices {
             index: computer.streams.len() - 1,
         })
     }
-    fn is_default(&self, output: &FakeOutput) -> bool {
+    fn is_wanted(&self, output: &FakeOutput) -> bool {
         let computer = self.0.borrow();
-        computer.default_device == Some(computer.streams[output.index].device)
+        computer.wanted_device == Some(computer.streams[output.index].device)
     }
 }
 
@@ -134,7 +134,7 @@ impl Scene {
     fn new() -> Self {
         let computer = Rc::new(RefCell::new(Computer {
             now: Instant::now(),
-            default_device: Some(1),
+            wanted_device: Some(1),
             streams: Vec::new(),
             is_clock_stuck: false,
             listener: Vec::new(),
@@ -186,9 +186,9 @@ impl Scene {
             .unwrap_or(PlayerOutcome::Playing)
     }
 
-    fn lose_device(&mut self, next_default: Option<u32>) {
+    fn lose_device(&mut self, next_wanted: Option<u32>) {
         let mut computer = self.computer.borrow_mut();
-        computer.default_device = next_default;
+        computer.wanted_device = next_wanted;
         for stream in &mut computer.streams {
             stream.is_open = false;
         }
@@ -243,14 +243,14 @@ fn a_lost_device_costs_no_sound() {
 }
 
 #[test]
-fn a_new_default_device_goes_on_where_the_former_was() {
+fn another_wanted_device_goes_on_where_the_former_was() {
     let mut scene = Scene::with_recording(&recording());
     scene.go_on();
     scene.periods(30);
-    scene.playback.leave_former_default_device();
-    assert_eq!(scene.opened(), 1, "still the default one");
-    scene.computer.borrow_mut().default_device = Some(2);
-    scene.playback.leave_former_default_device();
+    scene.playback.leave_unwanted_device();
+    assert_eq!(scene.opened(), 1, "still the wanted one");
+    scene.computer.borrow_mut().wanted_device = Some(2);
+    scene.playback.leave_unwanted_device();
     assert_eq!(scene.periods(400), PlayerOutcome::Heard);
     assert_eq!(scene.opened(), 2);
     check_heard_in_full(&scene, &recording());
@@ -274,7 +274,7 @@ fn a_device_may_take_a_while_to_come_back() {
     scene.periods(30);
     scene.lose_device(None);
     scene.periods(150);
-    scene.computer.borrow_mut().default_device = Some(1);
+    scene.computer.borrow_mut().wanted_device = Some(1);
     assert_eq!(scene.periods(5), PlayerOutcome::Playing);
     assert_eq!(scene.playback.patience(), None, "forgets the loss");
     assert_eq!(scene.periods(400), PlayerOutcome::Heard);
@@ -307,7 +307,7 @@ fn a_pause_without_a_device_looks_for_none() {
     scene.orders.is_paused = true;
     assert_eq!(scene.periods(1000), PlayerOutcome::Playing);
     assert_eq!(scene.playback.patience(), None, "sleeps until resumed");
-    scene.computer.borrow_mut().default_device = Some(1);
+    scene.computer.borrow_mut().wanted_device = Some(1);
     scene.orders.is_paused = false;
     assert_eq!(scene.periods(400), PlayerOutcome::Heard);
     check_heard_in_full(&scene, &recording());

@@ -32,18 +32,25 @@ static_assert(kEngineId.size() <= edge::kStdStringInlineCapacity);
   return engineId == kEngineId;
 }
 
+// What an engine runs on the UI thread as it hears of something.
+struct EngineNews {
+  // A service's voices were read.
+  UiThreadWindow::Task voicesChanged;
+  // More is known of the voices in Edge's own list.
+  UiThreadWindow::Task edgeVoicesChanged;
+  // The playback devices are known, or are others now.
+  UiThreadWindow::Task outputsChanged;
+};
+
 class VoiceEngine {
  public:
   // On the UI thread. `controller` is Edge's, one for the whole process; null
   // while no text has come yet (a service's voices are listed before the first),
-  // and given with the first. `voicesChanged` is run on the UI thread when a
-  // service's voices were read, `edgeVoicesChanged` when more is known of those
-  // in Edge's own list. Null when Windows has no window or no thread to give.
+  // and given with the first. Null when Windows has no window or no thread to
+  // give.
   [[nodiscard]] static std::unique_ptr<VoiceEngine> Create(
-      void* controller, UiThreadWindow::Task voicesChanged,
-      UiThreadWindow::Task edgeVoicesChanged) {
-    auto engine = std::make_unique<VoiceEngine>(controller, voicesChanged,
-                                                edgeVoicesChanged);
+      void* controller, const EngineNews& news) {
+    auto engine = std::make_unique<VoiceEngine>(controller, news);
     const bool hasPages = engine->pages_ != nullptr;
     if (!hasPages) {
       return nullptr;
@@ -59,8 +66,7 @@ class VoiceEngine {
     return engine;
   }
 
-  VoiceEngine(void* controller, UiThreadWindow::Task voicesChanged,
-              UiThreadWindow::Task edgeVoicesChanged)
+  VoiceEngine(void* controller, const EngineNews& news)
       : controller_(controller),
         window_([this](const SpeechReport& report) {
           LogChangeOfReader(report.event);
@@ -72,18 +78,24 @@ class VoiceEngine {
               static_cast<VoiceEngine*>(engine)->speaker_.TakeAnswer(*answer);
             },
             this)),
-        speaker_(
-            [this](const SpeechReport& report) {
-              window_.Post(report);
-            },
-            [this, voicesChanged](ProfileId) {
-              window_.PostTask(voicesChanged);
-            },
-            [this, edgeVoicesChanged] {
-              window_.PostTask(edgeVoicesChanged);
-            },
-            &service_pages::PageBridge::AskFromRust, pages_.get(),
-            VoicesFolderPath()) {
+        speaker_({.speech =
+                      [this](const SpeechReport& report) {
+                        window_.Post(report);
+                      },
+                  .voices =
+                      [this, task = news.voicesChanged](ProfileId) {
+                        window_.PostTask(task);
+                      },
+                  .edgeVoices =
+                      [this, task = news.edgeVoicesChanged] {
+                        window_.PostTask(task);
+                      },
+                  .outputs =
+                      [this, task = news.outputsChanged] {
+                        window_.PostTask(task);
+                      }},
+                 &service_pages::PageBridge::AskFromRust, pages_.get(),
+                 VoicesFolderPath()) {
   }
 
   // The controller of the text that is coming now.
@@ -165,6 +177,21 @@ class VoiceEngine {
   // What is known of them, as the script in the voice box takes it.
   [[nodiscard]] std::string EdgeVoiceDetails() const {
     return speaker_.EdgeVoiceDetails();
+  }
+
+  // The playback device in use, by the id Edge knows it by.
+  [[nodiscard]] std::string AudioOutput() const {
+    return speaker_.AudioOutput();
+  }
+
+  // It and the others there are, as the script in the voice box takes them.
+  [[nodiscard]] std::string AudioOutputs() const {
+    return speaker_.AudioOutputs();
+  }
+
+  // Our voices from the device `outputId` names on. Whether that is kept, too.
+  [[nodiscard]] bool ChooseAudioOutput(std::wstring_view outputId) {
+    return speaker_.ChooseAudioOutput(outputId);
   }
 
   // On the UI thread, as the profile `browserContext` is about to go.

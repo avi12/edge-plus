@@ -1,5 +1,6 @@
 //! Whose voices Read Aloud can speak with, for the "Provider" list above the voices in Edge's own
-//! "Voice options" box. A provider is added here alone.
+//! "Voice options" box. A provider is added here alone. The "Audio output" list below the voices is
+//! put there by the same script.
 
 use std::io;
 
@@ -49,18 +50,22 @@ pub const VOICE_PROVIDERS: [VoiceProvider; 4] = [
 /// Whose voices Edge lists itself.
 const EDGES_OWN_NAME: &str = "Microsoft";
 
-/// How much higher the box gets for the list: its title, itself and the gaps, in CSS pixels.
-pub const BOX_GROWTH: i32 = 64;
+/// How much higher the box gets for each of the lists: its title, itself and the gaps, in CSS pixels.
+pub const LIST_GROWTH: i32 = 64;
 
 /// How much lower the box is without Edge's link to more voices: its line and the gap above it, in CSS
 /// pixels. [`PICKER_SCRIPT`] shows it for Edge's own voices only.
 pub const LINK_HEIGHT: i32 = 27;
 
-/// The script that puts the list into the box: a function of [`box_literal`], the names of the
-/// services that are switched on, what it tells the DLL of Edge's link with and what Microsoft says
-/// of its voices, by their names in Edge's list. With no service it takes the list out again. Plain
-/// ASCII.
+/// The script that puts the lists into the box: a function of [`box_literal`], the names of the
+/// services that are switched on, what it tells the DLL with, what Microsoft says of its voices, by
+/// their names in Edge's list, and an [`OutputList`](crate::audio::audio_output::OutputList), or null
+/// for no list of them. With no service it takes the lists out again. Plain ASCII.
 pub const PICKER_SCRIPT: &str = include_str!("voice_providers/picker.js");
+
+/// What [`PICKER_SCRIPT`] leaves in the box to show another `OutputList` with. It is to be called with
+/// one, and does nothing in a box without the lists.
+pub const SHOW_OUTPUTS_FUNCTION: &str = "globalThis.edgePlusVoiceProviders?.showOutputs?.";
 
 #[derive(Serialize)]
 struct ProviderBox {
@@ -99,7 +104,7 @@ impl From<VoiceProvider> for ListedProvider {
 /// None that can happen: all of it is text.
 pub fn box_literal() -> io::Result<String> {
     let listed = ProviderBox {
-        growth: BOX_GROWTH,
+        growth: LIST_GROWTH,
         separator: DESCRIPTION_SEPARATOR,
         providers: VOICE_PROVIDERS.map(ListedProvider::from).into(),
     };

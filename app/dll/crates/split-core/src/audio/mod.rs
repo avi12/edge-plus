@@ -1,5 +1,6 @@
 //! What can be done with sound without a device.
 
+pub mod audio_output;
 pub mod half_rate;
 pub mod opus_packets;
 pub mod playback;

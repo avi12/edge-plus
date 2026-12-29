@@ -1,10 +1,10 @@
-// box_detours.h — the detours that give a voice box its "Provider" list: as its page
-// is made, and the room for it each time Edge shows the box.
+// box_detours.h — the detours that give a voice box its added lists ("Provider" and
+// "Audio output"): as its page is made, and the room for them each time Edge shows it.
 #pragma once
 #include <array>
 #include "core/cloak.h"
 #include "edge/api/binding.h"
-#include "edge/api/page/scripts.h"
+#include "edge/api/in_flight.h"
 #include "edge/geom.h"
 #include "edge/offsets.h"
 #include "edge/resolve/availability.h"

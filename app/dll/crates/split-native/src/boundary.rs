@@ -9,6 +9,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use split_core::audio::audio_output::AudioOutput;
 use split_core::online_voices::{OnlineVoice, Service};
 use split_core::service_page::script_request::{ProfileId, ScriptAnswer};
 use split_core::speech::speaker::Speaker;
@@ -18,6 +19,9 @@ use split_core::speech::utterance::{
 };
 use split_core::voice_lists::language_code::LanguageCode;
 
+use crate::audio::audio_outputs::AudioOutputs;
+use crate::audio::output_watch::OutputWatch;
+use crate::audio::windows_voice;
 use crate::edge_voices::EdgeVoiceDetails;
 use crate::foreign_memory::copy_foreign;
 use crate::log::{self, LogCallback};
@@ -33,6 +37,8 @@ pub struct SpeakerHandle {
     /// Before the bridge it asks through, which has to outlive its threads.
     voice_lists: AllVoiceLists<SitePages>,
     edge_voices: EdgeVoiceDetails,
+    outputs: Arc<AudioOutputs>,
+    _output_watch: OutputWatch,
     pages: PageBridge,
 }
 
@@ -74,7 +80,10 @@ pub unsafe extern "C" fn split_speaker_new(parts: &SpeakerParts) -> Option<Box<S
     // SAFETY: the caller vouches for the function and its context.
     let pages = unsafe { PageBridge::new(parts.ask_page, parts.pages) };
     let pages_of = |service: Service| pages.for_site(service.site());
-    let backend = OnlineBackend::new(pages_of);
+    // SAFETY: the caller vouches for the path and its length.
+    let data_folder = unsafe { copy_path(parts.data_folder, parts.data_folder_length) };
+    let outputs = Arc::new(AudioOutputs::kept_in(&data_folder));
+    let backend = OnlineBackend::new(pages_of, Arc::clone(&outputs));
     let (listener, context) = (parts.listener, ListenerContext(parts.context));
     let tell = move |report: &SpeechReport| {
         // SAFETY: the caller vouched for both, and `report` outlives the call.
@@ -96,14 +105,21 @@ pub unsafe extern "C" fn split_speaker_new(parts: &SpeakerParts) -> Option<Box<S
     let edge_version = unsafe { copy_foreign(parts.edge_version, parts.edge_version_length) };
     let edge_version = String::from_utf8(edge_version).unwrap_or_default();
     let edge_voices = EdgeVoiceDetails::new(edge_version, tell_of_edge_voices);
-    // SAFETY: the caller vouches for the path and its length.
-    let data_folder = unsafe { copy_path(parts.data_folder, parts.data_folder_length) };
+    let outputs_listener = parts.outputs_listener;
+    let outputs_context = ListenerContext(parts.outputs_context);
+    let tell_of_outputs = move || {
+        // SAFETY: the caller vouched for both.
+        unsafe { outputs_listener(outputs_context.pointer()) };
+    };
+    let output_watch = OutputWatch::start(Arc::clone(&outputs), tell_of_outputs).ok()?;
     let voice_lists = AllVoiceLists::new(pages_of, &data_folder, tell_of_voices);
     let speaker = caught("starting", move || Speaker::new(tell, backend).ok()).flatten()?;
     Some(Box::new(SpeakerHandle {
         speaker,
         voice_lists,
         edge_voices,
+        outputs,
+        _output_watch: output_watch,
         pages,
     }))
 }
@@ -284,6 +300,87 @@ pub unsafe extern "C" fn split_edge_voice_details(
         // SAFETY: the caller vouches for `take` and its context.
         unsafe { take(context, literal.as_ptr(), literal.len()) };
     });
+}
+
+/// Gives `take` the playback device that speech goes to, by the id Edge knows it by.
+///
+/// # Safety
+/// `speaker` must come from [`split_speaker_new`] and not be freed yet, and `take` must keep to what
+/// [`TakeText`] says.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_audio_output(
+    speaker: &SpeakerHandle,
+    take: TakeText,
+    context: *mut c_void,
+) {
+    caught("finding the audio output", || {
+        let list = speaker.outputs.list();
+        let id = list.in_use().id();
+        // SAFETY: the caller vouches for `take` and its context.
+        unsafe { take(context, id.as_ptr(), id.len()) };
+    });
+}
+
+/// Gives `take` the playback devices there are and the one speech goes to, as a literal of the voice
+/// box's script in plain ASCII.
+///
+/// # Safety
+/// As for [`split_audio_output`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_audio_output_list(
+    speaker: &SpeakerHandle,
+    take: TakeText,
+    context: *mut c_void,
+) {
+    caught("listing the audio outputs", || {
+        if let Some(literal) = speaker.outputs.list().to_literal() {
+            // SAFETY: the caller vouches for `take` and its context.
+            unsafe { take(context, literal.as_ptr(), literal.len()) };
+        }
+    });
+}
+
+/// Has speech go to the playback device `id` names from now on, that of the services at once. Whether
+/// it names one and is kept for the next time.
+///
+/// # Safety
+/// `speaker` must come from [`split_speaker_new`] and not be freed yet, and `id` must be null or hold
+/// `id_length` UTF-16 units.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_choose_audio_output(
+    speaker: &SpeakerHandle,
+    id: *const u16,
+    id_length: usize,
+) -> bool {
+    caught("choosing the audio output", || {
+        // SAFETY: the caller vouches for the length.
+        let id = unsafe { copy_wide(id, id_length) };
+        let output = id.to_str().and_then(AudioOutput::named);
+        output.is_some_and(|output| speaker.outputs.choose(output))
+    })
+    .unwrap_or(false)
+}
+
+/// Has what the `ISpVoice` at `voice` says from now on heard from the playback device `id` names.
+/// Whether it will.
+///
+/// # Safety
+/// `voice` must be null or an `ISpVoice` that this thread may use, and `id` must hold `id_length`
+/// bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_set_windows_voice_output(
+    voice: *mut c_void,
+    id: *const u8,
+    id_length: usize,
+) -> bool {
+    caught("choosing the output of Windows' voices", || {
+        // SAFETY: the caller vouches for the length.
+        let id = unsafe { copy_foreign(id, id_length) };
+        let output = str::from_utf8(&id).ok().and_then(AudioOutput::named);
+        // SAFETY: the caller vouches for the voice.
+        output.is_some_and(|output| unsafe { windows_voice::speak_to(voice, &output) }.is_ok())
+    })
+    .unwrap_or(false)
 }
 
 /// Deletes the last list of the service's voices from `folder`. A speaker that may still write it has
@@ -494,7 +591,7 @@ mod tests {
 
     unsafe extern "C" fn ignore_report(_context: *mut c_void, _report: *const SpeechReport) {}
     unsafe extern "C" fn ignore_voices(_context: *mut c_void, _profile: ProfileId) {}
-    unsafe extern "C" fn ignore_edge_voices(_context: *mut c_void) {}
+    unsafe extern "C" fn ignore_change(_context: *mut c_void) {}
     unsafe extern "C" fn refuse(_pages: *mut c_void, _: *const ScriptRequest) -> bool {
         false
     }
@@ -524,6 +621,13 @@ mod tests {
         details
     }
 
+    fn output_of(speaker: &SpeakerHandle) -> String {
+        let mut output = String::new();
+        // SAFETY: as above.
+        unsafe { split_audio_output(speaker, keep_text, (&raw mut output).cast()) };
+        output
+    }
+
     #[test]
     fn a_speaker_starts_stops_and_ends() {
         let folder: Vec<u16> = std::env::temp_dir()
@@ -538,8 +642,10 @@ mod tests {
             pages: null_mut(),
             voices_listener: ignore_voices,
             voices_context: null_mut(),
-            edge_voices_listener: ignore_edge_voices,
+            edge_voices_listener: ignore_change,
             edge_voices_context: null_mut(),
+            outputs_listener: ignore_change,
+            outputs_context: null_mut(),
             edge_version: null(),
             edge_version_length: 0,
             data_folder: folder.as_ptr(),
@@ -558,6 +664,8 @@ mod tests {
                 assert_eq!(table_of(handle, service), NO_VOICES);
             }
             assert_eq!(edge_details_of(handle), NO_DETAILS);
+            assert_eq!(output_of(handle), AudioOutput::default().id());
+            assert!(!split_choose_audio_output(handle, null(), 0));
             split_speaker_forget_voices(handle, PROFILE);
             split_speaker_free(speaker);
             split_speaker_free(None);

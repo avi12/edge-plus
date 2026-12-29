@@ -11,7 +11,9 @@ use split_core::service_page::script_request::{
 };
 use split_core::speech::speaker_parts::SpeakerParts;
 use split_core::speech::utterance::{SpeechEvent, SpeechReport, UtteranceView};
-use split_core::voice_providers::{BOX_GROWTH, LINK_HEIGHT, PICKER_SCRIPT, box_literal};
+use split_core::voice_providers::{
+    LINK_HEIGHT, LIST_GROWTH, PICKER_SCRIPT, SHOW_OUTPUTS_FUNCTION, box_literal,
+};
 
 mod fixed_text;
 use fixed_text::{
@@ -137,10 +139,12 @@ fn switch_function<Value: Copy + Debug, const COUNT: usize>(
 fn provider_box() -> io::Result<String> {
     Ok(format!(
         "{PROVIDER_BOX_COMMENT}// clang-format off: a page's own script.\n\
-         inline constexpr int kVoiceProvidersGrowth = {BOX_GROWTH};\n\
+         inline constexpr int kVoiceBoxListGrowth = {LIST_GROWTH};\n\
          inline constexpr int kMoreVoicesLinkHeight = {LINK_HEIGHT};\n\
          inline constexpr std::string_view kVoiceProviderBox = R\"js({})js\";\n\
-         inline constexpr std::string_view kProviderPickerScript = R\"js({})js\";\n// clang-format on\n\n",
+         inline constexpr std::string_view kProviderPickerScript = R\"js({})js\";\n\
+         inline constexpr std::string_view kShowOutputsFunction = \"{SHOW_OUTPUTS_FUNCTION}\";\n\
+         // clang-format on\n\n",
         box_literal()?,
         PICKER_SCRIPT.trim_end(),
     ))
@@ -198,6 +202,11 @@ fn layout_checks() -> String {
             "edgeVoicesContext",
             offset_of!(SpeakerParts, edge_voices_context),
         ),
+        (
+            "outputsListener",
+            offset_of!(SpeakerParts, outputs_listener),
+        ),
+        ("outputsContext", offset_of!(SpeakerParts, outputs_context)),
         ("edgeVersion", offset_of!(SpeakerParts, edge_version)),
         (
             "edgeVersionLength",

@@ -1,8 +1,9 @@
-(box, offered, linkNotes, edgeVoiceDetails) => {
+(box, offered, notes, edgeVoiceDetails, outputList) => {
   // Runs in Edge's own "Voice options" box of Read Aloud, next to its script: puts a "Provider" list
   // above the voices, which then shows one provider's only; choosing one there puts a voice of it in
-  // use. A run takes the place of the one before it; one with nobody offered leaves the box as Edge
-  // made it. What it relies on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
+  // use. Below them goes an "Audio output" list of the devices to hear them from. A run takes the
+  // place of the one before it; one with nobody offered leaves the box as Edge made it. What it relies
+  // on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
   "use strict";
   const { providers, growth, separator } = box;
   const stateName = "edgePlusVoiceProviders";
@@ -10,6 +11,8 @@
   const promptId = "edgePlusVoicePrompt";
   const lastVoicesKey = "edgePlusLastVoices";
   const providerTitle = "Provider";
+  const outputTitle = "Audio output";
+  const addedList = "edge-plus-list";
   const svgNamespace = "http://www.w3.org/2000/svg";
   // As a box opens, Edge has its page show the voice of its own last pick, and the one in use only
   // some 10 ms later.
@@ -65,12 +68,51 @@
   const optionOf = (provider) =>
     element("option", { value: provider.name }, [logoOf(provider), element("span", { textContent: provider.name })]);
 
-  // Tells the DLL whether Edge's link to more voices is in the box, whose height it sets: a preload of
-  // a text marked for that, which is never fetched or spoken.
-  const tellLink = (isShown) => {
-    const note = new SpeechSynthesisUtterance(linkNotes.boxName);
-    note.lang = isShown ? linkNotes.shown : linkNotes.hidden;
+  // A list of ours, with a title as Edge's have one.
+  const listOf = (title, properties, options) => {
+    const list = element("select", { className: addedList, ariaLabel: title, ...properties }, [
+      element("button", {}, [element("selectedcontent")]),
+      ...options,
+    ]);
+    // Escape anywhere in the box closes the box.
+    list.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && list.matches(":open")) {
+        event.stopPropagation();
+      }
+    });
+    const container = element("div", { className: "edge-plus-list-container" }, [
+      element("div", { className: "voice-title", textContent: title }),
+      list,
+    ]);
+    return { list, container };
+  };
+
+  // Tells the DLL something: a preload of a text marked for that, which is never fetched or spoken.
+  const tell = (mark, text) => {
+    const note = new SpeechSynthesisUtterance(text);
+    note.lang = mark;
     speechSynthesis.preload?.(0, [note]);
+  };
+
+  const makeOutputList = (first) => {
+    const { list, container } = listOf(outputTitle, {}, []);
+    let written;
+    const showOutputs = ({ outputs, inUse }) => {
+      const wanted = JSON.stringify(outputs);
+      // An open list would close.
+      if (wanted !== written) {
+        written = wanted;
+        const options = outputs.map(({ id, name }) =>
+          element("option", { value: id, title: name }, [element("span", { textContent: name })]));
+        list.replaceChildren(list.firstElementChild, ...options);
+      }
+      if (list.value !== inUse) {
+        list.value = inUse;
+      }
+    };
+    showOutputs(first);
+    list.addEventListener("change", () => tell(notes.output, list.value));
+    return { container, showOutputs };
   };
 
   // The box's own rules for a `select` apply to ours too; these undo what `base-select` changes, and
@@ -87,7 +129,7 @@
       height: auto;
       min-height: 100vh;
     }
-    .voice-provider-container {
+    .edge-plus-list-container {
       display: flex;
       flex-direction: column;
       align-items: flex-start;
@@ -95,10 +137,10 @@
       box-sizing: border-box;
       height: calc(${growth}px - var(--smtc-padding-content-x-small));
     }
-    #${pickerId}, #${pickerId}::picker(select) {
+    .${addedList}, .${addedList}::picker(select) {
       appearance: base-select;
     }
-    #${pickerId} {
+    .${addedList} {
       box-sizing: border-box;
       justify-content: space-between;
       padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);
@@ -107,6 +149,7 @@
         content: "";
         width: 10px;
         height: 6px;
+        flex: none;
         background: currentColor;
         clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);
       }
@@ -118,6 +161,8 @@
         border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);
         border-radius: var(--smtc-corner-ctrl-sm-rest);
         background: var(--smtc-background-flyout-solid);
+        scrollbar-width: thin;
+        scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;
       }
       button, selectedcontent, option {
         display: flex;
@@ -128,6 +173,15 @@
         flex: none;
         width: 16px;
         height: 16px;
+      }
+      /* A name that is too long is cut, not the arrow. */
+      button, selectedcontent, span {
+        min-width: 0;
+      }
+      span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
       option {
         min-height: 28px;
@@ -147,7 +201,7 @@
       }
     }
     @media (forced-colors: active) {
-      #${pickerId} {
+      .${addedList} {
         &::picker-icon {
           background: ButtonText;
         }
@@ -187,14 +241,8 @@
       disabled: true,
       textContent: voices.ariaLabel,
     });
-    const picker = element("select", { id: pickerId, ariaLabel: providerTitle }, [
-      element("button", {}, [element("selectedcontent")]),
-      ...listed.map(optionOf),
-    ]);
-    const container = element("div", { className: "voice-provider-container" }, [
-      element("div", { className: "voice-title", textContent: providerTitle }),
-      picker,
-    ]);
+    const { list: picker, container } = listOf(providerTitle, { id: pickerId }, listed.map(optionOf));
+    const outputs = outputList && makeOutputList(outputList);
 
     // Disabled and not only out of sight: a letter typed on the closed list picks any voice that is
     // enabled, displayed or not, and the text would go to a provider nobody chose.
@@ -216,7 +264,7 @@
       }
       telling = setTimeout(() => {
         wasLinkShown = isLinkShown;
-        tellLink(isLinkShown);
+        tell(isLinkShown ? notes.linkShown : notes.linkHidden, notes.boxName);
       }, wasLinkShown === undefined ? settleMilliseconds : 0);
     };
     // Sets only what differs: Edge's own changes are watched, and an open list would close.
@@ -266,12 +314,6 @@
     };
 
     picker.addEventListener("change", () => useVoiceOf(listed.find(({ name }) => name === picker.value)));
-    // Escape anywhere in the box closes the box.
-    picker.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && picker.matches(":open")) {
-        event.stopPropagation();
-      }
-    });
     voices.addEventListener("change", () => {
       voiceInUse = voices.value;
       showVoiceInUse();
@@ -302,6 +344,9 @@
     shadowRoot.adoptedStyleSheets.push(styles);
     voices.prepend(prompt);
     voicesContainer.prepend(container);
+    if (outputs) {
+      voicesContainer.append(outputs.container);
+    }
     showVoice();
 
     const remove = () => {
@@ -310,6 +355,7 @@
       optionsWatcher.disconnect();
       pane.$fastController.unsubscribe(stateWatcher, "voiceOptionsPaneState");
       container.remove();
+      outputs?.container.remove();
       prompt.remove();
       for (const option of voices.options) {
         option.disabled = false;
@@ -322,7 +368,7 @@
       }
       delete globalThis[stateName];
     };
-    globalThis[stateName] = { remove };
+    globalThis[stateName] = { remove, showOutputs: outputs?.showOutputs };
   };
 
   globalThis[stateName]?.remove();

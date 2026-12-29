@@ -18,6 +18,8 @@ namespace edgeplus::voices {
 
 // What is said of the voices in Edge's own list as long as nothing is known.
 inline constexpr std::string_view kNoEdgeVoiceDetails = "{}";
+// The list of playback devices of a voice box without one.
+inline constexpr std::string_view kNoAudioOutputs = "null";
 
 // Keeps the text Rust hands over in the std::string at `context`.
 inline void KeepText(void* context, const char* text, size_t length) noexcept {
@@ -39,28 +41,37 @@ class Speaker {
   // known now. It must return soon and never wait for another thread: post.
   using VoicesListener = std::function<void(ProfileId profile)>;
 
-  // The same, when more is known of the voices in Edge's own list.
-  using EdgeVoicesListener = std::function<void()>;
+  // The same, when something else changed.
+  using ChangeListener = std::function<void()>;
+
+  struct Listeners {
+    Listener speech;
+    VoicesListener voices;
+    // More is known of the voices in Edge's own list.
+    ChangeListener edgeVoices;
+    // The playback devices are known, or are others now.
+    ChangeListener outputs;
+  };
 
   // `askPage` is called with `pages`, from any thread, until this is destroyed.
-  // `voicesFolder` keeps the last list of each service's voices.
-  Speaker(Listener listener, VoicesListener voicesListener,
-          EdgeVoicesListener edgeVoicesListener, AskPage askPage, void* pages,
+  // `voicesFolder` keeps the last list of each service's voices and the chosen
+  // playback device.
+  Speaker(Listeners listeners, AskPage askPage, void* pages,
           std::wstring voicesFolder)
-      : listener_(std::move(listener)),
-        voicesListener_(std::move(voicesListener)),
-        edgeVoicesListener_(std::move(edgeVoicesListener)),
+      : listeners_(std::move(listeners)),
         voicesFolder_(std::move(voicesFolder)) {
     constexpr std::string_view kEdgeVersion = edge155::signatures::kSignedBuild;
     split_set_log_callback(&LogLine);
     const SpeakerParts parts{.listener = &Tell,
-                             .context = &listener_,
+                             .context = &listeners_.speech,
                              .askPage = askPage,
                              .pages = pages,
                              .voicesListener = &TellOfVoices,
-                             .voicesContext = &voicesListener_,
-                             .edgeVoicesListener = &TellOfEdgeVoices,
-                             .edgeVoicesContext = &edgeVoicesListener_,
+                             .voicesContext = &listeners_.voices,
+                             .edgeVoicesListener = &TellOfChange,
+                             .edgeVoicesContext = &listeners_.edgeVoices,
+                             .outputsListener = &TellOfChange,
+                             .outputsContext = &listeners_.outputs,
                              .edgeVersion = kEdgeVersion.data(),
                              .edgeVersionLength = kEdgeVersion.size(),
                              .dataFolder = voicesFolder_.data(),
@@ -144,6 +155,28 @@ class Speaker {
     return details;
   }
 
+  // The id of the playback device that speech goes to, as Edge knows it.
+  [[nodiscard]] std::string AudioOutput() const {
+    std::string output;
+    split_audio_output(handle_.get(), &KeepText, &output);
+    return output;
+  }
+
+  // It and all the others there are: a literal for the script in the voice box, in
+  // plain ASCII.
+  [[nodiscard]] std::string AudioOutputs() const {
+    std::string outputs{kNoAudioOutputs};
+    split_audio_output_list(handle_.get(), &KeepText, &outputs);
+    return outputs;
+  }
+
+  // Has speech go to the device `outputId` names, also what is being said. Whether
+  // it names one and is kept for the next time.
+  [[nodiscard]] bool ChooseAudioOutput(std::wstring_view outputId) {
+    return split_choose_audio_output(handle_.get(), outputId.data(),
+                                     outputId.size());
+  }
+
   // After it returns, no report about what was being said comes any more.
   void Stop() {
     split_speaker_stop(handle_.get());
@@ -171,19 +204,17 @@ class Speaker {
     (*static_cast<const VoicesListener*>(context))(profile);
   }
 
-  static void TellOfEdgeVoices(void* context) noexcept {
-    (*static_cast<const EdgeVoicesListener*>(context))();
+  static void TellOfChange(void* context) noexcept {
+    (*static_cast<const ChangeListener*>(context))();
   }
 
   static void LogLine(const char* line, size_t length) noexcept {
     Log("%.*s", static_cast<int>(length), line);
   }
 
-  Listener listener_;
-  VoicesListener voicesListener_;
-  EdgeVoicesListener edgeVoicesListener_;
+  Listeners listeners_;
   std::wstring voicesFolder_;
-  // Last, so that its threads are gone before the listener they call.
+  // Last, so that its threads are gone before the listeners they call.
   std::unique_ptr<SpeakerHandle, Free> handle_;
 };
 

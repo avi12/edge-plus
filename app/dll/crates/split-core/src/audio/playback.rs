@@ -78,10 +78,10 @@ pub trait SoundDevices {
     /// A stream to one of them.
     type Output: SoundOutput;
 
-    /// Opens a stopped stream to the default device. None when there is no device to open.
-    fn open_default(&self) -> Option<Self::Output>;
-    /// Whether `output` plays to the device that is now the default one.
-    fn is_default(&self, output: &Self::Output) -> bool;
+    /// Opens a stopped stream to the device that is wanted now. None when there is no device to open.
+    fn open_wanted(&self) -> Option<Self::Output>;
+    /// Whether `output` plays to the device that is wanted now.
+    fn is_wanted(&self, output: &Self::Output) -> bool;
 }
 
 /// The playing of one recording.
@@ -103,9 +103,9 @@ pub struct Playback<S: SoundDevices, D> {
 }
 
 impl<S: SoundDevices, D: SpeechDecoder> Playback<S, D> {
-    /// Opens the default device. None when there is none.
+    /// Opens the wanted device. None when there is none.
     pub fn open(devices: S, speech: StretchedSpeech<D>, now: Instant) -> Option<Self> {
-        let output = devices.open_default()?;
+        let output = devices.open_wanted()?;
         Some(Self {
             devices,
             speech,
@@ -140,12 +140,12 @@ impl<S: SoundDevices, D: SpeechDecoder> Playback<S, D> {
         self.lost_at.map(|_| DEVICE_RETRY)
     }
 
-    /// Leaves the device if it is no longer the default one. The next [`Self::go_on`] opens that.
-    pub fn leave_former_default_device(&mut self) {
+    /// Leaves the device if it is no longer the wanted one. The next [`Self::go_on`] opens that.
+    pub fn leave_unwanted_device(&mut self) {
         let Some(output) = &mut self.output else {
             return;
         };
-        if self.devices.is_default(output) {
+        if self.devices.is_wanted(output) {
             return;
         }
         output.stop();
@@ -266,7 +266,7 @@ impl<S: SoundDevices, D: SpeechDecoder> Playback<S, D> {
 
     /// What the device before was given but nobody heard is given to this one.
     fn open_device(&mut self) {
-        self.output = self.devices.open_default();
+        self.output = self.devices.open_wanted();
         self.device_start = to_whole(self.heard);
         self.given = self.device_start;
         self.empty_periods = 0;

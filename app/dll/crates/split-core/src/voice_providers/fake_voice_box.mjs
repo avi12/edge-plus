@@ -27,6 +27,15 @@ class FakeElement extends EventTarget {
     this.insertAt(this.children.length, added);
   }
 
+  get firstElementChild() {
+    return this.children[0] ?? null;
+  }
+
+  replaceChildren(...wanted) {
+    this.children = [];
+    this.append(...wanted);
+  }
+
   prepend(...added) {
     this.insertAt(0, added);
   }
@@ -180,12 +189,15 @@ class FakeUtterance {
     this.text = text;
   }
 }
-const linkNotes = { boxName: "the box", shown: "link-shown", hidden: "link-hidden" };
+const notes = { boxName: "the box", linkShown: "link-shown", linkHidden: "link-hidden", output: "output" };
 // What the DLL was told in this step.
 let toldOfLink = [];
+let toldOfOutput = [];
 const speechSynthesis = {
   preload: (_queue, [{ text, lang }]) => {
-    if (text === linkNotes.boxName) {
+    if (lang === notes.output) {
+      toldOfOutput.push(text);
+    } else if (text === notes.boxName) {
       toldOfLink.push(lang);
     }
   },
@@ -213,7 +225,10 @@ const world = createContext({
   },
 });
 
-const picker = () => container.children.flatMap(({ children }) => children).find((child) => child instanceof FakeSelect);
+// Ours, from the top.
+const addedLists = () => container.children.flatMap(({ children }) => children).filter((child) => child instanceof FakeSelect);
+const picker = () => addedLists().find(({ ariaLabel }) => ariaLabel === "Provider");
+const outputList = () => addedLists().find(({ ariaLabel }) => ariaLabel === "Audio output");
 const useVoice = (voice) => {
   pane.voiceOptionsPaneState = { currentVoiceURI: voice };
   stateWatcher?.handleChange();
@@ -226,11 +241,18 @@ const startWith = (voice) => {
   useVoice(voice);
 };
 
-const script = JSON.parse(readFileSync(process.stdin.fd, "utf8"));
+const { script, showOutputsFunction } = JSON.parse(readFileSync(process.stdin.fd, "utf8"));
 let edgeVoiceDetails = {};
+let outputs = null;
 const offer = (...services) => {
-  const given = [services, linkNotes, edgeVoiceDetails].map((value) => JSON.stringify(value));
+  const given = [services, notes, edgeVoiceDetails, outputs].map((value) => JSON.stringify(value));
   runInContext(`(${script})(${given.join(", ")})`, world);
+};
+const windowsDefault = { id: "default", name: "Windows default" };
+const headset = { id: "{headset}", name: "Headset" };
+const showOutputs = (inUse, ...listed) => {
+  outputs = { inUse, outputs: listed };
+  runInContext(`${showOutputsFunction}(${JSON.stringify(outputs)})`, world);
 };
 
 const scenarios = {
@@ -339,6 +361,20 @@ const scenarios = {
     },
     () => offer(),
   ],
+  outputs: [
+    () => showOutputs("default", windowsDefault, headset),
+    () => offer("Google"),
+    () => outputList().pick(headset.id),
+    // Unplugged, and plugged in again.
+    () => showOutputs("default", windowsDefault),
+    () => showOutputs(headset.id, windowsDefault, headset),
+    () => {
+      outputs = null;
+      offer("Google");
+    },
+    () => showOutputs(headset.id, windowsDefault, headset),
+    () => offer(),
+  ],
 };
 
 const shown = () => ({
@@ -347,11 +383,15 @@ const shown = () => ({
   voice: voices.shownOption?.textContent ?? voices.value,
   voiceCount: voices.options.filter(({ disabled }) => !disabled).length,
   toldOfLink,
+  outputs: outputList()?.options.map(({ value, children: [{ textContent }] }) => `${value} ${textContent}`) ?? [],
+  output: outputList()?.value ?? null,
+  toldOfOutput,
   rows: voiceOptions().map((option) => ({ value: option.value, text: option.textContent, label: option.getAttribute("label") })),
   labelChanges,
 });
 const steps = scenarios[process.argv[2]].map((step) => {
   toldOfLink = [];
+  toldOfOutput = [];
   labelChanges = 0;
   step();
   runWaiting();

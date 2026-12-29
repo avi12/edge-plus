@@ -40,6 +40,8 @@ enum class ScriptNote : uint8_t {
   // voices is in it now.
   kLinkShown,
   kLinkHidden,
+  // A voice box's: the id of the playback device the user picked.
+  kAudioOutput,
 };
 
 [[nodiscard]] constexpr std::string_view TagOf(ScriptNote note) {
@@ -52,6 +54,8 @@ enum class ScriptNote : uint8_t {
       return "link-shown";
     case ScriptNote::kLinkHidden:
       return "link-hidden";
+    case ScriptNote::kAudioOutput:
+      return "audio-output";
   }
   return "";
 }
@@ -60,7 +64,8 @@ enum class ScriptNote : uint8_t {
 [[nodiscard]] inline std::optional<ScriptNote> ScriptNoteOf(
     std::string_view lang, std::string_view token) {
   constexpr std::array kNotes{ScriptNote::kPick, ScriptNote::kPageLanguage,
-                              ScriptNote::kLinkShown, ScriptNote::kLinkHidden};
+                              ScriptNote::kLinkShown, ScriptNote::kLinkHidden,
+                              ScriptNote::kAudioOutput};
   const std::optional<std::string_view> tag = BehindMark(lang, token);
   const auto note = std::ranges::find_if(kNotes, [&tag](ScriptNote candidate) {
     return tag == TagOf(candidate);

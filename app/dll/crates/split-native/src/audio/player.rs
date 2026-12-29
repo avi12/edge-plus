@@ -10,13 +10,14 @@ use split_core::speech::backend::SpeechPlayer;
 use split_core::speech::utterance::PlaybackSettings;
 use split_core::stop::StopToken;
 
+use super::audio_outputs::AudioOutputs;
 use super::player_state::PlayerState;
 use super::playing_thread::play;
 
 const SLOWEST: f64 = 0.5;
 const FASTEST: f64 = 3.0;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Debug)]
 pub(super) struct PlayerSettings {
     /// How the recording comes.
     pub(super) format: SoundFormat,
@@ -24,6 +25,7 @@ pub(super) struct PlayerSettings {
     pub(super) rate: f64,
     /// From 0 to 1, on top of the volume Windows gives Edge.
     pub(super) volume: f32,
+    pub(super) outputs: Arc<AudioOutputs>,
 }
 
 /// Plays a recording of one [`SoundFormat`].
@@ -35,14 +37,20 @@ pub struct Player {
 }
 
 impl Player {
-    /// The rate is kept from 0.5 to 3, the volume from 0 to 1. None when this computer can't play: no
-    /// playback device, no decoder, or no thread to be had.
-    pub fn create(settings: &PlaybackSettings, format: SoundFormat) -> Option<Self> {
+    /// Plays to what is chosen of `outputs`, now and later. The rate is kept from 0.5 to 3, the volume
+    /// from 0 to 1. None when this computer can't play: no playback device, no decoder, or no thread to
+    /// be had.
+    pub fn create(
+        settings: &PlaybackSettings,
+        format: SoundFormat,
+        outputs: Arc<AudioOutputs>,
+    ) -> Option<Self> {
         let rate = settings.rate.clamp(SLOWEST, FASTEST);
         let settings = PlayerSettings {
             format,
             rate,
             volume: to_single(settings.volume.clamp(0.0, 1.0)),
+            outputs,
         };
         let state = Arc::new(PlayerState::new(rate)?);
         let thread = Builder::new()
@@ -111,13 +119,16 @@ mod tests {
     use super::*;
     use crate::audio::test_recording::silent_mp3;
     use split_core::stop::StopSource;
+    use std::path::Path;
     use std::thread;
     use std::time::{Duration, Instant};
 
     const FRAMES: usize = 25;
 
-    fn silent(rate: f64) -> PlaybackSettings {
-        PlaybackSettings { rate, volume: 0.0 }
+    fn silent_player(rate: f64) -> Option<Player> {
+        let settings = PlaybackSettings { rate, volume: 0.0 };
+        let outputs = Arc::new(AudioOutputs::kept_in(Path::new("")));
+        Player::create(&settings, SoundFormat::Mp3, outputs)
     }
     /// 25 frames of 576 samples without the 528 the decoder leaves out.
     const SPEECH_SECONDS: f64 = 0.578;
@@ -125,7 +136,7 @@ mod tests {
     #[test]
     fn hears_all_at_every_speed() {
         for rate in [0.5, 1.0, 3.0] {
-            let Some(player) = Player::create(&silent(rate), SoundFormat::Mp3) else {
+            let Some(player) = silent_player(rate) else {
                 return;
             };
             let begun = Instant::now();
@@ -141,7 +152,7 @@ mod tests {
 
     #[test]
     fn a_pause_keeps_the_place() {
-        let Some(player) = Player::create(&silent(1.0), SoundFormat::Mp3) else {
+        let Some(player) = silent_player(1.0) else {
             return;
         };
         player.append(&silent_mp3(FRAMES));
@@ -158,7 +169,7 @@ mod tests {
 
     #[test]
     fn a_stop_and_a_drop_wait_for_no_sound() {
-        let Some(player) = Player::create(&silent(1.0), SoundFormat::Mp3) else {
+        let Some(player) = silent_player(1.0) else {
             return;
         };
         player.append(&silent_mp3(1000));
@@ -178,7 +189,7 @@ mod tests {
     #[test]
     fn nothing_is_heard_at_once_and_what_is_no_mp3_never() {
         for (recording, want) in [(vec![], true), (vec![0x41; 20_000], false)] {
-            let Some(player) = Player::create(&silent(1.0), SoundFormat::Mp3) else {
+            let Some(player) = silent_player(1.0) else {
                 return;
             };
             player.append(&recording);

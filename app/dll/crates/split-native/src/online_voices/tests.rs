@@ -1,5 +1,6 @@
 //! From a page's answers to sound that was heard, in silence.
 
+use std::path::Path;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex, PoisonError};
 use std::time::Duration;
@@ -79,7 +80,9 @@ fn events_with(mut answers: Vec<Result<String, ScriptFailure>>) -> Option<Vec<Sp
         sender.send(report.event).unwrap();
     };
     let page = AnsweringPage(Arc::new(Mutex::new(answers)));
-    let speaker = Speaker::new(tell, OnlineBackend::new(|_service| page.clone())).unwrap();
+    let outputs = Arc::new(AudioOutputs::kept_in(Path::new("")));
+    let backend = OnlineBackend::new(|_service| page.clone(), outputs);
+    let speaker = Speaker::new(tell, backend).unwrap();
     speaker.speak(Utterance {
         id: UtteranceId(1),
         text: "one".encode_utf16().collect(),

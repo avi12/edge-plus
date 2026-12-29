@@ -39,6 +39,7 @@
 #include "voices/edge/engine/speaker.h"
 #include "voices/edge/engine/voice_engine.h"
 #include "voices/edge/engine/voices_folder.h"
+#include "voices/edge/output/edge_voices_output.h"
 #include "voices/edge/providers/provider_boxes.h"
 
 namespace edgeplus::voices {
@@ -178,16 +179,56 @@ inline void RefreshReadersAfterVoices() {
   RefreshReaders("a service's voices read");
 }
 
+// The playback devices, as the script in a voice box takes them.
+[[nodiscard]] inline std::string AudioOutputsLiteral() {
+  const bool canList = g_engine != nullptr && CanChooseOutput();
+  return canList ? g_engine->AudioOutputs() : std::string{kNoAudioOutputs};
+}
+
 // On the UI thread: the voice boxes list the providers of `offered`, with what is
-// known by now of Microsoft's voices.
+// known by now of Microsoft's voices and of the playback devices.
 inline void UpdateVoiceBoxes(const ServiceSet& offered) {
-  UpdateProviderBoxes(offered, g_engine ? g_engine->EdgeVoiceDetails()
-                                        : std::string{kNoEdgeVoiceDetails});
+  UpdateProviderBoxes(
+      {.offered = offered,
+       .edgeVoiceDetails = g_engine ? g_engine->EdgeVoiceDetails()
+                                    : std::string{kNoEdgeVoiceDetails},
+       .outputs = AudioOutputsLiteral()});
 }
 
 // A task for the engine's window, which any thread may post.
 inline void UpdateVoiceBoxesAfterEdgeVoices() {
   UpdateVoiceBoxes(Offered());
+}
+
+// On the UI thread: Edge's own voices are heard from the device ours are, or from
+// where Edge has them while there are none of ours.
+inline void RouteEdgeVoicesAsOurs() {
+  const bool isDeviceOurs =
+      g_engine != nullptr && !g_isGoingAway && CanChooseOutput();
+  RouteEdgeVoices(isDeviceOurs ? g_engine->AudioOutput()
+                               : std::string{edge::kDefaultOutputId});
+}
+
+// The same, and the voice boxes show it: another device was chosen, or came or
+// went. A task for the engine's window, which any thread may post.
+inline void UpdateAudioOutput() {
+  RouteEdgeVoicesAsOurs();
+  const bool canShow = g_engine != nullptr && CanChooseOutput();
+  if (canShow) {
+    ShowOutputsInBoxes(g_engine->AudioOutputs());
+  }
+}
+
+// The device picked in a voice box, told by a marked preload.
+inline void ChooseAudioOutput(const void* utterance) {
+  if (!g_engine) {
+    return;
+  }
+  const bool isKept =
+      g_engine->ChooseAudioOutput(edge::UtteranceText(utterance));
+  Log("[voices] another audio output is chosen%s",
+      isKept ? "" : ", but couldn't be kept");
+  UpdateAudioOutput();
 }
 
 // The voice a reader's user picked, told by a marked preload. Only a profile of
@@ -223,9 +264,12 @@ inline void ReadVoicesForPage(const void* utterance) {
 
 inline VoiceEngine* EngineOrNew(void* controller) {
   if (!g_engine) {
-    g_engine = VoiceEngine::Create(controller, &RefreshReadersAfterVoices,
-                                   &UpdateVoiceBoxesAfterEdgeVoices)
-                   .release();
+    g_engine =
+        VoiceEngine::Create(
+            controller, {.voicesChanged = &RefreshReadersAfterVoices,
+                         .edgeVoicesChanged = &UpdateVoiceBoxesAfterEdgeVoices,
+                         .outputsChanged = &UpdateAudioOutput})
+            .release();
   }
   const bool hasEngineAndController =
       g_engine != nullptr && (controller != nullptr);
@@ -300,6 +344,9 @@ inline void TakeNote(ScriptNote note, const void* utterance) {
     case ScriptNote::kLinkHidden:
       FitVoiceBox(edge::UtteranceUtf8Text(utterance), Offered(),
                   note == ScriptNote::kLinkShown);
+      break;
+    case ScriptNote::kAudioOutput:
+      ChooseAudioOutput(utterance);
       break;
   }
 }
@@ -382,6 +429,7 @@ inline void ApplyConfig(const config::Wire& wire) {
   if (shouldRetireEngine) {
     RetireEngine();
   }
+  RouteEdgeVoicesAsOurs();
 }
 
 // Before unload, on the UI thread, while the detours still refuse what is
@@ -403,6 +451,7 @@ inline void TearDown() {
                                         : ReaderSleepScript());
           Log("[voices] going away, from %d open reader frame(s)", readerCount);
           UpdateVoiceBoxes(ServiceSet{});
+          RouteEdgeVoicesAsOurs();
         });
   }
   if (g_engine) {
