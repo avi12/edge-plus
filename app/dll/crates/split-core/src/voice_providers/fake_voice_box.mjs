@@ -235,25 +235,25 @@ const offer = (...services) => {
 
 const scenarios = {
   browses: [
-    () => offer("Google", "Claude"),
+    () => offer("Google", "Anthropic"),
     () => picker().pick("Google"),
     () => picker().pick("Microsoft"),
-    () => picker().pick("Claude"),
+    () => picker().pick("Anthropic"),
     () => voices.pick(claudeVoice),
   ],
   allProviders: [
-    () => offer("Google", "Claude", "ChatGPT"),
-    () => picker().pick("ChatGPT"),
+    () => offer("Google", "Anthropic", "OpenAI"),
+    () => picker().pick("OpenAI"),
     () => voices.pick(chatgptVoice),
-    () => picker().pick("Claude"),
+    () => picker().pick("Anthropic"),
     () => voices.type("A"),
   ],
   withoutVoices: [
     () => {
       voices.children = voices.children.filter(({ value }) => value !== chatgptVoice);
     },
-    () => offer("ChatGPT"),
-    () => picker().pick("ChatGPT"),
+    () => offer("OpenAI"),
+    () => picker().pick("OpenAI"),
     () => picker().pick("Microsoft"),
   ],
   opensAnew: [
@@ -300,7 +300,7 @@ const scenarios = {
   ],
   leaves: [() => offer("Google"), () => picker().pick("Google"), () => offer()],
   types: [
-    () => offer("Google", "Claude"),
+    () => offer("Google", "Anthropic"),
     () => voices.type("A"),
     () => voices.type("N"),
     () => {
@@ -309,7 +309,7 @@ const scenarios = {
       tellOfNewVoices();
       voices.type("A");
     },
-    () => picker().pick("Claude"),
+    () => picker().pick("Anthropic"),
     () => voices.type("N"),
     () => voices.type("A"),
   ],

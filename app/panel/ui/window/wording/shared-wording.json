@@ -12,8 +12,8 @@
     "remixTheme": "Create a remix follows the theme and light or dark",
     "remoteDebugging": "Allow remote debugging per session",
     "googleVoices": "Google voices",
-    "claudeVoices": "Claude voices",
-    "chatgptVoices": "ChatGPT voices"
+    "claudeVoices": "Anthropic voices",
+    "chatgptVoices": "OpenAI voices"
   },
   "edgeUpdated": "Edge updated to {edge}.",
   "edgeOnVersion": "Edge is on version {edge}.",

@@ -249,7 +249,7 @@ mod tests {
         );
         assert_eq!(
             voice_table(Some(&list)),
-            r#"[{"service":"ChatGPT","name":"Spruce","description":"Calm \u00b7 American","id":"chatgpt-orbit","english":"en-US","readsAnyLanguage":false,"tag":"\u2064"}]"#
+            r#"[{"service":"OpenAI","name":"Spruce","description":"Calm \u00b7 American","id":"chatgpt-orbit","english":"en-US","readsAnyLanguage":false,"tag":"\u2064"}]"#
         );
     }
 

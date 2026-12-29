@@ -259,7 +259,7 @@ fn the_voices_are_read_from_what_the_apps_start_with() {
     assert!(!kept.contains("made@up"), "only the voices leave the page");
     assert_eq!(serde_json::from_str::<ClaudeVoices>(&kept).unwrap(), list);
     let table = voice_table(Some(&list));
-    let luz = r#"{"service":"Claude","name":"Luz","description":"Female","id":"claude-es-luz","isFemale":true,"english":"en","language":"es-419","readsAnyLanguage":true,"tag":"\u2062"}"#;
+    let luz = r#"{"service":"Anthropic","name":"Luz","description":"Female","id":"claude-es-luz","isFemale":true,"english":"en","language":"es-419","readsAnyLanguage":true,"tag":"\u2062"}"#;
     let plain =
         r#""name":"Plain","description":"","id":"claude-plain","english":"en","language":"en""#;
     assert!(table.contains(luz), "{table}");

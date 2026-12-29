@@ -8,7 +8,7 @@ const world = createContext({ Intl, Object, JSON, Map, WeakMap, navigator: { lan
 const list = runInContext(
   `(() => {
     const attempt = (action) => { try { return action(); } catch { return undefined; } };
-    const accountServices = ["Claude", "ChatGPT"];
+    const accountServices = ["Anthropic", "OpenAI"];
     const privateAccountNote = "private";
     const languageOf = (tag) => attempt(() => new Intl.Locale(tag).language);
     ${source}
@@ -29,7 +29,7 @@ const entry = (name, english, readsAnyLanguage, id, description = "") =>
   ({ service: "Google", name, description, id, english, readsAnyLanguage, tag: "\u2063" });
 // A service that needs an account.
 const claude = (name, description) =>
-  ({ ...entry(name, "en-US", true, `claude-${name}`, description), service: "Claude", tag: "\u2062" });
+  ({ ...entry(name, "en-US", true, `claude-${name}`, description), service: "Anthropic", tag: "\u2062" });
 // A service that lists its voices by language.
 const stating = (name, language, description, id, english = "en-US") =>
   ({ ...entry(name, english, true, id, description), service: "Stating", language, tag: "\u2064" });

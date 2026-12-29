@@ -370,7 +370,7 @@ inline void ApplyConfig(const config::Wire& wire) {
     return wanted.IsEmpty() ? ReaderRemoveScript()
                             : PreludeFor(wanted, context);
   });
-  Log("[voices] Google %s, Claude %s, ChatGPT %s, in %d open reader frame(s)",
+  Log("[voices] Google %s, Anthropic %s, OpenAI %s, in %d open reader frame(s)",
       wanted.hasGoogle ? "on" : "off", wanted.hasClaude ? "on" : "off",
       wanted.hasChatgpt ? "on" : "off", readerCount);
   UpdateVoiceBoxes(wanted);

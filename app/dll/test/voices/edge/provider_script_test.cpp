@@ -13,13 +13,13 @@ namespace {
 
 void CheckServiceNames() {
   Check(ServiceNamesLiteral({.hasGoogle = true, .hasClaude = true}) ==
-            "[\"Google\", \"Claude\", ]",
+            "[\"Google\", \"Anthropic\", ]",
         "both services are named");
-  Check(ServiceNamesLiteral({.hasClaude = true}) == "[\"Claude\", ]",
+  Check(ServiceNamesLiteral({.hasClaude = true}) == "[\"Anthropic\", ]",
         "a service that is off is not named");
   Check(ServiceNamesLiteral(
             {.hasGoogle = true, .hasClaude = true, .hasChatgpt = true}) ==
-            "[\"Google\", \"Claude\", \"ChatGPT\", ]",
+            "[\"Google\", \"Anthropic\", \"OpenAI\", ]",
         "all three are named, in the order of their voices");
   Check(ServiceNamesLiteral({}) == "[]", "nobody is named with all off");
 }

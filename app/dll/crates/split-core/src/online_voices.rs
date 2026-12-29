@@ -24,12 +24,12 @@ impl Service {
     /// Each of them, in the order their voices are listed.
     pub const ALL: [Self; 3] = [Self::Google, Self::Claude, Self::Chatgpt];
 
-    /// What people call it. Each name of its voices starts with it.
+    /// Whose voices they are, as the lists say it: the company, not the site they come from.
     pub const fn name(self) -> &'static str {
         match self {
             Self::Google => "Google",
-            Self::Claude => "Claude",
-            Self::Chatgpt => "ChatGPT",
+            Self::Claude => "Anthropic",
+            Self::Chatgpt => "OpenAI",
         }
     }
 

@@ -57,15 +57,15 @@ fn provider_and_voice(steps: &[Shown]) -> Vec<(Option<&str>, &str)> {
 #[test]
 fn a_provider_chosen_puts_a_voice_of_it_in_use() {
     let steps = play("browses");
-    assert_eq!(steps[0].providers, ["Microsoft", "Google", "Claude"]);
+    assert_eq!(steps[0].providers, ["Microsoft", "Google", "Anthropic"]);
     assert_eq!(
         provider_and_voice(&steps),
         [
             (Some("Microsoft"), MICROSOFT_VOICE),
             (Some("Google"), GOOGLE_VOICE),
             (Some("Microsoft"), MICROSOFT_VOICE),
-            (Some("Claude"), CLAUDE_VOICE),
-            (Some("Claude"), CLAUDE_VOICE),
+            (Some("Anthropic"), CLAUDE_VOICE),
+            (Some("Anthropic"), CLAUDE_VOICE),
         ]
     );
 }
@@ -75,16 +75,16 @@ fn all_providers_are_listed_and_each_keeps_to_its_voices() {
     let steps = play("allProviders");
     assert_eq!(
         steps[0].providers,
-        ["Microsoft", "Google", "Claude", "ChatGPT"]
+        ["Microsoft", "Google", "Anthropic", "OpenAI"]
     );
     assert_eq!(
         provider_and_voice(&steps),
         [
             (Some("Microsoft"), MICROSOFT_VOICE),
-            (Some("ChatGPT"), CHATGPT_VOICE),
-            (Some("ChatGPT"), CHATGPT_VOICE),
-            (Some("Claude"), CLAUDE_VOICE),
-            (Some("Claude"), CLAUDE_VOICE),
+            (Some("OpenAI"), CHATGPT_VOICE),
+            (Some("OpenAI"), CHATGPT_VOICE),
+            (Some("Anthropic"), CLAUDE_VOICE),
+            (Some("Anthropic"), CLAUDE_VOICE),
         ]
     );
 }
@@ -97,7 +97,7 @@ fn a_provider_without_voices_says_why() {
         [
             (None, MICROSOFT_VOICE),
             (Some("Microsoft"), MICROSOFT_VOICE),
-            (Some("ChatGPT"), "Sign in to ChatGPT for its voices"),
+            (Some("OpenAI"), "Sign in to ChatGPT for its voices"),
             (Some("Microsoft"), MICROSOFT_VOICE),
         ]
     );
@@ -201,9 +201,9 @@ fn a_typed_letter_picks_no_voice_of_another_provider() {
             (Some("Microsoft"), MICROSOFT_VOICE),
             (Some("Microsoft"), MICROSOFT_VOICE),
             (Some("Microsoft"), MICROSOFT_VOICE),
-            (Some("Claude"), CLAUDE_VOICE),
-            (Some("Claude"), CLAUDE_VOICE),
-            (Some("Claude"), CLAUDE_VOICE),
+            (Some("Anthropic"), CLAUDE_VOICE),
+            (Some("Anthropic"), CLAUDE_VOICE),
+            (Some("Anthropic"), CLAUDE_VOICE),
         ]
     );
     assert!(steps.iter().all(|step| step.voice_count == 1));

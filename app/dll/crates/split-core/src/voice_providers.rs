@@ -36,12 +36,12 @@ pub const VOICE_PROVIDERS: [VoiceProvider; 4] = [
     },
     VoiceProvider {
         service: Some(Service::Claude),
-        logo: logos::CLAUDE,
+        logo: logos::ANTHROPIC,
         empty_hint: None,
     },
     VoiceProvider {
         service: Some(Service::Chatgpt),
-        logo: logos::CHATGPT,
+        logo: logos::OPENAI,
         empty_hint: Some("Sign in to ChatGPT for its voices"),
     },
 ];

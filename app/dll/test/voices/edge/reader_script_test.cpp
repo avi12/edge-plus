@@ -21,7 +21,7 @@ constexpr std::string_view kToken = "x-edgeplus-7f3a91c2";
 constexpr std::string_view kGoogleTable =
     R"([{"service":"Google","name":"Koda","id":"google-koda"}])";
 constexpr std::string_view kChatgptTable =
-    R"([{"service":"ChatGPT","name":"Sol","id":"chatgpt-orbit"}])";
+    R"([{"service":"OpenAI","name":"Sol","id":"chatgpt-orbit"}])";
 constexpr std::string_view kOtherToken = "x-edgeplus-00000000";
 
 std::vector<std::string> Tables() {
@@ -197,10 +197,10 @@ void CheckPrivateWindowInPrelude() {
   Check(ReaderPrelude(kToken, Tables(), false, "")
                 .find("const isPrivateWindow = false;\n") != std::string::npos,
         "and says it is not");
-  Check(
-      prelude.find("const accountServices = [\"Claude\", \"ChatGPT\", ];\n") !=
-          std::string::npos,
-      "the accounts are the services' own list");
+  Check(prelude.find(
+            "const accountServices = [\"Anthropic\", \"OpenAI\", ];\n") !=
+            std::string::npos,
+        "the accounts are the services' own list");
 }
 
 void CheckPickedVoice() {

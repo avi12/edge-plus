@@ -189,7 +189,8 @@ Polaris left its place for the top once it was known to be British, and seemed g
 - **A row is one line: name · gender · the service's own words · accent**, as `Capella ·
   Female · Serene · Higher voice · British Accent`, a part nobody states left out, and the
   rows of a service by name. That is the wording of Code Walkthrough's list, which Avi
-  picked. It doesn't say whose voice it is, which the box's "Provider" list does, nor the
+  picked. It doesn't say whose voice it is, which the box's "Provider" list does by the
+  company (Anthropic for Claude's, OpenAI for ChatGPT's, with their marks), nor the
   language, as only voices of the page's are listed, nor "multilingual", which no server says.
   Only two of Claude's that would read the same, of France and of Canada, add theirs: Edge
   knows a voice by its name alone.

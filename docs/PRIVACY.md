@@ -7,9 +7,9 @@ Edge+ ("the app") is open source software by Avi (<https://avi12.com>).
 **The app collects no personal data.** It has no accounts, no analytics, no
 telemetry and no crash reporting. It causes network requests for three things
 only: to check for a newer version (see *Checking for updates*), which you can
-turn off, and to have one of Google's, Claude's or ChatGPT's voices read a page
-to you. Those three are off until you turn them on (see *Google voices*, *Claude
-voices* and *ChatGPT voices*).
+turn off, and to have one of Google's, Anthropic's or OpenAI's voices read a page
+to you. Those three are off until you turn them on (see *Google voices*, *Anthropic
+voices* and *OpenAI voices*).
 
 ## What it stores on your device
 
@@ -28,10 +28,10 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
   account. The app deletes it when you turn the switch off.
 - `voice-choice.json`: the Read Aloud voice you picked last, so that it comes back.
   A pick made in an InPrivate or Guest window is not written.
-- `claude-voices.json`: while the "Claude voices" switch is on, the last list of
+- `claude-voices.json`: while the "Anthropic voices" switch is on, the last list of
   Claude's voices (their ids, names, genders and languages). It holds nothing of your
   account. The app deletes it when you turn the switch off.
-- `chatgpt-voices.json`: while the "ChatGPT voices" switch is on, the last list of
+- `chatgpt-voices.json`: while the "OpenAI voices" switch is on, the last list of
   ChatGPT's voices (their ids, names and the descriptions ChatGPT gives them), so
   that your pick is still there when Edge starts. It holds nothing of your account.
   The app deletes it when you turn the switch off.
@@ -44,8 +44,8 @@ The app loads its own library into Edge's browser process and changes how Edge
 draws and lays out its interface, in memory. It does not read your browsing
 history, passwords or sign-in data. Three features work on a page's text, and only
 when you use them. "Google voices" sends the text being read to Google, and
-"Claude voices" sends it to Anthropic and "ChatGPT voices" sends it to OpenAI (see
-*Google voices*, *Claude voices* and *ChatGPT voices*).
+"Anthropic voices" sends it to Anthropic and "OpenAI voices" sends it to OpenAI (see
+*Google voices*, *Anthropic voices* and *OpenAI voices*).
 "Enhanced find" works on the page you are searching, in Edge,
 and "Ask Copilot" sends your question and that page's text to Microsoft Copilot
 through Edge, under Edge's and Copilot's own terms and settings, not through
@@ -57,7 +57,7 @@ downloads it, as it does any extension. The app only hands Edge the link.
 ## Google voices
 
 With the "Google voices" switch on (it is off by default), Google's voices are
-in the voice list of Edge's Read Aloud. Choosing Google, Claude or ChatGPT in
+in the voice list of Edge's Read Aloud. Choosing Google, Anthropic or OpenAI in
 the "Provider" list above it picks one of that provider's voices for you. While
 you have a Google voice picked and
 Read Aloud is reading, the app sends Google, at
@@ -104,9 +104,9 @@ The app reads them from Microsoft's two public lists of voices, once after Edge 
 when Read Aloud opens. Those requests carry the key that every Edge has and Edge's
 version, and nothing about you, your account or the page.
 
-## Claude voices
+## Anthropic voices
 
-With the "Claude voices" switch on (it is off by default), the read-aloud voices
+With the "Anthropic voices" switch on (it is off by default), the read-aloud voices
 of claude.ai are in the voice list of Edge's Read Aloud. While you have one of
 them picked and Read Aloud is reading, the text of the page being read and the
 name of the voice go to Anthropic, the company behind Claude, and Anthropic sends
@@ -156,9 +156,9 @@ voice of the same language reads on, and the text then goes to Microsoft, as wit
 Google's voices. The app never sends to Google what Claude could not read, or the
 other way round.
 
-## ChatGPT voices
+## OpenAI voices
 
-With the "ChatGPT voices" switch on (it is off by default), the voices of
+With the "OpenAI voices" switch on (it is off by default), the voices of
 ChatGPT's read-aloud button are in the voice list of Edge's Read Aloud. While you
 have one of them picked and Read Aloud is reading, the text of the page being read
 and the name of the voice go to OpenAI, the company behind ChatGPT, and OpenAI
