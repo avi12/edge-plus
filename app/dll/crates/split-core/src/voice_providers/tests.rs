@@ -18,13 +18,15 @@ struct Shown {
     voice: String,
     /// Those that can be picked.
     voice_count: usize,
+    /// What the DLL was told of Edge's link to more voices.
+    told_of_link: Vec<String>,
 }
 
 /// Plays a scenario of `fake_voice_box.mjs`.
 fn play(scenario: &str) -> Vec<Shown> {
     let page = "voice_providers/fake_voice_box.mjs";
     let script = format!(
-        "(offered) => ({PICKER_SCRIPT})({}, offered)",
+        "(offered, linkNotes) => ({PICKER_SCRIPT})({}, offered, linkNotes)",
         box_literal().unwrap()
     );
     node_script::ask(page, &[scenario], &script).expect("the box tells what it shows")
@@ -96,8 +98,31 @@ fn a_box_that_was_hidden_shows_the_voice_in_use() {
             (Some("Microsoft"), MICROSOFT_VOICE),
             (Some("Google"), GOOGLE_VOICE),
             (Some("Google"), GOOGLE_VOICE),
+            (Some("Google"), GOOGLE_VOICE),
         ]
     );
+}
+
+#[test]
+fn the_dll_is_told_when_edges_link_comes_and_goes() {
+    const SHOWN: &str = "link-shown";
+    const HIDDEN: &str = "link-hidden";
+    let told = |scenario| {
+        let steps = play(scenario).into_iter();
+        steps
+            .map(|step| step.told_of_link.join(" "))
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(told("browses"), [SHOWN, HIDDEN, SHOWN, HIDDEN, ""]);
+    // Without a voice to pick too, which no pick tells of.
+    assert_eq!(told("withoutVoices"), ["", SHOWN, HIDDEN, SHOWN]);
+    // Once, and not of the voice Edge has the page show first.
+    assert_eq!(told("opensAnew"), [HIDDEN]);
+    // Anew as the box is shown again.
+    assert_eq!(told("hides"), [SHOWN, HIDDEN, "", HIDDEN]);
+    assert_eq!(told("isMadeHidden"), ["", SHOWN]);
+    // Nothing once the script has left.
+    assert_eq!(told("leaves"), [SHOWN, HIDDEN, ""]);
 }
 
 #[test]

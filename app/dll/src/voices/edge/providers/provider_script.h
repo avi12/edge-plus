@@ -3,21 +3,44 @@
 // crates/split-core/src/voice_providers/picker.js.
 #pragma once
 #include <string>
+#include <string_view>
+#include "find/text/web_text.h"
 #include "voices/edge/engine/service_set.h"
 #include "voices/edge/engine/speech_engine.g.h"
+#include "voices/edge/script_note.h"
 
 namespace edgeplus::voices {
+
+// With what the script in the box named `boxName` tells of Edge's link.
+[[nodiscard]] inline std::string LinkNotesLiteral(std::string_view token,
+                                                  std::string_view boxName) {
+  const auto marked = [token](ScriptNote note) {
+    return web_text::JsStringLiteral(LanguageMark(token) +
+                                     std::string(TagOf(note)));
+  };
+  std::string literal = "{ boxName: ";
+  literal += web_text::JsStringLiteral(boxName);
+  literal += ", shown: ";
+  literal += marked(ScriptNote::kLinkShown);
+  literal += ", hidden: ";
+  literal += marked(ScriptNote::kLinkHidden);
+  literal += " }";
+  return literal;
+}
 
 // Lists Microsoft and the services of `offered`. With none of them the box is as
 // Edge made it.
 [[nodiscard]] inline std::string ProviderPickerScript(
-    const ServiceSet& offered) {
+    const ServiceSet& offered, std::string_view token,
+    std::string_view boxName) {
   std::string script = "(";
   script += kProviderPickerScript;
   script += ")(";
   script += kVoiceProviderBox;
   script += ", ";
   script += ServiceNamesLiteral(offered);
+  script += ", ";
+  script += LinkNotesLiteral(token, boxName);
   script += ");\n";
   return script;
 }

@@ -114,10 +114,16 @@ const pane = {
   },
 };
 const document = Object.assign(new EventTarget(), {
+  hidden: false,
   createElement,
   createElementNS: createElement,
   querySelector: () => pane,
 });
+
+const setHidden = (isHidden) => {
+  document.hidden = isHidden;
+  document.dispatchEvent(new Event("visibilitychange"));
+};
 
 class FakeStyleSheet {
   replaceSync() {}
@@ -131,6 +137,27 @@ class FakeObserver {
   observe() {}
   disconnect() {}
 }
+class FakeUtterance {
+  constructor(text) {
+    this.text = text;
+  }
+}
+const linkNotes = { boxName: "the box", shown: "link-shown", hidden: "link-hidden" };
+// What the DLL was told in this step.
+let toldOfLink = [];
+const speechSynthesis = {
+  preload: (_queue, [{ text, lang }]) => {
+    if (text === linkNotes.boxName) {
+      toldOfLink.push(lang);
+    }
+  },
+};
+// The one that waits runs at the end of its step.
+let waiting = null;
+const runWaiting = () => {
+  waiting?.();
+  waiting = null;
+};
 const world = createContext({
   document,
   AbortController,
@@ -138,6 +165,14 @@ const world = createContext({
   CSSStyleSheet: FakeStyleSheet,
   Event,
   MutationObserver: FakeObserver,
+  SpeechSynthesisUtterance: FakeUtterance,
+  speechSynthesis,
+  setTimeout: (callback) => {
+    waiting = callback;
+  },
+  clearTimeout: () => {
+    waiting = null;
+  },
 });
 
 const picker = () => container.children.flatMap(({ children }) => children).find((child) => child instanceof FakeSelect);
@@ -154,7 +189,7 @@ const startWith = (voice) => {
 };
 
 const script = JSON.parse(readFileSync(process.stdin.fd, "utf8"));
-const offer = (...services) => runInContext(`(${script})(${JSON.stringify(services)})`, world);
+const offer = (...services) => runInContext(`(${script})(${JSON.stringify(services)}, ${JSON.stringify(linkNotes)})`, world);
 
 const scenarios = {
   browses: [
@@ -179,10 +214,24 @@ const scenarios = {
     () => picker().pick("ChatGPT"),
     () => picker().pick("Microsoft"),
   ],
+  opensAnew: [
+    () => {
+      offer("Google");
+      useVoice(googleVoice);
+    },
+  ],
   hides: [
     () => offer("Google"),
     () => picker().pick("Google"),
-    () => document.dispatchEvent(new Event("visibilitychange")),
+    () => setHidden(true),
+    () => setHidden(false),
+  ],
+  isMadeHidden: [
+    () => {
+      document.hidden = true;
+      offer("Google");
+    },
+    () => setHidden(false),
   ],
   followsEdge: [
     () => offer("Google"),
@@ -205,7 +254,7 @@ const scenarios = {
     () => startWith(googleVoice),
     () => offer("Google"),
     () => picker().pick("Microsoft"),
-    () => document.dispatchEvent(new Event("visibilitychange")),
+    () => setHidden(false),
   ],
   leaves: [() => offer("Google"), () => picker().pick("Google"), () => offer()],
   types: [
@@ -229,9 +278,12 @@ const shown = () => ({
   provider: picker()?.value ?? null,
   voice: voices.shownOption?.textContent ?? voices.value,
   voiceCount: voices.options.filter(({ disabled }) => !disabled).length,
+  toldOfLink,
 });
 const steps = scenarios[process.argv[2]].map((step) => {
+  toldOfLink = [];
   step();
+  runWaiting();
   return shown();
 });
 console.log(JSON.stringify(steps));

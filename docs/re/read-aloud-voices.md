@@ -268,14 +268,21 @@ address, so the script reaches no site. [static, run]
   `GetLayoutConstant(0x23)`, and the bounds `CreateAndShowReadAloudSettingsBubbleView` is
   given each time, so both grow. An open box follows a larger preferred size by itself, at
   the wrong end of the bar, and a smaller one not at all; it gets its bounds after that.
-  Edge's own box jumps to that end too when the theme changes while it is open. [run]
+  Edge's own box jumps to that end too when the theme changes while it is open. The page
+  can't change either, so what it takes out of the box leaves a gap until the DLL is told
+  (`FitVoiceBox`). [run]
 - **Edge shows the box, then moves it into place**: a new one at the wrong end of the bar
   (without us too), a kept one where it was left, which after a swap of the DLL is that
   end as well. Its window is cloaked while Edge shows it (`core/cloak.h`), so no frame of
   it is drawn there. [run]
 - **Edge's link, "Learn how to add more voices"** (`.add-more-voice-container`), is about
   Microsoft's voices, so it is displayed only while Microsoft is the provider. With no
-  other provider on, the box is Edge's own and has its link. [run]
+  other provider on, the box is Edge's own and has its link. Its line and the gap above it
+  are 27 px (`LINK_HEIGHT`), so the script tells the DLL when it comes and goes: by a marked
+  preload like a reader's (`script_note.h`), whose text names the box. As a box opens, Edge
+  has its page show the voice of Edge's own last pick for some 10 ms, so the script waits
+  100 ms before it tells the first time; until then the height is a guess from the voice
+  that is kept (`LikelyBoxGrowthFor`). [run]
 - Escape closes the whole box, so an open provider list keeps it to itself.
 - It has a feature bit of its own: where a hook can't be placed there is one list with
   everyone's voices.
@@ -401,7 +408,7 @@ Only the list of its voices is read through a hidden page of gemini.google.com
   though it sounds British: Google says so nowhere.
 - **Which languages we ask for:** the one Gemini's page states as its own (`TuX5cc`), as
   its picker does, each other in `navigator.languages`, and that of a page being read: its
-  reader tells the DLL by a marked preload (`ReaderNote::kPageLanguage`), and the list is
+  reader tells the DLL by a marked preload (`ScriptNote::kPageLanguage`), and the list is
   read once more with it. The kept list's languages are asked for again after a restart.
   A page lists the voices of its own language, or of the first of the browser's that has a
   list, and each name ends with it, as Microsoft's do ("Orbit (...) - English (United

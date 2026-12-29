@@ -1,4 +1,4 @@
-(box, offered) => {
+(box, offered, linkNotes) => {
   // Runs in Edge's own "Voice options" box of Read Aloud, next to its script: puts a "Provider" list
   // above the voices, which then shows one provider's only; choosing one there puts a voice of it in
   // use. A run takes the place of the one before it; one with nobody offered leaves the box as Edge
@@ -11,6 +11,9 @@
   const lastVoicesKey = "edgePlusLastVoices";
   const providerTitle = "Provider";
   const svgNamespace = "http://www.w3.org/2000/svg";
+  // As a box opens, Edge has its page show the voice of its own last pick, and the one in use only
+  // some 10 ms later.
+  const settleMilliseconds = 100;
 
   const edgesOwn = providers.find(({ isEdgesOwn }) => isEdgesOwn);
   const others = providers.filter((provider) => !provider.isEdgesOwn);
@@ -41,6 +44,14 @@
 
   const optionOf = (provider) =>
     element("option", { value: provider.name }, [logoOf(provider), element("span", { textContent: provider.name })]);
+
+  // Tells the DLL whether Edge's link to more voices is in the box, whose height it sets: a preload of
+  // a text marked for that, which is never fetched or spoken.
+  const tellLink = (isShown) => {
+    const note = new SpeechSynthesisUtterance(linkNotes.boxName);
+    note.lang = isShown ? linkNotes.shown : linkNotes.hidden;
+    speechSynthesis.preload?.(0, [note]);
+  };
 
   // The box's own rules for a `select` apply to ours too; these undo what `base-select` changes, and
   // draw the open list as Edge draws the one of the voices.
@@ -145,6 +156,9 @@
     const lastVoices = (globalThis[lastVoicesKey] ??= {});
     // The provider chosen in the list while no voice of it is in use: it has none to offer.
     let providerBrowsed;
+    // What the DLL was last told of Edge's link; undefined when it has to be told again.
+    let wasLinkShown;
+    let telling;
 
     const prompt = element("option", {
       id: promptId,
@@ -169,6 +183,17 @@
         option.disabled = option === prompt || providerOf(option.value) !== provider;
       }
     };
+    const noteLink = (isLinkShown) => {
+      clearTimeout(telling);
+      // A hidden box is told of once it is shown again.
+      if (document.hidden || isLinkShown === wasLinkShown) {
+        return;
+      }
+      telling = setTimeout(() => {
+        wasLinkShown = isLinkShown;
+        tellLink(isLinkShown);
+      }, wasLinkShown === undefined ? settleMilliseconds : 0);
+    };
     // Sets only what differs: Edge's own changes are watched, and an open list would close.
     const showVoice = () => {
       const inUse = providerOf(voiceInUse);
@@ -177,6 +202,7 @@
       }
       const provider = providerBrowsed ?? inUse;
       picker.value = provider.name;
+      noteLink(provider === edgesOwn);
       offerVoicesOf(provider);
       // A provider whose voices are not known yet says why the list is empty.
       const hasVoices = [...voices.options].some(({ disabled }) => !disabled);
@@ -224,8 +250,12 @@
       voiceInUse = voices.value;
       showVoiceInUse();
     }, untilLeaving);
-    // Edge keeps the box while it is hidden: shown again, it is on the voice in use.
-    document.addEventListener("visibilitychange", showVoiceInUse, untilLeaving);
+    // Edge keeps the box while it is hidden: shown again, it is on the voice in use, and may have
+    // another height.
+    document.addEventListener("visibilitychange", () => {
+      wasLinkShown = undefined;
+      showVoiceInUse();
+    }, untilLeaving);
 
     const stateWatcher = {
       handleChange() {
@@ -250,6 +280,7 @@
 
     const remove = () => {
       leaving.abort();
+      clearTimeout(telling);
       optionsWatcher.disconnect();
       pane.$fastController.unsubscribe(stateWatcher, "voiceOptionsPaneState");
       container.remove();

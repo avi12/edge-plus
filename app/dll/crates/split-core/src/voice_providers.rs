@@ -52,8 +52,13 @@ const EDGES_OWN_NAME: &str = "Microsoft";
 /// How much higher the box gets for the list: its title, itself and the gaps, in CSS pixels.
 pub const BOX_GROWTH: i32 = 64;
 
-/// The script that puts the list into the box: a function of [`box_literal`] and the names of the
-/// services that are switched on. With none it takes the list out again. Plain ASCII.
+/// How much lower the box is without Edge's link to more voices: its line and the gap above it, in CSS
+/// pixels. [`PICKER_SCRIPT`] shows it for Edge's own voices only.
+pub const LINK_HEIGHT: i32 = 27;
+
+/// The script that puts the list into the box: a function of [`box_literal`], the names of the
+/// services that are switched on and what it tells the DLL of Edge's link with. With no service it
+/// takes the list out again. Plain ASCII.
 pub const PICKER_SCRIPT: &str = include_str!("voice_providers/picker.js");
 
 #[derive(Serialize)]

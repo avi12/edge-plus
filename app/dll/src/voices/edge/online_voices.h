@@ -33,6 +33,7 @@
 #include "edge/resolve/availability.h"
 #include "voices/edge/reader/reader_script.h"
 #include "voices/edge/reader/speech_token.h"
+#include "voices/edge/script_note.h"
 #include "voices/edge/engine/chosen_voice.h"
 #include "voices/edge/engine/service_set.h"
 #include "voices/edge/engine/speech_engine.g.h"
@@ -273,21 +274,26 @@ inline void SpeakMarked(void* controller, void** owner) {
                      {.type = edge::TtsEventType::kInterrupted});
 }
 
-inline void TakeNote(ReaderNote note, const void* utterance) {
+inline void TakeNote(ScriptNote note, const void* utterance) {
   switch (note) {
-    case ReaderNote::kPick:
+    case ScriptNote::kPick:
       KeepPick(utterance);
       break;
-    case ReaderNote::kPageLanguage:
+    case ScriptNote::kPageLanguage:
       ReadVoicesForPage(utterance);
+      break;
+    case ScriptNote::kLinkShown:
+    case ScriptNote::kLinkHidden:
+      FitVoiceBox(edge::UtteranceUtf8Text(utterance), Offered(),
+                  note == ScriptNote::kLinkShown);
       break;
   }
 }
 
 // The next block early: fetched, not spoken. The same text comes again.
 inline void PreloadMarked(void* controller, void** owner) {
-  const std::optional<ReaderNote> note =
-      ReaderNoteOf(edge::UtteranceLanguage(*owner), ProcessToken());
+  const std::optional<ScriptNote> note =
+      ScriptNoteOf(edge::UtteranceLanguage(*owner), ProcessToken());
   if (note) {
     TakeNote(*note, *owner);
     edge::DropUtterance(owner);

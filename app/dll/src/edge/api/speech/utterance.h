@@ -21,10 +21,14 @@ namespace edgeplus::edge {
                             edge155::off::TTSUTTERANCE_browser_context);
 }
 
+[[nodiscard]] inline std::string UtteranceUtf8Text(const void* utterance) {
+  return std::string(LibcxxStringCharacters<char>(
+      SubobjectAt(utterance, edge155::off::TTSUTTERANCE_text)));
+}
+
 // In UTF-16, which every place Edge is told about counts in.
 [[nodiscard]] inline std::wstring UtteranceText(const void* utterance) {
-  return Utf8ToWide(LibcxxStringCharacters<char>(
-      SubobjectAt(utterance, edge155::off::TTSUTTERANCE_text)));
+  return Utf8ToWide(UtteranceUtf8Text(utterance));
 }
 
 // These views last as long as the utterance.

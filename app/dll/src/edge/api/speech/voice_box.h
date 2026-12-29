@@ -52,15 +52,26 @@ inline constexpr std::string_view kVoiceBoxUrl = "edge://read-aloud-bar/pane";
   return nullptr;
 }
 
+// How high Edge makes a box.
+[[nodiscard]] inline int VoiceBubbleOwnHeight() {
+  using LayoutFn = int(__fastcall*)(int);
+  return Callable<LayoutFn>(edge155::rva::GetLayoutConstant)(
+      edge155::off::LAYOUTCONSTANT_read_aloud_pane_height);
+}
+
+// How much more height a box asks for than Edge gives it.
+[[nodiscard]] inline int VoiceBubbleGrowth(void* voiceBubble) {
+  void* page =
+      Field<void*>(voiceBubble, edge155::off::READALOUDBUBBLE_web_view);
+  return ViewPreferredSize(page).height - VoiceBubbleOwnHeight();
+}
+
 // Has a box ask for `growth` more height than Edge gives it.
 inline void SetVoiceBubbleGrowth(void* voiceBubble, int growth) {
-  using LayoutFn = int(__fastcall*)(int);
   void* page =
       Field<void*>(voiceBubble, edge155::off::READALOUDBUBBLE_web_view);
   Size size = ViewPreferredSize(page);
-  size.height =
-      growth + Callable<LayoutFn>(edge155::rva::GetLayoutConstant)(
-                   edge155::off::LAYOUTCONSTANT_read_aloud_pane_height);
+  size.height = VoiceBubbleOwnHeight() + growth;
   SetViewPreferredSize(page, size);
 }
 
@@ -74,6 +85,10 @@ inline void ResizeVoiceBox(void* voiceBox, int growth) {
   void* root = Field<void*>(widget, edge155::off::WIDGET_root_view);
   void* voiceBubble = FindVoiceBubble(root);
   if (!voiceBubble) {
+    return;
+  }
+  // Edge rounds the bounds it gives a box its own way: ours would move it.
+  if (VoiceBubbleGrowth(voiceBubble) == growth) {
     return;
   }
   Rect bounds;

@@ -57,9 +57,10 @@ pub(super) const SITE_OF_SERVICE_OPENING: &str =
   switch (service) {
 ";
 
-pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider" list of Read Aloud's voice box: how much higher it makes the box, in
-// DIPs, who is in it, and the script that puts it there, a function of that and of
-// the names of the services that are switched on.
+pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider" list of Read Aloud's voice box: how much higher it makes the box and
+// how much of that goes with Edge's link to more voices, in DIPs, who is in it, and the
+// script that puts it there, a function of that, of the names of the services that are
+// switched on and of what it tells the DLL with.
 "#;
 
 pub(super) const PAGE_NEED_COMMENT: &str =
@@ -201,6 +202,9 @@ void split_remove_voices(const wchar_t* folder, size_t folderLength,
 // Nothing is given when none was picked.
 void split_kept_voice(const wchar_t* folder, size_t folderLength, TakeText take,
                       void* context) noexcept;
+// Whether the voice last picked is one that we add.
+bool split_is_added_voice_kept(const wchar_t* folder,
+                               size_t folderLength) noexcept;
 // Keeps the pick a reader's script told. Whether it was one and is kept.
 bool split_keep_voice(const wchar_t* folder, size_t folderLength,
                       const wchar_t* told, size_t toldLength) noexcept;

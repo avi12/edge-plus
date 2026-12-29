@@ -24,14 +24,25 @@ void CheckServiceNames() {
 }
 
 void CheckScriptText() {
-  const std::string script = ProviderPickerScript({.hasGoogle = true});
-  Check(script.starts_with("((box, offered) => {"),
+  const std::string script =
+      ProviderPickerScript({.hasGoogle = true}, "x-token", "42");
+  Check(script.starts_with("((box, offered, linkNotes) => {"),
         "the script is a function that is called", script);
-  Check(script.ends_with(", [\"Google\", ]);\n"),
-        "with the services that are on", script);
+  Check(script.ends_with(", [\"Google\", ], { boxName: \"42\", shown: "
+                         "\"x-token-link-shown\", hidden: "
+                         "\"x-token-link-hidden\" });\n"),
+        "with the services that are on and what it tells the DLL with", script);
   Check(script.find("\"name\":\"Microsoft\",\"isEdgesOwn\":true") !=
             std::string::npos,
         "Edge's own voices have a provider", script);
+}
+
+void CheckLinkNotes() {
+  Check(ScriptNoteOf("x-token-link-shown", "x-token") == ScriptNote::kLinkShown,
+        "a box that tells its link is in it");
+  Check(
+      ScriptNoteOf("x-token-link-hidden", "x-token") == ScriptNote::kLinkHidden,
+      "a box that tells its link is out");
 }
 
 }  // namespace
@@ -40,5 +51,6 @@ void CheckScriptText() {
 
 int main() {
   return edgeplus::test::RunAll({&edgeplus::voices::CheckServiceNames,
-                                 &edgeplus::voices::CheckScriptText});
+                                 &edgeplus::voices::CheckScriptText,
+                                 &edgeplus::voices::CheckLinkNotes});
 }

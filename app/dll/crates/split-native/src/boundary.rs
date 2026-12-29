@@ -295,6 +295,23 @@ pub unsafe extern "C" fn split_kept_voice(
     });
 }
 
+/// Whether the voice last picked, as kept in `folder`, is one that Edge+ adds.
+///
+/// # Safety
+/// `folder` must be null or hold `folder_length` UTF-16 units.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_is_added_voice_kept(
+    folder: *const u16,
+    folder_length: usize,
+) -> bool {
+    caught("telling whose voice was picked", || {
+        // SAFETY: the caller vouches for the folder's length.
+        let folder = unsafe { copy_path(folder, folder_length) };
+        voice_choice::kept_in(&folder).is_some_and(|kept| kept.is_added())
+    })
+    .unwrap_or(false)
+}
+
 /// Keeps in `folder` the pick that a reader's script told. Whether it was one and is kept.
 ///
 /// # Safety

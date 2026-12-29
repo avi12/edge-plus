@@ -1,8 +1,7 @@
-// reader_script.h — the scripts that put our voices into Read Aloud, take
-// them out again, and the mark by which the DLL knows an utterance of theirs.
-// Pure: strings only.
+// reader_script.h — the scripts that put our voices into Read Aloud and take
+// them out again, and the voice an utterance of theirs is marked with. Pure:
+// strings only.
 #pragma once
-#include <cstdint>
 #include <functional>
 #include <optional>
 #include <span>
@@ -15,16 +14,9 @@
 #include "voices/edge/engine/service_set.h"
 #include "voices/edge/engine/speech_engine.g.h"
 #include "voices/edge/reader/voice_names.g.h"
+#include "voices/edge/script_note.h"
 
 namespace edgeplus::voices {
-
-// What the `lang` of an utterance starts with when one of our voices is to say
-// it; the voice's server id follows.
-[[nodiscard]] inline std::string LanguageMark(std::string_view token) {
-  std::string mark(token);
-  mark += '-';
-  return mark;
-}
 
 // What an InPrivate window's voice of an account says in its name (a short note
 // the list shows beside the voice's own words).
@@ -33,17 +25,6 @@ inline constexpr std::string_view kPrivateAccountNote =
 
 // What follows the mark when the voice was picked in an InPrivate window.
 inline constexpr std::string_view kPrivatePickTag = "private/";
-
-// What a reader's script tells the DLL: a text that is preloaded and never
-// spoken, with one of these tags behind the mark.
-enum class ReaderNote : uint8_t {
-  // The voice the user picked.
-  kPick,
-  // The language of the page, of which no voice is listed yet.
-  kPageLanguage,
-};
-inline constexpr std::string_view kPickTag = "pick";
-inline constexpr std::string_view kPageLanguageTag = "language";
 
 // The voices of every table as one array. A table is one that Rust writes, an
 // array too, in plain ASCII: `[{"service":"Google","name":"Nova",
@@ -84,9 +65,11 @@ inline constexpr std::string_view kPageLanguageTag = "language";
                      web_text::JsStringLiteral(kPrivateAccountNote));
   code +=
       JsConstant("privatePickTag", web_text::JsStringLiteral(kPrivatePickTag));
-  code += JsConstant("pickTag", web_text::JsStringLiteral(kPickTag));
-  code += JsConstant("pageLanguageTag",
-                     web_text::JsStringLiteral(kPageLanguageTag));
+  code += JsConstant("pickTag",
+                     web_text::JsStringLiteral(TagOf(ScriptNote::kPick)));
+  code +=
+      JsConstant("pageLanguageTag",
+                 web_text::JsStringLiteral(TagOf(ScriptNote::kPageLanguage)));
   code += reader_prelude::kVoiceNames;
   code += reader_prelude::kPageLanguage;
   code += reader_prelude::kVoiceList;
@@ -138,30 +121,6 @@ inline constexpr std::string_view kPageLanguageTag = "language";
 // Both switches are off: the list and the page's speech are as Edge made them.
 [[nodiscard]] inline std::string ReaderRemoveScript() {
   return ReaderStateCall("remove");
-}
-
-// What follows our mark in an utterance's `lang`, or none when it isn't marked.
-[[nodiscard]] inline std::optional<std::string_view> BehindMark(
-    std::string_view lang, std::string_view token) {
-  const std::string mark = LanguageMark(token);
-  const bool isMarked = !token.empty() && lang.starts_with(mark);
-  if (!isMarked) {
-    return std::nullopt;
-  }
-  return lang.substr(mark.size());
-}
-
-// What an utterance with this `lang` tells, or none for a text to be read.
-[[nodiscard]] inline std::optional<ReaderNote> ReaderNoteOf(
-    std::string_view lang, std::string_view token) {
-  const std::optional<std::string_view> tag = BehindMark(lang, token);
-  if (tag == kPickTag) {
-    return ReaderNote::kPick;
-  }
-  if (tag == kPageLanguageTag) {
-    return ReaderNote::kPageLanguage;
-  }
-  return std::nullopt;
 }
 
 // The voice an utterance's `lang` is marked with, or none for a language that is

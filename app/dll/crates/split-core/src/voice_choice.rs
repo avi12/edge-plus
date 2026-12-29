@@ -36,6 +36,11 @@ impl VoiceChoice {
         ascii_json(self)
     }
 
+    /// Whether it is one of the voices Edge+ adds.
+    pub fn is_added(&self) -> bool {
+        matches!(self, Self::Added(_))
+    }
+
     fn is_plausible(&self) -> bool {
         let (voice, is_known_shape) = match self {
             Self::Added(id) => (

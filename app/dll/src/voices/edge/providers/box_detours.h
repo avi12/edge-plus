@@ -41,7 +41,11 @@ inline void __fastcall h_show_voice_box(void* bubble, const Rect* bounds,
   Rect grown = *bounds;
   if (availability::IsAvailable(
           edge155::signatures::Feature::kVoiceProviders)) {
-    const int growth = BoxGrowthFor(Offered());
+    // Kept while it is hidden, a box still has the height its script told.
+    const ServiceSet offered = Offered();
+    const int growthNow = edge::VoiceBubbleGrowth(bubble);
+    const bool isFitted = growthNow > 0 && !offered.IsEmpty();
+    const int growth = isFitted ? growthNow : LikelyBoxGrowthFor(offered);
     grown.height += growth;
     edge::SetVoiceBubbleGrowth(bubble, growth);
   }

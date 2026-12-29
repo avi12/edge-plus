@@ -38,10 +38,11 @@ mod tests {
         assert_eq!(kept_in(&folder), None);
         assert!(keep_in(&folder, r#"{"added":"google-nova"}"#));
         assert!(!keep_in(&folder, "{ not json"));
-        assert_eq!(
-            kept_in(&folder),
-            Some(VoiceChoice::Added("google-nova".to_owned()))
-        );
+        let kept = kept_in(&folder);
+        assert_eq!(kept, Some(VoiceChoice::Added("google-nova".to_owned())));
+        assert!(kept.unwrap().is_added());
+        assert!(keep_in(&folder, r#"{"edges":"Microsoft Ava"}"#));
+        assert!(!kept_in(&folder).unwrap().is_added());
         fs::remove_dir_all(folder).unwrap();
     }
 }
