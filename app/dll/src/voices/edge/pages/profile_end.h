@@ -4,7 +4,7 @@
 #pragma once
 #include <array>
 #include "edge/api/binding.h"
-#include "edge/api/page/scripts.h"
+#include "edge/api/in_flight.h"
 #include "edge/offsets.h"
 #include "voices/edge/online_voices.h"
 

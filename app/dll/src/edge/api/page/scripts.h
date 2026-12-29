@@ -1,17 +1,12 @@
-// scripts.h — running JavaScript in a page's frame, with or without an
-// answer, and draining the script callbacks and detours still in flight
-// before the DLL unloads.
+// scripts.h — running JavaScript in a page's frame, with or without an answer.
 #pragma once
-#include <windows.h>
-#include <atomic>
 #include <cstdint>
 #include <functional>
-#include <memory>
-#include <string_view>
 #include <string>
+#include <string_view>
 #include <utility>
-#include "core/address.h"
 #include "edge/api/binding.h"
+#include "edge/api/callback.h"
 #include "edge/api/strings.h"
 #include "edge/api/page/web_contents.h"
 #include "edge/offsets.h"
@@ -25,83 +20,6 @@ struct ScriptResult {
   std::string text;
 };
 using ScriptDone = std::function<void(const ScriptResult&)>;
-
-// A hand-made base::OnceCallback<void(base::Value)>: a BindState we lay out
-// ourselves (Edge only ever calls its invoke and destructor slots), holding the
-// std::function to run. Edge destroys it exactly once, run or not.
-struct ScriptCallbackState {
-  alignas(8) uint8_t
-      bindStateBase[edge155::off::BINDSTATE_first_bound_argument] = {};
-  ScriptDone done;
-};
-// Callbacks Edge still holds. DLL unload waits for this to reach zero: a reply
-// that arrived after the DLL was freed would jump into unmapped code.
-inline constinit std::atomic<int> g_liveScriptCallbacks{0};
-
-inline void __fastcall InvokeScriptCallback(void* bindState, void* value) {
-  auto* state = static_cast<ScriptCallbackState*>(bindState);
-  ScriptResult result;
-  const uint8_t variantIndex =
-      value ? Field<uint8_t>(value, edge155::off::VALUE_variant_index) : 0;
-  result.isString = variantIndex == edge155::off::VALUE_string_index;
-  if (result.isString) {
-    result.text = StdStringText(value);
-  }
-  state->done(result);
-}
-// Edge hands back the state RunScriptInFrame released to it: own it again, and
-// let the owner free it.
-inline void __fastcall DestroyScriptCallback(const void* bindState) {
-  const std::unique_ptr<const ScriptCallbackState> state{
-      static_cast<const ScriptCallbackState*>(bindState)};
-  g_liveScriptCallbacks--;
-}
-
-// Detours that count themselves while they run (RunningDetour): a hot one
-// Edge may be inside when the DLL unloads. Unload waits for none to be
-// running, as for the script callbacks, so no thread returns into freed code.
-inline constinit std::atomic<int> g_runningDetours{0};
-
-struct RunningDetour {
-  RunningDetour() {
-    g_runningDetours++;
-  }
-  ~RunningDetour() {
-    g_runningDetours--;
-  }
-  RunningDetour(const RunningDetour&) = delete;
-  RunningDetour& operator=(const RunningDetour&) = delete;
-  RunningDetour(RunningDetour&&) = delete;
-  RunningDetour& operator=(RunningDetour&&) = delete;
-};
-
-inline constexpr DWORD kDrainStepMs = 20;
-
-// Whether `count` reached zero within `timeoutMs`.
-[[nodiscard]] inline bool WaitForZero(const std::atomic<int>& count,
-                                      DWORD timeoutMs) {
-  for (DWORD iWaited = 0; iWaited < timeoutMs; iWaited += kDrainStepMs) {
-    const bool hasNone = count == 0;
-    if (hasNone) {
-      return true;
-    }
-    Sleep(kDrainStepMs);
-  }
-  return count == 0;
-}
-
-// Whether every script callback has been destroyed within `timeoutMs`.
-[[nodiscard]] inline bool WaitForScriptCallbacks(DWORD timeoutMs) {
-  return WaitForZero(g_liveScriptCallbacks, timeoutMs);
-}
-
-// Whether no counted detour is running within `timeoutMs`, the hooks being
-// off. A step first: a thread MinHook let go of at a detour's first
-// instruction has counted itself by then.
-[[nodiscard]] inline bool WaitForRunningDetours(DWORD timeoutMs) {
-  Sleep(kDrainStepMs);
-  return WaitForZero(g_runningDetours, timeoutMs);
-}
 
 // Hand `utf8Script` to Edge to run in `frame`, in isolated world `worldId`
 // (ours unless named), with `callbackSlot` as the callback Edge calls (null
@@ -117,21 +35,22 @@ inline void ExecuteScriptInFrame(const void* frame, std::string_view utf8Script,
       frame, &script.text, callbackSlot, worldId);
 }
 
-// The callback that passes `done` a script's string result on the UI thread, to
-// hand to Edge: Edge owns it from here and frees it through
-// DestroyScriptCallback. Null (no callback) for an empty `done`.
+// The callback that passes `done` a script's string result on the UI thread: a
+// base::OnceCallback<void(base::Value)>. Null (no callback) for an empty `done`.
 [[nodiscard]] inline const void* MakeScriptCallback(ScriptDone done) {
   if (!done) {
     return nullptr;
   }
-  auto state = std::make_unique<ScriptCallbackState>();
-  using BaseCtor = void*(__fastcall*)(void*, void*, void*);
-  Callable<BaseCtor>(edge155::rva::BindStateBase_ctor)(
-      state.get(), PointerCast<void*>(InvokeScriptCallback),
-      PointerCast<void*>(DestroyScriptCallback));
-  state->done = std::move(done);
-  g_liveScriptCallbacks++;
-  return state.release();
+  return MakeCallback([done = std::move(done)](const void* value) {
+    ScriptResult result;
+    const uint8_t variantIndex =
+        value ? Field<uint8_t>(value, edge155::off::VALUE_variant_index) : 0;
+    result.isString = variantIndex == edge155::off::VALUE_string_index;
+    if (result.isString) {
+      result.text = StdStringText(value);
+    }
+    done(result);
+  });
 }
 
 // Run `utf8Script` in `frame`, in our isolated world, and pass `done` the

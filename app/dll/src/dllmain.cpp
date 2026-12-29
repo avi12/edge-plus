@@ -6,7 +6,7 @@
 #include "core/address.h"
 #include "edge/resolve/availability.h"
 #include "edge/api/binding.h"
-#include "edge/api/page/scripts.h"
+#include "edge/api/in_flight.h"
 #include "core/handles.h"
 #include "core/shared/status.h"
 #include "core/safety/verify.h"
@@ -204,7 +204,7 @@ DWORD WINAPI Init(LPVOID) {
   }
   Log("[unload] signalled; removing hooks");
   hooks::RemoveAll();
-  // A script reply Edge still holds, or a detour a thread is still inside,
+  // A callback Edge still holds, or a detour a thread is still inside,
   // would jump into this DLL once it is gone: wait for them to finish, and
   // stay loaded (harmlessly) if one never does. The events are closed after
   // that, since the panel frees a DLL without them.
@@ -216,8 +216,8 @@ DWORD WINAPI Init(LPVOID) {
   }
   // Its threads end here, now that no detour can be using it.
   edgeplus::voices::Release();
-  if (!edge::WaitForScriptCallbacks(kDrainTimeoutMilliseconds)) {
-    Log("[unload] script replies still pending; staying loaded");
+  if (!edge::WaitForCallbacks(kDrainTimeoutMilliseconds)) {
+    Log("[unload] callbacks still pending; staying loaded");
     StayLoaded();
     ReleaseEvents();
     return 0;

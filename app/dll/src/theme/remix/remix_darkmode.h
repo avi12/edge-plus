@@ -13,6 +13,7 @@
 #include <utility>
 #include <array>
 #include "edge/api/binding.h"
+#include "edge/api/in_flight.h"
 #include "edge/api/page/scripts.h"
 #include "edge/api/strings.h"
 #include "edge/api/ui/theming.h"
