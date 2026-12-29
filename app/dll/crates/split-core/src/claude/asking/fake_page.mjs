@@ -79,6 +79,7 @@ const scenarios = {
   silent: {},
   onlySpanish: { start: startWith({ [voicesHash]: { defaultValue: listing(spanish) } }) },
   noVoices: { start: startWith({}) },
+  startRefused: { startStatus: 500 },
   completesWithoutSound: {
     onText: (socket) =>
       socket.receive(JSON.stringify({ type: "SpeechComplete", audio_sent_ms: 0 })),
@@ -121,7 +122,9 @@ function answerFor(address, options) {
     return scenario.fetch(address, options);
   }
   const isStart = address.startsWith("/edge-api/bootstrap/");
-  return answering(200, isStart ? (scenario.start ?? startWith(forced)) : organizations)();
+  return isStart
+    ? answering(scenario.startStatus ?? 200, scenario.start ?? startWith(forced))()
+    : answering(200, organizations)();
 }
 
 class FakeSocket {

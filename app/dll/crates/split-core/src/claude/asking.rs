@@ -122,7 +122,7 @@ fn a_text_becomes_packets_in_order() {
 fn what_goes_wrong_before_the_text_is_sent() {
     for (scenario, failure, connection_count) in [
         ("signedOut", ServiceFailure::NotSignedIn, 0),
-        ("challenged", ServiceFailure::Refused, 0),
+        ("challenged", ServiceFailure::Challenged, 0),
         ("noPlan", ServiceFailure::Refused, 0),
         (
             "severalOrganizations",
@@ -271,19 +271,21 @@ fn the_voices_are_read_from_what_the_apps_start_with() {
 /// The apps then offer the five their own code names.
 #[test]
 fn english_is_never_without_a_voice() {
-    let (list, _) = list_from("onlySpanish");
-    let table = voice_table(Some(&list.unwrap()));
-    assert!(table.contains("claude-es-luz"), "{table}");
-    assert!(table.contains("claude-buttery"), "{table}");
+    for (scenario, has_spanish) in [("onlySpanish", true), ("noVoices", false)] {
+        let (list, _) = list_from(scenario);
+        let table = voice_table(Some(&list.unwrap()));
+        assert_eq!(table.contains("claude-es-luz"), has_spanish, "{table}");
+        assert!(table.contains("claude-buttery"), "{table}");
+    }
 }
 
 #[test]
 fn a_list_that_can_not_be_had() {
     for (scenario, failure) in [
         ("signedOut", ServiceFailure::NotSignedIn),
-        ("challenged", ServiceFailure::Refused),
+        ("challenged", ServiceFailure::Challenged),
         ("severalOrganizations", ServiceFailure::SeveralOrganizations),
-        ("noVoices", ServiceFailure::Refused),
+        ("startRefused", ServiceFailure::Refused),
         ("offline", ServiceFailure::Closed),
     ] {
         assert_eq!(list_from(scenario).0, Err(failure), "{scenario}");

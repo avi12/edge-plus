@@ -79,8 +79,11 @@
       if (response.ok) {
         return response.json();
       }
-      const isChallenge = response.headers.has("cf-mitigated");
-      const isSignedOut = signedOutStatuses.includes(response.status) && !isChallenge;
+      if (response.headers.has("cf-mitigated")) {
+        this.end(outcomes.challenged);
+        return null;
+      }
+      const isSignedOut = signedOutStatuses.includes(response.status);
       this.end(isSignedOut ? outcomes.notSignedIn : outcomes.refused);
       return null;
     }
@@ -97,11 +100,7 @@
         return;
       }
       const setting = valueOf(start.growthbook?.features?.[hashOf(voicesSetting)]);
-      const languages = setting?.speech_input?.supported_languages;
-      if (!Array.isArray(languages)) {
-        this.end(outcomes.refused);
-        return;
-      }
+      const languages = setting?.speech_input?.supported_languages ?? [];
       this.#voices = languages.map(({ code, voices }) => ({
         code: textOrNull(code),
         voices: (voices ?? []).map(({ id, display_name: name, gender }) => ({
