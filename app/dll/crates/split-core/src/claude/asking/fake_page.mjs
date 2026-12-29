@@ -78,7 +78,6 @@ const scenarios = {
     },
   },
   silent: {},
-  onlySpanish: { start: startWith({ [voicesHash]: { defaultValue: listing(spanish) } }) },
   noVoices: { start: startWith({}) },
   startRefused: { startStatus: 500 },
   completesWithoutSound: {

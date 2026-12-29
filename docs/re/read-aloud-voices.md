@@ -144,10 +144,16 @@ are the same ones, and Claude's need everything Google's do.
   that has one, else its `defaultValue`. `speech_input.supported_languages[]` has a `code`, a
   `display_name` and `voices[]` of `id`, `display_name`, `preview_url` and, for some, `gender`
   (`female`, `male`). No accent and no other words. [static, claude.ai's own code
-  19.28495.1.0] The app offers a language the voices the setting has for it, and otherwise five
-  that its code names (`buttery`, `airy`, `mellow`, `glassy`, `rounded`), so those stand in
-  while the setting has none for English. The answer tells of the account too, so the script
-  passes on nothing but the voices.
+  19.28495.1.0] On 2026-12-29 it named the five English voices (`buttery`, `airy`, `mellow`,
+  `glassy`, `rounded`) and two for each other language, a woman's and a man's, Hebrew's `he-a`
+  and `he-b` among them; every voice had a gender. [run] So a page lists the voices of its own
+  language, as Claude's app does, and no voice stands in Edge+'s code. The answer tells of the
+  account too, so the script passes on nothing but the voices.
+- **A pick stands for the one most like it** where a service has other voices for the page's
+  language: of the same gender, else its first (`voicePicked` in `reader_prelude.h`).
+- **No `language` is sent.** Claude's page adds one only when the account has set a language;
+  otherwise it names the voice alone, for a voice of another language too. [static] The English
+  voices all read Hebrew in one and the same voice. [heard]
 - **Edge doesn't wait for a promise** that a script returns, so the page is asked
   every 50 ms while a text is arriving, and never otherwise. [run] When nobody asks
   for five seconds the script ends its request itself.

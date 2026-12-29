@@ -8,7 +8,7 @@ use serde::Serialize;
 use serde_json::ser::{Formatter, Serializer};
 
 use super::EnglishLocale;
-use super::language_code::LanguageCode;
+use super::language_code::LanguageTag;
 use crate::google::voices::Gender;
 use crate::online_voices::Service;
 
@@ -29,7 +29,7 @@ pub struct TableEntry {
     /// The language the service lists the voice for: the reader lists it on pages of that language.
     /// Left out when the service states none.
     #[serde(skip_serializing_if = "Option::is_none")]
-    language: Option<LanguageCode>,
+    language: Option<LanguageTag>,
     /// Whether the voice is known to read other languages too.
     reads_any_language: bool,
     /// What ends its name in the list ([`Service::name_tag`]).
@@ -74,7 +74,7 @@ impl TableEntry {
         }
     }
 
-    pub(crate) fn with_stated_language(self, language: Option<LanguageCode>) -> Self {
+    pub(crate) fn with_stated_language(self, language: Option<LanguageTag>) -> Self {
         Self { language, ..self }
     }
 }

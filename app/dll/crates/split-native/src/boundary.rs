@@ -16,8 +16,8 @@ use split_core::speech::speaker_parts::SpeakerParts;
 use split_core::speech::utterance::{
     PlaybackSettings, SpeechReport, Utterance, UtteranceId, UtteranceView,
 };
+use split_core::voice_lists::NO_VOICES;
 use split_core::voice_lists::language_code::LanguageCode;
-use split_core::voice_lists::standing_table;
 
 use crate::foreign_memory::copy_foreign;
 use crate::log::{self, LogCallback};
@@ -223,8 +223,7 @@ pub unsafe extern "C" fn split_speaker_end_voices(speaker: &SpeakerHandle, servi
 }
 
 /// Gives `take` the entries of the service's voices for `profile`, as the array of a JavaScript
-/// table in plain ASCII: what the service offers to everybody as long as no more is known, or
-/// `speaker` is null.
+/// table in plain ASCII: an empty one as long as none is known, or `speaker` is null.
 ///
 /// # Safety
 /// `speaker` must be null or as for [`split_speaker_read_voices`], and `take` must keep to what
@@ -242,7 +241,7 @@ pub unsafe extern "C" fn split_voice_table(
             return;
         };
         let table = speaker.map_or_else(
-            || standing_table(service),
+            || NO_VOICES.to_owned(),
             |speaker| speaker.voice_lists.table_of(service, profile),
         );
         // SAFETY: the caller vouches for `take` and its context.
@@ -503,10 +502,9 @@ mod tests {
                 split_speaker_read_voices(handle, service as i32, PROFILE);
                 split_speaker_read_voices_in(handle, service as i32, PROFILE, null(), 0);
                 split_speaker_end_voices(handle, service as i32);
-                // Nobody could be asked, so what everybody gets is listed, as without a speaker.
-                let table = table_of(Some(handle), service);
-                assert_eq!(table, table_of(None, service));
-                assert_eq!(table == "[]", service != Service::Claude);
+                // Nobody could be asked, so none is listed, as without a speaker.
+                assert_eq!(table_of(Some(handle), service), NO_VOICES);
+                assert_eq!(table_of(None, service), NO_VOICES);
             }
             split_speaker_forget_voices(handle, PROFILE);
             split_speaker_free(speaker);

@@ -18,7 +18,7 @@ use crate::online_voices::Service;
 use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::PageScript;
 use crate::speech::accent::{ACCENT_TEXT, english_of_speech};
-use crate::voice_lists::language_code::LanguageCode;
+use crate::voice_lists::language_code::{LanguageCode, LanguageTag};
 use crate::voice_lists::{
     EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, VoiceSample, capitalized,
     english_of_description, gender_of_word,
@@ -126,7 +126,7 @@ impl GoogleVoices {
         .with_description(voice.listed_words())
         .with_gender(voice.sounds_like())
         .with_languages(self.english_of(voice.server_id), true)
-        .with_stated_language(voice.language.clone())
+        .with_stated_language(voice.language.clone().map(LanguageTag::from))
     }
 }
 
@@ -178,16 +178,13 @@ impl ServiceVoices for GoogleVoices {
         }
     }
 
-    /// By name, so that the order stays when the server's changes. None until a list was read.
-    fn entries(known: Option<&Self>) -> Vec<TableEntry> {
-        let Some(known) = known else {
-            return Vec::new();
-        };
-        let mut voices: Vec<&ServerVoice> = known.voices.iter().collect();
+    /// By name, so that the order stays when the server's changes.
+    fn entries(&self) -> Vec<TableEntry> {
+        let mut voices: Vec<&ServerVoice> = self.voices.iter().collect();
         voices.sort_by_key(|voice| (&voice.name, &voice.language));
         voices
             .into_iter()
-            .map(|voice| known.entry_of(voice))
+            .map(|voice| self.entry_of(voice))
             .collect()
     }
 }

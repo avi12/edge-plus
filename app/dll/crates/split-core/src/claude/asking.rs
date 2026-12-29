@@ -15,7 +15,7 @@ use crate::service_page::node_page::NodePage;
 use crate::service_page::speech::SpeechRequest;
 use crate::service_page::speech_test::{self, Arrived, TEXT, WORDS};
 use crate::stop::{StopSource, StopToken};
-use crate::voice_lists::{fetch_voices, voice_table};
+use crate::voice_lists::{NO_VOICES, fetch_voices, voice_table};
 
 /// What the fake service sends.
 const PACKET_COUNT: usize = 60;
@@ -259,24 +259,17 @@ fn the_voices_are_read_from_what_the_apps_start_with() {
     assert!(!kept.contains("made@up"), "only the voices leave the page");
     assert_eq!(serde_json::from_str::<ClaudeVoices>(&kept).unwrap(), list);
     let table = voice_table(Some(&list));
-    let luz = r#"{"service":"Claude","name":"Luz","description":"Female","id":"claude-es-luz","isFemale":true,"english":"en","language":"es","readsAnyLanguage":true,"tag":"\u2062"}"#;
+    let luz = r#"{"service":"Claude","name":"Luz","description":"Female","id":"claude-es-luz","isFemale":true,"english":"en","language":"es-419","readsAnyLanguage":true,"tag":"\u2062"}"#;
     let plain =
         r#""name":"Plain","description":"","id":"claude-plain","english":"en","language":"en""#;
     assert!(table.contains(luz), "{table}");
     assert!(table.contains(plain), "{table}");
-    // The server names voices for English, so none is added to them.
-    assert!(!table.contains("Buttery"), "{table}");
 }
 
-/// The apps then offer the five their own code names.
 #[test]
-fn english_is_never_without_a_voice() {
-    for (scenario, has_spanish) in [("onlySpanish", true), ("noVoices", false)] {
-        let (list, _) = list_from(scenario);
-        let table = voice_table(Some(&list.unwrap()));
-        assert_eq!(table.contains("claude-es-luz"), has_spanish, "{table}");
-        assert!(table.contains("claude-buttery"), "{table}");
-    }
+fn none_is_listed_that_the_server_does_not_name() {
+    let (list, _) = list_from("noVoices");
+    assert_eq!(voice_table(Some(&list.unwrap())), NO_VOICES);
 }
 
 #[test]

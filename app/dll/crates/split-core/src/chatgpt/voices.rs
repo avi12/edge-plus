@@ -206,10 +206,8 @@ impl ServiceVoices for ChatgptVoices {
         Ok(answer)
     }
 
-    /// None that isn't known is listed: which there are, only the account says.
-    fn entries(known: Option<&Self>) -> Vec<TableEntry> {
-        let offered = known.map_or(&[][..], Self::offered);
-        offered.iter().map(TableEntry::from).collect()
+    fn entries(&self) -> Vec<TableEntry> {
+        self.offered().iter().map(TableEntry::from).collect()
     }
 }
 

@@ -15,9 +15,6 @@ pub(crate) use spoken_words::{
 };
 pub(crate) use table_entry::{TableEntry, ascii_json};
 
-use crate::chatgpt::voices::ChatgptVoices;
-use crate::claude::voice_list::ClaudeVoices;
-use crate::google::voice_list::GoogleVoices;
 use crate::google::voices::GoogleVoiceId;
 use crate::online_voices::Service;
 use crate::service_page::asking::ask;
@@ -75,8 +72,8 @@ pub trait ServiceVoices:
     /// `kept` knows is not asked for again.
     fn hear(&mut self, _kept: Option<&Self>, _sample: &VoiceSample<'_>) {}
 
-    /// What the reader lists for a profile whose voices are `known`, or none of whose are.
-    fn entries(known: Option<&Self>) -> Vec<TableEntry>;
+    /// What the reader lists.
+    fn entries(&self) -> Vec<TableEntry>;
 
     /// The list as [`to_text`](Self::to_text) kept it. None when it can't be read.
     fn from_text(text: &str) -> Option<Self> {
@@ -109,33 +106,13 @@ pub fn fetch_voices<List: ServiceVoices>(
     List::read(answer.ok_or(ServiceFailure::Unreadable)?)
 }
 
-/// The reader's table of a service's voices, a JavaScript array in plain ASCII, for a profile whose
-/// own are `known`. What a service offers to everybody is there without them.
+/// The reader's table of a service whose voices aren't known: which there are, only the service says.
+pub const NO_VOICES: &str = "[]";
+
+/// The reader's table of a service's voices, a JavaScript array in plain ASCII.
 pub fn voice_table<List: ServiceVoices>(known: Option<&List>) -> String {
-    table_entry::array_of(&List::entries(known))
-}
-
-/// The same, of a service as it is for a profile nothing is known of.
-pub fn standing_table(service: Service) -> String {
-    match service {
-        Service::Google => voice_table::<GoogleVoices>(None),
-        Service::Chatgpt => voice_table::<ChatgptVoices>(None),
-        Service::Claude => voice_table::<ClaudeVoices>(None),
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn only_claude_has_voices_before_a_list_is_read() {
-        assert_eq!(standing_table(Service::Google), "[]");
-        assert_eq!(standing_table(Service::Chatgpt), "[]");
-        // The code of Claude's apps says no gender, so neither does the list.
-        let airy = r#"{"service":"Claude","name":"Airy","description":"","id":"claude-airy","english":"en","language":"en","readsAnyLanguage":true,"tag":"\u2062"}"#;
-        let table = standing_table(Service::Claude);
-        assert!(table.contains(airy), "{table}");
-        assert!(table.is_ascii());
-    }
+    known.map_or_else(
+        || NO_VOICES.to_owned(),
+        |list| table_entry::array_of(&list.entries()),
+    )
 }

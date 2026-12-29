@@ -204,14 +204,22 @@ const listOurVoices = (pageLanguage) => {
       const ours = voiceNamed(voiceURI);
       return ours ? { added: entries.get(ours).id } : { edges: voiceURI };
     },
-    // The voice of `voices` that `pick` names, when it can read a page in `language`. An InPrivate
+    // The voice of `voices` that `pick` names, when it can read a page in `language`. A service may
+    // have others for each language: then the pick stands for the one most like it. An InPrivate
     // window's text goes to an account only after a pick of its own, never by a kept one.
     voicePicked(pick, voices, language) {
-      const found = voices.find((voice) => {
+      const readers = voices.filter(({ lang }) => languageOf(lang) === language);
+      if (pick.edges) {
+        return readers.find((voice) => !entries.has(voice) && voice.voiceURI === pick.edges);
+      }
+      const picked = current.find(({ id }) => id === pick.added);
+      const ofService = readers.filter((voice) => {
         const entry = entries.get(voice);
-        return entry ? entry.id === pick.added && !entry.isPrivatePick : voice.voiceURI === pick.edges;
+        return entry && entry.service === picked?.service && !entry.isPrivatePick;
       });
-      return found && languageOf(found.lang) === language ? found : undefined;
+      const isPicked = (voice) => entries.get(voice).id === picked.id;
+      const isAlike = (voice) => entries.get(voice).isFemale === picked.isFemale;
+      return ofService.find(isPicked) ?? ofService.find(isAlike) ?? ofService[0];
     },
     // The added voice that a saved pick of Edge's named before its words changed: Edge keeps a
     // pick by the whole name, which starts with the voice's own, and in earlier builds with the
@@ -239,8 +247,9 @@ const listOurVoices = (pageLanguage) => {
     // The page's language, when a service that lists its voices by language has none for it.
     unlistedLanguage() {
       const language = languageOf(pageLanguage());
-      const stated = current.map((entry) => languageOf(entry.language)).filter(Boolean);
-      return stated.length > 0 && !stated.includes(language) ? language : undefined;
+      const stating = Map.groupBy(current.filter((entry) => entry.language), ({ service }) => service);
+      const isUnlisted = (listed) => !listed.some((entry) => languageOf(entry.language) === language);
+      return [...stating.values()].some(isUnlisted) ? language : undefined;
     },
     isOffered: ({ id }) => current.some((entry) => entry.id === id),
     // Whether the list is another one now.

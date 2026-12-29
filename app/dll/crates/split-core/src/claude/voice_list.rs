@@ -1,8 +1,5 @@
 //! The voices claude.ai's server tells Claude's apps of, by the language they speak. The words
 //! about a voice are the server's: its name and, where it says one, its gender. It states no accent.
-//!
-//! Where the server has none for English, the apps offer five of their own code. Those stand in here
-//! too: no server names them.
 
 use serde::{Deserialize, Serialize};
 
@@ -11,21 +8,13 @@ use super::voices::ClaudeVoiceId;
 use crate::online_voices::Service;
 use crate::service_page::failure::ServiceFailure;
 use crate::service_page::messages::PageScript;
-use crate::voice_lists::language_code::LanguageCode;
+use crate::voice_lists::language_code::LanguageTag;
 use crate::voice_lists::{
     EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, capitalized, gender_of_word, kept_words,
 };
 
-const ENGLISH: &str = "en";
-
-/// The ids and names in the code of Claude's apps.
-const VOICES_OF_THE_APPS: [(&str, &str); 5] = [
-    ("buttery", "Buttery"),
-    ("airy", "Airy"),
-    ("mellow", "Mellow"),
-    ("glassy", "Glassy"),
-    ("rounded", "Rounded"),
-];
+/// Each language has two voices or five.
+const MOST_ENTRIES: usize = 8 * MOST_VOICES;
 
 /// One voice as the server told of it for one language, and as the file keeps it.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
@@ -34,16 +23,10 @@ struct ClaudeVoice {
     name: String,
     /// The server's word for the gender, if it says one.
     gender: Option<String>,
-    language: LanguageCode,
+    language: LanguageTag,
 }
 
-impl ClaudeVoice {
-    fn is_same_entry(&self, other: &Self) -> bool {
-        self.id == other.id && self.language == other.language
-    }
-}
-
-/// Each voice once for every language it speaks.
+/// Each voice once: it speaks one language.
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct ClaudeVoices {
     voices: Vec<ClaudeVoice>,
@@ -66,7 +49,7 @@ struct ReturnedVoice {
 impl ReturnedLanguage {
     /// None of a language that has no name.
     fn into_voices(self) -> impl Iterator<Item = ClaudeVoice> {
-        let language = self.code.as_deref().and_then(LanguageCode::of_tag);
+        let language = self.code.and_then(|code| LanguageTag::try_from(code).ok());
         let voices = self.voices.into_iter();
         voices.filter_map(move |voice| voice.read(language.clone()?))
     }
@@ -74,7 +57,7 @@ impl ReturnedLanguage {
 
 impl ReturnedVoice {
     /// None without an id to ask for or a name to show.
-    fn read(self, language: LanguageCode) -> Option<ClaudeVoice> {
+    fn read(self, language: LanguageTag) -> Option<ClaudeVoice> {
         Some(ClaudeVoice {
             id: ClaudeVoiceId::new(self.id.as_deref()?)?,
             name: kept_words(self.name)?,
@@ -82,17 +65,6 @@ impl ReturnedVoice {
             language,
         })
     }
-}
-
-fn voices_of_the_apps() -> impl Iterator<Item = ClaudeVoice> {
-    VOICES_OF_THE_APPS.into_iter().filter_map(|(id, name)| {
-        Some(ClaudeVoice {
-            id: ClaudeVoiceId::new(id)?,
-            name: name.to_owned(),
-            gender: None,
-            language: LanguageCode::of_tag(ENGLISH)?,
-        })
-    })
 }
 
 impl ServiceVoices for ClaudeVoices {
@@ -106,28 +78,17 @@ impl ServiceVoices for ClaudeVoices {
             .into_iter()
             .flat_map(ReturnedLanguage::into_voices);
         for voice in returned {
-            let is_known = voices.iter().any(|kept| kept.is_same_entry(&voice));
-            if !is_known && voices.len() < MOST_VOICES {
+            let is_known = voices.iter().any(|kept| kept.id == voice.id);
+            if !is_known && voices.len() < MOST_ENTRIES {
                 voices.push(voice);
             }
         }
         Ok(Self { voices })
     }
 
-    fn entries(known: Option<&Self>) -> Vec<TableEntry> {
-        let told = known.map_or_default(|list| list.voices.clone());
-        let is_english = |voice: &ClaudeVoice| voice.language.as_str() == ENGLISH;
-        let own_count = if told.iter().any(is_english) {
-            0
-        } else {
-            VOICES_OF_THE_APPS.len()
-        };
-        let mut voices: Vec<_> = told
-            .into_iter()
-            .chain(voices_of_the_apps().take(own_count))
-            .collect();
-        voices.sort_by(|first, second| first.name.cmp(&second.name));
-        voices.iter().map(TableEntry::from).collect()
+    /// In the server's order, whose first voice is the one Claude's apps begin with.
+    fn entries(&self) -> Vec<TableEntry> {
+        self.voices.iter().map(TableEntry::from).collect()
     }
 }
 

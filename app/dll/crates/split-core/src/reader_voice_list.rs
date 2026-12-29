@@ -25,6 +25,7 @@ struct Scenario<'a> {
 struct Shown {
     listed: Vec<Entry>,
     picked: Vec<Picked>,
+    carried: HashMap<String, Option<String>>,
     renamed: Vec<Option<String>>,
     renamed_in_private: Vec<Option<String>>,
     english: HashMap<String, String>,
@@ -173,6 +174,23 @@ fn a_language_the_service_was_not_asked_for_is_told() {
     assert_eq!(unlisted("he"), None);
     assert_eq!(unlisted("en-GB"), None);
     assert_eq!(unlisted(""), None);
+    // One service has a voice for French, another was not asked for any.
+    assert_eq!(unlisted("fr").as_deref(), Some("fr"));
+}
+
+#[test]
+fn a_pick_stands_for_the_most_like_it_on_a_page_of_another_language() {
+    let reader_of = |page: &str, picked: &str| {
+        let name = run(page, &["en-US"]).carried[picked].clone();
+        name.map(|name| name.trim_end_matches('\u{2061}').to_owned())
+    };
+    assert_eq!(reader_of("en", "Dana").as_deref(), Some("Dana - English"));
+    assert_eq!(reader_of("he", "Dana").as_deref(), Some("Gila - Hebrew"));
+    assert_eq!(reader_of("he", "Dan").as_deref(), Some("Gil - Hebrew"));
+    assert_eq!(reader_of("en", "Gil").as_deref(), Some("Dan - English"));
+    // No woman reads French there, so the man does.
+    let luc = "Luc - French (Canada)";
+    assert_eq!(reader_of("fr", "Dana").as_deref(), Some(luc));
 }
 
 #[test]
@@ -223,7 +241,8 @@ fn a_pick_is_kept_by_id_and_given_back_where_the_voice_reads_the_page() {
     let hila = VoiceChoice::Edges("Microsoft Hila - he-IL".to_owned());
     assert_eq!(back_of("he", nova.clone()).as_deref(), Some(NOVA));
     assert_eq!(back_of("en", nova).as_deref(), Some(NOVA));
-    assert_eq!(back_of("he", polaris.clone()), None);
+    // It reads no Hebrew, but another voice of the service does.
+    assert_eq!(back_of("he", polaris.clone()).as_deref(), Some(NOVA));
     assert_eq!(back_of("en", polaris).as_deref(), Some(POLARIS));
     assert!(back_of("he", hila.clone()).is_some());
     assert_eq!(back_of("en", hila), None);

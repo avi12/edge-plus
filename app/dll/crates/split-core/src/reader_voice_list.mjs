@@ -31,6 +31,9 @@ const claude = (name) => ({ ...entry(name, "en-US", true, `claude-${name}`), ser
 // A service that lists its voices by language.
 const stating = (name, language, description, id, english = "en-US") =>
   ({ ...entry(name, english, true, id), service: "Stating", language, description, tag: "\u2064" });
+// A service that has other voices for each language.
+const speaking = (name, language, isFemale) =>
+  ({ ...entry(name, "en", true, `speaking-${name}`), service: "Speaking", language, isFemale, tag: "\u2061" });
 const offered = [
   { ...entry("Nova", "en-US", true, "google-nova"), description: "Calm" },
   entry("Polaris", "en-GB", false, "google-E22"),
@@ -44,6 +47,11 @@ const offered = [
   stating("Orbit", "iw", "אנרגטי", "stating-orbit"),
   stating("Pavo", "en", "Female", "stating-pavo", "en-GB"),
   stating("Ursa", "en", "Engaged", "stating-ursa"),
+  speaking("Dan", "en", false),
+  speaking("Dana", "en", true),
+  speaking("Gila", "he", true),
+  speaking("Gil", "he", false),
+  speaking("Luc", "fr-CA", false),
 ];
 list.offer(offered);
 const voices = list.addTo(edgeVoices);
@@ -53,6 +61,9 @@ const picked = voices.map(({ voiceURI }) => {
   const pick = list.pickNamed(voiceURI);
   return { pick, back: list.voicePicked(pick, voices, pageLanguage)?.name ?? null };
 });
+// Which voice reads this page when that one is the pick, whatever the language it was picked in.
+const carried = Object.fromEntries(offered.map(({ id, name }) =>
+  [name, list.voicePicked({ added: id }, voices, pageLanguage)?.name ?? null]));
 // Which voice a saved pick of Edge's gives back when it may name one by other words.
 const renamedIn = (among) => [
   "Nova (Bright)\u2063",
@@ -69,4 +80,4 @@ const renamedInPrivate = renamedIn(list.addTo(edgeVoices));
 const english = Object.fromEntries(voices.map((voice) => list.entryOf(voice)).filter(Boolean).map((ours) => [ours.id, ours.english]));
 const textLocale = list.textLocale(edgeVoices);
 const unlistedLanguage = list.unlistedLanguage() ?? null;
-console.log(JSON.stringify({ listed, picked, renamed, renamedInPrivate, english, textLocale, unlistedLanguage }));
+console.log(JSON.stringify({ listed, picked, carried, renamed, renamedInPrivate, english, textLocale, unlistedLanguage }));
