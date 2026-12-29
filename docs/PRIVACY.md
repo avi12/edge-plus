@@ -83,7 +83,7 @@ language of a page you read aloud (its two-letter code, once; never for a page i
 an InPrivate or Guest window), and nothing else: it changes no setting of your
 account and never sees your sign-in.
 
-A few voices come without a word about them. To tell which English such a voice
+Google names the accent of hardly any voice. To tell which English each of the others
 speaks, the app has Google say three short sentences of the app's own with it, once
 for each voice, and listens for the accent on your computer. You don't hear it, no
 text of yours is in it, and it carries no account.

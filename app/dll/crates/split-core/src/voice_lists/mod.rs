@@ -40,8 +40,8 @@ pub enum EnglishLocale {
     Unstated,
 }
 
-/// Has a voice say a text, and gives its sound. None when it couldn't.
-pub type VoiceSample<'sample> = dyn Fn(GoogleVoiceId, &str) -> Option<Vec<f32>> + 'sample;
+/// Has a voice say a text, and gives its sound. None when it couldn't. Several are asked at a time.
+pub type VoiceSample<'sample> = dyn Fn(GoogleVoiceId, &str) -> Option<Vec<f32>> + Sync + 'sample;
 
 /// The voices of a service that says itself which it has. Written down as it is kept in a file: what
 /// was said of each voice, and nothing of the account.

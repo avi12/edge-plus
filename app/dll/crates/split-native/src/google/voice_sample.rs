@@ -59,6 +59,9 @@ mod tests {
             ("capella", EnglishLocale::Britain),
             ("E20", EnglishLocale::UnitedStates),
             ("E5", EnglishLocale::UnitedStates),
+            ("nova", EnglishLocale::UnitedStates),
+            // An American whose sound lies between the two.
+            ("orbit", EnglishLocale::Unstated),
         ] {
             let voice = GoogleVoiceId::new(id).unwrap();
             let speech = speech_of(voice, ACCENT_TEXT, &stop).unwrap();

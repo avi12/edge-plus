@@ -1,6 +1,7 @@
 //! What becomes of the server's replies, and of the list that was kept.
 
-use std::cell::RefCell;
+use std::mem;
+use std::sync::Mutex;
 
 use super::*;
 use crate::voice_lists::voice_table;
@@ -309,23 +310,28 @@ fn english_of_all(list: &GoogleVoices) -> Vec<EnglishLocale> {
 }
 
 #[test]
-fn only_a_voice_that_google_says_nothing_of_is_heard_and_once() {
-    let asked = RefCell::new(Vec::new());
+fn only_a_voice_whose_accent_google_does_not_name_is_heard_and_once() {
+    let asked = Mutex::new(Vec::new());
     let sample = |id: GoogleVoiceId, _: &str| {
-        asked.borrow_mut().push(id.as_str().to_owned());
+        asked.lock().unwrap().push(id.as_str().to_owned());
         // Silence, of which no accent can be told.
         Some(vec![0.0; 48_000])
     };
-    let mut list = list_from(&server_answer());
+    let capella = r#"["capella","en-US","Capella","British Accent",[],"female","bye"]"#;
+    let hebrew = r#"["orbit","he","Orbit","אנרגטי",[],"male","bye"]"#;
+    let answer = server_answer().replacen("[[", &format!("[[{capella},{hebrew},"), 1);
+    let mut list = list_from(&answer);
     list.hear(None, &sample);
-    assert_eq!(asked.take(), ["E20"]);
+    let mut heard = mem::take(&mut *asked.lock().unwrap());
+    heard.sort();
+    assert_eq!(heard, ["E20", "koda", "orbit"]);
     // It stays known in the file and when the list is read anew.
     let kept = GoogleVoices::from_text(&list.to_text().unwrap()).unwrap();
     assert_eq!(kept, list);
-    let mut next = list_from(&server_answer());
+    let mut next = list_from(&answer);
     next.hear(Some(&kept), &sample);
     assert_eq!(next, list);
-    assert!(asked.borrow().is_empty());
+    assert!(asked.lock().unwrap().is_empty());
 }
 
 #[test]
@@ -336,6 +342,26 @@ fn what_was_heard_is_the_english_of_a_voice_without_words() {
     list.heard_english.insert(flare, british);
     let american = EnglishLocale::UnitedStates;
     assert_eq!(english_of_all(&list), [british, american, american]);
+}
+
+#[test]
+fn a_voice_that_was_heard_has_an_accent_beside_words_that_name_none() {
+    let mut list = list_from(&server_answer());
+    assert_eq!(
+        rows_of(&list, "en")[2],
+        "Orbit: Male · Energetic · Deeper voice"
+    );
+    for (heard, accent) in [
+        (EnglishLocale::Britain, "British Accent"),
+        (EnglishLocale::UnitedStates, "American Accent"),
+        // The sound doesn't tell, and Google's words would name another than America's.
+        (EnglishLocale::Unstated, "American Accent"),
+    ] {
+        let orbit = GoogleVoiceId::new("orbit").unwrap();
+        list.heard_english.insert(orbit, heard);
+        let row = format!("Orbit: Male · Energetic · Deeper voice · {accent}");
+        assert_eq!(rows_of(&list, "en")[2], row, "{heard:?}");
+    }
 }
 
 #[test]

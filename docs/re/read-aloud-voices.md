@@ -450,18 +450,30 @@ Only the list of its voices is read through a hidden page of gemini.google.com
   call alone (`getAvailableVoices` in its GraphQL query `useLiveVoiceChooserQuery`), and
   asks for `name`, `language`, `localizedDisplayName`, `localizedDescription`,
   `playbackExamples`, `conclusionMessage` and `isNew`. [static, build `20261218.13_p0`]
-  The Gemini API's `ListVoices` has an `accent`, but lists other voices (Puck, Charon).
+  Looked for everywhere else, signed out, and found nowhere: [run and static, 2026-12-29]
+
+  | Place | What it says |
+  |---|---|
+  | The call's third argument (Gemini for Mac's names: `metadata`, `keep_static_order`, `context`) | Five settings, none about accents: the first returns no voices, the second words the closing line for a screen reader, the third and the fourth (`2`, `3`) reword the samples ("click" for "swipe") |
+  | `en-GB`, `en-AU`, `en-IN`, `en-IE`, `en-CA`, `en-NZ`, `en-ZA` | The same 13 voices, words as for `en` |
+  | The apps' own server (`robinfrontend-pa.googleapis.com`, `RobinService`) | Refused (403). Its voice in Gemini for Mac has no field for an accent |
+  | The speech service's label of each answer (`28599812`, field 6) | A language that only follows the request, a gender and a code that doesn't sort by accent |
+  | The Gemini API's and Vertex's lists | An `accent` field, but a developer's key or sign-in is needed, and their documents name none of the 13 (Puck, Charon) |
+  | Cloud Text-to-Speech, Google's help pages and its post on regional voices | None of the 13, or no accent |
+
+  The signed-in answers of the apps' server and of the two developer lists were not seen.
 - **The answer for `en-US` names an accent that is another one:** Capella is "British
   Accent · Higher voice" there, and "Serene · Higher voice" for `en` and `en-GB`. [run] So
-  English is asked for as both, and the words are joined. A voice is listed under the
-  accent its words name, else under America's. Polaris has no words and is stated as
-  `en-US` like the rest, though it sounds British: Google says so nowhere.
-- **A voice without words is heard instead** (`speech/accent.rs`, `google/voice_sample.rs`):
-  today Polaris, Flare and Glow. Google's speech service says one text of Edge+'s own with
-  it, about 60 KB, and the sound tells whether the R in "her" and "bird" is said. The result
-  is kept with the list, so each voice is asked for once; when it can't be, or the sound lies
-  between the two, the row names no accent. Never guess an accent here. [run,
-  2026-12-29] The share of 2,300 to 3,300 Hz beside 1,100 to 2,300 Hz, as a logarithm:
+  English is asked for as both, and the words are joined. Polaris has no words and is
+  stated as `en-US` like the rest, though it sounds British: Google says so nowhere.
+- **Every other voice is heard instead** (`speech/accent.rs`, `google/voice_sample.rs`):
+  today all but Capella. Google's speech service says one text of Edge+'s own with it, about
+  60 KB in a second and a half, six voices at a time, and the sound tells whether the R in
+  "her" and "bird" is said. The result is kept with the list, so each voice is asked for
+  once; until it was heard, the row names no accent. Where the sound lies between the two,
+  as Orbit's does, a voice with words is America's, since they would name another accent,
+  and one without words gets none. Never write an accent into the code. [run, 2026-12-29]
+  The share of 2,300 to 3,300 Hz beside 1,100 to 2,300 Hz, as a logarithm:
 
   | Voices | Lowest | Highest |
   |---|---|---|
