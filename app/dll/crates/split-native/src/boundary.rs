@@ -10,6 +10,7 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use split_core::audio::audio_output::AudioOutput;
+use split_core::disconnected_accounts::AccountUse;
 use split_core::online_voices::{OnlineVoice, Service};
 use split_core::service_page::script_request::{ProfileId, ScriptAnswer};
 use split_core::speech::speaker::Speaker;
@@ -22,6 +23,7 @@ use split_core::voice_lists::language_code::LanguageCode;
 use crate::audio::audio_outputs::AudioOutputs;
 use crate::audio::output_watch::OutputWatch;
 use crate::audio::windows_voice;
+use crate::disconnected_accounts;
 use crate::edge_voices::EdgeVoiceDetails;
 use crate::foreign_memory::copy_foreign;
 use crate::log::{self, LogCallback};
@@ -237,6 +239,24 @@ pub unsafe extern "C" fn split_speaker_forget_voices(speaker: &SpeakerHandle, pr
     caught("forgetting voices", || speaker.voice_lists.forget(profile));
 }
 
+/// Has the service asked again for the voices of `profile` when they are read next: its user is about
+/// to sign in, or to become somebody else.
+///
+/// # Safety
+/// As for [`split_speaker_read_voices`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_forget_account(
+    speaker: &SpeakerHandle,
+    service: i32,
+    profile: ProfileId,
+) {
+    caught("forgetting an account's voices", || {
+        if let Some(service) = service_numbered(service) {
+            speaker.voice_lists.forget_account(service, profile);
+        }
+    });
+}
+
 /// Ends what is being read from the service and forgets its lists. The file that keeps the last one
 /// stays until [`split_remove_voices`]. Not from the voices listener.
 ///
@@ -429,19 +449,68 @@ pub unsafe extern "C" fn split_kept_voice(
     });
 }
 
-/// Whether the voice last picked, as kept in `folder`, is one that Edge+ adds.
+/// Whether the voice last picked, as kept in `folder`, is one that Edge+ adds and that needs no
+/// sign-in.
 ///
 /// # Safety
 /// `folder` must be null or hold `folder_length` UTF-16 units.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn split_is_added_voice_kept(
+pub unsafe extern "C" fn split_is_voice_without_account_kept(
     folder: *const u16,
     folder_length: usize,
 ) -> bool {
     caught("telling whose voice was picked", || {
         // SAFETY: the caller vouches for the folder's length.
         let folder = unsafe { copy_path(folder, folder_length) };
-        voice_choice::kept_in(&folder).is_some_and(|kept| kept.is_added())
+        voice_choice::kept_in(&folder)
+            .and_then(|kept| kept.service())
+            .is_some_and(|service| !service.uses_account())
+    })
+    .unwrap_or(false)
+}
+
+/// Whether the service may be asked with the user's sign-in, as kept in `folder`. When that can't be
+/// told, it may not.
+///
+/// # Safety
+/// `folder` must be null or hold `folder_length` UTF-16 units.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_is_account_connected(
+    folder: *const u16,
+    folder_length: usize,
+    service: i32,
+) -> bool {
+    caught("telling whether an account is connected", || {
+        // SAFETY: the caller vouches for the folder's length.
+        let folder = unsafe { copy_path(folder, folder_length) };
+        service_numbered(service).is_some_and(|service| {
+            disconnected_accounts::use_kept_in(&folder, service) == AccountUse::Connected
+        })
+    })
+    .unwrap_or(false)
+}
+
+/// Keeps in `folder` whether the service may be asked with the user's sign-in. Whether it is kept.
+///
+/// # Safety
+/// `folder` must be null or hold `folder_length` UTF-16 units.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_set_account_connected(
+    folder: *const u16,
+    folder_length: usize,
+    service: i32,
+    is_connected: bool,
+) -> bool {
+    let wanted = if is_connected {
+        AccountUse::Connected
+    } else {
+        AccountUse::Disconnected
+    };
+    caught("keeping whether an account is connected", || {
+        // SAFETY: the caller vouches for the folder's length.
+        let folder = unsafe { copy_path(folder, folder_length) };
+        service_numbered(service)
+            .is_some_and(|service| disconnected_accounts::keep_use_in(&folder, service, wanted))
     })
     .unwrap_or(false)
 }
@@ -667,6 +736,9 @@ mod tests {
             assert_eq!(edge_details_of(handle), NO_DETAILS);
             assert_eq!(output_of(handle), AudioOutput::default().id());
             assert!(!split_choose_audio_output(handle, null(), 0));
+            for service in Service::ALL {
+                split_speaker_forget_account(handle, service as i32, PROFILE);
+            }
             split_speaker_forget_voices(handle, PROFILE);
             split_speaker_free(speaker);
             split_speaker_free(None);

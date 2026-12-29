@@ -21,6 +21,11 @@ enum class Service : int32_t {
 inline constexpr std::array kServices = {Service::kGoogle, Service::kClaude, Service::kChatgpt};
 // clang-format on
 
+// Those whose voices speak through the user's sign-in; the others need none.
+// clang-format off: a list a line.
+inline constexpr std::array kServicesWithAccount = {Service::kClaude, Service::kChatgpt};
+// clang-format on
+
 // What a voice's name starts with, and the log.
 [[nodiscard]] constexpr std::string_view NameOf(Service service) {
   switch (service) {
@@ -62,22 +67,24 @@ inline constexpr std::array kServices = {Service::kGoogle, Service::kClaude, Ser
 }
 
 // The "Provider" and "Audio output" lists of Read Aloud's voice box: how much higher each
-// makes the box and how much of that goes with Edge's link to more voices, in DIPs; the
+// makes the box and how much of that goes with the line under the voices, in DIPs; the
 // providers; the script that puts the lists there, a function of those, of the names of
-// the services that are switched on, of what it tells the DLL with, of what Microsoft says
-// of its voices and of the outputs; and the function it leaves there to show other outputs.
+// the services that are switched on, of their accounts, of what it tells the DLL with, of
+// what Microsoft says of its voices and of the outputs; and the function it leaves there to
+// show other outputs.
 // clang-format off: a page's own script.
 inline constexpr int kVoiceBoxListGrowth = 64;
-inline constexpr int kMoreVoicesLinkHeight = 27;
-inline constexpr std::string_view kVoiceProviderBox = R"js({"growth":64,"separator":" \u00b7 ","providers":[{"name":"Microsoft","isEdgesOwn":true,"logo":{"viewBox":"1 1 21 21","shapes":[{"fill":"#f25022","path":"M1 1h10v10H1z"},{"fill":"#7fba00","path":"M12 1h10v10H12z"},{"fill":"#00a4ef","path":"M1 12h10v10H1z"},{"fill":"#ffb900","path":"M12 12h10v10H12z"}]},"emptyHint":null,"tag":null},{"name":"Google","isEdgesOwn":false,"logo":{"viewBox":"0 0 48 48","shapes":[{"fill":"#ea4335","path":"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"},{"fill":"#4285f4","path":"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"},{"fill":"#fbbc05","path":"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"},{"fill":"#34a853","path":"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"}]},"emptyHint":"Sign in to Gemini for its voices","tag":"\u2063"},{"name":"Anthropic","isEdgesOwn":false,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#d97757","path":"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"}]},"emptyHint":"Sign in to Claude for its voices","tag":"\u2062"},{"name":"OpenAI","isEdgesOwn":false,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#10a37f","path":"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0 -.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"}]},"emptyHint":"Sign in to ChatGPT for its voices","tag":"\u2064"}]})js";
-inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, notes, edgeVoiceDetails, outputList) => {
+inline constexpr int kVoiceBoxLineHeight = 27;
+inline constexpr std::string_view kVoiceProviderBox = R"js({"growth":64,"separator":" \u00b7 ","providers":[{"name":"Microsoft","isEdgesOwn":true,"usesAccount":false,"logo":{"viewBox":"1 1 21 21","shapes":[{"fill":"#f25022","path":"M1 1h10v10H1z"},{"fill":"#7fba00","path":"M12 1h10v10H12z"},{"fill":"#00a4ef","path":"M1 12h10v10H1z"},{"fill":"#ffb900","path":"M12 12h10v10H12z"}]},"emptyHint":null,"tag":null},{"name":"Google","isEdgesOwn":false,"usesAccount":false,"logo":{"viewBox":"0 0 48 48","shapes":[{"fill":"#ea4335","path":"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"},{"fill":"#4285f4","path":"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"},{"fill":"#fbbc05","path":"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"},{"fill":"#34a853","path":"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"}]},"emptyHint":"Sign in to Gemini for its voices","tag":"\u2063"},{"name":"Anthropic","isEdgesOwn":false,"usesAccount":true,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#d97757","path":"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"}]},"emptyHint":"Sign in to Claude for its voices","tag":"\u2062"},{"name":"OpenAI","isEdgesOwn":false,"usesAccount":true,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#10a37f","path":"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0 -.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"}]},"emptyHint":"Sign in to ChatGPT for its voices","tag":"\u2064"}],"accountButtons":[{"action":"signIn","label":"Sign in","icon":{"viewBox":"0 0 16 16","shapes":[{"fill":"currentColor","path":"M8.5 1.5H14v13H8.5V13h4V3h-4z"},{"fill":"currentColor","path":"M1.5 7.25h5.2L4.6 5.1l1.05-1.05L9.6 8l-3.95 3.95L4.6 10.9l2.1-2.15H1.5z"}]}},{"action":"connect","label":"Connect","icon":{"viewBox":"0 0 16 16","shapes":[{"fill":"currentColor","path":"M8.5 1.5H14v13H8.5V13h4V3h-4z"},{"fill":"currentColor","path":"M1.5 7.25h5.2L4.6 5.1l1.05-1.05L9.6 8l-3.95 3.95L4.6 10.9l2.1-2.15H1.5z"}]}},{"action":"switchAccount","label":"Switch account","icon":{"viewBox":"0 0 16 16","shapes":[{"fill":"currentColor","path":"M1.5 4.25h9.7L9.1 2.1l1.05-1.05L14.1 5l-3.95 3.95L9.1 7.9l2.1-2.15H1.5z"},{"fill":"currentColor","path":"M14.5 10.25H4.8L6.9 8.1 5.85 7.05 1.9 11l3.95 3.95L6.9 13.9l-2.1-2.15h9.7z"}]}},{"action":"disconnect","label":"Disconnect","icon":{"viewBox":"0 0 16 16","shapes":[{"fill":"currentColor","path":"M3.55 2.5 8 6.95l4.45-4.45 1.05 1.05L9.05 8l4.45 4.45-1.05 1.05L8 9.05 3.55 13.5 2.5 12.45 6.95 8 2.5 3.55z"}]}}],"disconnectedHint":"Disconnected"})js";
+inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, accounts, notes, edgeVoiceDetails, outputList) => {
   // Runs in Edge's own "Voice options" box of Read Aloud, next to its script: puts a "Provider" list
   // above the voices, which then shows one provider's only; choosing one there puts a voice of it in
-  // use. Below them goes an "Audio output" list of the devices to hear them from. A run takes the
-  // place of the one before it; one with nobody offered leaves the box as Edge made it. What it relies
-  // on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
+  // use. Under them go buttons for the account that the provider's voices speak through, where Edge's
+  // link to more voices is for Microsoft's, and an "Audio output" list of the devices to hear them
+  // from. A run takes the place of the one before it; one with nobody offered leaves the box as Edge
+  // made it. What it relies on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
   "use strict";
-  const { providers, growth, separator } = box;
+  const { providers, growth, separator, accountButtons, disconnectedHint } = box;
   const stateName = "edgePlusVoiceProviders";
   const pickerId = "edgePlusVoiceProvider";
   const promptId = "edgePlusVoicePrompt";
@@ -85,6 +92,13 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
   const providerTitle = "Provider";
   const outputTitle = "Audio output";
   const addedList = "edge-plus-list";
+  const accountRow = "edge-plus-account";
+  const AccountAction = {
+    signIn: "signIn",
+    connect: "connect",
+    switchAccount: "switchAccount",
+    disconnect: "disconnect",
+  };
   const svgNamespace = "http://www.w3.org/2000/svg";
   // As a box opens, Edge has its page show the voice of its own last pick, and the one in use only
   // some 10 ms later.
@@ -124,11 +138,11 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
     return made;
   };
 
-  const logoOf = ({ logo }) => {
+  const drawn = ({ viewBox, shapes }) => {
     const picture = document.createElementNS(svgNamespace, "svg");
-    picture.setAttribute("viewBox", logo.viewBox);
+    picture.setAttribute("viewBox", viewBox);
     picture.setAttribute("aria-hidden", "true");
-    for (const { fill, path } of logo.shapes) {
+    for (const { fill, path } of shapes) {
       const shape = document.createElementNS(svgNamespace, "path");
       shape.setAttribute("fill", fill);
       shape.setAttribute("d", path);
@@ -138,7 +152,7 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
   };
 
   const optionOf = (provider) =>
-    element("option", { value: provider.name }, [logoOf(provider), element("span", { textContent: provider.name })]);
+    element("option", { value: provider.name }, [drawn(provider.logo), element("span", { textContent: provider.name })]);
 
   // A list of ours, with a title as Edge's have one.
   const listOf = (title, properties, options) => {
@@ -164,6 +178,38 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
     const note = new SpeechSynthesisUtterance(text);
     note.lang = mark;
     speechSynthesis.preload?.(0, [note]);
+  };
+
+  const isDisconnected = ({ name }) => accounts.disconnected.includes(name);
+
+  // What can be done about the account of a provider. An InPrivate window has none of its own.
+  const actionsFor = (provider, hasVoices) => {
+    if (!accounts.canChange) {
+      return [];
+    }
+    if (isDisconnected(provider)) {
+      return [AccountAction.connect];
+    }
+    if (!hasVoices) {
+      return provider.emptyHint ? [AccountAction.signIn] : [];
+    }
+    return provider.usesAccount ? [AccountAction.switchAccount, AccountAction.disconnect] : [];
+  };
+
+  const makeAccountButtons = (press) => {
+    const buttons = accountButtons.map(({ action, label, icon }) => {
+      const button = element("button", { type: "button" }, [drawn(icon), element("span", { textContent: label })]);
+      button.addEventListener("click", () => press(action));
+      return { action, button };
+    });
+    const container = element("div", { className: accountRow }, buttons.map(({ button }) => button));
+    const showActions = (actions) => {
+      for (const { action, button } of buttons) {
+        button.hidden = !actions.includes(action);
+      }
+      container.hidden = actions.length === 0;
+    };
+    return { container, showActions };
   };
 
   const makeOutputList = (first) => {
@@ -200,6 +246,43 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
     .voice-option-container {
       height: auto;
       min-height: 100vh;
+    }
+    /* As high as that link's line. */
+    .${accountRow} {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--smtc-padding-content-medium);
+      height: 19px;
+      &[hidden], button[hidden] {
+        display: none;
+      }
+      button {
+        appearance: none;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0;
+        border: 0;
+        border-radius: 2px;
+        background: none;
+        color: var(--smtc-ctrl-link-foreground-brand-rest, var(--smtc-foreground-ctrl-brand-rest));
+        font-family: var(--smtc-text-style-default-regular-font-family);
+        font-size: var(--smtc-text-global-caption1-font-size);
+        line-height: var(--smtc-text-global-caption1-line-height);
+        cursor: pointer;
+        &:hover {
+          text-decoration: underline;
+        }
+        &:focus-visible {
+          outline: 2px solid currentColor;
+          outline-offset: 2px;
+        }
+      }
+      svg {
+        flex: none;
+        width: 12px;
+        height: 12px;
+      }
     }
     .edge-plus-list-container {
       display: flex;
@@ -286,7 +369,8 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
     }
   `;
 
-  const install = (pane) => {
+  // `providerHeld` is one to stay on whatever voice is in use: its account was just changed here.
+  const install = (pane, providerHeld) => {
     const { shadowRoot } = pane;
     const voices = shadowRoot?.querySelector("select");
     const voicesContainer = voices?.closest(".voice-container");
@@ -301,9 +385,11 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
     // seconds after it was written), and the page outlives the bar.
     const lastVoices = (globalThis[lastVoicesKey] ??= {});
     // The provider chosen in the list while no voice of it is in use: it has none to offer.
-    let providerBrowsed;
-    // What the DLL was last told of Edge's link; undefined when it has to be told again.
-    let wasLinkShown;
+    let providerBrowsed = providerHeld;
+    // Whether it stays when Edge puts another voice in use, as it does once the voices are gone.
+    let isBrowsedHeld = Boolean(providerHeld);
+    // What the DLL was last told of the line under the voices; undefined when it has to be told again.
+    let wasLineShown;
     let telling;
 
     const prompt = element("option", {
@@ -314,6 +400,12 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
       textContent: voices.ariaLabel,
     });
     const { list: picker, container } = listOf(providerTitle, { id: pickerId }, listed.map(optionOf));
+    const account = makeAccountButtons((action) => {
+      const provider = listed.find(({ name }) => name === picker.value);
+      providerBrowsed = provider;
+      isBrowsedHeld = true;
+      tell(notes[action], provider.name);
+    });
     const outputs = outputList && makeOutputList(outputList);
 
     // Disabled and not only out of sight: a letter typed on the closed list picks any voice that is
@@ -328,16 +420,16 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
         setLabel(option, labelOf(option.value));
       }
     };
-    const noteLink = (isLinkShown) => {
+    const noteLine = (isLineShown) => {
       clearTimeout(telling);
       // A hidden box is told of once it is shown again.
-      if (document.hidden || isLinkShown === wasLinkShown) {
+      if (document.hidden || isLineShown === wasLineShown) {
         return;
       }
       telling = setTimeout(() => {
-        wasLinkShown = isLinkShown;
-        tell(isLinkShown ? notes.linkShown : notes.linkHidden, notes.boxName);
-      }, wasLinkShown === undefined ? settleMilliseconds : 0);
+        wasLineShown = isLineShown;
+        tell(isLineShown ? notes.lineShown : notes.lineHidden, notes.boxName);
+      }, wasLineShown === undefined ? settleMilliseconds : 0);
     };
     // Sets only what differs: Edge's own changes are watched, and an open list would close.
     const showVoice = () => {
@@ -347,15 +439,18 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
       }
       const provider = providerBrowsed ?? inUse;
       picker.value = provider.name;
-      noteLink(provider === edgesOwn);
       offerVoicesOf(provider);
       labelVoices();
       // A provider whose voices are not known yet says why the list is empty.
       const hasVoices = [...voices.options].some(({ disabled }) => !disabled);
-      const promptText = (!hasVoices && provider.emptyHint) || voices.ariaLabel;
+      const emptyHint = isDisconnected(provider) ? disconnectedHint : provider.emptyHint;
+      const promptText = (!hasVoices && emptyHint) || voices.ariaLabel;
       if (prompt.textContent !== promptText) {
         prompt.textContent = promptText;
       }
+      const actions = actionsFor(provider, hasVoices);
+      account.showActions(actions);
+      noteLine(provider === edgesOwn || actions.length > 0);
       const isVoiceShown = provider === providerOf(voiceInUse);
       const optionInUse = isVoiceShown && [...voices.options].find(({ value }) => value === voiceInUse);
       const shown = optionInUse || prompt;
@@ -365,6 +460,7 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
     };
     const showVoiceInUse = () => {
       providerBrowsed = undefined;
+      isBrowsedHeld = false;
       showVoice();
     };
     // Choosing a provider puts a voice of it in use, told to Edge as a pick in its own list: the
@@ -372,6 +468,7 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
     // without a last one it waits for a pick.
     const useVoiceOf = (provider) => {
       providerBrowsed = provider;
+      isBrowsedHeld = false;
       showVoice();
       if (provider === providerOf(voiceInUse)) {
         return;
@@ -393,14 +490,14 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
     // Edge keeps the box while it is hidden: shown again, it is on the voice in use, and may have
     // another height.
     document.addEventListener("visibilitychange", () => {
-      wasLinkShown = undefined;
+      wasLineShown = undefined;
       showVoiceInUse();
     }, untilLeaving);
 
     const stateWatcher = {
       handleChange() {
         const { currentVoiceURI } = pane.voiceOptionsPaneState;
-        if (currentVoiceURI !== voiceInUse) {
+        if (currentVoiceURI !== voiceInUse && !isBrowsedHeld) {
           providerBrowsed = undefined;
         }
         voiceInUse = currentVoiceURI;
@@ -416,17 +513,20 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
     shadowRoot.adoptedStyleSheets.push(styles);
     voices.prepend(prompt);
     voicesContainer.prepend(container);
+    voicesContainer.append(account.container);
     if (outputs) {
       voicesContainer.append(outputs.container);
     }
     showVoice();
 
+    // Gives the name of the provider to stay on, for the run that takes this one's place.
     const remove = () => {
       leaving.abort();
       clearTimeout(telling);
       optionsWatcher.disconnect();
       pane.$fastController.unsubscribe(stateWatcher, "voiceOptionsPaneState");
       container.remove();
+      account.container.remove();
       outputs?.container.remove();
       prompt.remove();
       for (const option of voices.options) {
@@ -439,14 +539,15 @@ inline constexpr std::string_view kProviderPickerScript = R"js((box, offered, no
         optionInUse.selected = true;
       }
       delete globalThis[stateName];
+      return isBrowsedHeld ? providerBrowsed.name : undefined;
     };
     globalThis[stateName] = { remove, showOutputs: outputs?.showOutputs };
   };
 
-  globalThis[stateName]?.remove();
+  const heldName = globalThis[stateName]?.remove();
   const pane = document.querySelector("voice-options-pane");
   if (pane && offered.length > 0) {
-    install(pane);
+    install(pane, listed.find(({ name }) => name === heldName));
   }
 })js";
 inline constexpr std::string_view kShowOutputsFunction = "globalThis.edgePlusVoiceProviders?.showOutputs?.";
@@ -495,6 +596,19 @@ inline constexpr std::array kSites = {Site::kClaude, Site::kChatgpt, Site::kGemi
       return "https://chatgpt.com/robots.txt";
     case Site::kGemini:
       return "https://gemini.google.com/robots.txt";
+  }
+  return "";
+}
+
+// Where the user signs in to the site, in a tab.
+[[nodiscard]] constexpr std::string_view SiteSignInAddress(Site site) {
+  switch (site) {
+    case Site::kClaude:
+      return "https://claude.ai/login";
+    case Site::kChatgpt:
+      return "https://chatgpt.com/auth/login";
+    case Site::kGemini:
+      return "https://gemini.google.com/app";
   }
   return "";
 }
@@ -663,6 +777,9 @@ void split_speaker_read_voices_in(const SpeakerHandle* speaker, Service service,
                                   size_t languageLength) noexcept;
 void split_speaker_forget_voices(const SpeakerHandle* speaker,
                                  ProfileId profile) noexcept;
+// Has the service asked again when the profile's voices are read next.
+void split_speaker_forget_account(const SpeakerHandle* speaker, Service service,
+                                  ProfileId profile) noexcept;
 void split_speaker_end_voices(const SpeakerHandle* speaker,
                               Service service) noexcept;
 void split_voice_table(const SpeakerHandle* speaker, Service service,
@@ -694,9 +811,15 @@ void split_remove_voices(const wchar_t* folder, size_t folderLength,
 // Nothing is given when none was picked.
 void split_kept_voice(const wchar_t* folder, size_t folderLength, TakeText take,
                       void* context) noexcept;
-// Whether the voice last picked is one that we add.
-bool split_is_added_voice_kept(const wchar_t* folder,
-                               size_t folderLength) noexcept;
+// Whether the voice last picked is one of ours whose service needs no sign-in.
+bool split_is_voice_without_account_kept(const wchar_t* folder,
+                                         size_t folderLength) noexcept;
+// Whether the service may be asked with the user's sign-in, as kept in `folder`; and
+// keeps that. Whether it is kept.
+bool split_is_account_connected(const wchar_t* folder, size_t folderLength,
+                                Service service) noexcept;
+bool split_set_account_connected(const wchar_t* folder, size_t folderLength,
+                                 Service service, bool isConnected) noexcept;
 // Keeps the pick a reader's script told. Whether it was one and is kept.
 bool split_keep_voice(const wchar_t* folder, size_t folderLength,
                       const wchar_t* told, size_t toldLength) noexcept;

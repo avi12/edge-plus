@@ -30,8 +30,12 @@ struct Shown {
     voice: String,
     /// Those that can be picked.
     voice_count: usize,
-    /// What the DLL was told of Edge's link to more voices.
-    told_of_link: Vec<String>,
+    /// What the DLL was told of the line under the voices.
+    told_of_line: Vec<String>,
+    /// Those for the provider's account that can be pressed.
+    buttons: Vec<String>,
+    /// Each with whose account it is.
+    told_of_account: Vec<String>,
     /// Each with its name after its id.
     outputs: Vec<String>,
     output: Option<String>,
@@ -159,19 +163,91 @@ fn a_box_that_was_hidden_shows_the_voice_in_use() {
     );
 }
 
+/// What can be pressed after each step, and what the DLL was told in it.
+fn buttons_and_told(steps: &[Shown]) -> Vec<(String, String)> {
+    let steps = steps.iter();
+    steps
+        .map(|step| (step.buttons.join(", "), step.told_of_account.join(", ")))
+        .collect()
+}
+
 #[test]
-fn the_dll_is_told_when_edges_link_comes_and_goes() {
-    const SHOWN: &str = "link-shown";
-    const HIDDEN: &str = "link-hidden";
+fn an_account_is_disconnected_and_connected_with_its_provider_kept_in_view() {
+    const SIGNED_IN: &str = "Switch account, Disconnect";
+    let steps = play("disconnects");
+    let shown = buttons_and_told(&steps);
+    let expected = [
+        ("", ""),
+        ("", ""),
+        (SIGNED_IN, ""),
+        (SIGNED_IN, "disconnect Anthropic"),
+        ("Connect", ""),
+        ("Connect", "connect Anthropic"),
+        (SIGNED_IN, ""),
+        (SIGNED_IN, "switch-account Anthropic"),
+        ("", ""),
+    ];
+    assert_eq!(
+        shown,
+        expected.map(|(buttons, told)| (buttons.to_owned(), told.to_owned()))
+    );
+    assert_eq!(
+        provider_and_voice(&steps)[3..],
+        [
+            (Some("Anthropic"), CLAUDE_VOICE),
+            (Some("Anthropic"), "Disconnected"),
+            (Some("Anthropic"), "Disconnected"),
+            (Some("Anthropic"), PROMPT),
+            (Some("Anthropic"), PROMPT),
+            (Some("Microsoft"), MICROSOFT_VOICE),
+        ]
+    );
+}
+
+#[test]
+fn a_provider_without_voices_offers_to_sign_in() {
+    let steps = play("signsIn");
+    let shown = buttons_and_told(&steps);
+    let expected = [
+        ("", ""),
+        ("Sign in", ""),
+        ("Sign in", ""),
+        ("Sign in", "sign-in OpenAI"),
+    ];
+    assert_eq!(
+        shown,
+        expected.map(|(buttons, told)| (buttons.to_owned(), told.to_owned()))
+    );
+}
+
+#[test]
+fn a_window_without_an_account_of_its_own_has_no_buttons_for_one() {
+    let steps = play("isPrivate");
+    assert!(steps.iter().all(|step| step.buttons.is_empty()));
+    assert_eq!(
+        provider_and_voice(&steps)[1..],
+        [
+            (Some("Anthropic"), CLAUDE_VOICE),
+            (Some("OpenAI"), "Disconnected"),
+        ]
+    );
+}
+
+#[test]
+fn the_dll_is_told_when_the_line_under_the_voices_comes_and_goes() {
+    const SHOWN: &str = "line-shown";
+    const HIDDEN: &str = "line-hidden";
     let told = |scenario| {
         let steps = play(scenario).into_iter();
         steps
-            .map(|step| step.told_of_link.join(" "))
+            .map(|step| step.told_of_line.join(" "))
             .collect::<Vec<_>>()
     };
-    assert_eq!(told("browses"), [SHOWN, HIDDEN, SHOWN, HIDDEN, ""]);
+    // An account has its buttons there, and Google's speech needs none.
+    assert_eq!(told("browses"), [SHOWN, HIDDEN, SHOWN, "", ""]);
     // Without a voice to pick too, which no pick tells of.
-    assert_eq!(told("withoutVoices"), ["", SHOWN, HIDDEN, SHOWN]);
+    assert_eq!(told("signsIn"), [SHOWN, "", "", ""]);
+    assert_eq!(told("isPrivate"), [SHOWN, HIDDEN, ""]);
     // Once, and not of the voice Edge has the page show first.
     assert_eq!(told("opensAnew"), [HIDDEN]);
     // Anew as the box is shown again.

@@ -9,7 +9,9 @@
 #include "core/address.h"
 #include "core/log.h"
 #include "edge/api/page/scripts.h"
+#include "edge/api/page/web_contents.h"
 #include "edge/api/speech/voice_box.h"
+#include "edge/api/window/profile_kind.h"
 #include "edge/resolve/availability.h"
 #include "voices/edge/engine/service_set.h"
 #include "voices/edge/engine/speech_engine.g.h"
@@ -24,24 +26,25 @@ namespace edgeplus::voices {
   return availability::IsAvailable(edge155::signatures::Feature::kAudioOutput);
 }
 
-// How much higher than Edge makes it a box is with the lists for `offered` in it,
-// which may have taken Edge's link to more voices out.
-[[nodiscard]] inline int BoxGrowthFor(const ServiceSet& offered,
-                                      bool isLinkShown) {
-  if (offered.IsEmpty()) {
+// How much higher than Edge makes it a box is with the lists for `listed` in it.
+// Where Edge's link to more voices was there may be other things, or nothing.
+[[nodiscard]] inline int BoxGrowthFor(const ServiceSet& listed,
+                                      bool isLineShown) {
+  if (listed.IsEmpty()) {
     return 0;
   }
   const int listCount = CanChooseOutput() ? 2 : 1;
   const int listsGrowth = listCount * kVoiceBoxListGrowth;
-  return isLinkShown ? listsGrowth : listsGrowth - kMoreVoicesLinkHeight;
+  return isLineShown ? listsGrowth : listsGrowth - kVoiceBoxLineHeight;
 }
 
-// The same for a box whose script has not told yet: the link is out while a
-// voice we added is in use.
-[[nodiscard]] inline int LikelyBoxGrowthFor(const ServiceSet& offered) {
+// The same for a box whose script has not told yet: only a voice of ours that
+// needs no account leaves that line empty.
+[[nodiscard]] inline int LikelyBoxGrowthFor(const ServiceSet& listed) {
   const std::wstring folder = VoicesFolderPath();
-  return BoxGrowthFor(offered,
-                      !split_is_added_voice_kept(folder.data(), folder.size()));
+  const bool isLineShown =
+      !split_is_voice_without_account_kept(folder.data(), folder.size());
+  return BoxGrowthFor(listed, isLineShown);
 }
 
 // Tells the boxes apart. Its page is Edge's own and tells no site.
@@ -49,33 +52,36 @@ namespace edgeplus::voices {
   return std::to_string(AddressOf(voiceBox));
 }
 
-// The box named `boxName` tells whether Edge's link is in it: it gets the height
-// for that.
-inline void FitVoiceBox(const std::string& boxName, const ServiceSet& offered,
-                        bool isLinkShown) {
+// The box named `boxName` tells whether anything is on the line under its voices:
+// it gets the height for that.
+inline void FitVoiceBox(const std::string& boxName, const ServiceSet& listed,
+                        bool isLineShown) {
   using edge155::signatures::Feature;
   const std::vector<void*> voiceBoxes = edge::LiveVoiceBoxes();
   const auto told = std::ranges::find(voiceBoxes, boxName, VoiceBoxName);
-  const bool canFit = told != voiceBoxes.end() && !offered.IsEmpty() &&
+  const bool canFit = told != voiceBoxes.end() && !listed.IsEmpty() &&
                       availability::IsAvailable(Feature::kVoiceProviders);
   if (canFit) {
-    edge::ResizeVoiceBox(*told, BoxGrowthFor(offered, isLinkShown));
+    edge::ResizeVoiceBox(*told, BoxGrowthFor(listed, isLineShown));
   }
 }
 
 // Gives each box the lists with `contents`, or takes them out when no service is
-// offered.
+// listed.
 inline void UpdateProviderBoxes(const VoiceBoxContents& contents) {
   using edge155::signatures::Feature;
   if (!availability::IsAvailable(Feature::kVoiceProviders)) {
     return;
   }
-  const int growth = LikelyBoxGrowthFor(contents.offered);
+  const int growth = LikelyBoxGrowthFor(contents.listed);
   for (void* voiceBox : edge::LiveVoiceBoxes()) {
     edge::ResizeVoiceBox(voiceBox, growth);
     const bool hasRun = edge::RunMainWorldScriptUnanswered(
         voiceBox,
-        ProviderPickerScript(contents, ProcessToken(), VoiceBoxName(voiceBox)));
+        ProviderPickerScript(contents, ProcessToken(),
+                             {.name = VoiceBoxName(voiceBox),
+                              .hasAccounts = edge::IsRegularProfile(
+                                  edge::BrowserContextOf(voiceBox))}));
     Log("[voices] the lists of a voice box: %s",
         hasRun ? "updated" : "not reached");
   }

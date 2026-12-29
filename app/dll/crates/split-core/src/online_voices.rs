@@ -1,5 +1,7 @@
 //! The voices of all services under one type, for the one speaker that reads with them.
 
+use serde::{Deserialize, Serialize};
+
 use crate::audio::sound_format::SoundFormat;
 use crate::chatgpt::voices::ChatgptVoiceId;
 use crate::claude::voices::ClaudeVoiceId;
@@ -10,7 +12,8 @@ use crate::speech::voice::Voice;
 
 /// Who owns a voice, and gets the texts it reads. The DLL's C++ knows it by its number.
 #[repr(i32)]
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub enum Service {
     /// The voices of Gemini.
     Google = 1,
@@ -52,6 +55,15 @@ impl Service {
             Self::Google => "google-",
             Self::Claude => "claude-",
             Self::Chatgpt => "chatgpt-",
+        }
+    }
+
+    /// Whether its voices speak through the user's sign-in, and a text goes out under it. Google's
+    /// speech needs none.
+    pub const fn uses_account(self) -> bool {
+        match self {
+            Self::Google => false,
+            Self::Claude | Self::Chatgpt => true,
         }
     }
 

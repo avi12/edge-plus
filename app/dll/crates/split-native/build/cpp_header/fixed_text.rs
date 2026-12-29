@@ -50,6 +50,11 @@ pub(super) const SITE_PAGES_OPENING: &str =
   switch (site) {
 ";
 
+pub(super) const SITE_SIGN_INS_OPENING: &str = "// Where the user signs in to the site, in a tab.
+[[nodiscard]] constexpr std::string_view SiteSignInAddress(Site site) {
+  switch (site) {
+";
+
 pub(super) const SITE_OF_SERVICE_OPENING: &str =
     "// The site whose page a service is asked through: Google's only for its list of voices.
 [[nodiscard]] constexpr Site SiteOf(Service service) {
@@ -57,10 +62,11 @@ pub(super) const SITE_OF_SERVICE_OPENING: &str =
 ";
 
 pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider" and "Audio output" lists of Read Aloud's voice box: how much higher each
-// makes the box and how much of that goes with Edge's link to more voices, in DIPs; the
+// makes the box and how much of that goes with the line under the voices, in DIPs; the
 // providers; the script that puts the lists there, a function of those, of the names of
-// the services that are switched on, of what it tells the DLL with, of what Microsoft says
-// of its voices and of the outputs; and the function it leaves there to show other outputs.
+// the services that are switched on, of their accounts, of what it tells the DLL with, of
+// what Microsoft says of its voices and of the outputs; and the function it leaves there to
+// show other outputs.
 "#;
 
 pub(super) const PAGE_NEED_COMMENT: &str =
@@ -200,6 +206,9 @@ void split_speaker_read_voices_in(const SpeakerHandle* speaker, Service service,
                                   size_t languageLength) noexcept;
 void split_speaker_forget_voices(const SpeakerHandle* speaker,
                                  ProfileId profile) noexcept;
+// Has the service asked again when the profile's voices are read next.
+void split_speaker_forget_account(const SpeakerHandle* speaker, Service service,
+                                  ProfileId profile) noexcept;
 void split_speaker_end_voices(const SpeakerHandle* speaker,
                               Service service) noexcept;
 void split_voice_table(const SpeakerHandle* speaker, Service service,
@@ -231,9 +240,15 @@ void split_remove_voices(const wchar_t* folder, size_t folderLength,
 // Nothing is given when none was picked.
 void split_kept_voice(const wchar_t* folder, size_t folderLength, TakeText take,
                       void* context) noexcept;
-// Whether the voice last picked is one that we add.
-bool split_is_added_voice_kept(const wchar_t* folder,
-                               size_t folderLength) noexcept;
+// Whether the voice last picked is one of ours whose service needs no sign-in.
+bool split_is_voice_without_account_kept(const wchar_t* folder,
+                                         size_t folderLength) noexcept;
+// Whether the service may be asked with the user's sign-in, as kept in `folder`; and
+// keeps that. Whether it is kept.
+bool split_is_account_connected(const wchar_t* folder, size_t folderLength,
+                                Service service) noexcept;
+bool split_set_account_connected(const wchar_t* folder, size_t folderLength,
+                                 Service service, bool isConnected) noexcept;
 // Keeps the pick a reader's script told. Whether it was one and is kept.
 bool split_keep_voice(const wchar_t* folder, size_t folderLength,
                       const wchar_t* told, size_t toldLength) noexcept;

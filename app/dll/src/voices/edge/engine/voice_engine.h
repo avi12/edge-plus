@@ -161,6 +161,12 @@ class VoiceEngine {
     speaker_.ReadVoicesIn(service, profile, language);
   }
 
+  // On the UI thread: has the service asked again when the profile's voices are
+  // read next, its user being somebody else by then.
+  void ForgetAccount(Service service, ProfileId profile) {
+    speaker_.ForgetAccount(service, profile);
+  }
+
   // The entries of the service's voices for `profile`, as the prelude's table
   // takes them.
   [[nodiscard]] std::string VoiceTable(Service service,
@@ -215,6 +221,11 @@ class VoiceEngine {
     EndSpeech();
     pages_->Close();
     window_.Close();
+  }
+
+  // Runs `task` on the UI thread later, unless this is closed.
+  void Post(UiThreadWindow::Task task) {
+    window_.PostTask(task);
   }
 
   // Off the UI thread: runs `task` on it, unless this is closed.

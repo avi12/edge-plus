@@ -98,8 +98,14 @@ impl<Pages: ServicePages> AllVoiceLists<Pages> {
     /// Forgets the voices of `profile`, which is going away: another may get its id.
     pub fn forget(&self, profile: ProfileId) {
         for service in Service::ALL {
-            self.of(service).forget(profile);
+            self.forget_account(service, profile);
         }
+    }
+
+    /// Has `service` asked again for the voices of `profile`, whose user may become somebody else, as
+    /// soon as they are [`read`](Self::read) next. Until then the last list that was read stands in.
+    pub fn forget_account(&self, service: Service, profile: ProfileId) {
+        self.of(service).forget(profile);
     }
 
     /// Ends what is being read from `service` and forgets its lists. Not from the listener.

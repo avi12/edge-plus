@@ -29,6 +29,7 @@ pub(crate) fn keep_in(folder: &Path, told: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use split_core::online_voices::Service;
 
     #[test]
     fn a_pick_is_kept_until_the_next_one_and_what_is_none_changes_nothing() {
@@ -40,9 +41,9 @@ mod tests {
         assert!(!keep_in(&folder, "{ not json"));
         let kept = kept_in(&folder);
         assert_eq!(kept, Some(VoiceChoice::Added("google-nova".to_owned())));
-        assert!(kept.unwrap().is_added());
+        assert_eq!(kept.unwrap().service(), Some(Service::Google));
         assert!(keep_in(&folder, r#"{"edges":"Microsoft Ava"}"#));
-        assert!(!kept_in(&folder).unwrap().is_added());
+        assert_eq!(kept_in(&folder).unwrap().service(), None);
         fs::remove_dir_all(folder).unwrap();
     }
 }

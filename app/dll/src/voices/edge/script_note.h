@@ -36,12 +36,18 @@ enum class ScriptNote : uint8_t {
   kPick,
   // A reader's: the language of the page, of which no voice is listed yet.
   kPageLanguage,
-  // A voice box's, its text being the box's name: whether Edge's link to more
-  // voices is in it now.
-  kLinkShown,
-  kLinkHidden,
+  // A voice box's, its text being the box's name: whether there is anything on the
+  // line under the voices now.
+  kLineShown,
+  kLineHidden,
   // A voice box's: the id of the playback device the user picked.
   kAudioOutput,
+  // A voice box's, its text being the name of the service: the button for its
+  // account that the user pressed.
+  kSignIn,
+  kConnect,
+  kSwitchAccount,
+  kDisconnect,
 };
 
 [[nodiscard]] constexpr std::string_view TagOf(ScriptNote note) {
@@ -50,12 +56,20 @@ enum class ScriptNote : uint8_t {
       return "pick";
     case ScriptNote::kPageLanguage:
       return "language";
-    case ScriptNote::kLinkShown:
-      return "link-shown";
-    case ScriptNote::kLinkHidden:
-      return "link-hidden";
+    case ScriptNote::kLineShown:
+      return "line-shown";
+    case ScriptNote::kLineHidden:
+      return "line-hidden";
     case ScriptNote::kAudioOutput:
       return "audio-output";
+    case ScriptNote::kSignIn:
+      return "sign-in";
+    case ScriptNote::kConnect:
+      return "connect";
+    case ScriptNote::kSwitchAccount:
+      return "switch-account";
+    case ScriptNote::kDisconnect:
+      return "disconnect";
   }
   return "";
 }
@@ -63,9 +77,12 @@ enum class ScriptNote : uint8_t {
 // What an utterance with this `lang` tells, or none for a text to be read.
 [[nodiscard]] inline std::optional<ScriptNote> ScriptNoteOf(
     std::string_view lang, std::string_view token) {
-  constexpr std::array kNotes{ScriptNote::kPick, ScriptNote::kPageLanguage,
-                              ScriptNote::kLinkShown, ScriptNote::kLinkHidden,
-                              ScriptNote::kAudioOutput};
+  constexpr std::array kNotes{
+      ScriptNote::kPick,        ScriptNote::kPageLanguage,
+      ScriptNote::kLineShown,   ScriptNote::kLineHidden,
+      ScriptNote::kAudioOutput, ScriptNote::kSignIn,
+      ScriptNote::kConnect,     ScriptNote::kSwitchAccount,
+      ScriptNote::kDisconnect};
   const std::optional<std::string_view> tag = BehindMark(lang, token);
   const auto note = std::ranges::find_if(kNotes, [&tag](ScriptNote candidate) {
     return tag == TagOf(candidate);

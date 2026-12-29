@@ -36,20 +36,21 @@ impl VoiceChoice {
         ascii_json(self)
     }
 
-    /// Whether it is one of the voices Edge+ adds.
-    pub fn is_added(&self) -> bool {
-        matches!(self, Self::Added(_))
+    /// Whose it is of the voices Edge+ adds; none for one of Edge's own.
+    pub fn service(&self) -> Option<Service> {
+        let Self::Added(id) = self else {
+            return None;
+        };
+        let mut services = Service::ALL.into_iter();
+        services.find(|service| {
+            id.strip_prefix(service.mark_prefix())
+                .is_some_and(|own| !own.is_empty())
+        })
     }
 
     fn is_plausible(&self) -> bool {
         let (voice, is_known_shape) = match self {
-            Self::Added(id) => (
-                id,
-                Service::ALL
-                    .iter()
-                    .filter_map(|service| id.strip_prefix(service.mark_prefix()))
-                    .any(|own| !own.is_empty()),
-            ),
+            Self::Added(id) => (id, self.service().is_some()),
             Self::Edges(uri) => (uri, !uri.is_empty()),
         };
         is_known_shape && voice.len() <= LONGEST_VOICE

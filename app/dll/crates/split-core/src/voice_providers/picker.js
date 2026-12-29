@@ -1,11 +1,12 @@
-(box, offered, notes, edgeVoiceDetails, outputList) => {
+(box, offered, accounts, notes, edgeVoiceDetails, outputList) => {
   // Runs in Edge's own "Voice options" box of Read Aloud, next to its script: puts a "Provider" list
   // above the voices, which then shows one provider's only; choosing one there puts a voice of it in
-  // use. Below them goes an "Audio output" list of the devices to hear them from. A run takes the
-  // place of the one before it; one with nobody offered leaves the box as Edge made it. What it relies
-  // on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
+  // use. Under them go buttons for the account that the provider's voices speak through, where Edge's
+  // link to more voices is for Microsoft's, and an "Audio output" list of the devices to hear them
+  // from. A run takes the place of the one before it; one with nobody offered leaves the box as Edge
+  // made it. What it relies on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
   "use strict";
-  const { providers, growth, separator } = box;
+  const { providers, growth, separator, accountButtons, disconnectedHint } = box;
   const stateName = "edgePlusVoiceProviders";
   const pickerId = "edgePlusVoiceProvider";
   const promptId = "edgePlusVoicePrompt";
@@ -13,6 +14,13 @@
   const providerTitle = "Provider";
   const outputTitle = "Audio output";
   const addedList = "edge-plus-list";
+  const accountRow = "edge-plus-account";
+  const AccountAction = {
+    signIn: "signIn",
+    connect: "connect",
+    switchAccount: "switchAccount",
+    disconnect: "disconnect",
+  };
   const svgNamespace = "http://www.w3.org/2000/svg";
   // As a box opens, Edge has its page show the voice of its own last pick, and the one in use only
   // some 10 ms later.
@@ -52,11 +60,11 @@
     return made;
   };
 
-  const logoOf = ({ logo }) => {
+  const drawn = ({ viewBox, shapes }) => {
     const picture = document.createElementNS(svgNamespace, "svg");
-    picture.setAttribute("viewBox", logo.viewBox);
+    picture.setAttribute("viewBox", viewBox);
     picture.setAttribute("aria-hidden", "true");
-    for (const { fill, path } of logo.shapes) {
+    for (const { fill, path } of shapes) {
       const shape = document.createElementNS(svgNamespace, "path");
       shape.setAttribute("fill", fill);
       shape.setAttribute("d", path);
@@ -66,7 +74,7 @@
   };
 
   const optionOf = (provider) =>
-    element("option", { value: provider.name }, [logoOf(provider), element("span", { textContent: provider.name })]);
+    element("option", { value: provider.name }, [drawn(provider.logo), element("span", { textContent: provider.name })]);
 
   // A list of ours, with a title as Edge's have one.
   const listOf = (title, properties, options) => {
@@ -92,6 +100,38 @@
     const note = new SpeechSynthesisUtterance(text);
     note.lang = mark;
     speechSynthesis.preload?.(0, [note]);
+  };
+
+  const isDisconnected = ({ name }) => accounts.disconnected.includes(name);
+
+  // What can be done about the account of a provider. An InPrivate window has none of its own.
+  const actionsFor = (provider, hasVoices) => {
+    if (!accounts.canChange) {
+      return [];
+    }
+    if (isDisconnected(provider)) {
+      return [AccountAction.connect];
+    }
+    if (!hasVoices) {
+      return provider.emptyHint ? [AccountAction.signIn] : [];
+    }
+    return provider.usesAccount ? [AccountAction.switchAccount, AccountAction.disconnect] : [];
+  };
+
+  const makeAccountButtons = (press) => {
+    const buttons = accountButtons.map(({ action, label, icon }) => {
+      const button = element("button", { type: "button" }, [drawn(icon), element("span", { textContent: label })]);
+      button.addEventListener("click", () => press(action));
+      return { action, button };
+    });
+    const container = element("div", { className: accountRow }, buttons.map(({ button }) => button));
+    const showActions = (actions) => {
+      for (const { action, button } of buttons) {
+        button.hidden = !actions.includes(action);
+      }
+      container.hidden = actions.length === 0;
+    };
+    return { container, showActions };
   };
 
   const makeOutputList = (first) => {
@@ -128,6 +168,43 @@
     .voice-option-container {
       height: auto;
       min-height: 100vh;
+    }
+    /* As high as that link's line. */
+    .${accountRow} {
+      display: flex;
+      align-items: flex-start;
+      gap: var(--smtc-padding-content-medium);
+      height: 19px;
+      &[hidden], button[hidden] {
+        display: none;
+      }
+      button {
+        appearance: none;
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        padding: 0;
+        border: 0;
+        border-radius: 2px;
+        background: none;
+        color: var(--smtc-ctrl-link-foreground-brand-rest, var(--smtc-foreground-ctrl-brand-rest));
+        font-family: var(--smtc-text-style-default-regular-font-family);
+        font-size: var(--smtc-text-global-caption1-font-size);
+        line-height: var(--smtc-text-global-caption1-line-height);
+        cursor: pointer;
+        &:hover {
+          text-decoration: underline;
+        }
+        &:focus-visible {
+          outline: 2px solid currentColor;
+          outline-offset: 2px;
+        }
+      }
+      svg {
+        flex: none;
+        width: 12px;
+        height: 12px;
+      }
     }
     .edge-plus-list-container {
       display: flex;
@@ -214,7 +291,8 @@
     }
   `;
 
-  const install = (pane) => {
+  // `providerHeld` is one to stay on whatever voice is in use: its account was just changed here.
+  const install = (pane, providerHeld) => {
     const { shadowRoot } = pane;
     const voices = shadowRoot?.querySelector("select");
     const voicesContainer = voices?.closest(".voice-container");
@@ -229,9 +307,11 @@
     // seconds after it was written), and the page outlives the bar.
     const lastVoices = (globalThis[lastVoicesKey] ??= {});
     // The provider chosen in the list while no voice of it is in use: it has none to offer.
-    let providerBrowsed;
-    // What the DLL was last told of Edge's link; undefined when it has to be told again.
-    let wasLinkShown;
+    let providerBrowsed = providerHeld;
+    // Whether it stays when Edge puts another voice in use, as it does once the voices are gone.
+    let isBrowsedHeld = Boolean(providerHeld);
+    // What the DLL was last told of the line under the voices; undefined when it has to be told again.
+    let wasLineShown;
     let telling;
 
     const prompt = element("option", {
@@ -242,6 +322,12 @@
       textContent: voices.ariaLabel,
     });
     const { list: picker, container } = listOf(providerTitle, { id: pickerId }, listed.map(optionOf));
+    const account = makeAccountButtons((action) => {
+      const provider = listed.find(({ name }) => name === picker.value);
+      providerBrowsed = provider;
+      isBrowsedHeld = true;
+      tell(notes[action], provider.name);
+    });
     const outputs = outputList && makeOutputList(outputList);
 
     // Disabled and not only out of sight: a letter typed on the closed list picks any voice that is
@@ -256,16 +342,16 @@
         setLabel(option, labelOf(option.value));
       }
     };
-    const noteLink = (isLinkShown) => {
+    const noteLine = (isLineShown) => {
       clearTimeout(telling);
       // A hidden box is told of once it is shown again.
-      if (document.hidden || isLinkShown === wasLinkShown) {
+      if (document.hidden || isLineShown === wasLineShown) {
         return;
       }
       telling = setTimeout(() => {
-        wasLinkShown = isLinkShown;
-        tell(isLinkShown ? notes.linkShown : notes.linkHidden, notes.boxName);
-      }, wasLinkShown === undefined ? settleMilliseconds : 0);
+        wasLineShown = isLineShown;
+        tell(isLineShown ? notes.lineShown : notes.lineHidden, notes.boxName);
+      }, wasLineShown === undefined ? settleMilliseconds : 0);
     };
     // Sets only what differs: Edge's own changes are watched, and an open list would close.
     const showVoice = () => {
@@ -275,15 +361,18 @@
       }
       const provider = providerBrowsed ?? inUse;
       picker.value = provider.name;
-      noteLink(provider === edgesOwn);
       offerVoicesOf(provider);
       labelVoices();
       // A provider whose voices are not known yet says why the list is empty.
       const hasVoices = [...voices.options].some(({ disabled }) => !disabled);
-      const promptText = (!hasVoices && provider.emptyHint) || voices.ariaLabel;
+      const emptyHint = isDisconnected(provider) ? disconnectedHint : provider.emptyHint;
+      const promptText = (!hasVoices && emptyHint) || voices.ariaLabel;
       if (prompt.textContent !== promptText) {
         prompt.textContent = promptText;
       }
+      const actions = actionsFor(provider, hasVoices);
+      account.showActions(actions);
+      noteLine(provider === edgesOwn || actions.length > 0);
       const isVoiceShown = provider === providerOf(voiceInUse);
       const optionInUse = isVoiceShown && [...voices.options].find(({ value }) => value === voiceInUse);
       const shown = optionInUse || prompt;
@@ -293,6 +382,7 @@
     };
     const showVoiceInUse = () => {
       providerBrowsed = undefined;
+      isBrowsedHeld = false;
       showVoice();
     };
     // Choosing a provider puts a voice of it in use, told to Edge as a pick in its own list: the
@@ -300,6 +390,7 @@
     // without a last one it waits for a pick.
     const useVoiceOf = (provider) => {
       providerBrowsed = provider;
+      isBrowsedHeld = false;
       showVoice();
       if (provider === providerOf(voiceInUse)) {
         return;
@@ -321,14 +412,14 @@
     // Edge keeps the box while it is hidden: shown again, it is on the voice in use, and may have
     // another height.
     document.addEventListener("visibilitychange", () => {
-      wasLinkShown = undefined;
+      wasLineShown = undefined;
       showVoiceInUse();
     }, untilLeaving);
 
     const stateWatcher = {
       handleChange() {
         const { currentVoiceURI } = pane.voiceOptionsPaneState;
-        if (currentVoiceURI !== voiceInUse) {
+        if (currentVoiceURI !== voiceInUse && !isBrowsedHeld) {
           providerBrowsed = undefined;
         }
         voiceInUse = currentVoiceURI;
@@ -344,17 +435,20 @@
     shadowRoot.adoptedStyleSheets.push(styles);
     voices.prepend(prompt);
     voicesContainer.prepend(container);
+    voicesContainer.append(account.container);
     if (outputs) {
       voicesContainer.append(outputs.container);
     }
     showVoice();
 
+    // Gives the name of the provider to stay on, for the run that takes this one's place.
     const remove = () => {
       leaving.abort();
       clearTimeout(telling);
       optionsWatcher.disconnect();
       pane.$fastController.unsubscribe(stateWatcher, "voiceOptionsPaneState");
       container.remove();
+      account.container.remove();
       outputs?.container.remove();
       prompt.remove();
       for (const option of voices.options) {
@@ -367,13 +461,14 @@
         optionInUse.selected = true;
       }
       delete globalThis[stateName];
+      return isBrowsedHeld ? providerBrowsed.name : undefined;
     };
     globalThis[stateName] = { remove, showOutputs: outputs?.showOutputs };
   };
 
-  globalThis[stateName]?.remove();
+  const heldName = globalThis[stateName]?.remove();
   const pane = document.querySelector("voice-options-pane");
   if (pane && offered.length > 0) {
-    install(pane);
+    install(pane, listed.find(({ name }) => name === heldName));
   }
 }

@@ -29,20 +29,21 @@ void CheckScriptText() {
       R"({"Microsoft Aria Online (Natural) - English":"Female \u00b7 Calm"})";
   constexpr std::string_view kOutputs = R"({"inUse":"default","outputs":[]})";
   const std::string script =
-      ProviderPickerScript({.offered = {.hasGoogle = true},
+      ProviderPickerScript({.listed = {.hasGoogle = true, .hasClaude = true},
+                            .disconnected = {.hasClaude = true},
                             .edgeVoiceDetails = std::string(kVoiceDetails),
                             .outputs = std::string(kOutputs)},
-                           "x-token", "42");
-  Check(script.starts_with("((box, offered, notes, edgeVoiceDetails, "
+                           "x-token", {.name = "42", .hasAccounts = true});
+  Check(script.starts_with("((box, offered, accounts, notes, edgeVoiceDetails, "
                            "outputList) => {"),
         "the script is a function that is called", script);
-  Check(script.ends_with(", [\"Google\", ], { boxName: \"42\", linkShown: "
-                         "\"x-token-link-shown\", linkHidden: "
-                         "\"x-token-link-hidden\", output: "
-                         "\"x-token-audio-output\" }, " +
+  Check(script.ends_with(", [\"Google\", \"Anthropic\", ], { canChange: true, "
+                         "disconnected: [\"Anthropic\", ] }, " +
+                         NotesLiteral("x-token", "42") + ", " +
                          std::string(kVoiceDetails) + ", " +
                          std::string(kOutputs) + ");\n"),
-        "with the services that are on, what it tells the DLL with, what "
+        "with the services that are on, whose account is disconnected, what it "
+        "tells the DLL with, what "
         "Microsoft says of its voices and the playback devices",
         script);
   Check(script.find("\"name\":\"Microsoft\",\"isEdgesOwn\":true") !=
@@ -55,11 +56,26 @@ void CheckScriptText() {
 }
 
 void CheckNotes() {
-  Check(ScriptNoteOf("x-token-link-shown", "x-token") == ScriptNote::kLinkShown,
-        "a box that tells its link is in it");
+  const std::string literal = NotesLiteral("x-token", "42");
+  Check(literal.starts_with("{ boxName: \"42\", lineShown: "
+                            "\"x-token-line-shown\", lineHidden: "
+                            "\"x-token-line-hidden\", output: "
+                            "\"x-token-audio-output\", signIn: "
+                            "\"x-token-sign-in\", "),
+        "each note has a name in the script", literal);
+  Check(ScriptNoteOf("x-token-line-shown", "x-token") == ScriptNote::kLineShown,
+        "a box with something on the line under the voices");
   Check(
-      ScriptNoteOf("x-token-link-hidden", "x-token") == ScriptNote::kLinkHidden,
-      "a box that tells its link is out");
+      ScriptNoteOf("x-token-line-hidden", "x-token") == ScriptNote::kLineHidden,
+      "a box with nothing on it");
+  Check(ScriptNoteOf("x-token-disconnect", "x-token") ==
+                ScriptNote::kDisconnect &&
+            ScriptNoteOf("x-token-switch-account", "x-token") ==
+                ScriptNote::kSwitchAccount,
+        "a box that tells which button was pressed");
+  Check(ServiceNamed("Anthropic") == Service::kClaude &&
+            ServiceNamed("Microsoft") == std::nullopt,
+        "and whose account it is for");
   Check(ScriptNoteOf("x-token-audio-output", "x-token") ==
             ScriptNote::kAudioOutput,
         "a box that tells the device picked in it");

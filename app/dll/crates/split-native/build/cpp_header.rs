@@ -12,15 +12,15 @@ use split_core::service_page::script_request::{
 use split_core::speech::speaker_parts::SpeakerParts;
 use split_core::speech::utterance::{SpeechEvent, SpeechReport, UtteranceView};
 use split_core::voice_providers::{
-    LINK_HEIGHT, LIST_GROWTH, PICKER_SCRIPT, SHOW_OUTPUTS_FUNCTION, box_literal,
+    LINE_HEIGHT, LIST_GROWTH, PICKER_SCRIPT, SHOW_OUTPUTS_FUNCTION, box_literal,
 };
 
 mod fixed_text;
 use fixed_text::{
     FUNCTIONS, MARK_PREFIXES_OPENING, OPENING, PAGE_NEED_COMMENT, PROVIDER_BOX_COMMENT,
     SCRIPT_OUTCOME_COMMENT, SCRIPT_TYPES, SERVICE_NAMES_OPENING, SITE_COMMENT,
-    SITE_OF_SERVICE_OPENING, SITE_ORIGINS_OPENING, SITE_PAGES_OPENING, SPEAKER_CALLBACKS,
-    SPEAKER_TYPES, VOICES_FILES_OPENING,
+    SITE_OF_SERVICE_OPENING, SITE_ORIGINS_OPENING, SITE_PAGES_OPENING, SITE_SIGN_INS_OPENING,
+    SPEAKER_CALLBACKS, SPEAKER_TYPES, VOICES_FILES_OPENING,
 };
 
 /// The header's text.
@@ -32,6 +32,11 @@ pub(crate) fn header() -> io::Result<String> {
     header += &enumeration("Service", &named(Service::ALL, |service| service as i32));
     header += "// In the order their voices are listed.\n";
     header += &list_of("kServices", "Service", Service::ALL);
+    header += "// Those whose voices speak through the user's sign-in; the others need none.\n";
+    let account_services = Service::ALL
+        .into_iter()
+        .filter(|service| service.uses_account());
+    header += &list_of("kServicesWithAccount", "Service", account_services);
     header += &text_function(
         SERVICE_NAMES_OPENING,
         "Service",
@@ -67,6 +72,12 @@ pub(crate) fn header() -> io::Result<String> {
     header += &list_of("kSites", "Site", Site::ALL);
     header += &text_function(SITE_ORIGINS_OPENING, "Site", Site::ALL, Site::origin);
     header += &text_function(SITE_PAGES_OPENING, "Site", Site::ALL, Site::page_address);
+    header += &text_function(
+        SITE_SIGN_INS_OPENING,
+        "Site",
+        Site::ALL,
+        Site::sign_in_address,
+    );
     let site_of = |service: Service| format!("Site::k{:?}", service.site());
     header += &switch_function(
         SITE_OF_SERVICE_OPENING,
@@ -90,17 +101,21 @@ pub(crate) fn header() -> io::Result<String> {
     Ok(header)
 }
 
-/// Every value of the enum `kind`, as the C++ array `name`.
-fn list_of<Value: Debug, const COUNT: usize>(
+/// These values of the enum `kind`, as the C++ array `name`.
+fn list_of<Value: Debug>(
     name: &str,
     kind: &str,
-    values: [Value; COUNT],
+    values: impl IntoIterator<Item = Value>,
 ) -> String {
+    let values: Vec<_> = values
+        .into_iter()
+        .map(|value| format!("{kind}::k{value:?}"))
+        .collect();
     format!(
         "// clang-format off: a list a line.\n\
          inline constexpr std::array {name} = {{{}}};\n\
          // clang-format on\n\n",
-        values.map(|value| format!("{kind}::k{value:?}")).join(", ")
+        values.join(", ")
     )
 }
 
@@ -140,7 +155,7 @@ fn provider_box() -> io::Result<String> {
     Ok(format!(
         "{PROVIDER_BOX_COMMENT}// clang-format off: a page's own script.\n\
          inline constexpr int kVoiceBoxListGrowth = {LIST_GROWTH};\n\
-         inline constexpr int kMoreVoicesLinkHeight = {LINK_HEIGHT};\n\
+         inline constexpr int kVoiceBoxLineHeight = {LINE_HEIGHT};\n\
          inline constexpr std::string_view kVoiceProviderBox = R\"js({})js\";\n\
          inline constexpr std::string_view kProviderPickerScript = R\"js({})js\";\n\
          inline constexpr std::string_view kShowOutputsFunction = \"{SHOW_OUTPUTS_FUNCTION}\";\n\

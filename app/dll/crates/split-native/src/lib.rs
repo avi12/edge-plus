@@ -2,6 +2,7 @@
 
 pub mod audio;
 pub mod boundary;
+mod disconnected_accounts;
 mod edge_voices;
 mod event;
 mod foreign_memory;

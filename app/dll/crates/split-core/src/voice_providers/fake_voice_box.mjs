@@ -189,16 +189,28 @@ class FakeUtterance {
     this.text = text;
   }
 }
-const notes = { boxName: "the box", linkShown: "link-shown", linkHidden: "link-hidden", output: "output" };
+const notes = {
+  boxName: "the box",
+  lineShown: "line-shown",
+  lineHidden: "line-hidden",
+  output: "output",
+  signIn: "sign-in",
+  connect: "connect",
+  switchAccount: "switch-account",
+  disconnect: "disconnect",
+};
 // What the DLL was told in this step.
-let toldOfLink = [];
+let toldOfLine = [];
 let toldOfOutput = [];
+let toldOfAccount = [];
 const speechSynthesis = {
   preload: (_queue, [{ text, lang }]) => {
     if (lang === notes.output) {
       toldOfOutput.push(text);
     } else if (text === notes.boxName) {
-      toldOfLink.push(lang);
+      toldOfLine.push(lang);
+    } else {
+      toldOfAccount.push(`${lang} ${text}`);
     }
   },
 };
@@ -229,6 +241,12 @@ const world = createContext({
 const addedLists = () => container.children.flatMap(({ children }) => children).filter((child) => child instanceof FakeSelect);
 const picker = () => addedLists().find(({ ariaLabel }) => ariaLabel === "Provider");
 const outputList = () => addedLists().find(({ ariaLabel }) => ariaLabel === "Audio output");
+const accountButtons = () => {
+  const row = container.children.find(({ className, hidden }) => className === "edge-plus-account" && !hidden);
+  return row?.children.filter(({ hidden }) => !hidden) ?? [];
+};
+const labelOf = ({ children: [, { textContent }] }) => textContent;
+const press = (label) => accountButtons().find((button) => labelOf(button) === label).dispatchEvent(new Event("click"));
 const useVoice = (voice) => {
   pane.voiceOptionsPaneState = { currentVoiceURI: voice };
   stateWatcher?.handleChange();
@@ -244,8 +262,9 @@ const startWith = (voice) => {
 const { script, showOutputsFunction } = JSON.parse(readFileSync(process.stdin.fd, "utf8"));
 let edgeVoiceDetails = {};
 let outputs = null;
+let accounts = { canChange: true, disconnected: [] };
 const offer = (...services) => {
-  const given = [services, notes, edgeVoiceDetails, outputs].map((value) => JSON.stringify(value));
+  const given = [services, accounts, notes, edgeVoiceDetails, outputs].map((value) => JSON.stringify(value));
   runInContext(`(${script})(${given.join(", ")})`, world);
 };
 const windowsDefault = { id: "default", name: "Windows default" };
@@ -277,6 +296,45 @@ const scenarios = {
     () => offer("OpenAI"),
     () => picker().pick("OpenAI"),
     () => picker().pick("Microsoft"),
+  ],
+  // As the DLL does what is told: the voices leave Edge's list, which then uses one of its own.
+  disconnects: [
+    () => offer("Google", "Anthropic"),
+    () => picker().pick("Google"),
+    () => picker().pick("Anthropic"),
+    () => press("Disconnect"),
+    () => {
+      voices.children = voices.children.filter(({ value }) => value !== claudeVoice);
+      accounts = { canChange: true, disconnected: ["Anthropic"] };
+      offer("Google", "Anthropic");
+      useVoice(microsoftVoice);
+    },
+    () => press("Connect"),
+    () => {
+      addVoices(claudeVoice);
+      accounts = { canChange: true, disconnected: [] };
+      offer("Google", "Anthropic");
+    },
+    () => press("Switch account"),
+    () => setHidden(false),
+  ],
+  signsIn: [
+    () => {
+      voices.children = voices.children.filter(({ value }) => ![chatgptVoice, googleVoice].includes(value));
+      offer("Google", "OpenAI");
+    },
+    () => picker().pick("Google"),
+    () => picker().pick("OpenAI"),
+    () => press("Sign in"),
+  ],
+  isPrivate: [
+    () => {
+      accounts = { canChange: false, disconnected: ["OpenAI"] };
+      voices.children = voices.children.filter(({ value }) => value !== chatgptVoice);
+      offer("Anthropic", "OpenAI");
+    },
+    () => picker().pick("Anthropic"),
+    () => picker().pick("OpenAI"),
   ],
   opensAnew: [
     () => {
@@ -382,7 +440,9 @@ const shown = () => ({
   provider: picker()?.value ?? null,
   voice: voices.shownOption?.textContent ?? voices.value,
   voiceCount: voices.options.filter(({ disabled }) => !disabled).length,
-  toldOfLink,
+  toldOfLine,
+  buttons: accountButtons().map(labelOf),
+  toldOfAccount,
   outputs: outputList()?.options.map(({ value, children: [{ textContent }] }) => `${value} ${textContent}`) ?? [],
   output: outputList()?.value ?? null,
   toldOfOutput,
@@ -390,7 +450,8 @@ const shown = () => ({
   labelChanges,
 });
 const steps = scenarios[process.argv[2]].map((step) => {
-  toldOfLink = [];
+  toldOfLine = [];
+  toldOfAccount = [];
   toldOfOutput = [];
   labelChanges = 0;
   step();

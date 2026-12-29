@@ -124,6 +124,12 @@ class Speaker {
     split_speaker_forget_voices(handle_.get(), profile);
   }
 
+  // Has the service asked again when the profile's voices are read next: its user
+  // is about to be somebody else.
+  void ForgetAccount(Service service, ProfileId profile) {
+    split_speaker_forget_account(handle_.get(), service, profile);
+  }
+
   // Ends what is being read from the service and forgets its lists. Not from the
   // voices listener.
   void EndVoices(Service service) {

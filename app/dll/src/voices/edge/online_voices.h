@@ -5,12 +5,9 @@
 // those, to the engine (voice_engine.h). A marked text is never passed on: it
 // names no voice Edge knows. When its service can't speak it, it ends as failed
 // and our script gives it to a Microsoft voice (reader_speech.h); when this computer
-// can't, or the voices are going away, it ends as interrupted.
-//
-// The switches are read from the config file as a script or a text comes, never
-// cached: an Edge with no window left gets no config apply, and must not go on
-// sending text after one went off. UI thread only, but for Remove and
-// Release.
+// can't, or the voices are going away, it ends as interrupted. Which services are
+// wanted is read each time (offered_services.h). UI thread only, but for Remove
+// and Release.
 #pragma once
 #include <windows.h>
 #include <cstdint>
@@ -30,6 +27,8 @@
 #include "edge/api/strings.h"
 #include "edge/api/window/profile_kind.h"
 #include "edge/resolve/availability.h"
+#include "voices/edge/offered_services.h"
+#include "voices/edge/providers/account_page.h"
 #include "voices/edge/reader/reader_script.h"
 #include "voices/edge/reader/speech_token.h"
 #include "voices/edge/script_note.h"
@@ -58,57 +57,30 @@ inline constinit std::vector<VoiceEngine*> g_closedEngines;
 // events (dllmain.cpp).
 inline constinit HANDLE g_engineClosedEvent = nullptr;
 
-// Set before unload: from then on every marked text is refused.
-inline constinit bool g_isGoingAway = false;
-
 // The services whose voices the readers already open were last given. Nullopt at
 // first: an earlier copy of this DLL may have left its script there.
 inline constinit std::optional<ServiceSet> g_readersHave;
+// The services that were last put into the voice boxes.
+inline constinit std::optional<ServiceSet> g_boxesHave;
 // Set once they were told that this copy goes.
 inline constinit bool g_areReadersLeft = false;
-
-// Whose switch is on. Claude's and ChatGPT's voices need all that Google's do,
-// and more. Masked here, not only when the config is loaded: a feature may have
-// stood down since.
-[[nodiscard]] inline ServiceSet SwitchedOn(config::Wire wire) {
-  const bool canList =
-      availability::IsAvailable(edge155::signatures::Feature::kGoogleVoices) &&
-      !ProcessToken().empty();
-  if (!canList) {
-    return {};
-  }
-  availability::Mask(&wire);
-  return {.hasGoogle = wire.googleVoicesActive != 0,
-          .hasClaude = wire.claudeVoicesActive != 0,
-          .hasChatgpt = wire.chatgptVoicesActive != 0};
-}
-
-// As the config file says now.
-[[nodiscard]] inline ServiceSet SwitchedOnNow() {
-  config::Wire wire{};
-  const bool isLoaded = config::LoadFromFile(&wire);
-  return isLoaded ? SwitchedOn(wire) : ServiceSet{};
-}
-
-// Whose voices are listed and may get a text.
-[[nodiscard]] inline ServiceSet Offered() {
-  return g_isGoingAway ? ServiceSet{} : SwitchedOnNow();
-}
 
 // The engine, made when it is first needed: at the first text for one of our
 // voices, or before that at the first list of voices that a service is asked
 // for. Null when it can't be made.
 inline VoiceEngine* EngineOrNew(void* controller);
 
-// On the UI thread, as a reader is about to list the voices of `offered`: has
-// those of every profile that has a window read from each service, and what
-// Microsoft says of Edge's own, unless they are known or being read.
-inline void ReadVoicesOf(const ServiceSet& offered) {
-  VoiceEngine* engine = offered.IsEmpty() ? nullptr : EngineOrNew(nullptr);
+// On the UI thread, as a reader or a voice box is about to list the voices of
+// `listed`: has those of every profile that has a window read from each service
+// that may be asked, and what Microsoft says of Edge's own, unless they are known
+// or being read.
+inline void ReadVoicesOf(const ServiceSet& listed) {
+  VoiceEngine* engine = listed.IsEmpty() ? nullptr : EngineOrNew(nullptr);
   if (!engine) {
     return;
   }
   engine->ReadEdgeVoices();
+  const ServiceSet offered = ConnectedOf(listed);
   for (const Service service : kServices) {
     if (!offered.Contains(service)) {
       continue;
@@ -185,11 +157,13 @@ inline void RefreshReadersAfterVoices() {
   return canList ? g_engine->AudioOutputs() : std::string{kNoAudioOutputs};
 }
 
-// On the UI thread: the voice boxes list the providers of `offered`, with what is
-// known by now of Microsoft's voices and of the playback devices.
-inline void UpdateVoiceBoxes(const ServiceSet& offered) {
+// On the UI thread: the voice boxes list the providers of `listed`, with what is
+// known by now of their accounts, of Microsoft's voices and of the playback
+// devices.
+inline void UpdateVoiceBoxes(const ServiceSet& listed) {
   UpdateProviderBoxes(
-      {.offered = offered,
+      {.listed = listed,
+       .disconnected = Without(listed, ConnectedOf(listed)),
        .edgeVoiceDetails = g_engine ? g_engine->EdgeVoiceDetails()
                                     : std::string{kNoEdgeVoiceDetails},
        .outputs = AudioOutputsLiteral()});
@@ -197,7 +171,7 @@ inline void UpdateVoiceBoxes(const ServiceSet& offered) {
 
 // A task for the engine's window, which any thread may post.
 inline void UpdateVoiceBoxesAfterEdgeVoices() {
-  UpdateVoiceBoxes(Offered());
+  UpdateVoiceBoxes(Listed());
 }
 
 // On the UI thread: Edge's own voices are heard from the device ours are, or from
@@ -286,12 +260,12 @@ inline void AddPrelude(void* script) {
   if (!hasScript) {
     return;
   }
-  const ServiceSet offered = Offered();
-  if (offered.IsEmpty()) {
-    return;
+  const ServiceSet listed = Listed();
+  ReadVoicesOf(listed);
+  const ServiceSet offered = ConnectedOf(listed);
+  if (!offered.IsEmpty()) {
+    edge::PrependToStdString(script, PreludeFor(offered, nullptr));
   }
-  ReadVoicesOf(offered);
-  edge::PrependToStdString(script, PreludeFor(offered, nullptr));
 }
 
 // Whether our script marked the utterance, for whatever voice.
@@ -332,6 +306,77 @@ inline void SpeakMarked(void* controller, void** owner) {
                      {.type = edge::TtsEventType::kInterrupted});
 }
 
+// A button for an account that was pressed in a voice box.
+struct AccountPress {
+  ScriptNote button;
+  Service service;
+  // Of the box's window; only to be compared, for it may be gone.
+  const void* browserContext;
+};
+
+inline constinit std::optional<AccountPress> g_accountPress;
+
+// Has the readers and the voice boxes follow which services are wanted now.
+inline void ApplyServices(const ServiceSet& listed);
+
+// The service is about to have another user in that profile: it is asked for its
+// voices again once a reader or a voice box is opened next.
+inline void OpenPageOf(const AccountPress& press, std::string_view address) {
+  g_engine->ForgetAccount(press.service,
+                          service_pages::ProfileIdOf(press.browserContext));
+  OpenAccountPage(press.browserContext, address);
+}
+
+inline void ConnectAccount(Service service, bool isConnected) {
+  if (!SetAccountConnected(service, isConnected)) {
+    Log("[voices] whether an account is connected couldn't be kept");
+  }
+  ApplyServices(Listed());
+}
+
+// A task for the engine's window: a tab in front closes the box whose own message
+// told of the press.
+inline void AnswerAccountPress() {
+  const std::optional<AccountPress> press =
+      std::exchange(g_accountPress, std::nullopt);
+  const bool canAnswer = press && g_engine != nullptr && !g_isGoingAway;
+  if (!canAnswer) {
+    return;
+  }
+  const Site site = SiteOf(press->service);
+  switch (press->button) {
+    case ScriptNote::kSignIn:
+      OpenPageOf(*press, SiteSignInAddress(site));
+      break;
+    case ScriptNote::kSwitchAccount:
+      OpenPageOf(*press, SiteOrigin(site));
+      break;
+    case ScriptNote::kConnect:
+      ConnectAccount(press->service, true);
+      break;
+    case ScriptNote::kDisconnect:
+      ConnectAccount(press->service, false);
+      break;
+    default:
+      break;
+  }
+}
+
+inline void TakeAccountPress(ScriptNote button, const void* utterance) {
+  const std::optional<Service> service =
+      ServiceNamed(edge::UtteranceUtf8Text(utterance));
+  const void* browserContext = edge::UtteranceBrowserContext(utterance);
+  const bool canChange = service && edge::IsRegularProfile(browserContext) &&
+                         Listed().Contains(*service);
+  VoiceEngine* engine = canChange ? EngineOrNew(nullptr) : nullptr;
+  if (engine) {
+    g_accountPress = {.button = button,
+                      .service = *service,
+                      .browserContext = browserContext};
+    engine->Post(&AnswerAccountPress);
+  }
+}
+
 inline void TakeNote(ScriptNote note, const void* utterance) {
   switch (note) {
     case ScriptNote::kPick:
@@ -340,13 +385,19 @@ inline void TakeNote(ScriptNote note, const void* utterance) {
     case ScriptNote::kPageLanguage:
       ReadVoicesForPage(utterance);
       break;
-    case ScriptNote::kLinkShown:
-    case ScriptNote::kLinkHidden:
-      FitVoiceBox(edge::UtteranceUtf8Text(utterance), Offered(),
-                  note == ScriptNote::kLinkShown);
+    case ScriptNote::kLineShown:
+    case ScriptNote::kLineHidden:
+      FitVoiceBox(edge::UtteranceUtf8Text(utterance), Listed(),
+                  note == ScriptNote::kLineShown);
       break;
     case ScriptNote::kAudioOutput:
       ChooseAudioOutput(utterance);
+      break;
+    case ScriptNote::kSignIn:
+    case ScriptNote::kConnect:
+    case ScriptNote::kSwitchAccount:
+    case ScriptNote::kDisconnect:
+      TakeAccountPress(note, utterance);
       break;
   }
 }
@@ -389,16 +440,27 @@ inline void DestroyClosedEngines() {
   }
 }
 
-// The panel's switches, on the readers already open; one opened later is given
-// its script as Edge asks for it. A service whose switch went off is cut off
-// first: what it was saying ends, and nothing more is asked of its site. The last
-// list of its voices is deleted too, once nothing can write it.
-inline void ApplyConfig(const config::Wire& wire) {
-  const ServiceSet wanted = SwitchedOn(wire);
-  const bool isUnchanged = g_readersHave == wanted;
+// "on", "off", or that only its account is disconnected.
+[[nodiscard]] inline const char* StateOf(Service service,
+                                         const ServiceSet& listed,
+                                         const ServiceSet& wanted) {
+  if (wanted.Contains(service)) {
+    return "on";
+  }
+  return listed.Contains(service) ? "disconnected" : "off";
+}
+
+// `listed` have their switch on. The readers already open follow; one opened
+// later is given its script as Edge asks for it. A service that isn't wanted any
+// more is cut off first: what it was saying ends, and nothing more is asked of its
+// site. The last list of its voices is deleted too, once nothing can write it.
+inline void ApplyServices(const ServiceSet& listed) {
+  const ServiceSet wanted = ConnectedOf(listed);
+  const bool isUnchanged = g_boxesHave == listed && g_readersHave == wanted;
   if (isUnchanged) {
     return;
   }
+  g_boxesHave = listed;
   g_readersHave = wanted;
   const std::wstring folder = VoicesFolderPath();
   for (const Service service : kServices) {
@@ -410,7 +472,7 @@ inline void ApplyConfig(const config::Wire& wire) {
     }
     split_remove_voices(folder.data(), folder.size(), service);
   }
-  if (!wanted.IsEmpty()) {
+  if (!listed.IsEmpty()) {
     EngineOrNew(nullptr);
   }
   const int readerCount = edge::RunInReaders([&wanted](const void* context) {
@@ -418,18 +480,36 @@ inline void ApplyConfig(const config::Wire& wire) {
                             : PreludeFor(wanted, context);
   });
   Log("[voices] Google %s, Anthropic %s, OpenAI %s, in %d open reader frame(s)",
-      wanted.hasGoogle ? "on" : "off", wanted.hasClaude ? "on" : "off",
-      wanted.hasChatgpt ? "on" : "off", readerCount);
-  UpdateVoiceBoxes(wanted);
+      StateOf(Service::kGoogle, listed, wanted),
+      StateOf(Service::kClaude, listed, wanted),
+      StateOf(Service::kChatgpt, listed, wanted), readerCount);
+  UpdateVoiceBoxes(listed);
   // Only for a Read Aloud that is open: the account is not asked otherwise.
   if (readerCount > 0) {
-    ReadVoicesOf(wanted);
+    ReadVoicesOf(listed);
   }
-  const bool shouldRetireEngine = g_engine != nullptr && wanted.IsEmpty();
+  const bool shouldRetireEngine = g_engine != nullptr && listed.IsEmpty();
   if (shouldRetireEngine) {
     RetireEngine();
   }
   RouteEdgeVoicesAsOurs();
+}
+
+// The panel's switches. One that the user turns off lets the account be used again
+// once it is on: that is asking for its voices anew. A service that is gone
+// because it stood down in this Edge stays as the user left it.
+inline void ApplyConfig(const config::Wire& wire) {
+  const ServiceSet listed = SwitchedOn(wire);
+  const ServiceSet listable = Listable();
+  const ServiceSet gone = Without(g_boxesHave.value_or(ServiceSet{}), listed);
+  for (const Service service : kServices) {
+    const bool isTurnedOff =
+        gone.Contains(service) && listable.Contains(service);
+    if (isTurnedOff) {
+      SetAccountConnected(service, true);
+    }
+  }
+  ApplyServices(listed);
 }
 
 // Before unload, on the UI thread, while the detours still refuse what is
@@ -441,14 +521,14 @@ inline void TearDown() {
     return;
   }
   g_isGoingAway = true;
-  const bool hasListedVoices = g_readersHave && !g_readersHave->IsEmpty();
-  if (hasListedVoices) {
+  const bool hasListedServices = g_boxesHave && !g_boxesHave->IsEmpty();
+  if (hasListedServices) {
     g_areReadersLeft = true;
     guard::Run(
         edge155::signatures::Feature::kGoogleVoices, "voices going away", [] {
           const int readerCount = edge::RunInAllReaders(
-              SwitchedOnNow().IsEmpty() ? ReaderRemoveScript()
-                                        : ReaderSleepScript());
+              ConnectedOf(SwitchedOnNow()).IsEmpty() ? ReaderRemoveScript()
+                                                     : ReaderSleepScript());
           Log("[voices] going away, from %d open reader frame(s)", readerCount);
           UpdateVoiceBoxes(ServiceSet{});
           RouteEdgeVoicesAsOurs();

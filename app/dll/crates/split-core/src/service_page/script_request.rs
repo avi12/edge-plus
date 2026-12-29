@@ -37,6 +37,15 @@ impl Site {
             Self::Gemini => "https://gemini.google.com/robots.txt",
         }
     }
+
+    /// Where the user signs in to it, in a tab of Edge.
+    pub const fn sign_in_address(self) -> &'static str {
+        match self {
+            Self::Claude => "https://claude.ai/login",
+            Self::Chatgpt => "https://chatgpt.com/auth/login",
+            Self::Gemini => "https://gemini.google.com/app",
+        }
+    }
 }
 
 /// Names the Edge profile whose sign-in a page has. C++ compares it and never follows it. A private
@@ -134,7 +143,9 @@ mod tests {
     #[test]
     fn a_page_is_of_its_own_site() {
         for site in Site::ALL {
-            assert!(site.page_address().starts_with(site.origin()), "{site:?}");
+            for address in [site.page_address(), site.sign_in_address()] {
+                assert!(address.starts_with(site.origin()), "{site:?}");
+            }
         }
     }
 }
