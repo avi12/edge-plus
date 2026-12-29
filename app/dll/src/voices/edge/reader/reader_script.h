@@ -61,6 +61,10 @@ inline constexpr std::string_view kPrivatePickTag = "private/";
   std::string code = JsConstant(
       "reader", web_text::JsStringLiteral(reader_prelude::kStateName));
   code += JsConstant("accountServices", ServiceNamesLiteral(kAccountServices));
+  // ChatGPT reads in the voice set in the user's account.
+  code +=
+      JsConstant("accountVoiceOwner",
+                 web_text::JsStringLiteral(MarkPrefixOf(Service::kChatgpt)));
   code += JsConstant("privateAccountNote",
                      web_text::JsStringLiteral(kPrivateAccountNote));
   code +=

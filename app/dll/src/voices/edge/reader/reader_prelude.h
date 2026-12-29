@@ -217,6 +217,8 @@ const listOurVoices = (pageLanguage) => {
     return made.get(key);
   };
   const voiceNamed = (voiceURI) => [...made.values()].find((voice) => voice.voiceURI === voiceURI);
+  // Whose a voice is stands first in its id, so that it is known of one no longer listed too.
+  const ownerOf = (id) => id.slice(0, id.indexOf("-") + 1);
   return {
     voiceNamed,
     entryOf: (voice) => entries.get(voice),
@@ -227,20 +229,26 @@ const listOurVoices = (pageLanguage) => {
       return ours ? { added: entries.get(ours).id } : { edges: voiceURI };
     },
     // The voice of `voices` that `pick` names, when it can read a page in `language`. A service may
-    // have others for each language: then the pick stands for the one most like it. An InPrivate
-    // window's text goes to an account only after a pick of its own, never by a kept one.
+    // have others for each language: then the pick stands for the one most like it. For a voice that
+    // its service lists no more, the service's first reads, but for ChatGPT's: it reads in the voice
+    // set in the user's account, and only a pick of the user's changes that. An InPrivate window's
+    // text goes to an account only after a pick of its own, never by a kept one.
     voicePicked(pick, voices, language) {
       const readers = voices.filter(({ lang }) => spokenLanguageOf(lang) === spokenLanguageOf(language));
       if (pick.edges) {
         return readers.find((voice) => !entries.has(voice) && voice.voiceURI === pick.edges);
       }
+      const owner = ownerOf(pick.added);
       const picked = current.find(({ id }) => id === pick.added);
+      if (!picked && owner === accountVoiceOwner) {
+        return undefined;
+      }
       const ofService = readers.filter((voice) => {
         const entry = entries.get(voice);
-        return entry && entry.service === picked?.service && !entry.isPrivatePick;
+        return entry && ownerOf(entry.id) === owner && !entry.isPrivatePick;
       });
-      const isPicked = (voice) => entries.get(voice).id === picked.id;
-      const isAlike = (voice) => entries.get(voice).isFemale === picked.isFemale;
+      const isPicked = (voice) => entries.get(voice).id === pick.added;
+      const isAlike = (voice) => picked && entries.get(voice).isFemale === picked.isFemale;
       return ofService.find(isPicked) ?? ofService.find(isAlike) ?? ofService[0];
     },
     // The added voice that a saved pick of Edge's named before its words changed: Edge keeps a

@@ -54,6 +54,8 @@ struct Shown {
     listed_in_private: Vec<String>,
     picked: Vec<Picked>,
     carried: HashMap<String, Option<String>>,
+    gone: HashMap<String, Option<String>>,
+    chatgpt_picks: HashMap<String, Option<String>>,
     renamed: HashMap<String, Option<String>>,
     renamed_in_private: HashMap<String, Option<String>>,
     english: HashMap<String, String>,
@@ -260,6 +262,25 @@ fn norwegian_is_one_language_whichever_code_a_page_has_for_it() {
             "{page}"
         );
     }
+}
+
+#[test]
+fn a_voice_no_longer_listed_gives_way_to_the_first_of_its_service() {
+    let reader_of = |page: &str, service: &str| run(page, &["en-US"]).gone[service].clone();
+    assert_eq!(reader_of("en", "google").as_deref(), Some(NOVA));
+    assert_eq!(reader_of("he", "google").as_deref(), Some(NOVA));
+    let hebrew = reader_of("he", "speaking");
+    assert!(hebrew.is_some_and(|name| name.starts_with("Gila")));
+    // A service with no list offers no other voice, and nobody else's voice is taken.
+    assert_eq!(reader_of("en", "unlisted"), None);
+}
+
+/// Reading in another of `ChatGPT`'s voices sets that voice in the user's account.
+#[test]
+fn a_chatgpt_voice_no_longer_listed_gives_way_to_none_of_its_own() {
+    let picks = run("en", &["en-US"]).chatgpt_picks;
+    assert_eq!(picks["juniper"].as_deref(), Some("Juniper\u{2060}"));
+    assert_eq!(picks["gone"], None);
 }
 
 /// Edge knows a voice by its name alone, so two of one name would be one.
