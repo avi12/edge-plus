@@ -39,6 +39,14 @@ struct Received {
 #[serde(deny_unknown_fields)]
 struct Body {
     text: String,
+    voice: Option<String>,
+}
+
+fn body_naming(voice: Option<&str>) -> Body {
+    Body {
+        text: TEXT.to_owned(),
+        voice: voice.map(str::to_owned),
+    }
 }
 
 fn received(page: &NodePage) -> Vec<Received> {
@@ -87,14 +95,28 @@ fn several_pieces_become_sound() {
     for piece in pieces {
         assert_eq!(piece.path, "/backend-api/read-aloud/synthesize");
         assert_eq!(piece.method, "POST");
-        let query = [("format", "mp3"), ("voice", "cove")];
-        let query = query.map(|(name, value)| (name.to_owned(), value.to_owned()));
-        assert_eq!(piece.query, HashMap::from(query));
-        let text = TEXT.to_owned();
-        assert_eq!(piece.body, Some(Body { text }));
+        let format = ("format".to_owned(), "mp3".to_owned());
+        assert_eq!(piece.query, HashMap::from([format]));
+        assert_eq!(piece.body, Some(body_naming(Some("cove"))));
         assert_eq!(piece.token, Some(1));
         assert!(piece.is_redirect_refused);
     }
+}
+
+/// The text is then read all the same, and the voice is not named again.
+#[test]
+fn a_service_that_takes_no_voice_is_asked_without_one() {
+    let page = NodePage::open(FAKE_PAGE, "voiceRefused");
+    let token = StopSource::new().token();
+    for id in 1..=2 {
+        assert_eq!(fetch(&page, id, &token).0, Ok(()));
+    }
+    let bodies: Vec<_> = received_at(&page, "synthesize")
+        .into_iter()
+        .filter_map(|piece| piece.body)
+        .collect();
+    let voices = [Some("cove"), None, None];
+    assert_eq!(bodies, voices.map(body_naming));
 }
 
 #[test]
@@ -139,6 +161,7 @@ fn what_goes_wrong() {
         ("forbidden", ServiceFailure::Refused, 1),
         ("limit", ServiceFailure::LimitReached, 1),
         ("broken", ServiceFailure::Refused, 1),
+        ("badText", ServiceFailure::Refused, 2),
         ("challenged", ServiceFailure::Challenged, 1),
         ("pageInsteadOfSound", ServiceFailure::Refused, 1),
         ("noMp3", ServiceFailure::Refused, 1),

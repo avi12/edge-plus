@@ -90,6 +90,8 @@ const scenarios = {
   forbidden: { speech: refusing(403) },
   limit: { speech: refusing(429) },
   broken: { speech: refusing(500) },
+  badText: { speech: refusing(400) },
+  voiceRefused: { speech: (request) => (request.body.voice ? refusing(422)() : speak(request)) },
   challenged: { speech: refusing(403, { ...html, "cf-mitigated": "challenge" }) },
   // The site's own page in place of the sound; it holds the token.
   pageInsteadOfSound: { speech: refusing(200) },

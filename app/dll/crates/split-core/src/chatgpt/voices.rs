@@ -34,8 +34,8 @@ pub enum VoiceChoice {
     AccountSetting,
 }
 
-/// Nobody has heard yet whether the service heeds the voice a request names. If two voices sound the
-/// same, this becomes [`VoiceChoice::AccountSetting`], and nothing else has to change.
+/// Nobody has heard yet whether the service heeds the voice named beside a text (it doesn't heed one in
+/// the address). If two voices still sound the same, this becomes [`VoiceChoice::AccountSetting`], and nothing else has to change.
 pub const VOICE_CHOICE: VoiceChoice = VoiceChoice::EachRequest;
 
 /// The id `ChatGPT` knows a voice by.

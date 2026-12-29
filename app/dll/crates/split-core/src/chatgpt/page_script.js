@@ -2,7 +2,8 @@
   // Runs in a page of chatgpt.com, in a world of its own. It asks the service behind the page's Read
   // aloud button for one text, or for the list of its voices. The network code adds the cookies;
   // nothing here reads them.
-  const Status = { signedOut: 401, limitReached: 429 };
+  const Status = { badRequest: 400, signedOut: 401, unprocessable: 422, limitReached: 429 };
+  const fieldRefusals = [Status.badRequest, Status.unprocessable];
   const { outcomes } = request;
   // The user may sign in as somebody else meanwhile, and a text must not go out under the old account.
   const longestTokenUse = 60_000;
@@ -35,6 +36,7 @@
     #token = null;
     #readAt = 0;
     #model = null;
+    #canNameVoice = true;
 
     hasToken() {
       return this.#token !== null && performance.now() - this.#readAt < longestTokenUse;
@@ -70,17 +72,24 @@
       return this.#fetch("/backend-api/settings/voices", { signal });
     }
 
-    // Whether the service heeds `voice` is unknown. The site sends none; its older call for the
-    // replies of a chat takes one in the address, and an unknown field in the body could be refused.
+    // Whether the voice was named, and now no longer is.
+    stopNamingVoice() {
+      const wasNamed = this.#canNameVoice;
+      this.#canNameVoice = false;
+      return wasNamed;
+    }
+
+    // The site names no voice: the service takes the one set in the account. It doesn't heed one in
+    // the address (heard), and whether it heeds one beside the text is unknown.
     async fetchSpeech({ text, voice }, signal) {
-      const query = new URLSearchParams({ format: "mp3", ...(voice !== null && { voice }) });
-      const response = await this.#fetch(`/backend-api/read-aloud/synthesize?${query}`, {
+      const isVoiceNamed = this.#canNameVoice && voice !== null;
+      const response = await this.#fetch("/backend-api/read-aloud/synthesize?format=mp3", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           ...(this.#model && { [modelHeader]: this.#model }),
         },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify({ text, ...(isVoiceNamed && { voice }) }),
         signal,
       });
       // The first answer says it, and the later pieces ask for the same, as the site's do.
@@ -140,6 +149,11 @@
       if (isTokenOld) {
         this.#hasRenewedToken = true;
         session.forgetToken();
+        return;
+      }
+      // A service that takes no such field still reads, in the account's voice.
+      const isFieldRefused = !isForVoices && fieldRefusals.includes(response.status);
+      if (isFieldRefused && session.stopNamingVoice()) {
         return;
       }
       if (!response.ok) {

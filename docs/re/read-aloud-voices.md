@@ -356,7 +356,11 @@ that Claude's has.
 
 - **Service:** `POST /backend-api/read-aloud/synthesize?format=mp3`, a text of at
   most 4096 characters in `{"text": ...}`, as the site's own button asks for a reply
-  it does not hold. It answers MP3 at a rate nobody knows before it comes
+  it does not hold. The site names no voice: the server reads in the one set in the
+  account (`voiceName`). One in the address changes nothing: all voices sound the same.
+  [heard, 2026-12-29] Edge+ names it beside the text instead, and asks again without it
+  if the service refuses such a field. Only the older `GET /synthesize` takes a voice, and
+  it reads a message of a chat, never a free text. [static] It answers MP3 at a rate nobody knows before it comes
   (`SoundFormat::Mp3OfAnyRate` counts frames). The access token is `GET /api/auth/session`,
   read and used only by the script in the page; what crosses carries sound and typed
   status, nothing else. No chat message, no conversation, no proof-of-work, no check
@@ -382,7 +386,7 @@ that Claude's has.
   reader with the switch on from the saved list, and again for the readers of a
   profile when its own list has been read.
 - **Not proven:** nobody was signed in during any test; the protocol was tested against a
-  stand-in server only. Whether the service heeds the `voice` of a request is unknown.
+  stand-in server only. Whether the service heeds a `voice` beside the text is unknown.
 
 ## Gemini's list of Google's voices
 
