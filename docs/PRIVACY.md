@@ -38,6 +38,11 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
   ChatGPT's voices (their ids, names and the descriptions ChatGPT gives them), so
   that your pick is still there when Edge starts. It holds nothing of your account.
   The app deletes it when you turn the switch off.
+- `disconnected-accounts.json`: for which of these companies you pressed "Disconnect"
+  in Read Aloud's "Voice options", and nothing else. While a company is in it, the app
+  asks its site nothing, sends it no text and keeps no list of its voices. "Connect", or
+  turning the company's switch off, takes it out again. You stay signed in to the site
+  itself.
 - `panel.log` and `split-native.log`: a log of what the app did, kept on your
   device for troubleshooting. They never leave it.
 

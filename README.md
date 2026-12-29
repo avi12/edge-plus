@@ -102,7 +102,10 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   The text being read goes to Anthropic, under your own claude.ai account, only
   while one of them is picked. Edge+ asks from a hidden claude.ai page and
   opens no tab for it. When Claude can't read, a Microsoft voice reads on, and once
-  your sign-in has ended the voice list says to sign in again. This
+  your sign-in has ended the voice list says to sign in again. Under the voices,
+  "Sign in" and "Switch account" open claude.ai in a tab, where you do it yourself.
+  "Disconnect" makes Edge+ stop using the account until you press "Connect"; you stay
+  signed in to claude.ai. This
   uses a private interface of claude.ai that can stop working at any time, and
   Anthropic's consumer terms do not allow automated access to it: turning it on
   is your own decision (`docs/PRIVACY.md`). In an InPrivate window the voices speak
@@ -117,10 +120,11 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   from a hidden chatgpt.com page and opens no tab for it, and keeps the last list
   of voices in a small file that it deletes when you turn the switch off. When
   ChatGPT can't read, a Microsoft voice reads on, and once your sign-in has ended the
-  voice list says to sign in again. This uses a private interface of
+  voice list says to sign in again. The buttons for the account are the same as
+  Anthropic's. This uses a private interface of
   chatgpt.com that can stop working at any time, and OpenAI's terms may not allow
   automated access to it: turning it on is your own decision (`docs/PRIVACY.md`).
-  InPrivate works as for Anthropic's voices.
+  InPrivate works as for Anthropic's voices, and has no buttons for the account there either.
 - **Ask to handle links, like Chrome** — when a site such as Gmail offers to
   open email or calendar links, Edge's address-bar handler icon stays an open
   question: closing its bubble or answering "Just this time" no longer blocks

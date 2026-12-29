@@ -184,7 +184,7 @@ are the same ones, and Claude's need everything Google's do.
   in (`VoiceLists::sign_in_ended`). The reader that is open keeps them: Edge pauses when the
   voice in use leaves its list, and there a Microsoft voice is just reading on. The kept pick
   stays, and is in use again from the second page after the user signed in; the list is asked
-  for once a minute at most. [run, with a stand-in for ChatGPT]
+  for once a minute at most, but anew after a press of "Sign in". [run, with a stand-in for ChatGPT]
 - **Tests never sign in:** they run against stand-in servers.
 
 ## Edge chooses voices by itself
@@ -310,14 +310,34 @@ address, so the script reaches no site. [static, run]
   (without us too), a kept one where it was left, which after a swap of the DLL is that
   end as well. Its window is cloaked while Edge shows it (`core/cloak.h`), so no frame of
   it is drawn there. [run]
-- **Edge's link, "Learn how to add more voices"** (`.add-more-voice-container`), is about
-  Microsoft's voices, so it is displayed only while Microsoft is the provider. With no
-  other provider on, the box is Edge's own and has its link. Its line and the gap above it
-  are 27 px (`LINK_HEIGHT`), so the script tells the DLL when it comes and goes: by a marked
+- **The line under the voices** has Edge's link, "Learn how to add more voices"
+  (`.add-more-voice-container`), while Microsoft is the provider, for that is whose voices it
+  is about, and the buttons for the account (below) for a provider that has one. With no
+  other provider on, the box is Edge's own and has its link. The line and the gap above it
+  are 27 px (`LINE_HEIGHT`), so the script tells the DLL when it fills and empties: by a marked
   preload like a reader's (`script_note.h`), whose text names the box. As a box opens, Edge
   has its page show the voice of Edge's own last pick for some 10 ms, so the script waits
   100 ms before it tells the first time; until then the height is a guess from the voice
   that is kept (`LikelyBoxGrowthFor`). [run]
+- **The buttons for the account** (`voice_providers/account_buttons.rs`) tell the DLL which
+  was pressed by a marked preload too, its text naming the service; it is answered from a task
+  of the engine's window (`providers/account_press.h`), for a tab in front closes the box.
+  [run, with stand-ins for both sites]
+
+  | The provider | Buttons | What one does |
+  |---|---|---|
+  | has no voices, for nobody is signed in | Sign in | opens the site's sign-in page in a tab in front |
+  | has voices, by an account | Switch account | opens the site, where the user changes it |
+  | | Disconnect | the same as its switch going off, but it stays in the "Provider" list |
+  | is disconnected | Connect | the same as its switch going on |
+  | is Google, with voices | none | its speech needs no account |
+
+  Edge+ signs nobody in or out. After "Sign in" and "Switch account" the profile's list is
+  asked for again as a box is shown next (`split_speaker_forget_account`); until the user has
+  changed the account on the site, the former one is in use. What is disconnected is kept per
+  service, for all profiles, in `disconnected-accounts.json`; a file that can't be read
+  disconnects them all, and a switch that the user turns off forgets it. An InPrivate or Guest
+  window's box has no buttons, and the DLL refuses their notes from one.
 - **Microsoft's rows are worded there**, `Aria · Female · Positive · Confident · English
   (United States)`: the script gives an option a `label`, and leaves its value and text
   Edge's own, which are what Edge saves and compares. They end with the language, as Edge
