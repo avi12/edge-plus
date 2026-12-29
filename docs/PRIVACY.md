@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 2026-12-25
+Last updated: 2026-12-29
 
 Edge+ ("the app") is open source software by Avi (<https://avi12.com>).
 
@@ -28,6 +28,9 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
   account. The app deletes it when you turn the switch off.
 - `voice-choice.json`: the Read Aloud voice you picked last, so that it comes back.
   A pick made in an InPrivate or Guest window is not written.
+- `audio-output.json`: the speakers or headphones you picked for Read Aloud, by the ID
+  Windows gives them. It is one choice for all windows, so a pick made in an InPrivate
+  or Guest window is written too. It never leaves your device.
 - `claude-voices.json`: while the "Anthropic voices" switch is on, the last list of
   Claude's voices (their ids, names, genders and languages). It holds nothing of your
   account. The app deletes it when you turn the switch off.

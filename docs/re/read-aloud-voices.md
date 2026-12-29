@@ -317,6 +317,46 @@ address, so the script reaches no site. [static, run]
 - It has a feature bit of its own: where a hook can't be placed there is one list with
   everyone's voices.
 
+## The "Audio output" list
+
+The box's second list of ours, under the voices: Windows' default device, then every active
+playback device by the name Windows' settings give it. A pick goes for all voices, ours and
+Edge's, and is kept in `%LOCALAPPDATA%\EdgePlus\audio-output.json` (the id of the device;
+Rust's `AudioOutput`). The list is there when the "Provider" list is; with no provider on,
+box and sound are Edge's own. It has a feature bit of its own (`FeatureBitAudioOutput`,
+16384).
+
+Three kinds of voice are heard from three places:
+
+- **Ours** play in the DLL (`audio/player.rs`), which moves to the chosen device in the
+  middle of a sentence, on the beat of the device it is on. 24 changes in nine seconds left
+  no silence over 0.7 s and lost no word. [run]
+- **Microsoft's online voices** play in the page of an extension that is part of Edge
+  (`jdiccldimpdaibmpdkjnbmckianbfold`). Edge has a preferred output per page:
+  `PreferredAudioOutputDeviceManagerImpl::SetPreferredSinkId`, on the IO thread only, by the
+  token of the main frame; it moves what is playing. "default" is Windows' default again.
+  Its callback is called without a check, so it must not be null. The page is told as it
+  asks for its first sound (`RenderFrameHostImpl::CreateAudioOutputStreamFactory`) and at
+  each pick. The ids are Windows' own there, not the salted ones that sites see.
+  [static, run]
+- **Windows' own voices** speak through one `ISpVoice`
+  (`TtsPlatformImplBackgroundWorker`), which gets `SetOutput` on its own thread before it
+  speaks. They change with the next text, not in the middle of one. The token of a device
+  is `...\Speech\AudioOutput\TokenEnums\MMAudioOut\` and Windows' id of it. [static, run]
+
+**What else follows:** a site that speaks with one of Edge's own voices, for that is the
+same extension page and the same speech object. A site's other sound doesn't.
+
+**When the DLL leaves,** or the last provider is switched off, Microsoft's voices go back to
+Windows' default at once. [run] Windows' voices go back with their next text when a provider
+is switched off, but stay on the device after the DLL left, until Edge restarts or a new DLL
+speaks with them.
+
+**A device that is gone** gives way to Windows' default, and is used again once it is back,
+for the choice is kept. The list follows Windows (`output_watch.rs`, a thread of its own that
+sleeps between changes, since the sound service can be slow to answer). [unit tests; no
+device was pulled out in a test]
+
 ## Edge's own list
 
 - `TtsExtensionEngine::GetVoices` (`0x2f6ae80`) takes the voices of every enabled
@@ -359,7 +399,9 @@ in `BrowserCommandController`; run] Speech is refused until the page has had a
 click. Google's sound comes from the browser process, so `--mute-audio` does not
 silence it: mute the process's audio session first. Its peak meter still shows the
 sound. Windows' own voices play there too, so mute every session of the process, new
-ones as they come.
+ones as they come, on every playback device. The device that is heard is the one with
+an active session of the process; a page's sound shows no peak under `--mute-audio`,
+but its session is active all the same.
 
 A copy of Edge under another file name plays no sound in its pages, and so
 Microsoft's online voices stop after `start`. It does with
