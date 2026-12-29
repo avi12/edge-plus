@@ -24,6 +24,8 @@ const edgeVoices = [
   online("he-IL", "Hila"),
   online("fr-FR", "Denise"),
   native("en-US", "Microsoft Zira", true),
+  online("es-ES", "Elvira"),
+  online("nb-NO", "Pernille"),
 ];
 const entry = (name, english, readsAnyLanguage, id, description = "") =>
   ({ service: "Google", name, description, id, english, readsAnyLanguage, tag: "\u2063" });
@@ -59,6 +61,9 @@ const offered = [
 ];
 list.offer(offered);
 const voices = list.addTo(edgeVoices);
+  speaking("Eva", "es", true),
+  speaking("Elsa", "es-419", true),
+  speaking("Kari", "no", true),
 const listed = voices.map(({ name, lang }) => ({ name, lang }));
 // What a pick of each voice is kept as, and which voice that gives back on a page of this language.
 const picked = voices.map(({ voiceURI }) => {

@@ -225,6 +225,43 @@ fn a_pick_stands_for_the_most_like_it_on_a_page_of_another_language() {
     assert_eq!(reader_of("fr", "Dana").as_deref(), Some("Luc · French"));
 }
 
+#[test]
+fn the_voices_of_the_pages_own_country_come_first() {
+    let reader_of = |page: &str, languages: &[&str]| {
+        let name = run(page, languages).carried["Dana"].clone().unwrap();
+        name.trim_end_matches('\u{2061}').to_owned()
+    };
+    assert_eq!(reader_of("fr-CA", &["en-US"]), "Luc · French (Canada)");
+    assert_eq!(reader_of("fr-FR", &["en-US"]), "Luc · French");
+    assert_eq!(
+        reader_of("fr", &["en-US", "fr-CA"]),
+        "Luc · French (Canada)"
+    );
+    assert_eq!(reader_of("es", &["en-US"]), "Eva");
+    assert_eq!(reader_of("es-MX", &["en-US"]), "Elsa");
+}
+
+#[test]
+fn norwegian_is_one_language_whichever_code_a_page_has_for_it() {
+    for page in ["no", "nb", "nb-NO", "nn"] {
+        let shown = run(page, &["en-US"]);
+        let kari = shown
+            .listed
+            .iter()
+            .find(|voice| voice.name.starts_with("Kari"));
+        assert_eq!(
+            kari.map(|voice| voice.lang.as_str()),
+            Some("nb-NO"),
+            "{page}"
+        );
+        let reader = shown.carried["Dana"].as_deref();
+        assert!(
+            reader.is_some_and(|name| name.starts_with("Kari")),
+            "{page}"
+        );
+    }
+}
+
 /// Edge knows a voice by its name alone, so two of one name would be one.
 #[test]
 fn two_voices_of_one_name_say_which_language_they_are_listed_for() {

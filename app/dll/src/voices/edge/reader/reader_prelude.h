@@ -138,9 +138,14 @@ const listOurVoices = (pageLanguage) => {
     const { language, region } = new Intl.Locale(tag).maximize();
     return `${language}-${region}`;
   };
-  const localeFor = (tag, locales) => {
+  // Norwegian has three codes: Claude says "no" of the voices for a page that says "nb".
+  const spokenLanguageOf = (tag) => {
     const language = languageOf(tag);
-    const isSameLanguage = (locale) => languageOf(locale) === language;
+    return ["no", "nn"].includes(language) ? "nb" : language;
+  };
+  const localeFor = (tag, locales) => {
+    const language = spokenLanguageOf(tag);
+    const isSameLanguage = (locale) => spokenLanguageOf(locale) === language;
     const wanted = [new Intl.Locale(tag).toString(), ...navigator.languages, likeliest(tag), likeliest(language)];
     return wanted.filter(isSameLanguage).find((locale) => locales.includes(locale)) ??
         locales.find(isSameLanguage);
@@ -152,14 +157,37 @@ const listOurVoices = (pageLanguage) => {
     const tag = pageLanguage();
     return languageOf(tag) && languageOf(tag) !== "en" ? localeFor(tag, locales) : undefined;
   };
+  const regionOf = (tag) => attempt(() => new Intl.Locale(tag).maximize().region);
+  // The country the page is for: the one it states, else the browser's for its language, else
+  // that language's likeliest.
+  const pageRegion = () => {
+    const isStated = (tag) => attempt(() => new Intl.Locale(tag).region) &&
+      spokenLanguageOf(tag) === spokenLanguageOf(pageLanguage());
+    const tags = [pageLanguage(), attempt(() => document.documentElement.lang), ...navigator.languages];
+    return regionOf(tags.find(isStated) ?? pageLanguage());
+  };
+  // A service may have voices for several countries of one language. The page's own come first, then
+  // those of a part of the world, which has a number ("es-419" is Latin America's).
+  const nearestFirst = (offered) => {
+    const wanted = pageRegion();
+    const distanceOf = ({ language }) => {
+      const region = regionOf(language);
+      if (!region || region === wanted) {
+        return 0;
+      }
+      return /^\d/.test(region) ? 1 : 2;
+    };
+    return offered.toSorted((first, second) => distanceOf(first) - distanceOf(second));
+  };
   // What is listed on this page. A service that lists its voices by language has a list for each:
-  // the page's, or else that of the first language the browser prefers which it has one for.
+  // the page's, or else that of the first language the browser prefers which it has one for, or
+  // else English.
   const entriesForPage = () => {
-    const wanted = [pageLanguage(), ...navigator.languages].map(languageOf);
+    const wanted = [pageLanguage(), ...navigator.languages, "en"].map(spokenLanguageOf);
     const ofPage = (offered) => {
-      const stated = offered.map(({ language }) => languageOf(language));
+      const stated = offered.map(({ language }) => spokenLanguageOf(language));
       const chosen = wanted.find((language) => stated.includes(language)) ?? stated[0];
-      return offered.filter((_, i) => stated[i] === chosen);
+      return nearestFirst(offered.filter((_, i) => stated[i] === chosen));
     };
     return [...Map.groupBy(current, ({ service }) => service).values()].flatMap(ofPage);
   };
@@ -202,7 +230,7 @@ const listOurVoices = (pageLanguage) => {
     // have others for each language: then the pick stands for the one most like it. An InPrivate
     // window's text goes to an account only after a pick of its own, never by a kept one.
     voicePicked(pick, voices, language) {
-      const readers = voices.filter(({ lang }) => languageOf(lang) === language);
+      const readers = voices.filter(({ lang }) => spokenLanguageOf(lang) === spokenLanguageOf(language));
       if (pick.edges) {
         return readers.find((voice) => !entries.has(voice) && voice.voiceURI === pick.edges);
       }
@@ -225,7 +253,8 @@ const listOurVoices = (pageLanguage) => {
       }
       return voices.find((voice) => {
         const entry = entries.get(voice);
-        if (!entry || entry.isPrivatePick || languageOf(voice.lang) !== language) {
+        const isReader = spokenLanguageOf(voice.lang) === spokenLanguageOf(language);
+        if (!entry || entry.isPrivatePick || !isReader) {
           return false;
         }
         const [savedName] = voiceURI.replace(entry.tag, "").split(/ \u00b7 | \(| - /);
@@ -243,7 +272,8 @@ const listOurVoices = (pageLanguage) => {
     unlistedLanguage() {
       const language = languageOf(pageLanguage());
       const stating = Map.groupBy(current.filter((entry) => entry.language), ({ service }) => service);
-      const isUnlisted = (listed) => !listed.some((entry) => languageOf(entry.language) === language);
+      const isUnlisted = (listed) =>
+        !listed.some((entry) => spokenLanguageOf(entry.language) === spokenLanguageOf(language));
       return [...stating.values()].some(isUnlisted) ? language : undefined;
     },
     isOffered: ({ id }) => current.some((entry) => entry.id === id),
