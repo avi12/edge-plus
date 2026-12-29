@@ -450,11 +450,12 @@ Only the list of its voices is read through a hidden page of gemini.google.com
   call alone (`getAvailableVoices` in its GraphQL query `useLiveVoiceChooserQuery`), and
   asks for `name`, `language`, `localizedDisplayName`, `localizedDescription`,
   `playbackExamples`, `conclusionMessage` and `isNew`. [static, build `20261218.13_p0`]
-  Looked for everywhere else, signed out, and found nowhere: [run and static, 2026-12-29]
+  Looked for in these places too, the first two signed in, the rest signed out, and found in
+  none: [run and static, 2026-12-29]
 
   | Place | What it says |
   |---|---|
-  | The call's third argument (Gemini for Mac's names: `metadata`, `keep_static_order`, `context`) | Five settings, none about accents: the first returns no voices, the second words the closing line for a screen reader, the third and the fourth (`2`, `3`) reword the samples ("click" for "swipe") |
+  | The call's third argument, `context` | Five settings, none about accents: the first returns no voices, the second words the closing line for a screen reader, the third and the fourth (`2`, `3`) reword the samples ("click" for "swipe") |
   | `en-GB`, `en-AU`, `en-IN`, `en-IE`, `en-CA`, `en-NZ`, `en-ZA` | The same 13 voices, words as for `en` |
   | The apps' own server (`robinfrontend-pa.googleapis.com`, `RobinService`) | Refused (403). Its voice in Gemini for Mac has no field for an accent |
   | The speech service's label of each answer (`28599812`, field 6) | A language that only follows the request, a gender and a code that doesn't sort by accent |
