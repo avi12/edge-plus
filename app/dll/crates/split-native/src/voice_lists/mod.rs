@@ -23,6 +23,7 @@ use voice_file::{VoiceFile, remove_whole};
 trait ServiceLists {
     fn read(&self, profile: ProfileId);
     fn read_in(&self, profile: ProfileId, language: LanguageCode);
+    fn sign_in_ended(&self, profile: ProfileId);
     fn forget(&self, profile: ProfileId);
     fn end(&self);
     fn table_of(&self, profile: ProfileId) -> String;
@@ -35,6 +36,10 @@ impl<List: ServiceVoices, Pages: ServicePages> ServiceLists for VoiceLists<List,
 
     fn read_in(&self, profile: ProfileId, language: LanguageCode) {
         self.read_in(profile, language);
+    }
+
+    fn sign_in_ended(&self, profile: ProfileId) {
+        self.sign_in_ended(profile);
     }
 
     fn forget(&self, profile: ProfileId) {
@@ -82,6 +87,12 @@ impl<Pages: ServicePages> AllVoiceLists<Pages> {
     /// was asked for them before. Returns at once.
     pub fn read_in(&self, service: Service, profile: ProfileId, language: LanguageCode) {
         self.of(service).read_in(profile, language);
+    }
+
+    /// `service` turned down a text for the sign-in of `profile`: its voices are in no list
+    /// from the next reader on, until they are read again.
+    pub fn sign_in_ended(&self, service: Service, profile: ProfileId) {
+        self.of(service).sign_in_ended(profile);
     }
 
     /// Forgets the voices of `profile`, which is going away: another may get its id.

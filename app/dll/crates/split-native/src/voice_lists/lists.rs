@@ -8,6 +8,7 @@ use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 use std::{fmt, mem};
 
+use split_core::service_page::failure::ServiceFailure;
 use split_core::service_page::messages::RequestId;
 use split_core::service_page::page::ServicePages;
 use split_core::service_page::script_request::ProfileId;
@@ -40,7 +41,8 @@ struct State<List> {
     lists: HashMap<ProfileId, KnownList<List>>,
     /// Those each profile's list is asked for in, besides the ones the service's page knows of.
     languages: HashMap<ProfileId, Vec<LanguageCode>>,
-    /// The latest list that any profile read, or the file's: shown for a profile without its own.
+    /// The latest list that any profile read, or the file's: shown for a profile without its own,
+    /// and in a reader that just opened, of which the profile isn't known yet.
     latest: Option<Arc<List>>,
     readings: Vec<JoinHandle<()>>,
     last_request: u32,
@@ -53,6 +55,16 @@ impl<List: ServiceVoices> State<List> {
         self.languages.entry(profile).or_insert_with(|| {
             let kept = latest.map_or_default(List::languages);
             kept.into_iter().take(MOST_LANGUAGES).collect()
+        })
+    }
+
+    /// A list that some profile's account has now.
+    fn read_by_any(&self) -> Option<Arc<List>> {
+        self.lists.values().find_map(|known| {
+            let KnownList::Read(list) = known else {
+                return None;
+            };
+            Some(Arc::clone(list))
         })
     }
 
@@ -165,6 +177,18 @@ impl<List: ServiceVoices, Pages: ServicePages> VoiceLists<List, Pages> {
         state.readings.extend(reading);
     }
 
+    /// The site no longer takes the sign-in of `profile`: its voices are in no list from the next
+    /// reader on, until they are read again. The listener isn't told, for a reader whose voice
+    /// leaves its list pauses, and a Microsoft voice is just reading on there.
+    pub(super) fn sign_in_ended(&self, profile: ProfileId) {
+        let mut state = self.shared.state();
+        let Some(known @ KnownList::Read(_)) = state.lists.get_mut(&profile) else {
+            return;
+        };
+        *known = KnownList::Failed(Instant::now());
+        state.latest = state.read_by_any();
+    }
+
     /// Forgets the voices of `profile`, which is going away: another may get its id.
     pub(super) fn forget(&self, profile: ProfileId) {
         let mut state = self.shared.state();
@@ -238,7 +262,14 @@ impl<List: ServiceVoices, Pages: ServicePages> Shared<List, Pages> {
             }
             Err(failure) => {
                 log_failure(List::SERVICE, "voices", failure);
-                self.keep(profile, id, KnownList::Failed(Instant::now()));
+                let is_current = self.keep(profile, id, KnownList::Failed(Instant::now()));
+                let is_list_lost = is_current
+                    && failure == ServiceFailure::NotSignedIn
+                    && !List::IS_SHOWN_SIGNED_OUT;
+                if is_list_lost {
+                    let mut state = self.state();
+                    state.latest = state.read_by_any();
+                }
             }
         }
     }
@@ -276,7 +307,10 @@ mod tests {
     use std::sync::mpsc;
 
     const PROFILE: ProfileId = ProfileId(4);
+    /// What a reader has that just opened.
+    const UNKNOWN: ProfileId = ProfileId(0);
     const PATIENCE: Duration = Duration::from_secs(5);
+    const SIGNED_OUT: &str = r#"{"sound":[],"voices":null,"outcome":"notSignedIn"}"#;
     const NOTHING: &str = r#"{"sound":[],"voices":null,"outcome":null}"#;
     const COVE: &str = r#"{"sound":[],"voices":{"voices":[{"id":"cove","name":"Cove",
         "description":null,"accent":null,"gender":null}]},"outcome":"complete"}"#;
@@ -409,6 +443,55 @@ mod tests {
             thread::sleep(Duration::from_millis(10));
         }
         assert_eq!(lists.list_of(PROFILE), None);
+    }
+
+    #[test]
+    fn a_sign_in_that_ended_takes_the_voices_with_it_and_tells_no_reader() {
+        let page = FixedPage::new(Ok(COVE));
+        let (sender, told) = mpsc::channel();
+        let lists = VoiceLists::new(page, temporary_file("sign-in-ended"), move |profile| {
+            sender.send(profile).unwrap();
+        });
+        lists.sign_in_ended(PROFILE);
+        lists.read(PROFILE);
+        assert_eq!(told.recv_timeout(PATIENCE), Ok(PROFILE));
+        lists.sign_in_ended(PROFILE);
+        assert_eq!(lists.list_of(PROFILE), None);
+        assert_eq!(lists.list_of(UNKNOWN), None);
+        assert_eq!(told.try_iter().count(), 0);
+    }
+
+    #[test]
+    fn a_reader_that_just_opened_has_the_voices_of_a_profile_still_signed_in() {
+        const OTHER: ProfileId = ProfileId(5);
+        let page = FixedPage::new(Ok(COVE));
+        let (sender, told) = mpsc::channel();
+        let lists = VoiceLists::new(page, temporary_file("still-signed-in"), move |profile| {
+            sender.send(profile).unwrap();
+        });
+        for profile in [PROFILE, OTHER] {
+            lists.read(profile);
+            assert_eq!(told.recv_timeout(PATIENCE), Ok(profile));
+        }
+        lists.sign_in_ended(PROFILE);
+        assert_eq!(lists.list_of(PROFILE), None);
+        assert!(lists.list_of(UNKNOWN).is_some());
+    }
+
+    #[test]
+    fn the_kept_voices_are_gone_once_nobody_is_signed_in() {
+        let file = temporary_file("signed-out-at-start");
+        file.save(&ChatgptVoices::from_text(COVE_LIST).unwrap())
+            .unwrap();
+        let page = FixedPage::new(Ok(SIGNED_OUT));
+        let lists = VoiceLists::new(page, file, |_profile| {});
+        assert!(lists.list_of(UNKNOWN).is_some());
+        lists.read(PROFILE);
+        let deadline = Instant::now() + PATIENCE;
+        while lists.list_of(UNKNOWN).is_some() && Instant::now() < deadline {
+            thread::sleep(Duration::from_millis(5));
+        }
+        assert_eq!(lists.list_of(UNKNOWN), None);
     }
 
     #[test]

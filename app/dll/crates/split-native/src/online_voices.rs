@@ -14,11 +14,12 @@ use crate::audio::decoding::sound_decoder::SoundDecoder;
 use crate::audio::player::Player;
 use crate::google::client::{SpeechRequest, SynthesisResult, synthesize};
 use crate::service_page::speech_service::SpeechService;
+use crate::voice_lists::AllVoiceLists;
 
 /// A text goes to the owner of the voice it is read with, and to nobody else, so only a voice the
 /// user picked may bring it here.
 #[derive(Debug)]
-pub struct OnlineBackend<Pages> {
+pub struct OnlineBackend<Pages: ServicePages> {
     claude: SpeechService<Pages>,
     chatgpt: SpeechService<Pages>,
     outputs: Arc<AudioOutputs>,
@@ -27,8 +28,14 @@ pub struct OnlineBackend<Pages> {
 impl<Pages: ServicePages> OnlineBackend<Pages> {
     /// Reaches each service that speaks through its site by what `pages_of` gives for it. Google's
     /// speech needs no page: it is asked for directly. All of it plays to what is chosen of `outputs`.
-    pub fn new(pages_of: impl Fn(Service) -> Pages, outputs: Arc<AudioOutputs>) -> Self {
-        let speaking = |service| SpeechService::new(service, pages_of(service));
+    /// `voice_lists` lose the voices of an account that is signed out.
+    pub fn new(
+        pages_of: impl Fn(Service) -> Pages,
+        outputs: Arc<AudioOutputs>,
+        voice_lists: &Arc<AllVoiceLists<Pages>>,
+    ) -> Self {
+        let speaking =
+            |service| SpeechService::new(service, pages_of(service), Arc::clone(voice_lists));
         Self {
             claude: speaking(Service::Claude),
             chatgpt: speaking(Service::Chatgpt),

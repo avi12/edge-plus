@@ -33,9 +33,10 @@ use crate::voice_lists::{self, AllVoiceLists};
 /// What C++ holds of a speaker.
 #[derive(Debug)]
 pub struct SpeakerHandle {
+    /// Before the lists it shares: they are this handle's alone once its threads are gone.
     speaker: Speaker<OnlineBackend<SitePages>>,
     /// Before the bridge it asks through, which has to outlive its threads.
-    voice_lists: AllVoiceLists<SitePages>,
+    voice_lists: Arc<AllVoiceLists<SitePages>>,
     edge_voices: EdgeVoiceDetails,
     outputs: Arc<AudioOutputs>,
     _output_watch: OutputWatch,
@@ -83,7 +84,6 @@ pub unsafe extern "C" fn split_speaker_new(parts: &SpeakerParts) -> Option<Box<S
     // SAFETY: the caller vouches for the path and its length.
     let data_folder = unsafe { copy_path(parts.data_folder, parts.data_folder_length) };
     let outputs = Arc::new(AudioOutputs::kept_in(&data_folder));
-    let backend = OnlineBackend::new(pages_of, Arc::clone(&outputs));
     let (listener, context) = (parts.listener, ListenerContext(parts.context));
     let tell = move |report: &SpeechReport| {
         // SAFETY: the caller vouched for both, and `report` outlives the call.
@@ -112,7 +112,8 @@ pub unsafe extern "C" fn split_speaker_new(parts: &SpeakerParts) -> Option<Box<S
         unsafe { outputs_listener(outputs_context.pointer()) };
     };
     let output_watch = OutputWatch::start(Arc::clone(&outputs), tell_of_outputs).ok()?;
-    let voice_lists = AllVoiceLists::new(pages_of, &data_folder, tell_of_voices);
+    let voice_lists = Arc::new(AllVoiceLists::new(pages_of, &data_folder, tell_of_voices));
+    let backend = OnlineBackend::new(pages_of, Arc::clone(&outputs), &voice_lists);
     let speaker = caught("starting", move || Speaker::new(tell, backend).ok()).flatten()?;
     Some(Box::new(SpeakerHandle {
         speaker,
