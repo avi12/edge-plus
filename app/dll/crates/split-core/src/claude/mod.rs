@@ -7,6 +7,7 @@
 
 #[cfg(test)]
 mod asking;
+pub mod voice_list;
 pub mod voices;
 
 use std::time::Duration;

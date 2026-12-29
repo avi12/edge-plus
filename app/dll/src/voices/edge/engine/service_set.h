@@ -8,11 +8,6 @@
 
 namespace edgeplus::voices {
 
-// Whether the service is asked which voices it has.
-[[nodiscard]] constexpr bool IsAskedForVoices(Service service) {
-  return !VoicesFileNameOf(service).empty();
-}
-
 struct ServiceSet {
   bool hasGoogle = false;
   bool hasClaude = false;

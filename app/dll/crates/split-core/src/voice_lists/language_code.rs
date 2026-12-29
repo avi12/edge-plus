@@ -39,6 +39,10 @@ impl LanguageCode {
             && language.bytes().all(|byte| byte.is_ascii_alphabetic());
         is_code.then(|| Self(language.to_ascii_lowercase()))
     }
+
+    pub(crate) fn as_str(&self) -> &str {
+        &self.0
+    }
 }
 
 #[cfg(test)]

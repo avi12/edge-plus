@@ -183,7 +183,6 @@ void CheckPrivatePick() {
             UsesAccount(Service::kChatgpt),
         "Google needs no account");
   Check(SiteOf(Service::kGoogle) == Site::kGemini &&
-            IsAskedForVoices(Service::kGoogle) &&
             !SpeechSiteOf(Service::kGoogle).has_value(),
         "Google lists through a page and speaks without one");
   Check(SpeechSiteOf(Service::kClaude) == Site::kClaude &&

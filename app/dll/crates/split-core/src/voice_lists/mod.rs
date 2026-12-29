@@ -10,12 +10,13 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 pub(crate) use spoken_words::{
-    DESCRIPTION_SEPARATOR, MOST_VOICES, english_of_description, gender_of_word, kept_words,
+    DESCRIPTION_SEPARATOR, MOST_VOICES, capitalized, english_of_description, gender_of_word,
+    kept_words,
 };
 pub(crate) use table_entry::{TableEntry, ascii_json};
 
 use crate::chatgpt::voices::ChatgptVoices;
-use crate::claude::voices::CLAUDE_VOICES;
+use crate::claude::voice_list::ClaudeVoices;
 use crate::google::voice_list::GoogleVoices;
 use crate::google::voices::GoogleVoiceId;
 use crate::online_voices::Service;
@@ -119,7 +120,7 @@ pub fn standing_table(service: Service) -> String {
     match service {
         Service::Google => voice_table::<GoogleVoices>(None),
         Service::Chatgpt => voice_table::<ChatgptVoices>(None),
-        Service::Claude => table_entry::array_of(&CLAUDE_VOICES.map(TableEntry::from)),
+        Service::Claude => voice_table::<ClaudeVoices>(None),
     }
 }
 
@@ -128,11 +129,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_a_service_without_a_list_has_voices_before_one_is_read() {
+    fn only_claude_has_voices_before_a_list_is_read() {
         assert_eq!(standing_table(Service::Google), "[]");
         assert_eq!(standing_table(Service::Chatgpt), "[]");
-        // Nobody knows its gender, so it says none.
-        let airy = r#"{"service":"Claude","name":"Airy","description":"","id":"claude-airy","english":"en-US","readsAnyLanguage":true,"tag":"\u2062"}"#;
+        // The code of Claude's apps says no gender, so neither does the list.
+        let airy = r#"{"service":"Claude","name":"Airy","description":"","id":"claude-airy","english":"en","language":"en","readsAnyLanguage":true,"tag":"\u2062"}"#;
         let table = standing_table(Service::Claude);
         assert!(table.contains(airy), "{table}");
         assert!(table.is_ascii());

@@ -84,7 +84,7 @@ fn events_with(mut answers: Vec<Result<String, ScriptFailure>>) -> Option<Vec<Sp
         id: UtteranceId(1),
         text: "one".encode_utf16().collect(),
         voice: OnlineVoice::Claude(ProfileVoice {
-            voice: ClaudeVoiceId::Buttery,
+            voice: ClaudeVoiceId::new("buttery").unwrap(),
             profile: ProfileId(1),
         }),
         settings: PlaybackSettings {

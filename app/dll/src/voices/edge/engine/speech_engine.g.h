@@ -48,14 +48,13 @@ inline constexpr std::array kServices = {Service::kGoogle, Service::kClaude, Ser
   return "";
 }
 
-// The file of the data folder that keeps the voices the service said it has. Empty
-// for one that has no list to ask for.
+// The file of the data folder that keeps the voices the service said it has.
 [[nodiscard]] constexpr std::wstring_view VoicesFileNameOf(Service service) {
   switch (service) {
     case Service::kGoogle:
       return L"google-voices.json";
     case Service::kClaude:
-      return L"";
+      return L"claude-voices.json";
     case Service::kChatgpt:
       return L"chatgpt-voices.json";
   }

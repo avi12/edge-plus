@@ -6,6 +6,24 @@ const organizations = [
   { uuid: "chats", capabilities: ["chat", "claude_max"] },
 ];
 
+// What the site hands its app as it starts, the account with it. A setting is named by a hash.
+const startWith = (voicesSetting) => ({
+  account: { email_address: "made@up" },
+  growthbook: { features: { 1: { defaultValue: "another setting" }, ...voicesSetting } },
+});
+const spanish = {
+  code: "es-419",
+  display_name: "Español",
+  voices: [
+    { id: "es-luz", display_name: "Luz", gender: "female", preview_url: "https://made.up/luz" },
+    { display_name: "without an id" },
+  ],
+};
+const english = { code: "en", display_name: "English", voices: [{ id: "plain", display_name: "Plain" }] };
+const listing = (...languages) => ({ speech_input: { supported_languages: languages } });
+const voicesHash = "3144359428";
+const forced = { [voicesHash]: { defaultValue: null, rules: [{ id: "a" }, { force: listing(english, spanish) }] } };
+
 function answering(status, body, headers = {}) {
   return async () => ({
     ok: status === 200,
@@ -59,6 +77,8 @@ const scenarios = {
     },
   },
   silent: {},
+  onlySpanish: { start: startWith({ [voicesHash]: { defaultValue: listing(spanish) } }) },
+  noVoices: { start: startWith({}) },
   completesWithoutSound: {
     onText: (socket) =>
       socket.receive(JSON.stringify({ type: "SpeechComplete", audio_sent_ms: 0 })),
@@ -92,7 +112,17 @@ const scenarios = {
 const scenario = scenarios[process.argv[2]];
 const origin = scenario.origin ?? "https://claude.ai";
 const sockets = [];
+const addresses = [];
 let clock = 0;
+
+function answerFor(address, options) {
+  addresses.push(address);
+  if (scenario.fetch) {
+    return scenario.fetch(address, options);
+  }
+  const isStart = address.startsWith("/edge-api/bootstrap/");
+  return answering(200, isStart ? (scenario.start ?? startWith(forced)) : organizations)();
+}
 
 class FakeSocket {
   static OPEN = 1;
@@ -150,10 +180,12 @@ class FakeSocket {
 
 export const globals = {
   location: { origin },
-  fetch: scenario.fetch ?? answering(200, organizations),
+  fetch: answerFor,
   WebSocket: FakeSocket,
   URL,
+  URLSearchParams,
   btoa,
   performance: { now: () => clock },
+  reportAddresses: () => JSON.stringify(addresses),
   reportSockets: () => JSON.stringify(sockets.map((socket) => socket.report())),
 };

@@ -28,6 +28,9 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
   account. The app deletes it when you turn the switch off.
 - `voice-choice.json`: the Read Aloud voice you picked last, so that it comes back.
   A pick made in an InPrivate or Guest window is not written.
+- `claude-voices.json`: while the "Claude voices" switch is on, the last list of
+  Claude's voices (their ids, names, genders and languages). It holds nothing of your
+  account. The app deletes it when you turn the switch off.
 - `chatgpt-voices.json`: while the "ChatGPT voices" switch is on, the last list of
   ChatGPT's voices (their ids, names and the descriptions ChatGPT gives them), so
   that your pick is still there when Edge starts. It holds nothing of your account.
@@ -103,7 +106,8 @@ them picked and Read Aloud is reading, the text of the page being read and the
 name of the voice go to Anthropic, the company behind Claude, and Anthropic sends
 back the sound. The text goes in parts as the reading moves along, each a little
 before it is spoken. With another voice picked, or with the switch off, the app
-sends Anthropic nothing and does not contact claude.ai.
+sends Anthropic no text. With the switch on, the app also asks claude.ai for the
+list of voices, but only while Read Aloud is open (see below).
 
 **It uses your own claude.ai sign-in.** You need to be signed in to claude.ai in
 the Edge profile you are reading in. The app asks from inside a claude.ai page in
@@ -113,10 +117,17 @@ does read the ID of your claude.ai organization, which the request has to name,
 and does not keep it. Anthropic can link the text to your account, may count it
 towards your limits, and handles it under its own privacy policy. If your account
 belongs to several organizations that can chat, the app can't tell which one you
-have selected, so it sends nothing and a Microsoft voice reads.
+have selected, so it sends no text and a Microsoft voice reads.
 
-**It opens no tab.** For as long as you use one of these voices, the app keeps a
-hidden page of claude.ai in Edge, one per profile: a small text file of the site,
+**It reads the list of voices.** When Read Aloud is open with the switch on, the app
+asks claude.ai for what it hands Claude's own apps as they start, because the list of
+voices is part of that answer. The answer also holds details of your account. They
+stay inside the hidden page and are dropped there: only each voice's name, ID, gender
+and language leave it. That list is kept in `claude-voices.json` (see *What it stores
+on your device*), and removed when you turn the switch off.
+
+**It opens no tab.** For as long as you use one of these voices, or while the list is
+read, the app keeps a hidden page of claude.ai in Edge, one per profile: a small text file of the site,
 in no tab and no window, not in your history, and never one of your own claude.ai
 tabs. It closes that page five minutes after the last use, when you turn the switch
 off, when the app leaves Edge and when the window's profile closes. In an InPrivate

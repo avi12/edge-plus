@@ -13,7 +13,6 @@
 // Release.
 #pragma once
 #include <windows.h>
-#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <mutex>
@@ -101,13 +100,12 @@ inline constinit bool g_areReadersLeft = false;
 inline VoiceEngine* EngineOrNew(void* controller);
 
 // On the UI thread, as a reader is about to list the voices of `offered`: has
-// those of every profile that has a window read from each service that is asked
-// for them, unless they are known or being read.
+// those of every profile that has a window read from each service, unless they
+// are known or being read.
 inline void ReadVoicesOf(const ServiceSet& offered) {
   for (const Service service : kServices) {
-    const bool shouldAsk =
-        offered.Contains(service) && IsAskedForVoices(service);
-    VoiceEngine* engine = shouldAsk ? EngineOrNew(nullptr) : nullptr;
+    VoiceEngine* engine =
+        offered.Contains(service) ? EngineOrNew(nullptr) : nullptr;
     if (!engine) {
       continue;
     }
@@ -349,11 +347,7 @@ inline void ApplyConfig(const config::Wire& wire) {
     }
     split_remove_voices(folder.data(), folder.size(), service);
   }
-  const bool isAnyAsked =
-      std::ranges::any_of(kServices, [&wanted](Service service) {
-        return wanted.Contains(service) && IsAskedForVoices(service);
-      });
-  if (isAnyAsked) {
+  if (!wanted.IsEmpty()) {
     EngineOrNew(nullptr);
   }
   const int readerCount = edge::RunInReaders([&wanted](const void* context) {

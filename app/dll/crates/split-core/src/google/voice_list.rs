@@ -20,8 +20,8 @@ use crate::service_page::messages::PageScript;
 use crate::speech::accent::{ACCENT_TEXT, english_of_speech};
 use crate::voice_lists::language_code::LanguageCode;
 use crate::voice_lists::{
-    EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, VoiceSample, english_of_description,
-    gender_of_word,
+    EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, VoiceSample, capitalized,
+    english_of_description, gender_of_word,
 };
 
 #[cfg(test)]
@@ -70,12 +70,6 @@ impl ServerVoice {
             .eq_ignore_ascii_case(other.server_id.as_str());
         is_same_voice && self.language == other.language
     }
-}
-
-fn capitalized(word: &str) -> String {
-    let mut characters = word.chars();
-    let first = characters.next().into_iter().flat_map(char::to_uppercase);
-    first.chain(characters).collect()
 }
 
 /// The voices the server has returned, each once for every language it was listed for.

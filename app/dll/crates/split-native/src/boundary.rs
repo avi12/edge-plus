@@ -444,7 +444,6 @@ mod tests {
             assert_eq!(voice_of_view(service as i32, id), expected);
         }
         assert_eq!(voice_of_view(Service::Google as i32, "../nova"), None);
-        assert_eq!(voice_of_view(Service::Claude as i32, "nova"), None);
         assert_eq!(voice_of_view(0, "nova"), None);
     }
 

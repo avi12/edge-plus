@@ -65,13 +65,12 @@ impl Service {
         }
     }
 
-    /// The file of Edge+'s data folder that keeps the voices the service said it has; none for one
-    /// that has no list to ask for.
-    pub const fn voices_file_name(self) -> Option<&'static str> {
+    /// The file of Edge+'s data folder that keeps the voices the service said it has.
+    pub const fn voices_file_name(self) -> &'static str {
         match self {
-            Self::Google => Some("google-voices.json"),
-            Self::Claude => None,
-            Self::Chatgpt => Some("chatgpt-voices.json"),
+            Self::Google => "google-voices.json",
+            Self::Claude => "claude-voices.json",
+            Self::Chatgpt => "chatgpt-voices.json",
         }
     }
 }
@@ -92,8 +91,9 @@ impl OnlineVoice {
     pub fn named(service: Service, id: &str, profile: ProfileId) -> Option<Self> {
         match service {
             Service::Google => GoogleVoiceId::new(id).map(Self::Google),
-            Service::Claude => ClaudeVoiceId::from_server_id(id)
-                .map(|voice| Self::Claude(ProfileVoice { voice, profile })),
+            Service::Claude => {
+                ClaudeVoiceId::new(id).map(|voice| Self::Claude(ProfileVoice { voice, profile }))
+            }
             Service::Chatgpt => {
                 ChatgptVoiceId::new(id).map(|voice| Self::Chatgpt(ProfileVoice { voice, profile }))
             }
@@ -130,7 +130,6 @@ impl Voice for OnlineVoice {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::claude::voices::CLAUDE_VOICES;
     use std::collections::HashSet;
 
     /// A mark names the service first, so no id of one can name a voice of another, whatever its
@@ -153,8 +152,7 @@ mod tests {
         assert_eq!(sites.len(), Service::ALL.len());
     }
 
-    /// Which voices there are only Google's and `ChatGPT`'s servers know, so any id they may use is
-    /// asked for as it is. Claude's service reads with some voice whatever it is asked for.
+    /// Which voices there are only the services know, so any id they may use is asked for as it is.
     #[test]
     fn a_voice_is_named_by_the_id_of_its_service() {
         let profile = ProfileId(7);
@@ -167,12 +165,9 @@ mod tests {
         let voice = ChatgptVoiceId::new("orbit").unwrap();
         let expected = OnlineVoice::Chatgpt(ProfileVoice { voice, profile });
         assert_eq!(named(Service::Chatgpt, "orbit"), Some(expected));
-        for listed in CLAUDE_VOICES {
-            let voice = listed.id;
-            let expected = OnlineVoice::Claude(ProfileVoice { voice, profile });
-            assert_eq!(named(Service::Claude, voice.server_id()), Some(expected));
-        }
-        assert_eq!(named(Service::Claude, "orbit"), None);
+        let voice = ClaudeVoiceId::new("orbit").unwrap();
+        let expected = OnlineVoice::Claude(ProfileVoice { voice, profile });
+        assert_eq!(named(Service::Claude, "orbit"), Some(expected));
         for service in Service::ALL {
             assert_eq!(named(service, "../orbit"), None);
             assert_eq!(named(service, ""), None);

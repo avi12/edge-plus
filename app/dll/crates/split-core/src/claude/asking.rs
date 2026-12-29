@@ -6,6 +6,7 @@ use std::time::{Duration, SystemTime};
 
 use serde::Deserialize;
 
+use super::voice_list::ClaudeVoices;
 use super::voices::ClaudeVoiceId;
 use crate::audio::opus_packets::PacketReader;
 use crate::service_page::failure::ServiceFailure;
@@ -14,11 +15,16 @@ use crate::service_page::node_page::NodePage;
 use crate::service_page::speech::SpeechRequest;
 use crate::service_page::speech_test::{self, Arrived, TEXT, WORDS};
 use crate::stop::{StopSource, StopToken};
+use crate::voice_lists::{fetch_voices, voice_table};
 
 /// What the fake service sends.
 const PACKET_COUNT: usize = 60;
 
 const FAKE_PAGE: &str = "claude/asking/fake_page.mjs";
+
+fn mellow() -> ClaudeVoiceId {
+    ClaudeVoiceId::new("mellow").unwrap()
+}
 
 /// What reached the service through one connection.
 #[derive(Deserialize)]
@@ -65,7 +71,7 @@ fn packets_of(arrived: &Arrived) -> Vec<Vec<u8>> {
 }
 
 fn fetch(page: &NodePage, id: u32, stop: &StopToken) -> (Result<(), ServiceFailure>, Arrived) {
-    speech_test::fetch(page, id, ClaudeVoiceId::Mellow, stop)
+    speech_test::fetch(page, id, mellow(), stop)
 }
 
 fn fetch_from(scenario: &str) -> (Result<(), ServiceFailure>, Arrived, Vec<Connection>) {
@@ -165,7 +171,7 @@ fn a_text_leaves_only_while_somebody_waits() {
     let request = SpeechRequest {
         id: RequestId(1),
         text: &text,
-        voice: ClaudeVoiceId::Mellow,
+        voice: mellow(),
     }
     .page_request();
     let start = request.start_script().unwrap();
@@ -205,7 +211,7 @@ fn asks_again_without_a_backend_the_service_does_not_know() {
 #[test]
 fn a_stop_closes_the_connection() {
     let page = NodePage::open(FAKE_PAGE, "silent");
-    speech_test::check_a_stop_ends_the_request(&page, ClaudeVoiceId::Mellow);
+    speech_test::check_a_stop_ends_the_request(&page, mellow());
     assert!(
         connections_of(&page)
             .iter()
@@ -231,5 +237,55 @@ fn an_answer_that_is_complete_without_sound_is_a_silent_one() {
 #[test]
 fn a_page_that_was_loaded_again_is_a_closed_one() {
     let page = NodePage::open(FAKE_PAGE, "silent");
-    speech_test::check_a_reloaded_page_is_a_closed_one(&page, ClaudeVoiceId::Mellow);
+    speech_test::check_a_reloaded_page_is_a_closed_one(&page, mellow());
+}
+
+fn list_from(scenario: &str) -> (Result<ClaudeVoices, ServiceFailure>, Vec<String>) {
+    let page = NodePage::open(FAKE_PAGE, scenario);
+    let stop = StopSource::new().token();
+    let list = fetch_voices(&page, RequestId(1), Vec::new(), &stop);
+    assert!(connections_of(&page).is_empty(), "no text is said for it");
+    (list, page.report("reportAddresses()"))
+}
+
+#[test]
+fn the_voices_are_read_from_what_the_apps_start_with() {
+    let (list, addresses) = list_from("speaks");
+    let start = "/edge-api/bootstrap/chats/app_start?statsig_hashing_algorithm=djb2\
+        &growthbook_format=sdk&include_system_prompts=false";
+    assert_eq!(addresses, ["/api/organizations", start]);
+    let list = list.unwrap();
+    let kept = serde_json::to_string(&list).unwrap();
+    assert!(!kept.contains("made@up"), "only the voices leave the page");
+    assert_eq!(serde_json::from_str::<ClaudeVoices>(&kept).unwrap(), list);
+    let table = voice_table(Some(&list));
+    let luz = r#"{"service":"Claude","name":"Luz","description":"Female","id":"claude-es-luz","isFemale":true,"english":"en","language":"es","readsAnyLanguage":true,"tag":"\u2062"}"#;
+    let plain =
+        r#""name":"Plain","description":"","id":"claude-plain","english":"en","language":"en""#;
+    assert!(table.contains(luz), "{table}");
+    assert!(table.contains(plain), "{table}");
+    // The server names voices for English, so none is added to them.
+    assert!(!table.contains("Buttery"), "{table}");
+}
+
+/// The apps then offer the five their own code names.
+#[test]
+fn english_is_never_without_a_voice() {
+    let (list, _) = list_from("onlySpanish");
+    let table = voice_table(Some(&list.unwrap()));
+    assert!(table.contains("claude-es-luz"), "{table}");
+    assert!(table.contains("claude-buttery"), "{table}");
+}
+
+#[test]
+fn a_list_that_can_not_be_had() {
+    for (scenario, failure) in [
+        ("signedOut", ServiceFailure::NotSignedIn),
+        ("challenged", ServiceFailure::Refused),
+        ("severalOrganizations", ServiceFailure::SeveralOrganizations),
+        ("noVoices", ServiceFailure::Refused),
+        ("offline", ServiceFailure::Closed),
+    ] {
+        assert_eq!(list_from(scenario).0, Err(failure), "{scenario}");
+    }
 }

@@ -36,3 +36,10 @@ pub(crate) fn gender_of_word(word: Option<&str>) -> Option<Gender> {
         .into_iter()
         .find_map(|(spelling, gender)| word.eq_ignore_ascii_case(spelling).then_some(gender))
 }
+
+/// A service's word as it stands in the list.
+pub(crate) fn capitalized(word: &str) -> String {
+    let mut characters = word.chars();
+    let first = characters.next().into_iter().flat_map(char::to_uppercase);
+    first.chain(characters).collect()
+}

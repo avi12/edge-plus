@@ -93,7 +93,7 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   text being read goes to Google only while a Google voice is picked. When
   Google can't be reached, the closest Microsoft voice reads on, and the text
   goes to Microsoft then (`docs/PRIVACY.md`, `docs/re/read-aloud-voices.md`).
-- **Claude voices** — adds the five read-aloud voices of claude.ai in the same
+- **Claude voices** — adds the read-aloud voices of claude.ai in the same
   way. You need to be signed in to claude.ai in the Edge profile you read in,
   with an account that has one organization that chats, not several.
   The text being read goes to Anthropic, under your own claude.ai account, only

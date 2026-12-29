@@ -42,8 +42,7 @@ pub(crate) fn header() -> io::Result<String> {
         Service::ALL,
         Service::mark_prefix,
     );
-    let voices_file =
-        |service: Service| format!("L\"{}\"", service.voices_file_name().unwrap_or_default());
+    let voices_file = |service: Service| format!("L\"{}\"", service.voices_file_name());
     header += &switch_function(
         VOICES_FILES_OPENING,
         "Service",

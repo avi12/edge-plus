@@ -1,21 +1,37 @@
 (PageTask, request) => {
   // Runs in a page of claude.ai, in a world of its own. It asks the service behind the page's Read
-  // aloud button for one text. The network code adds the cookies; nothing here reads them.
+  // aloud button for one text, or for the voices that Claude's apps are told of. The network code
+  // adds the cookies; nothing here reads them.
   const CloseCode = { normal: 1000, unknownBackend: 4421 };
   const signedOutStatuses = [401, 403];
   const { outcomes } = request;
+  // One of the settings that the server hands each of Claude's apps as it starts: by language, the
+  // voices it offers. It names a setting by the hash of its name alone.
+  const voicesSetting = "mobile_deedee_config";
+  const hashOf = (name) => {
+    const add = (hash, character) => (Math.imul(hash, 31) + character.charCodeAt(0)) | 0;
+    return `${[...name].reduce(add, 0) >>> 0}`;
+  };
+  // A setting's value is that of its first rule that has one, else its default.
+  const valueOf = ({ rules = [], defaultValue } = {}) => {
+    const rule = rules.find((candidate) => "force" in candidate);
+    return rule ? rule.force : defaultValue;
+  };
+  const textOrNull = (value) => (typeof value === "string" ? value : null);
 
-  return class Speech extends PageTask {
+  return class Task extends PageTask {
     #packets = [];
+    #voices = null;
     #hasBegun = false;
     #isTextSent = false;
     #hasSound = false;
     #socket = null;
 
     takeNews() {
-      const sound = this.#packets;
+      const news = { sound: this.#packets, voices: this.#voices };
       this.#packets = [];
-      return { sound };
+      this.#voices = null;
+      return news;
     }
 
     // The next drain goes on once the socket is open: it shows that the text is still wanted.
@@ -23,7 +39,12 @@
       if (!this.#hasBegun) {
         this.#hasBegun = true;
         const organization = await this.#findOrganization();
-        if (organization && !this.isOver()) {
+        if (!organization || this.isOver()) {
+          return;
+        }
+        if (request.text === null) {
+          await this.#readVoices(organization);
+        } else {
           this.#connect(organization, true);
         }
         return;
@@ -40,23 +61,56 @@
     // chat, only a cookie says which one the user has selected, and those are not read here: a
     // private page must not go out under an employer's account by a guess.
     async #findOrganization() {
-      const response = await fetch("/api/organizations", {
-        credentials: "include",
-        signal: this.signal,
-      });
-      if (!response.ok) {
-        const isChallenge = response.headers.has("cf-mitigated");
-        const isSignedOut = signedOutStatuses.includes(response.status) && !isChallenge;
-        this.end(isSignedOut ? outcomes.notSignedIn : outcomes.refused);
+      const organizations = await this.#fetchJson("/api/organizations");
+      if (!organizations) {
         return null;
       }
-      const organizations = await response.json();
       const chatting = organizations.filter(({ capabilities }) => capabilities?.includes("chat"));
       if (chatting.length !== 1) {
         this.end(chatting.length === 0 ? outcomes.refused : outcomes.severalOrganizations);
         return null;
       }
       return chatting[0].uuid;
+    }
+
+    // What an address of the site answers; null, and the end, when it doesn't.
+    async #fetchJson(address) {
+      const response = await fetch(address, { credentials: "include", signal: this.signal });
+      if (response.ok) {
+        return response.json();
+      }
+      const isChallenge = response.headers.has("cf-mitigated");
+      const isSignedOut = signedOutStatuses.includes(response.status) && !isChallenge;
+      this.end(isSignedOut ? outcomes.notSignedIn : outcomes.refused);
+      return null;
+    }
+
+    // The answer tells of the account too. Only the voices leave the page.
+    async #readVoices(organization) {
+      const query = new URLSearchParams({
+        statsig_hashing_algorithm: "djb2",
+        growthbook_format: "sdk",
+        include_system_prompts: "false",
+      });
+      const start = await this.#fetchJson(`/edge-api/bootstrap/${organization}/app_start?${query}`);
+      if (!start || this.isOver()) {
+        return;
+      }
+      const setting = valueOf(start.growthbook?.features?.[hashOf(voicesSetting)]);
+      const languages = setting?.speech_input?.supported_languages;
+      if (!Array.isArray(languages)) {
+        this.end(outcomes.refused);
+        return;
+      }
+      this.#voices = languages.map(({ code, voices }) => ({
+        code: textOrNull(code),
+        voices: (voices ?? []).map(({ id, display_name: name, gender }) => ({
+          id: textOrNull(id),
+          name: textOrNull(name),
+          gender: textOrNull(gender),
+        })),
+      }));
+      this.end(outcomes.complete);
     }
 
     #connect(organization, isBackendNamed) {

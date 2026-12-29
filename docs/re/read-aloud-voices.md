@@ -137,6 +137,17 @@ are the same ones, and Claude's need everything Google's do.
   closes the page. [static, run] It is opened only for a profile that a browser window
   shows. Otherwise it closes after five idle minutes, at switch-off and before the DLL
   leaves; never from inside an answer of its own, which its frame is still giving.
+- **Voices:** Claude's apps learn them from `GET
+  /edge-api/bootstrap/<organization>/app_start?statsig_hashing_algorithm=djb2&growthbook_format=sdk&include_system_prompts=false`,
+  in the setting `mobile_deedee_config` of its `growthbook.features`, which are named by the
+  djb2 hash of their name (`3144359428`). A setting's value is the `force` of its first rule
+  that has one, else its `defaultValue`. `speech_input.supported_languages[]` has a `code`, a
+  `display_name` and `voices[]` of `id`, `display_name`, `preview_url` and, for some, `gender`
+  (`female`, `male`). No accent and no other words. [static, claude.ai's own code
+  19.28495.1.0] The app offers a language the voices the setting has for it, and otherwise five
+  that its code names (`buttery`, `airy`, `mellow`, `glassy`, `rounded`), so those stand in
+  while the setting has none for English. The answer tells of the account too, so the script
+  passes on nothing but the voices.
 - **Edge doesn't wait for a promise** that a script returns, so the page is asked
   every 50 ms while a text is arriving, and never otherwise. [run] When nobody asks
   for five seconds the script ends its request itself.
@@ -150,8 +161,8 @@ are the same ones, and Claude's need everything Google's do.
   hanging used up the browser's connections to the host, and every later text failed
   until the page was closed. [run, with a stand-in server]
 - **Words come without times**, so they are placed by the sound alone.
-- **The gender of these voices isn't known**, so any grown-up voice of Microsoft's in
-  the same `lang` reads on, then one in the same language.
+- **Where no gender is stated**, any grown-up voice of Microsoft's in the same `lang` reads
+  on, then one in the same language.
 - **Failures:** signed out (401 or 403), refused, a check that this is a person, the
   account's limit, a connection that breaks, sound that can't be decoded. Silence
   ends after 5 seconds, and so does a page that won't load. No check is ever answered or worked around.

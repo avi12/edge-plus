@@ -16,8 +16,7 @@ namespace edgeplus::voices {
 ";
 
 pub(super) const VOICES_FILES_OPENING: &str =
-    "// The file of the data folder that keeps the voices the service said it has. Empty
-// for one that has no list to ask for.
+    "// The file of the data folder that keeps the voices the service said it has.
 [[nodiscard]] constexpr std::wstring_view VoicesFileNameOf(Service service) {
   switch (service) {
 ";
