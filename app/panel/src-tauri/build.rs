@@ -14,7 +14,8 @@ use std::time::SystemTime;
 use sha2::{Digest, Sha256};
 
 const DLL_NAME: &str = "edgeplus-split.dll";
-const SOURCE_EXTENSIONS: [&str; 5] = ["h", "cpp", "rs", "toml", "lock"];
+/// The page scripts (`js`) are part of the Rust half.
+const SOURCE_EXTENSIONS: [&str; 6] = ["h", "cpp", "rs", "js", "toml", "lock"];
 /// Where the DLL's sources lie in app/dll. The crates are listed one by one, past
 /// their build output.
 const SOURCE_FOLDERS: [&str; 4] = [
