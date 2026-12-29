@@ -24,7 +24,7 @@ inline void __fastcall h_create_page_handler(void* readAloudUi, void* page,
   o_create_page_handler(readAloudUi, page, receiver);
   const ServiceSet offered = Offered();
   if (!offered.IsEmpty()) {
-    UpdateProviderBoxes(offered);
+    UpdateVoiceBoxes(offered);
   }
 }
 

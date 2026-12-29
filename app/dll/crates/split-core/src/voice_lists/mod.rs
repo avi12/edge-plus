@@ -10,7 +10,8 @@ use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
 pub(crate) use spoken_words::{
-    MOST_VOICES, VoiceWords, accent_named_in, english_of_description, joined_words, kept_words,
+    DESCRIPTION_SEPARATOR, MOST_VOICES, VoiceWords, accent_named_in, capitalized,
+    english_of_description, joined_words, kept_words,
 };
 pub(crate) use table_entry::{TableEntry, ascii_json};
 

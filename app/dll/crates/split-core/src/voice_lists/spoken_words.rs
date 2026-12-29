@@ -94,7 +94,7 @@ pub(super) fn gender_of_word(word: Option<&str>) -> Option<Gender> {
 }
 
 /// A service's word as it stands in the list.
-fn capitalized(word: &str) -> String {
+pub(crate) fn capitalized(word: &str) -> String {
     let mut characters = word.chars();
     let first = characters.next().into_iter().flat_map(char::to_uppercase);
     first.chain(characters).collect()

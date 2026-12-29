@@ -37,11 +37,13 @@ class VoiceEngine {
   // On the UI thread. `controller` is Edge's, one for the whole process; null
   // while no text has come yet (a service's voices are listed before the first),
   // and given with the first. `voicesChanged` is run on the UI thread when a
-  // service's voices were read. Null when Windows has no window or no
-  // thread to give.
+  // service's voices were read, `edgeVoicesChanged` when more is known of those
+  // in Edge's own list. Null when Windows has no window or no thread to give.
   [[nodiscard]] static std::unique_ptr<VoiceEngine> Create(
-      void* controller, UiThreadWindow::Task voicesChanged) {
-    auto engine = std::make_unique<VoiceEngine>(controller, voicesChanged);
+      void* controller, UiThreadWindow::Task voicesChanged,
+      UiThreadWindow::Task edgeVoicesChanged) {
+    auto engine = std::make_unique<VoiceEngine>(controller, voicesChanged,
+                                                edgeVoicesChanged);
     const bool hasPages = engine->pages_ != nullptr;
     if (!hasPages) {
       return nullptr;
@@ -57,7 +59,8 @@ class VoiceEngine {
     return engine;
   }
 
-  VoiceEngine(void* controller, UiThreadWindow::Task voicesChanged)
+  VoiceEngine(void* controller, UiThreadWindow::Task voicesChanged,
+              UiThreadWindow::Task edgeVoicesChanged)
       : controller_(controller),
         window_([this](const SpeechReport& report) {
           LogChangeOfReader(report.event);
@@ -75,6 +78,9 @@ class VoiceEngine {
             },
             [this, voicesChanged](ProfileId) {
               window_.PostTask(voicesChanged);
+            },
+            [this, edgeVoicesChanged] {
+              window_.PostTask(edgeVoicesChanged);
             },
             &service_pages::PageBridge::AskFromRust, pages_.get(),
             VoicesFolderPath()) {
@@ -148,6 +154,17 @@ class VoiceEngine {
   [[nodiscard]] std::string VoiceTable(Service service,
                                        ProfileId profile) const {
     return speaker_.VoiceTable(service, profile);
+  }
+
+  // Has Microsoft asked what it says of the voices in Edge's own list, if that
+  // isn't known. No page is needed for it.
+  void ReadEdgeVoices() {
+    speaker_.ReadEdgeVoices();
+  }
+
+  // What is known of them, as the script in the voice box takes it.
+  [[nodiscard]] std::string EdgeVoiceDetails() const {
+    return speaker_.EdgeVoiceDetails();
   }
 
   // On the UI thread, as the profile `browserContext` is about to go.

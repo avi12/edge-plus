@@ -1,10 +1,10 @@
-(box, offered, linkNotes) => {
+(box, offered, linkNotes, edgeVoiceDetails) => {
   // Runs in Edge's own "Voice options" box of Read Aloud, next to its script: puts a "Provider" list
   // above the voices, which then shows one provider's only; choosing one there puts a voice of it in
   // use. A run takes the place of the one before it; one with nobody offered leaves the box as Edge
   // made it. What it relies on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
   "use strict";
-  const { providers, growth } = box;
+  const { providers, growth, separator } = box;
   const stateName = "edgePlusVoiceProviders";
   const pickerId = "edgePlusVoiceProvider";
   const promptId = "edgePlusVoicePrompt";
@@ -22,6 +22,26 @@
   // An added voice's name, an option's value, ends with its provider's invisible tag; every other
   // voice is one Edge lists itself.
   const providerOf = (voice) => others.find(({ tag }) => voice.endsWith(tag)) ?? edgesOwn;
+
+  // The row of an online voice of Edge's reads as an added voice's does, and ends with the language:
+  // Edge lists every one.
+  const edgesOnlineVoice = /^Microsoft (?<name>.+) Online \(Natural\) - (?<language>.+)$/;
+  const detailsOf = new Map(Object.entries(edgeVoiceDetails));
+  const labelOf = (voice) => {
+    const online = voice.match(edgesOnlineVoice)?.groups;
+    return online ? [online.name, detailsOf.get(voice), online.language].filter(Boolean).join(separator) : null;
+  };
+  // The label alone: Edge saves and compares a pick by the option's value and text.
+  const setLabel = (option, label) => {
+    if (option.getAttribute("label") === label) {
+      return;
+    }
+    if (label) {
+      option.setAttribute("label", label);
+    } else {
+      option.removeAttribute("label");
+    }
+  };
 
   const element = (tag, properties = {}, children = []) => {
     const made = Object.assign(document.createElement(tag), properties);
@@ -183,6 +203,11 @@
         option.disabled = option === prompt || providerOf(option.value) !== provider;
       }
     };
+    const labelVoices = () => {
+      for (const option of voices.options) {
+        setLabel(option, labelOf(option.value));
+      }
+    };
     const noteLink = (isLinkShown) => {
       clearTimeout(telling);
       // A hidden box is told of once it is shown again.
@@ -204,6 +229,7 @@
       picker.value = provider.name;
       noteLink(provider === edgesOwn);
       offerVoicesOf(provider);
+      labelVoices();
       // A provider whose voices are not known yet says why the list is empty.
       const hasVoices = [...voices.options].some(({ disabled }) => !disabled);
       const promptText = (!hasVoices && provider.emptyHint) || voices.ariaLabel;
@@ -287,6 +313,7 @@
       prompt.remove();
       for (const option of voices.options) {
         option.disabled = false;
+        setLabel(option, null);
       }
       shadowRoot.adoptedStyleSheets = shadowRoot.adoptedStyleSheets.filter((sheet) => sheet !== styles);
       const optionInUse = [...voices.options].find(({ value }) => value === voiceInUse);

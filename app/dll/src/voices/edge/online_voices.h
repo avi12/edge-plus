@@ -100,13 +100,16 @@ inline constinit bool g_areReadersLeft = false;
 inline VoiceEngine* EngineOrNew(void* controller);
 
 // On the UI thread, as a reader is about to list the voices of `offered`: has
-// those of every profile that has a window read from each service, unless they
-// are known or being read.
+// those of every profile that has a window read from each service, and what
+// Microsoft says of Edge's own, unless they are known or being read.
 inline void ReadVoicesOf(const ServiceSet& offered) {
+  VoiceEngine* engine = offered.IsEmpty() ? nullptr : EngineOrNew(nullptr);
+  if (!engine) {
+    return;
+  }
+  engine->ReadEdgeVoices();
   for (const Service service : kServices) {
-    VoiceEngine* engine =
-        offered.Contains(service) ? EngineOrNew(nullptr) : nullptr;
-    if (!engine) {
+    if (!offered.Contains(service)) {
       continue;
     }
     service_pages::ForEachShownProfile([engine, service](ProfileId profile) {
@@ -175,6 +178,18 @@ inline void RefreshReadersAfterVoices() {
   RefreshReaders("a service's voices read");
 }
 
+// On the UI thread: the voice boxes list the providers of `offered`, with what is
+// known by now of Microsoft's voices.
+inline void UpdateVoiceBoxes(const ServiceSet& offered) {
+  UpdateProviderBoxes(offered, g_engine ? g_engine->EdgeVoiceDetails()
+                                        : std::string{kNoEdgeVoiceDetails});
+}
+
+// A task for the engine's window, which any thread may post.
+inline void UpdateVoiceBoxesAfterEdgeVoices() {
+  UpdateVoiceBoxes(Offered());
+}
+
 // The voice a reader's user picked, told by a marked preload. Only a profile of
 // the user's own has it written down: InPrivate and Guest keep nothing.
 inline void KeepPick(const void* utterance) {
@@ -208,8 +223,9 @@ inline void ReadVoicesForPage(const void* utterance) {
 
 inline VoiceEngine* EngineOrNew(void* controller) {
   if (!g_engine) {
-    g_engine =
-        VoiceEngine::Create(controller, &RefreshReadersAfterVoices).release();
+    g_engine = VoiceEngine::Create(controller, &RefreshReadersAfterVoices,
+                                   &UpdateVoiceBoxesAfterEdgeVoices)
+                   .release();
   }
   const bool hasEngineAndController =
       g_engine != nullptr && (controller != nullptr);
@@ -357,7 +373,7 @@ inline void ApplyConfig(const config::Wire& wire) {
   Log("[voices] Google %s, Claude %s, ChatGPT %s, in %d open reader frame(s)",
       wanted.hasGoogle ? "on" : "off", wanted.hasClaude ? "on" : "off",
       wanted.hasChatgpt ? "on" : "off", readerCount);
-  UpdateProviderBoxes(wanted);
+  UpdateVoiceBoxes(wanted);
   // Only for a Read Aloud that is open: the account is not asked otherwise.
   if (readerCount > 0) {
     ReadVoicesOf(wanted);
@@ -386,7 +402,7 @@ inline void TearDown() {
               SwitchedOnNow().IsEmpty() ? ReaderRemoveScript()
                                         : ReaderSleepScript());
           Log("[voices] going away, from %d open reader frame(s)", readerCount);
-          UpdateProviderBoxes(ServiceSet{});
+          UpdateVoiceBoxes(ServiceSet{});
         });
   }
   if (g_engine) {

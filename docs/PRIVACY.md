@@ -98,6 +98,12 @@ app tries Google again after five minutes; on another page, or after a reload, a
 once. It never works the other way round: when a Microsoft voice fails, nothing
 goes to Google.
 
+**What Microsoft says of its voices.** With another provider's voices switched on, the
+"Voice options" of Read Aloud also show the gender and character of Microsoft's voices.
+The app reads them from Microsoft's two public lists of voices, once after Edge started,
+when Read Aloud opens. Those requests carry the key that every Edge has and Edge's
+version, and nothing about you, your account or the page.
+
 ## Claude voices
 
 With the "Claude voices" switch on (it is off by default), the read-aloud voices

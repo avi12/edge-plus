@@ -134,7 +134,8 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   every six hours, downloads the new version in the background and checks it, then
   offers **Restart to update** in the window. Edge keeps running through it.
   The "Check for updates" switch turns it off. The only other connections
-  are to Google, for *Google voices*, to claude.ai, for *Claude voices*, and to chatgpt.com, for *ChatGPT voices*
+  are to Google, for *Google voices*, to claude.ai, for *Claude voices*, to chatgpt.com, for
+  *ChatGPT voices*, and, with any of the three on, to Microsoft for what it says of its own voices
   (`docs/RELEASING.md`).
 
 Removed for now: the Gemini integration (Gemini in a side panel from the

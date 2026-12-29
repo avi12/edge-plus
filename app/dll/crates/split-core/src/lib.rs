@@ -3,6 +3,7 @@
 pub mod audio;
 pub mod chatgpt;
 pub mod claude;
+pub mod edge_voices;
 pub mod google;
 #[cfg(test)]
 mod node_script;

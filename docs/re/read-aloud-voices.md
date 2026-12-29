@@ -305,6 +305,13 @@ address, so the script reaches no site. [static, run]
   has its page show the voice of Edge's own last pick for some 10 ms, so the script waits
   100 ms before it tells the first time; until then the height is a guess from the voice
   that is kept (`LikelyBoxGrowthFor`). [run]
+- **Microsoft's rows are worded there**, `Aria · Female · Positive · Confident · English
+  (United States)`: the script gives an option a `label`, and leaves its value and text
+  Edge's own, which are what Edge saves and compares. They end with the language, as Edge
+  lists every one. Gender and words come from Microsoft's two lists (below,
+  `edge_voices`), read once per process when a reader opens with another provider switched
+  on, and never written down; until then a row has the name and the language alone. Windows'
+  own voices are in neither list and keep Edge's wording.
 - Escape closes the whole box, so an open provider list keeps it to itself.
 - It has a feature bit of its own: where a hook can't be placed there is one list with
   everyone's voices.
@@ -329,6 +336,11 @@ address, so the script reaches no site. [static, run]
   only in the others. Names are in the voice's own script (`Microsoft הילה Online`)
   in the manifest and the newer service, in Latin letters in the older one. Only
   the services tell a gender. [run]
+- **Both services describe a voice** (`VoiceTag.VoicePersonalities`), in other words: Aria is
+  "Positive, Confident" in the older and "expressive" in the newer one. The rows use the
+  older one's. It answers a bare GET with the key every Edge has; the newer one wants
+  `Sec-MS-GEC` and `Sec-MS-GEC-Version` (403 without), and says 429 at times. [run,
+  2026-12-29: 309 and 306 voices, all with a gender and words]
 
 ## Porting
 

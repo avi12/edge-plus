@@ -190,6 +190,19 @@ fn layout_checks() -> String {
         ("pages", offset_of!(SpeakerParts, pages)),
         ("voicesListener", offset_of!(SpeakerParts, voices_listener)),
         ("voicesContext", offset_of!(SpeakerParts, voices_context)),
+        (
+            "edgeVoicesListener",
+            offset_of!(SpeakerParts, edge_voices_listener),
+        ),
+        (
+            "edgeVoicesContext",
+            offset_of!(SpeakerParts, edge_voices_context),
+        ),
+        ("edgeVersion", offset_of!(SpeakerParts, edge_version)),
+        (
+            "edgeVersionLength",
+            offset_of!(SpeakerParts, edge_version_length),
+        ),
         ("dataFolder", offset_of!(SpeakerParts, data_folder)),
         (
             "dataFolderLength",

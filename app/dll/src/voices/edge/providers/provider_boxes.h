@@ -4,6 +4,7 @@
 #pragma once
 #include <algorithm>
 #include <string>
+#include <string_view>
 #include <vector>
 #include "core/address.h"
 #include "core/log.h"
@@ -57,7 +58,9 @@ inline void FitVoiceBox(const std::string& boxName, const ServiceSet& offered,
 }
 
 // Gives each box the list for `offered`, or takes it out when that is empty.
-inline void UpdateProviderBoxes(const ServiceSet& offered) {
+// `edgeVoiceDetails` is for its script (provider_script.h).
+inline void UpdateProviderBoxes(const ServiceSet& offered,
+                                std::string_view edgeVoiceDetails) {
   using edge155::signatures::Feature;
   if (!availability::IsAvailable(Feature::kVoiceProviders)) {
     return;
@@ -67,7 +70,8 @@ inline void UpdateProviderBoxes(const ServiceSet& offered) {
     edge::ResizeVoiceBox(voiceBox, growth);
     const bool hasRun = edge::RunMainWorldScriptUnanswered(
         voiceBox,
-        ProviderPickerScript(offered, ProcessToken(), VoiceBoxName(voiceBox)));
+        ProviderPickerScript(offered, ProcessToken(), VoiceBoxName(voiceBox),
+                             edgeVoiceDetails));
     Log("[voices] the provider list of a voice box: %s",
         hasRun ? "updated" : "not reached");
   }

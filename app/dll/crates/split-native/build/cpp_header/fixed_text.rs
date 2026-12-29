@@ -145,6 +145,8 @@ using AskPage = bool (*)(void* pages, const ScriptRequest* request);
 // Called on a thread of the voice lists' own. It has to return soon and must
 // neither throw, wait for another thread, nor free the speaker.
 using VoicesListener = void (*)(void* context, ProfileId profile);
+// The same, when more is known of the voices in Edge's own list.
+using EdgeVoicesListener = void (*)(void* context);
 // Takes a text, good during the call.
 using TakeText = void (*)(void* context, const char* text, size_t length);
 
@@ -157,6 +159,11 @@ struct SpeakerParts {
   void* pages;
   VoicesListener voicesListener;
   void* voicesContext;
+  EdgeVoicesListener edgeVoicesListener;
+  void* edgeVoicesContext;
+  // The version of Edge whose voices are asked for.
+  const char* edgeVersion;
+  size_t edgeVersionLength;
   // UTF-16: the folder that keeps the last list of each service's voices
   // (VoicesFileNameOf). Empty keeps none.
   const wchar_t* dataFolder;
@@ -193,6 +200,11 @@ void split_speaker_end_voices(const SpeakerHandle* speaker,
 void split_voice_table(const SpeakerHandle* speaker, Service service,
                        ProfileId profile, TakeText take,
                        void* context) noexcept;
+void split_speaker_read_edge_voices(const SpeakerHandle* speaker) noexcept;
+// What Microsoft says of the voices in Edge's own list, by their names there: an
+// object literal of a script.
+void split_edge_voice_details(const SpeakerHandle* speaker, TakeText take,
+                              void* context) noexcept;
 // Deletes the last list of the service's voices from `folder`. Only once nothing
 // can write it any more: after split_speaker_end_voices.
 void split_remove_voices(const wchar_t* folder, size_t folderLength,

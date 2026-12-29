@@ -6,7 +6,7 @@ use std::io;
 use serde::Serialize;
 
 use crate::online_voices::Service;
-use crate::voice_lists::ascii_json;
+use crate::voice_lists::{DESCRIPTION_SEPARATOR, ascii_json};
 use logos::Logo;
 
 mod logos;
@@ -57,13 +57,16 @@ pub const BOX_GROWTH: i32 = 64;
 pub const LINK_HEIGHT: i32 = 27;
 
 /// The script that puts the list into the box: a function of [`box_literal`], the names of the
-/// services that are switched on and what it tells the DLL of Edge's link with. With no service it
-/// takes the list out again. Plain ASCII.
+/// services that are switched on, what it tells the DLL of Edge's link with and what Microsoft says
+/// of its voices, by their names in Edge's list. With no service it takes the list out again. Plain
+/// ASCII.
 pub const PICKER_SCRIPT: &str = include_str!("voice_providers/picker.js");
 
 #[derive(Serialize)]
 struct ProviderBox {
     growth: i32,
+    /// Between the parts of a voice's row.
+    separator: &'static str,
     providers: Vec<ListedProvider>,
 }
 
@@ -97,6 +100,7 @@ impl From<VoiceProvider> for ListedProvider {
 pub fn box_literal() -> io::Result<String> {
     let listed = ProviderBox {
         growth: BOX_GROWTH,
+        separator: DESCRIPTION_SEPARATOR,
         providers: VOICE_PROVIDERS.map(ListedProvider::from).into(),
     };
     ascii_json(&listed).ok_or_else(|| io::Error::other("the providers can't be written"))

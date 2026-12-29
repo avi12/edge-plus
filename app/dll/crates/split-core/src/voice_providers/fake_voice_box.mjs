@@ -10,8 +10,15 @@ const googleVoice = "Nova (Calm)\u2063";
 const otherGoogleVoice = "Orbit (Warm)\u2063";
 const claudeVoice = "Airy\u2062";
 const chatgptVoice = "Sol (Savvy and relaxed)\u2064";
+const ariaVoice = "Microsoft Aria Online (Natural) - English (United States)";
+const guyVoice = "Microsoft Guy Online (Natural) - English (United States)";
+const hebrewVoice = "Microsoft \u05D4\u05D9\u05DC\u05D4 Online (Natural) - Hebrew (Israel)";
+
+// How often a label was set or taken away in this step.
+let labelChanges = 0;
 
 class FakeElement extends EventTarget {
+  attributes = new Map();
   children = [];
   dataset = {};
   parent = null;
@@ -35,7 +42,17 @@ class FakeElement extends EventTarget {
     this.parent.children = this.parent.children.filter((child) => child !== this);
   }
 
-  setAttribute() {}
+  getAttribute(name) {
+    return this.attributes.get(name) ?? null;
+  }
+
+  setAttribute(name, value) {
+    this.attributes.set(name, value);
+  }
+
+  removeAttribute(name) {
+    this.attributes.delete(name);
+  }
 
   matches() {
     return false;
@@ -44,6 +61,16 @@ class FakeElement extends EventTarget {
 
 class FakeOption extends FakeElement {
   disabled = false;
+
+  setAttribute(name, value) {
+    labelChanges++;
+    super.setAttribute(name, value);
+  }
+
+  removeAttribute(name) {
+    labelChanges++;
+    super.removeAttribute(name);
+  }
 
   set selected(isSelected) {
     this.parent.shownOption = isSelected ? this : null;
@@ -90,9 +117,20 @@ const elements = { option: FakeOption, select: FakeSelect };
 const createElement = (tag) => new (elements[tag] ?? FakeElement)();
 
 const voices = Object.assign(new FakeSelect(), { id: "Voices", ariaLabel: "Choose a voice" });
+const writeVoice = (option, voice) => Object.assign(option, { value: voice, textContent: voice });
+const addVoices = (...added) => voices.append(...added.map((voice) => writeVoice(new FakeOption(), voice)));
 const fillVoices = () => {
   voices.children = voices.children.filter(({ value }) => !value);
-  voices.append(...[microsoftVoice, googleVoice, claudeVoice, chatgptVoice].map((value) => Object.assign(new FakeOption(), { value })));
+  addVoices(microsoftVoice, googleVoice, claudeVoice, chatgptVoice);
+};
+const voiceOptions = () => voices.options.filter(({ value }) => value);
+// As Edge does when its list changes: an option there is takes another voice.
+const reuseOptions = () => {
+  const options = voiceOptions();
+  const inReverse = options.map(({ value }) => value).reverse();
+  for (const [i, option] of options.entries()) {
+    writeVoice(option, inReverse[i]);
+  }
 };
 fillVoices();
 voices.value = microsoftVoice;
@@ -189,7 +227,11 @@ const startWith = (voice) => {
 };
 
 const script = JSON.parse(readFileSync(process.stdin.fd, "utf8"));
-const offer = (...services) => runInContext(`(${script})(${JSON.stringify(services)}, ${JSON.stringify(linkNotes)})`, world);
+let edgeVoiceDetails = {};
+const offer = (...services) => {
+  const given = [services, linkNotes, edgeVoiceDetails].map((value) => JSON.stringify(value));
+  runInContext(`(${script})(${given.join(", ")})`, world);
+};
 
 const scenarios = {
   browses: [
@@ -241,7 +283,7 @@ const scenarios = {
   ],
   goesBack: [
     () => {
-      voices.append(Object.assign(new FakeOption(), { value: otherGoogleVoice }));
+      addVoices(otherGoogleVoice);
     },
     () => offer("Google"),
     () => picker().pick("Google"),
@@ -271,6 +313,32 @@ const scenarios = {
     () => voices.type("N"),
     () => voices.type("A"),
   ],
+  words: [
+    () => {
+      addVoices(ariaVoice, guyVoice, hebrewVoice);
+      offer("Google");
+    },
+    () => {
+      edgeVoiceDetails = {
+        [ariaVoice]: "Female \u00B7 Positive \u00B7 Confident",
+        [hebrewVoice]: "Female \u00B7 Friendly",
+        // What the object the script is given inherits.
+        ["__proto__"]: { [guyVoice]: "Inherited" },
+      };
+      offer("Google");
+    },
+    () => tellOfNewVoices(),
+    () => {
+      reuseOptions();
+      tellOfNewVoices();
+    },
+    () => {
+      fillVoices();
+      addVoices(ariaVoice, guyVoice, hebrewVoice);
+      tellOfNewVoices();
+    },
+    () => offer(),
+  ],
 };
 
 const shown = () => ({
@@ -279,9 +347,12 @@ const shown = () => ({
   voice: voices.shownOption?.textContent ?? voices.value,
   voiceCount: voices.options.filter(({ disabled }) => !disabled).length,
   toldOfLink,
+  rows: voiceOptions().map((option) => ({ value: option.value, text: option.textContent, label: option.getAttribute("label") })),
+  labelChanges,
 });
 const steps = scenarios[process.argv[2]].map((step) => {
   toldOfLink = [];
+  labelChanges = 0;
   step();
   runWaiting();
   return shown();

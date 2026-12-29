@@ -14,6 +14,7 @@ use split_core::service_page::script_request::ProfileId;
 use split_core::voice_lists::language_code::LanguageCode;
 use split_core::voice_lists::{ServiceVoices, voice_table};
 
+pub(crate) use lists::PAUSE_AFTER_FAILURE;
 use lists::VoiceLists;
 pub(crate) use voice_file::save_whole;
 use voice_file::{VoiceFile, remove_whole};

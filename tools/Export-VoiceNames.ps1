@@ -31,8 +31,9 @@ $ErrorActionPreference = 'Stop'
 [int] $lineLength = 80
 [string] $namesHeader = Join-Path (Split-Path -Parent $PSScriptRoot) 'app\dll\src\voices\edge\reader\voice_names.g.h'
 
-# What every Edge asks with: the key is in msedge.dll, the same in all of them.
-[string] $edgeKey = '6A5AA1D4EAFF4E9FB37E23D68491D6F4'
+# What every Edge asks with. Its one home is where the DLL asks the same lists.
+[string] $requestSource = Join-Path (Split-Path -Parent $PSScriptRoot) 'app\dll\crates\split-core\src\edge_voices\request.rs'
+[string] $edgeKey = (Select-String -LiteralPath $requestSource -Pattern 'EDGE_KEY: &str = "(\w+)"').Matches[0].Groups[1].Value
 [string] $edgeVersion = '159.0.4402.78'
 [string] $olderList = 'https://speech.platform.bing.com/consumer/speech/synthesize/readaloud/voices/list'
 [string] $newerList = 'https://api.msedgeservices.com/tts/cognitiveservices/voices/list'

@@ -18,6 +18,7 @@ use split_core::speech::utterance::{
 };
 use split_core::voice_lists::language_code::LanguageCode;
 
+use crate::edge_voices::EdgeVoiceDetails;
 use crate::foreign_memory::copy_foreign;
 use crate::log::{self, LogCallback};
 use crate::online_voices::OnlineBackend;
@@ -31,6 +32,7 @@ pub struct SpeakerHandle {
     speaker: Speaker<OnlineBackend<SitePages>>,
     /// Before the bridge it asks through, which has to outlive its threads.
     voice_lists: AllVoiceLists<SitePages>,
+    edge_voices: EdgeVoiceDetails,
     pages: PageBridge,
 }
 
@@ -84,6 +86,16 @@ pub unsafe extern "C" fn split_speaker_new(parts: &SpeakerParts) -> Option<Box<S
         // SAFETY: the caller vouched for both.
         unsafe { voices_listener(voices_context.pointer(), profile) };
     };
+    let edge_voices_listener = parts.edge_voices_listener;
+    let edge_voices_context = ListenerContext(parts.edge_voices_context);
+    let tell_of_edge_voices = move || {
+        // SAFETY: the caller vouched for both.
+        unsafe { edge_voices_listener(edge_voices_context.pointer()) };
+    };
+    // SAFETY: the caller vouches for the version and its length.
+    let edge_version = unsafe { copy_foreign(parts.edge_version, parts.edge_version_length) };
+    let edge_version = String::from_utf8(edge_version).unwrap_or_default();
+    let edge_voices = EdgeVoiceDetails::new(edge_version, tell_of_edge_voices);
     // SAFETY: the caller vouches for the path and its length.
     let data_folder = unsafe { copy_path(parts.data_folder, parts.data_folder_length) };
     let voice_lists = AllVoiceLists::new(pages_of, &data_folder, tell_of_voices);
@@ -91,6 +103,7 @@ pub unsafe extern "C" fn split_speaker_new(parts: &SpeakerParts) -> Option<Box<S
     Some(Box::new(SpeakerHandle {
         speaker,
         voice_lists,
+        edge_voices,
         pages,
     }))
 }
@@ -241,6 +254,35 @@ pub unsafe extern "C" fn split_voice_table(
         let table = speaker.voice_lists.table_of(service, profile);
         // SAFETY: the caller vouches for `take` and its context.
         unsafe { take(context, table.as_ptr(), table.len()) };
+    });
+}
+
+/// Has Microsoft's servers asked what they say of the voices in Edge's own list, unless that is known
+/// or being read. Returns at once; the listener for it is told when there is more. Only when the user
+/// switched a service on: without one the voice box is Edge's own.
+///
+/// # Safety
+/// `speaker` must come from [`split_speaker_new`] and not be freed yet.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_read_edge_voices(speaker: &SpeakerHandle) {
+    caught("reading Edge's voices", || speaker.edge_voices.read());
+}
+
+/// Gives `take` what is known of the voices in Edge's own list, by their names there, as an object
+/// literal of a script in plain ASCII.
+///
+/// # Safety
+/// As for [`split_speaker_read_edge_voices`], and `take` must keep to what [`TakeText`] says.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_edge_voice_details(
+    speaker: &SpeakerHandle,
+    take: TakeText,
+    context: *mut c_void,
+) {
+    caught("describing Edge's voices", || {
+        let literal = speaker.edge_voices.literal();
+        // SAFETY: the caller vouches for `take` and its context.
+        unsafe { take(context, literal.as_ptr(), literal.len()) };
     });
 }
 
@@ -403,6 +445,7 @@ unsafe fn copy_path(path: *const u16, length: usize) -> PathBuf {
 
 #[cfg(test)]
 mod tests {
+    use split_core::edge_voices::NO_DETAILS;
     use split_core::voice_lists::NO_VOICES;
 
     use super::*;
@@ -451,6 +494,7 @@ mod tests {
 
     unsafe extern "C" fn ignore_report(_context: *mut c_void, _report: *const SpeechReport) {}
     unsafe extern "C" fn ignore_voices(_context: *mut c_void, _profile: ProfileId) {}
+    unsafe extern "C" fn ignore_edge_voices(_context: *mut c_void) {}
     unsafe extern "C" fn refuse(_pages: *mut c_void, _: *const ScriptRequest) -> bool {
         false
     }
@@ -473,6 +517,13 @@ mod tests {
         table
     }
 
+    fn edge_details_of(speaker: &SpeakerHandle) -> String {
+        let mut details = String::new();
+        // SAFETY: as above.
+        unsafe { split_edge_voice_details(speaker, keep_text, (&raw mut details).cast()) };
+        details
+    }
+
     #[test]
     fn a_speaker_starts_stops_and_ends() {
         let folder: Vec<u16> = std::env::temp_dir()
@@ -487,6 +538,10 @@ mod tests {
             pages: null_mut(),
             voices_listener: ignore_voices,
             voices_context: null_mut(),
+            edge_voices_listener: ignore_edge_voices,
+            edge_voices_context: null_mut(),
+            edge_version: null(),
+            edge_version_length: 0,
             data_folder: folder.as_ptr(),
             data_folder_length: folder.len(),
         };
@@ -502,6 +557,7 @@ mod tests {
                 // Nobody could be asked, so none is listed.
                 assert_eq!(table_of(handle, service), NO_VOICES);
             }
+            assert_eq!(edge_details_of(handle), NO_DETAILS);
             split_speaker_forget_voices(handle, PROFILE);
             split_speaker_free(speaker);
             split_speaker_free(None);

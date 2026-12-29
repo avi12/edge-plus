@@ -29,10 +29,11 @@ namespace edgeplus::voices {
 }
 
 // Lists Microsoft and the services of `offered`. With none of them the box is as
-// Edge made it.
+// Edge made it. `edgeVoiceDetails` is an object literal of what Microsoft says of
+// each voice, by its name in Edge's list: "{}" while that is not known.
 [[nodiscard]] inline std::string ProviderPickerScript(
-    const ServiceSet& offered, std::string_view token,
-    std::string_view boxName) {
+    const ServiceSet& offered, std::string_view token, std::string_view boxName,
+    std::string_view edgeVoiceDetails) {
   std::string script = "(";
   script += kProviderPickerScript;
   script += ")(";
@@ -41,6 +42,8 @@ namespace edgeplus::voices {
   script += ServiceNamesLiteral(offered);
   script += ", ";
   script += LinkNotesLiteral(token, boxName);
+  script += ", ";
+  script += edgeVoiceDetails;
   script += ");\n";
   return script;
 }

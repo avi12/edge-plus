@@ -8,6 +8,18 @@ const CLAUDE_VOICE: &str = "Airy\u{2062}";
 const CHATGPT_VOICE: &str = "Sol (Savvy and relaxed)\u{2064}";
 const GOOGLE_VOICE: &str = "Nova (Calm)\u{2063}";
 const PROMPT: &str = "Choose a voice";
+const ARIA_VOICE: &str = "Microsoft Aria Online (Natural) - English (United States)";
+const GUY_VOICE: &str = "Microsoft Guy Online (Natural) - English (United States)";
+const HEBREW_VOICE: &str = "Microsoft הילה Online (Natural) - Hebrew (Israel)";
+
+/// A voice in Edge's list.
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+struct Row {
+    value: String,
+    text: String,
+    /// What is shown in place of the text.
+    label: Option<String>,
+}
 
 /// What the box shows.
 #[derive(Debug, PartialEq, Eq, Deserialize)]
@@ -20,13 +32,16 @@ struct Shown {
     voice_count: usize,
     /// What the DLL was told of Edge's link to more voices.
     told_of_link: Vec<String>,
+    rows: Vec<Row>,
+    /// How often a label was set or taken away.
+    label_changes: usize,
 }
 
 /// Plays a scenario of `fake_voice_box.mjs`.
 fn play(scenario: &str) -> Vec<Shown> {
     let page = "voice_providers/fake_voice_box.mjs";
     let script = format!(
-        "(offered, linkNotes) => ({PICKER_SCRIPT})({}, offered, linkNotes)",
+        "(...given) => ({PICKER_SCRIPT})({}, ...given)",
         box_literal().unwrap()
     );
     node_script::ask(page, &[scenario], &script).expect("the box tells what it shows")
@@ -192,6 +207,53 @@ fn a_typed_letter_picks_no_voice_of_another_provider() {
         ]
     );
     assert!(steps.iter().all(|step| step.voice_count == 1));
+}
+
+/// The list as Edge wrote it, but for the labels of its online voices.
+fn rows_with(online_labels: [Option<&str>; 3]) -> Vec<Row> {
+    let unlabeled =
+        [MICROSOFT_VOICE, GOOGLE_VOICE, CLAUDE_VOICE, CHATGPT_VOICE].map(|voice| (voice, None));
+    let online = [ARIA_VOICE, GUY_VOICE, HEBREW_VOICE]
+        .into_iter()
+        .zip(online_labels);
+    unlabeled
+        .into_iter()
+        .chain(online)
+        .map(|(voice, label)| Row {
+            value: voice.to_owned(),
+            text: voice.to_owned(),
+            label: label.map(str::to_owned),
+        })
+        .collect()
+}
+
+#[test]
+fn edges_online_voices_are_worded_like_the_added_ones() {
+    let mut steps = play("words");
+    let known_rows = rows_with([
+        Some("Aria · Female · Positive · Confident · English (United States)"),
+        Some("Guy · English (United States)"),
+        Some("הילה · Female · Friendly · Hebrew (Israel)"),
+    ]);
+    // Before anything is known of them.
+    assert_eq!(
+        steps[0].rows,
+        rows_with([
+            Some("Aria · English (United States)"),
+            Some("Guy · English (United States)"),
+            Some("הילה · Hebrew (Israel)"),
+        ])
+    );
+    assert_eq!(steps[1].rows, known_rows);
+    // Looked at again.
+    assert_eq!(steps[2].rows, known_rows);
+    assert_eq!(steps[2].label_changes, 0);
+    // Each voice in another option, then all in new ones.
+    steps[3].rows.reverse();
+    assert_eq!(steps[3].rows, known_rows);
+    assert_eq!(steps[4].rows, known_rows);
+    // With the list of providers gone.
+    assert_eq!(steps[5].rows, rows_with([None; 3]));
 }
 
 #[test]

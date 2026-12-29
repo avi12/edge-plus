@@ -8,11 +8,16 @@
 #include <functional>
 #include <memory>
 #include <string>
+#include <string_view>
 #include <utility>
 #include "core/log.h"
+#include "edge/resolve/signatures/signatures.g.h"
 #include "voices/edge/engine/speech_engine.g.h"
 
 namespace edgeplus::voices {
+
+// What is said of the voices in Edge's own list as long as nothing is known.
+inline constexpr std::string_view kNoEdgeVoiceDetails = "{}";
 
 // Keeps the text Rust hands over in the std::string at `context`.
 inline void KeepText(void* context, const char* text, size_t length) noexcept {
@@ -34,13 +39,19 @@ class Speaker {
   // known now. It must return soon and never wait for another thread: post.
   using VoicesListener = std::function<void(ProfileId profile)>;
 
+  // The same, when more is known of the voices in Edge's own list.
+  using EdgeVoicesListener = std::function<void()>;
+
   // `askPage` is called with `pages`, from any thread, until this is destroyed.
   // `voicesFolder` keeps the last list of each service's voices.
-  Speaker(Listener listener, VoicesListener voicesListener, AskPage askPage,
-          void* pages, std::wstring voicesFolder)
+  Speaker(Listener listener, VoicesListener voicesListener,
+          EdgeVoicesListener edgeVoicesListener, AskPage askPage, void* pages,
+          std::wstring voicesFolder)
       : listener_(std::move(listener)),
         voicesListener_(std::move(voicesListener)),
+        edgeVoicesListener_(std::move(edgeVoicesListener)),
         voicesFolder_(std::move(voicesFolder)) {
+    constexpr std::string_view kEdgeVersion = edge155::signatures::kSignedBuild;
     split_set_log_callback(&LogLine);
     const SpeakerParts parts{.listener = &Tell,
                              .context = &listener_,
@@ -48,6 +59,10 @@ class Speaker {
                              .pages = pages,
                              .voicesListener = &TellOfVoices,
                              .voicesContext = &voicesListener_,
+                             .edgeVoicesListener = &TellOfEdgeVoices,
+                             .edgeVoicesContext = &edgeVoicesListener_,
+                             .edgeVersion = kEdgeVersion.data(),
+                             .edgeVersionLength = kEdgeVersion.size(),
                              .dataFolder = voicesFolder_.data(),
                              .dataFolderLength = voicesFolder_.size()};
     handle_.reset(split_speaker_new(&parts));
@@ -114,6 +129,21 @@ class Speaker {
     return table;
   }
 
+  // Has Microsoft asked what it says of the voices in Edge's own list, unless
+  // that is known or being read. Never waits; the listener for it hears when
+  // there is more.
+  void ReadEdgeVoices() {
+    split_speaker_read_edge_voices(handle_.get());
+  }
+
+  // What is known of them by now, by their names there: an object literal for the
+  // script in the voice box, in plain ASCII.
+  [[nodiscard]] std::string EdgeVoiceDetails() const {
+    std::string details{kNoEdgeVoiceDetails};
+    split_edge_voice_details(handle_.get(), &KeepText, &details);
+    return details;
+  }
+
   // After it returns, no report about what was being said comes any more.
   void Stop() {
     split_speaker_stop(handle_.get());
@@ -141,12 +171,17 @@ class Speaker {
     (*static_cast<const VoicesListener*>(context))(profile);
   }
 
+  static void TellOfEdgeVoices(void* context) noexcept {
+    (*static_cast<const EdgeVoicesListener*>(context))();
+  }
+
   static void LogLine(const char* line, size_t length) noexcept {
     Log("%.*s", static_cast<int>(length), line);
   }
 
   Listener listener_;
   VoicesListener voicesListener_;
+  EdgeVoicesListener edgeVoicesListener_;
   std::wstring voicesFolder_;
   // Last, so that its threads are gone before the listener they call.
   std::unique_ptr<SpeakerHandle, Free> handle_;

@@ -22,7 +22,7 @@ use crate::service_page::speech_service::log_failure;
 
 /// A list that couldn't be read is not asked for again sooner, however many readers open: the
 /// account may have a limit.
-const PAUSE_AFTER_FAILURE: Duration = Duration::from_mins(1);
+pub(crate) const PAUSE_AFTER_FAILURE: Duration = Duration::from_mins(1);
 
 /// The most languages of pages that are remembered to be asked for. The one that was first goes.
 const MOST_LANGUAGES: usize = 8;
