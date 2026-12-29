@@ -362,24 +362,27 @@ that Claude's has.
 
 - **Service:** `POST /backend-api/read-aloud/synthesize?format=mp3`, a text of at
   most 4096 characters in `{"text": ...}`, as the site's own button asks for a reply
-  it does not hold. The site names no voice: the server reads in the one set in the
-  account (`voiceName`). One in the address changes nothing: all voices sound the same.
-  [heard, 2026-12-29] Edge+ names it beside the text instead, and asks again without it
-  if the service refuses such a field. Only the older `GET /synthesize` takes a voice, and
-  it reads a message of a chat, never a free text. [static] It answers MP3 at a rate nobody knows before it comes
+  it does not hold. It answers MP3 at a rate nobody knows before it comes
   (`SoundFormat::Mp3OfAnyRate` counts frames). The access token is `GET /api/auth/session`,
   read and used only by the script in the page; what crosses carries sound and typed
   status, nothing else. No chat message, no conversation, no proof-of-work, no check
   worked around; 401, 403, 429 and a check each end the request, and a Microsoft
   voice reads on. [static, run against a stand-in server]
+- **The voice of a text:** the site names none: the server reads in the one set in the
+  account (`voiceName`). [static] One in the address changes nothing: all voices sound the
+  same. [heard, 2026-12-29] One beside the text was tried too, and nothing showed that it is
+  heeded. Only the older `GET /synthesize` takes a voice, and it reads a message of a chat,
+  never a free text. [static] So Edge+ sets the picked voice in the account before a text, as the site's own voice settings do:
+  `PATCH /backend-api/settings/account_user_setting?feature=voice_name&value=<id>` with
+  `ChatGPT-Account-ID` (`account.id` of the session). [static] That is the voice of the
+  user's ChatGPT everywhere, and the panel and `docs/PRIVACY.md` say so. It is sent when another voice is picked
+  and with each new access token (a minute), as the user may change it in ChatGPT. When it
+  is refused, the text is not read in the wrong voice: a Microsoft voice reads on.
 - **Voices:** `GET /backend-api/settings/voices`, once the switch is on and a list is
   needed, kept for the process and, for the next start, in
-  `%LOCALAPPDATA%\EdgePlus\chatgpt-voices.json` (ids, names, descriptions, accents; none
-  of the account's own setting). The setting is never written (`PATCH` is never
-  called). Until a first list has arrived there are no voices and the provider says so in
-  the box. The switch going off ends the reading and then deletes the file.
-  `VOICE_CHOICE` (split-core `chatgpt/voices.rs`) is the one line that shrinks the list
-  to the account's own voice, if hearing shows that a request's `voice` is not heeded.
+  `%LOCALAPPDATA%\EdgePlus\chatgpt-voices.json` (ids, names, descriptions, accents; not
+  which one is set). Until a first list has arrived there are no voices and the provider
+  says so in the box. The switch going off ends the reading and then deletes the file.
 - **No gender:** the service sends none, so a voice that can't read is replaced by a
   Microsoft voice of the same language.
 - **The mark** of a text names its service first (`google-`, `claude-`, `chatgpt-`; Rust's
@@ -392,7 +395,7 @@ that Claude's has.
   reader with the switch on from the saved list, and again for the readers of a
   profile when its own list has been read.
 - **Not proven:** nobody was signed in during any test; the protocol was tested against a
-  stand-in server only. Whether the service heeds a `voice` beside the text is unknown.
+  stand-in server only.
 
 ## Gemini's list of Google's voices
 

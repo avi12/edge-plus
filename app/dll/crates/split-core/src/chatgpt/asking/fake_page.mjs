@@ -23,6 +23,7 @@ const voices = {
 const requests = [];
 let clock = 0;
 let tokenCount = 0;
+let accountVoice = voices.selected;
 
 const mp3 = { "Content-Type": "audio/mpeg", "OAI-Read-Aloud-Model": "latest" };
 const html = { "Content-Type": "text/html" };
@@ -65,13 +66,22 @@ const hang = ({ signal }) =>
   });
 const signIn = () => {
   tokenCount++;
-  return Response.json({ user: { email: "made@up" }, accessToken: tokenMark + tokenCount });
+  return Response.json({
+    user: { email: "made@up" },
+    account: { id: "made-up-account" },
+    accessToken: tokenMark + tokenCount,
+  });
+};
+const setAccountVoice = ({ query }) => {
+  accountVoice = query.value;
+  return Response.json({});
 };
 // Refuses every token before this one.
 const speakFrom = (firstGoodToken) => (request) =>
   request.token < firstGoodToken ? refusing(401)() : speak(request);
 
 const sessionPath = "/api/auth/session";
+const settingPath = "/backend-api/settings/account_user_setting";
 const speechPath = "/backend-api/read-aloud/synthesize";
 
 const scenarios = {
@@ -91,7 +101,7 @@ const scenarios = {
   limit: { speech: refusing(429) },
   broken: { speech: refusing(500) },
   badText: { speech: refusing(400) },
-  voiceRefused: { speech: (request) => (request.body.voice ? refusing(422)() : speak(request)) },
+  voiceNotSet: { setting: refusing(403) },
   challenged: { speech: refusing(403, { ...html, "cf-mitigated": "challenge" }) },
   // The site's own page in place of the sound; it holds the token.
   pageInsteadOfSound: { speech: refusing(200) },
@@ -118,6 +128,7 @@ const scenarios = {
 const scenario = scenarios[process.argv[2]];
 const services = {
   [sessionPath]: scenario.session ?? signIn,
+  [settingPath]: scenario.setting ?? setAccountVoice,
   [speechPath]: scenario.speech ?? speak,
   "/backend-api/settings/voices": scenario.voices ?? (() => Response.json(voices)),
 };
@@ -132,7 +143,10 @@ async function answer(address, { method = "GET", headers = {}, body, signal, red
     method,
     // Which of the made-up tokens, by its number.
     token: token ? Number(token) : null,
+    account: sent.get("ChatGPT-Account-ID"),
     model: sent.get("OAI-Read-Aloud-Model"),
+    // The service reads a text in the voice that is set by then.
+    accountVoice,
     body: body ? JSON.parse(body) : null,
     isAborted: false,
     isRedirectRefused: redirect === "error",

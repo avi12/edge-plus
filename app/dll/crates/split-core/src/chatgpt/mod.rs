@@ -6,7 +6,8 @@
 //! access token is read and used inside the page only: none of it is ever seen here. A text goes
 //! there only when the user picked one of these voices.
 //!
-//! Nothing here sends a chat message, changes a setting of the account or answers a challenge.
+//! The service reads in the voice that is set in the account, so the script sets the picked one there.
+//! Nothing here changes another setting, sends a chat message or answers a challenge.
 
 #[cfg(test)]
 mod asking;

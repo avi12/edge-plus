@@ -278,10 +278,10 @@ mod tests {
     const PROFILE: ProfileId = ProfileId(4);
     const PATIENCE: Duration = Duration::from_secs(5);
     const NOTHING: &str = r#"{"sound":[],"voices":null,"outcome":null}"#;
-    const COVE: &str = r#"{"sound":[],"voices":{"selected":"cove","voices":[{"id":"cove","name":"Cove",
+    const COVE: &str = r#"{"sound":[],"voices":{"voices":[{"id":"cove","name":"Cove",
         "description":null,"accent":null,"gender":null}]},"outcome":"complete"}"#;
 
-    const COVE_LIST: &str = r#"{"selected":"cove","voices":[{"id":"cove","name":"Cove",
+    const COVE_LIST: &str = r#"{"voices":[{"id":"cove","name":"Cove",
         "description":null,"accent":null,"gender":null}]}"#;
 
     fn temporary_file(name: &str) -> VoiceFile<ChatgptVoices> {

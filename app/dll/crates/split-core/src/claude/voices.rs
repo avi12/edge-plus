@@ -46,8 +46,8 @@ impl PageVoice for ClaudeVoiceId {
     const SCRIPT: &'static PageScript = &PAGE_SCRIPT;
     type Framing = OpusFraming;
 
-    fn requested_id(self) -> Option<String> {
-        Some(self.as_str().to_owned())
+    fn requested_id(&self) -> &str {
+        self.as_str()
     }
 }
 

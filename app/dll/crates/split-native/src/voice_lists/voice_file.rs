@@ -98,7 +98,7 @@ mod tests {
     fn a_kept_list_is_read_again_and_a_missing_or_broken_file_is_none() {
         check_list::<ChatgptVoices>(
             "chatgpt-voices.json",
-            r#"{"selected":null,"voices":[{"id":"a","name":"A","description":null,"accent":"x","gender":null}]}"#,
+            r#"{"voices":[{"id":"a","name":"A","description":null,"accent":"x","gender":null}]}"#,
         );
         check_list::<GoogleVoices>(
             "google-voices.json",
@@ -128,7 +128,7 @@ mod tests {
 
     #[test]
     fn without_a_folder_nothing_is_kept() {
-        let list = ChatgptVoices::from_text(r#"{"selected":null,"voices":[]}"#).unwrap();
+        let list = ChatgptVoices::from_text(r#"{"voices":[]}"#).unwrap();
         let file = VoiceFile::new(PathBuf::new());
         file.save(&list).unwrap();
         assert!(file.load().is_none());

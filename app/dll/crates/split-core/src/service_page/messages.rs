@@ -67,15 +67,15 @@ pub(crate) struct PageRequest {
 }
 
 impl PageRequest {
-    /// For `text`, in UTF-16, in the voice the service knows by `voice`, or in its own choice.
+    /// For `text`, in UTF-16, in the voice the service knows by `voice`.
     pub(crate) fn for_speech(
         script: &'static PageScript,
         id: RequestId,
-        voice: Option<String>,
+        voice: &str,
         text: &[u16],
     ) -> Self {
         Self {
-            voice,
+            voice: Some(voice.to_owned()),
             text: Some(String::from_utf16_lossy(text)),
             ..Self::empty(script, id, RequestKind::Speech)
         }
@@ -264,8 +264,7 @@ mod tests {
             .encode_utf16()
             .chain([0xD800])
             .collect();
-        let voice = Some("cove".to_owned());
-        let script = PageRequest::for_speech(&SCRIPT, RequestId(7), voice, &text)
+        let script = PageRequest::for_speech(&SCRIPT, RequestId(7), "cove", &text)
             .start_script()
             .unwrap();
         let request = r#""origin":"https://chatgpt.com","languages":[],"voice":"cove","text":"#;

@@ -107,7 +107,9 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
 - **ChatGPT voices** — adds the voices of ChatGPT's read-aloud button in the same
   way, each with the description ChatGPT gives it. You need to be signed in to
   chatgpt.com in the Edge profile you read in. The text being read goes to OpenAI,
-  under your own ChatGPT account, only while a ChatGPT voice is picked. Edge+ asks
+  under your own ChatGPT account, only while a ChatGPT voice is picked. ChatGPT reads
+  in the voice set in your account, so the one you pick becomes your voice everywhere
+  in ChatGPT. Edge+ asks
   from a hidden chatgpt.com page and opens no tab for it, and keeps the last list
   of voices in a small file that it deletes when you turn the switch off. When
   ChatGPT can't read, a Microsoft voice reads on. This uses a private interface of

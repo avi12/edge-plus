@@ -2,8 +2,7 @@
   // Runs in a page of chatgpt.com, in a world of its own. It asks the service behind the page's Read
   // aloud button for one text, or for the list of its voices. The network code adds the cookies;
   // nothing here reads them.
-  const Status = { badRequest: 400, signedOut: 401, unprocessable: 422, limitReached: 429 };
-  const fieldRefusals = [Status.badRequest, Status.unprocessable];
+  const Status = { signedOut: 401, limitReached: 429 };
   const { outcomes } = request;
   // The user may sign in as somebody else meanwhile, and a text must not go out under the old account.
   const longestTokenUse = 60_000;
@@ -35,8 +34,11 @@
   class Session {
     #token = null;
     #readAt = 0;
+    #accountId = null;
     #model = null;
-    #canNameVoice = true;
+    // The voice this page set in the account. It is set again with each new token: meanwhile the user
+    // may have picked another one in ChatGPT.
+    #voice = null;
 
     hasToken() {
       return this.#token !== null && performance.now() - this.#readAt < longestTokenUse;
@@ -44,6 +46,11 @@
 
     forgetToken() {
       this.#token = null;
+      this.#voice = null;
+    }
+
+    speaksIn(voice) {
+      return this.#voice === voice;
     }
 
     // Gives the outcome when there is no token to be had, else null.
@@ -58,12 +65,13 @@
       if (!response.ok) {
         return outcomeOf(response);
       }
-      const { accessToken } = (await response.json()) ?? {};
+      const { accessToken, account } = (await response.json()) ?? {};
       const isSignedIn = typeof accessToken === "string" && accessToken !== "";
       if (!isSignedIn) {
         return outcomes.notSignedIn;
       }
       this.#token = accessToken;
+      this.#accountId = textOrNull(account?.id);
       this.#readAt = performance.now();
       return null;
     }
@@ -72,24 +80,30 @@
       return this.#fetch("/backend-api/settings/voices", { signal });
     }
 
-    // Whether the voice was named, and now no longer is.
-    stopNamingVoice() {
-      const wasNamed = this.#canNameVoice;
-      this.#canNameVoice = false;
-      return wasNamed;
+    // As the site's own voice settings do. The service reads every text in the voice of the account:
+    // it heeds none in the address of a text (heard), and the site names none.
+    async setVoice(voice, signal) {
+      this.#voice = null;
+      const setting = new URLSearchParams({ feature: "voice_name", value: voice });
+      const response = await this.#fetch(`/backend-api/settings/account_user_setting?${setting}`, {
+        method: "PATCH",
+        headers: this.#accountId ? { "ChatGPT-Account-ID": this.#accountId } : {},
+        signal,
+      });
+      if (response.ok) {
+        this.#voice = voice;
+      }
+      return response;
     }
 
-    // The site names no voice: the service takes the one set in the account. It doesn't heed one in
-    // the address (heard), and whether it heeds one beside the text is unknown.
-    async fetchSpeech({ text, voice }, signal) {
-      const isVoiceNamed = this.#canNameVoice && voice !== null;
+    async fetchSpeech(text, signal) {
       const response = await this.#fetch("/backend-api/read-aloud/synthesize?format=mp3", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           ...(this.#model && { [modelHeader]: this.#model }),
         },
-        body: JSON.stringify({ text, ...(isVoiceNamed && { voice }) }),
+        body: JSON.stringify({ text }),
         signal,
       });
       // The first answer says it, and the later pieces ask for the same, as the site's do.
@@ -138,10 +152,8 @@
         }
         return;
       }
-      const isForVoices = request.text === null;
-      const response = await (isForVoices
-        ? session.fetchVoices(this.signal)
-        : session.fetchSpeech(request, this.signal));
+      const { fetchAnswer, readAnswer } = this.#nextStep();
+      const response = await fetchAnswer();
       if (this.isOver()) {
         return;
       }
@@ -151,22 +163,38 @@
         session.forgetToken();
         return;
       }
-      // A service that takes no such field still reads, in the account's voice.
-      const isFieldRefused = !isForVoices && fieldRefusals.includes(response.status);
-      if (isFieldRefused && session.stopNamingVoice()) {
-        return;
-      }
+      // Also when the voice can't be set: a text is never read in another one than was picked.
       if (!response.ok) {
         this.end(outcomeOf(response));
         return;
       }
-      await (isForVoices ? this.#readVoices(response) : this.#readSound(response));
+      await readAnswer(response);
+    }
+
+    #nextStep() {
+      const { text, voice } = request;
+      if (text === null) {
+        return {
+          fetchAnswer: () => session.fetchVoices(this.signal),
+          readAnswer: (response) => this.#readVoices(response),
+        };
+      }
+      if (!session.speaksIn(voice)) {
+        return {
+          fetchAnswer: () => session.setVoice(voice, this.signal),
+          // The next drain asks for the text.
+          readAnswer: () => {},
+        };
+      }
+      return {
+        fetchAnswer: () => session.fetchSpeech(text, this.signal),
+        readAnswer: (response) => this.#readSound(response),
+      };
     }
 
     async #readVoices(response) {
-      const { selected, voices } = await response.json();
+      const { voices } = await response.json();
       this.#voices = {
-        selected: textOrNull(selected),
         voices: voices.map(({ voice, name, description, accent, gender }) => ({
           id: textOrNull(voice),
           name: textOrNull(name),

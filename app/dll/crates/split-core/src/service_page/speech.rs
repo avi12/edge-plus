@@ -17,8 +17,8 @@ pub trait PageVoice: Voice {
     /// What becomes of the pieces of sound that arrive.
     type Framing: SoundFraming;
 
-    /// The id a request names; none leaves the voice to the service.
-    fn requested_id(self) -> Option<String>;
+    /// The id the service knows it by.
+    fn requested_id(&self) -> &str;
 }
 
 /// Makes of the pieces the page passes on what the player's decoder reads.

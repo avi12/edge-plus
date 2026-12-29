@@ -1,8 +1,6 @@
 //! `ChatGPT`'s voices. Which there are is read from the service while Edge runs, so no name is
 //! written here.
 
-use std::slice;
-
 use serde::{Deserialize, Serialize};
 
 use super::PAGE_SCRIPT;
@@ -24,19 +22,6 @@ const LONGEST_REQUEST: usize = 4096;
 
 /// The first request is shorter, so that the speech starts sooner, as Claude's does.
 const FIRST_REQUEST: usize = 800;
-
-/// Who decides which voice a text is read in.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum VoiceChoice {
-    /// Each request names a voice, and all of them are offered.
-    EachRequest,
-    /// The service always takes the one that is set in `ChatGPT`. That one alone is offered.
-    AccountSetting,
-}
-
-/// Nobody has heard yet whether the service heeds the voice named beside a text (it doesn't heed one in
-/// the address). If two voices still sound the same, this becomes [`VoiceChoice::AccountSetting`], and nothing else has to change.
-pub const VOICE_CHOICE: VoiceChoice = VoiceChoice::EachRequest;
 
 /// The id `ChatGPT` knows a voice by.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
@@ -72,11 +57,8 @@ impl PageVoice for ChatgptVoiceId {
     const SCRIPT: &'static PageScript = &PAGE_SCRIPT;
     type Framing = Mp3Framing;
 
-    fn requested_id(self) -> Option<String> {
-        match VOICE_CHOICE {
-            VoiceChoice::EachRequest => Some(self.as_str().to_owned()),
-            VoiceChoice::AccountSetting => None,
-        }
+    fn requested_id(&self) -> &str {
+        self.as_str()
     }
 }
 
@@ -115,33 +97,19 @@ impl ChatgptVoice {
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
 #[serde(from = "ReturnedList", into = "ReturnedList")]
 pub struct ChatgptVoices {
-    /// The one that is set in `ChatGPT`.
-    selected: Option<ChatgptVoiceId>,
     voices: Vec<ChatgptVoice>,
 }
 
 impl ChatgptVoices {
     /// The voices to list, in the service's order.
     pub fn offered(&self) -> &[ChatgptVoice] {
-        self.offered_by(VOICE_CHOICE)
-    }
-
-    fn offered_by(&self, choice: VoiceChoice) -> &[ChatgptVoice] {
-        match choice {
-            VoiceChoice::EachRequest => &self.voices,
-            VoiceChoice::AccountSetting => self
-                .voices
-                .iter()
-                .find(|voice| Some(voice.id) == self.selected)
-                .map_or(&[], slice::from_ref),
-        }
+        &self.voices
     }
 }
 
 /// The list as the page passes it on: any field may be missing in the service's answer.
 #[derive(Deserialize, Serialize)]
 struct ReturnedList {
-    selected: Option<String>,
     voices: Vec<ReturnedVoice>,
 }
 
@@ -156,20 +124,17 @@ struct ReturnedVoice {
 
 impl From<ReturnedList> for ChatgptVoices {
     fn from(returned: ReturnedList) -> Self {
-        let selected = returned.selected.as_deref().and_then(ChatgptVoiceId::new);
         let voices = returned
             .voices
             .into_iter()
             .filter_map(read_voice)
             .take(MOST_VOICES);
         Self {
-            selected,
             voices: voices.collect(),
         }
     }
 }
 
-/// What is kept of a list: the voices, and none of the account's own setting.
 impl From<ChatgptVoices> for ReturnedList {
     fn from(list: ChatgptVoices) -> Self {
         let voices = list.voices.into_iter().map(|voice| ReturnedVoice {
@@ -180,7 +145,6 @@ impl From<ChatgptVoices> for ReturnedList {
             gender: voice.gender,
         });
         Self {
-            selected: None,
             voices: voices.collect(),
         }
     }
@@ -230,7 +194,7 @@ mod tests {
 
     fn voice_list() -> ChatgptVoices {
         serde_json::from_str(
-            r#"{"selected":"glimmer","voices":[
+            r#"{"voices":[
               {"id":"fathom","name":"Arbor","description":"Easygoing","accent":"British","gender":null},
               {"id":"glimmer","name":"Sol","description":"","accent":null,"gender":"Female"},
               {"id":"../else","name":"Else","description":null,"accent":null,"gender":null},
@@ -256,26 +220,9 @@ mod tests {
     }
 
     #[test]
-    fn the_list_can_shrink_to_the_voice_of_the_account() {
-        let list = voice_list();
-        let [only] = list.offered_by(VoiceChoice::AccountSetting) else {
-            panic!("one voice is set");
-        };
-        assert_eq!(only.name, "Sol");
-        let unset = ChatgptVoices {
-            selected: None,
-            ..list
-        };
-        assert_eq!(unset.offered_by(VoiceChoice::AccountSetting), []);
-    }
-
-    #[test]
-    fn a_list_comes_back_as_it_was_kept_without_the_accounts_setting() {
+    fn a_list_comes_back_as_it_was_kept() {
         let kept = serde_json::to_string(&voice_list()).unwrap();
-        let read: ChatgptVoices = serde_json::from_str(&kept).unwrap();
-        assert_eq!(read.selected, None);
-        assert_eq!(read.voices, voice_list().voices);
-        assert_eq!(kept.matches("glimmer").count(), 1);
+        assert_eq!(list_of(&kept), voice_list());
     }
 
     #[test]
@@ -287,7 +234,7 @@ mod tests {
             )
         };
         let voices: Vec<String> = (0..MOST_VOICES * 2).map(voice).collect();
-        let text = format!(r#"{{"selected":null,"voices":[{}]}}"#, voices.join(","));
+        let text = format!(r#"{{"voices":[{}]}}"#, voices.join(","));
         let list = ChatgptVoices::from_text(&text).unwrap();
         assert_eq!(list.offered().len(), MOST_VOICES);
         assert_eq!(list.offered()[0].description, None);
@@ -297,7 +244,7 @@ mod tests {
     #[test]
     fn an_entry_carries_the_services_prefix_and_its_own_words() {
         let list = list_of(
-            r#"{"selected":null,"voices":[{"id":"orbit","name":"Spruce","description":"Calm","accent":"American","gender":null}]}"#,
+            r#"{"voices":[{"id":"orbit","name":"Spruce","description":"Calm","accent":"American","gender":null}]}"#,
         );
         assert_eq!(
             voice_table(Some(&list)),
@@ -308,7 +255,7 @@ mod tests {
     #[test]
     fn nothing_that_is_not_ascii_is_left_in_the_script() {
         let list = list_of(
-            r#"{"selected":null,"voices":[{"id":"x","name":"Ma\u00eb \ud83d\ude00 \"q\" \\ \u2028","description":null,"accent":null,"gender":"female"}]}"#,
+            r#"{"voices":[{"id":"x","name":"Ma\u00eb \ud83d\ude00 \"q\" \\ \u2028","description":null,"accent":null,"gender":"female"}]}"#,
         );
         let table = voice_table(Some(&list));
         assert!(table.is_ascii(), "{table}");
@@ -323,7 +270,7 @@ mod tests {
 
     #[test]
     fn no_voices_make_an_empty_array() {
-        let list = list_of(r#"{"selected":null,"voices":[]}"#);
+        let list = list_of(r#"{"voices":[]}"#);
         assert_eq!(voice_table(Some(&list)), "[]");
     }
 }

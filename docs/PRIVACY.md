@@ -173,13 +173,19 @@ own privacy policy.
 
 **It reads the list of voices once.** When Read Aloud is open with the switch
 on, the app asks chatgpt.com which voices your account has and shows each with
-the name, description and accent that ChatGPT gives it. It never changes a setting
-of your account and never sends a chat message. An InPrivate window
+the name, description and accent that ChatGPT gives it. It never sends a chat
+message. An InPrivate window
 asks through its regular profile (below), so it shows that account's voices. A profile that is signed out is never shown the
 voices of another account. The list file is removed, together with the temporary
 file its saving uses, when you turn the switch off. The last list is kept in
 `chatgpt-voices.json` (see *What it stores on your device*), and removed when you
 turn the switch off.
+
+**It sets the voice of your ChatGPT account.** ChatGPT reads every text in the voice
+that is set in your account. So when Read Aloud reads in one of these voices, the app
+sets that voice in your account, as ChatGPT's own voice settings do, and ChatGPT then
+speaks in it everywhere you use it. The app changes no other setting, and the voice
+stays set when you pick another provider or turn the switch off.
 
 **It opens no tab.** For as long as you use one of these voices, or while a list is
 read, the app keeps a hidden page of chatgpt.com in Edge, one per profile: a small

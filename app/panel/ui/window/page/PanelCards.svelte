@@ -94,6 +94,7 @@
     <FeatureCard card={cardOf("chatgptVoices")} glyph="ReadOutLoud">
       Adds the voices of ChatGPT to Edge's Read Aloud: pick ChatGPT under Provider in its voice options.
       Sign in to chatgpt.com in Edge first.
+      The voice you pick is also set in your ChatGPT account.
       The text being read goes to OpenAI, under your own account, only while a ChatGPT voice is picked, and
       no tab is opened for it. When ChatGPT can't read, a Microsoft voice reads on, and the text goes to
       Microsoft then. This uses a private interface that can stop working, and OpenAI's terms may not allow

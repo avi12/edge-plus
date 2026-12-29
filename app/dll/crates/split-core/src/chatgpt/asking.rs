@@ -29,7 +29,10 @@ struct Received {
     method: String,
     /// The number of the token it came with.
     token: Option<u32>,
+    account: Option<String>,
     model: Option<String>,
+    /// The voice that was set in the account by then.
+    account_voice: String,
     body: Option<Body>,
     is_aborted: bool,
     is_redirect_refused: bool,
@@ -39,14 +42,6 @@ struct Received {
 #[serde(deny_unknown_fields)]
 struct Body {
     text: String,
-    voice: Option<String>,
-}
-
-fn body_naming(voice: Option<&str>) -> Body {
-    Body {
-        text: TEXT.to_owned(),
-        voice: voice.map(str::to_owned),
-    }
 }
 
 fn received(page: &NodePage) -> Vec<Received> {
@@ -59,8 +54,12 @@ fn received_at(page: &NodePage, path_end: &str) -> Vec<Received> {
     received
 }
 
+fn voice_called(id: &str) -> ChatgptVoiceId {
+    ChatgptVoiceId::new(id).unwrap()
+}
+
 fn voice() -> ChatgptVoiceId {
-    ChatgptVoiceId::new("cove").unwrap()
+    voice_called("cove")
 }
 
 fn fetch(page: &NodePage, id: u32, stop: &StopToken) -> (Result<(), ServiceFailure>, Arrived) {
@@ -84,8 +83,8 @@ fn several_pieces_become_sound() {
         assert_eq!(arrived.words, WORDS);
     }
     let received = received(&page);
-    let [session, pieces @ ..] = received.as_slice() else {
-        panic!("the sign-in is looked up first");
+    let [session, _voice_setting, pieces @ ..] = received.as_slice() else {
+        panic!("the sign-in is looked up first, and then the voice is set");
     };
     let session = (session.path.as_str(), session.token);
     assert_eq!(session, ("/api/auth/session", None));
@@ -97,28 +96,50 @@ fn several_pieces_become_sound() {
         assert_eq!(piece.method, "POST");
         let format = ("format".to_owned(), "mp3".to_owned());
         assert_eq!(piece.query, HashMap::from([format]));
-        assert_eq!(piece.body, Some(body_naming(Some("cove"))));
+        let text = TEXT.to_owned();
+        assert_eq!(piece.body, Some(Body { text }));
         assert_eq!(piece.token, Some(1));
         assert!(piece.is_redirect_refused);
     }
 }
 
-/// The text is then read all the same, and the voice is not named again.
 #[test]
-fn a_service_that_takes_no_voice_is_asked_without_one() {
-    let page = NodePage::open(FAKE_PAGE, "voiceRefused");
-    let token = StopSource::new().token();
-    for id in 1..=2 {
-        assert_eq!(fetch(&page, id, &token).0, Ok(()));
-    }
-    let bodies: Vec<_> = received_at(&page, "synthesize")
-        .into_iter()
-        .filter_map(|piece| piece.body)
-        .collect();
-    let voices = [Some("cove"), None, None];
-    assert_eq!(bodies, voices.map(body_naming));
+fn the_voice_is_set_as_the_site_sets_it() {
+    let (result, _, page) = fetch_from("speaks");
+    assert_eq!(result, Ok(()));
+    let received = received_at(&page, "account_user_setting");
+    let [setting] = received.as_slice() else {
+        panic!("the voice is set once");
+    };
+    assert_eq!(setting.path, "/backend-api/settings/account_user_setting");
+    assert_eq!(setting.method, "PATCH");
+    let query = [("feature", "voice_name"), ("value", "cove")];
+    let query = query.map(|(name, value)| (name.to_owned(), value.to_owned()));
+    assert_eq!(setting.query, HashMap::from(query));
+    assert_eq!(setting.account.as_deref(), Some("made-up-account"));
+    assert_eq!(setting.token, Some(1));
+    assert!(setting.is_redirect_refused);
 }
 
+#[test]
+fn a_picked_voice_reads_from_the_next_text_on() {
+    let page = NodePage::open(FAKE_PAGE, "speaks");
+    let token = StopSource::new().token();
+    let picks = ["cove", "cove", "orbit", "cove"];
+    for (id, pick) in (1..).zip(picks) {
+        let (result, _) = speech_test::fetch(&page, id, voice_called(pick), &token);
+        assert_eq!(result, Ok(()));
+    }
+    let read_in: Vec<_> = received_at(&page, "synthesize")
+        .into_iter()
+        .map(|piece| piece.account_voice)
+        .collect();
+    assert_eq!(read_in, picks);
+    let changes = received_at(&page, "account_user_setting").len();
+    assert_eq!(changes, 3, "the voice is set only when it is another one");
+}
+
+/// The user may have picked another voice in `ChatGPT` meanwhile, so it is set again, too.
 #[test]
 fn a_token_is_looked_up_again_after_a_minute() {
     let page = NodePage::open(FAKE_PAGE, "speaks");
@@ -127,6 +148,7 @@ fn a_token_is_looked_up_again_after_a_minute() {
     page.run("waitAMinute()");
     assert_eq!(fetch(&page, 2, &token).0, Ok(()));
     assert_eq!(received_at(&page, "synthesize")[1].token, Some(2));
+    assert_eq!(received_at(&page, "account_user_setting").len(), 2);
 }
 
 #[test]
@@ -161,7 +183,8 @@ fn what_goes_wrong() {
         ("forbidden", ServiceFailure::Refused, 1),
         ("limit", ServiceFailure::LimitReached, 1),
         ("broken", ServiceFailure::Refused, 1),
-        ("badText", ServiceFailure::Refused, 2),
+        ("badText", ServiceFailure::Refused, 1),
+        ("voiceNotSet", ServiceFailure::Refused, 0),
         ("challenged", ServiceFailure::Challenged, 1),
         ("pageInsteadOfSound", ServiceFailure::Refused, 1),
         ("noMp3", ServiceFailure::Refused, 1),
