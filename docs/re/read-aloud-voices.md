@@ -151,6 +151,13 @@ are the same ones, and Claude's need everything Google's do.
   account too, so the script passes on nothing but the voices.
 - **A pick stands for the one most like it** where a service has other voices for the page's
   language: of the same gender, else its first (`voicePicked` in `reader_prelude.h`).
+- **Of a language with voices for several countries** (`fr` and `fr-CA`, `es` and `es-419`,
+  `pt` and `pt-PT`, `de` and `de-AT`) those of the page's own come first, so a pick is carried
+  to one of them: `fr-CA` for a page that says so, `es-419` for a Mexican one. The country is
+  the page's, else the browser's for that language, else the language's likeliest. Norwegian is
+  `no` in Claude's list and `nb` in Microsoft's. A page in a language that Claude has no voices
+  for lists those of the browser's first language that has some, else the English ones. `yue`
+  and `arz` are languages of their own, only for a page that says it is in one.
 - **No `language` is sent.** Claude's page adds one only when the account has set a language;
   otherwise it names the voice alone, for a voice of another language too. [static] The English
   voices all read Hebrew in one and the same voice. [heard]
@@ -172,8 +179,13 @@ are the same ones, and Claude's need everything Google's do.
 - **Failures:** signed out (401 or 403), refused, a check that this is a person, the
   account's limit, a connection that breaks, sound that can't be decoded. Silence
   ends after 5 seconds, and so does a page that won't load. No check is ever answered or worked around.
-- **Not proven:** nobody was signed in during any test. The protocol was tested
-  against a stand-in server.
+- **A sign-in that ended** (a text answered with 401 or 403, or a list that couldn't be read
+  for that) takes the service's voices away from the next reader on, and the box says to sign
+  in (`VoiceLists::sign_in_ended`). The reader that is open keeps them: Edge pauses when the
+  voice in use leaves its list, and there a Microsoft voice is just reading on. The kept pick
+  stays, and is in use again from the second page after the user signed in; the list is asked
+  for once a minute at most. [run, with a stand-in for ChatGPT]
+- **Tests never sign in:** they run against stand-in servers.
 
 ## Edge chooses voices by itself
 
@@ -455,8 +467,7 @@ that Claude's has.
   profile of its tab (`RunInReaders` takes a function of the profile), once at the first
   reader with the switch on from the saved list, and again for the readers of a
   profile when its own list has been read.
-- **Not proven:** nobody was signed in during any test; the protocol was tested against a
-  stand-in server only.
+- **Tests never sign in:** they run against a stand-in server.
 
 ## Gemini's list of Google's voices
 
@@ -557,6 +568,11 @@ one never sends an InPrivate window's text to an account.
 
 Edge's own saved picks are by the whole name, so one for a voice that is worded otherwise
 now (a service rewords its voices) is found again by the voice's own name (`voiceRenamed`).
+
+**A picked voice that its service lists no more** gives way to that service's first voice for
+the page's language (`voicePicked`); the kept pick stays as it was. ChatGPT's doesn't: it reads
+in the voice set in the user's account, so another one would change that setting without the
+user's own pick, and Edge's choice stands instead. [run, with stand-in servers]
 
 ## InPrivate picks
 

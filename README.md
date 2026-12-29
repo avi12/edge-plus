@@ -101,7 +101,8 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   with an account that has one organization that chats, not several.
   The text being read goes to Anthropic, under your own claude.ai account, only
   while one of them is picked. Edge+ asks from a hidden claude.ai page and
-  opens no tab for it. When Claude can't read, a Microsoft voice reads on. This
+  opens no tab for it. When Claude can't read, a Microsoft voice reads on, and once
+  your sign-in has ended the voice list says to sign in again. This
   uses a private interface of claude.ai that can stop working at any time, and
   Anthropic's consumer terms do not allow automated access to it: turning it on
   is your own decision (`docs/PRIVACY.md`). In an InPrivate window the voices speak
@@ -115,7 +116,8 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   in ChatGPT. Edge+ asks
   from a hidden chatgpt.com page and opens no tab for it, and keeps the last list
   of voices in a small file that it deletes when you turn the switch off. When
-  ChatGPT can't read, a Microsoft voice reads on. This uses a private interface of
+  ChatGPT can't read, a Microsoft voice reads on, and once your sign-in has ended the
+  voice list says to sign in again. This uses a private interface of
   chatgpt.com that can stop working at any time, and OpenAI's terms may not allow
   automated access to it: turning it on is your own decision (`docs/PRIVACY.md`).
   InPrivate works as for Anthropic's voices.
