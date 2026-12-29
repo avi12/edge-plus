@@ -377,4 +377,33 @@ inline constexpr uintptr_t Widget_GetWindowBoundsInScreen = 0x2bdc10e;
 inline constexpr uintptr_t Widget_SetBounds = 0x25d9678;
 // The vftable (offset 0) of the box's view.
 inline constexpr uintptr_t ReadAloudSettingsBubbleView_vftable = 0x12342388;
+// --- what Edge's own voices are heard from (docs/re/read-aloud-voices.md) ---
+// void RenderFrameHostImpl::CreateAudioOutputStreamFactory(this,
+// PendingReceiver<RendererAudioOutputStreamFactory>): the UI thread, once a frame
+// wants its first sound, before it has a stream.
+inline constexpr uintptr_t RenderFrameHostImpl_CreateAudioOutputStreamFactory =
+    0x26fa286;
+// GlobalRenderFrameHostToken RenderFrameHostImpl::GetGlobalFrameToken(this, hidden
+// return pointer).
+inline constexpr uintptr_t RenderFrameHostImpl_GetGlobalFrameToken = 0x11ee0e0;
+// static PreferredAudioOutputDeviceManager*
+// MediaStreamManager::GetPreferredOutputManagerInstance(): the IO thread only,
+// where it finds it by the thread. Null when Edge made none.
+inline constexpr uintptr_t
+    MediaStreamManager_GetPreferredOutputManagerInstance = 0x162cdce;
+// void PreferredAudioOutputDeviceManagerImpl::SetPreferredSinkId(this, const
+// GlobalRenderFrameHostToken& main frame, const std::string& device id,
+// OnceCallback<void(OutputDeviceStatus)>): copies the id and moves the streams the
+// page has. "default" is Windows' default device again.
+inline constexpr uintptr_t PreferredAudioOutputs_SetPreferredSinkId = 0xf175720;
+// static scoped_refptr<SingleThreadTaskRunner>
+// BrowserThread::GetTaskRunnerForThread(hidden return pointer, BrowserThread::ID).
+inline constexpr uintptr_t BrowserThread_GetTaskRunnerForThread = 0x29a185a;
+// bool base::TaskRunner::PostTask(this, const base::Location&, OnceClosure).
+inline constexpr uintptr_t TaskRunner_PostTask = 0x2a9650;
+// void TtsPlatformImplBackgroundWorker::ProcessSpeech(this, int utterance id, const
+// std::string&, const std::string& voice name, const UtteranceContinuousParameters&,
+// OnceCallback<void(bool)>, const std::string& text): Windows' own voices (SAPI), on
+// the thread that has their speech object.
+inline constexpr uintptr_t TtsBackgroundWorker_ProcessSpeech = 0xf21dec0;
 }  // namespace edgeplus::edge155::rva

@@ -46,7 +46,10 @@ inline constexpr uint16_t kFeatureBitVoiceProviders = 4096;
 // page of their site.
 // @share FeatureBitChatgptVoices
 inline constexpr uint16_t kFeatureBitChatgptVoices = 8192;
-inline constexpr uint16_t kEveryFeature = 16383;
+// The "Audio output" list in the same box, without a switch as well: without it
+// every voice is heard from Windows' default device.
+inline constexpr uint16_t kFeatureBitAudioOutput = 16384;
+inline constexpr uint16_t kEveryFeature = 32767;
 
 enum class Feature : uint16_t {
   kSplit = kFeatureBitSplit,
@@ -63,6 +66,7 @@ enum class Feature : uint16_t {
   kClaudeVoices = kFeatureBitClaudeVoices,
   kVoiceProviders = kFeatureBitVoiceProviders,
   kChatgptVoices = kFeatureBitChatgptVoices,
+  kAudioOutput = kFeatureBitAudioOutput,
 };
 
 [[nodiscard]] constexpr uint16_t BitOf(Feature feature) noexcept {

@@ -57,6 +57,13 @@ inline constexpr uintptr_t WEBCONTENTS_view = 0xe8;
 inline constexpr uintptr_t WEBCONTENTSVIEW_top_level_window_slot = 0x18;
 // views::Widget: its RootView*, the top of its views.
 inline constexpr uintptr_t WIDGET_root_view = 0x1a0;
+// --- what Edge's own voices are heard from ---
+// content::GlobalRenderFrameHostToken: an int32 process id and a 16-byte token.
+inline constexpr size_t GLOBALFRAMETOKEN_size = 0x18;
+// content::BrowserThread::ID of the IO thread.
+inline constexpr int32_t BROWSERTHREAD_io = 1;
+// TtsPlatformImplBackgroundWorker: its ISpVoice*, one for all of Windows' voices.
+inline constexpr uintptr_t TTSWORKER_speech_object = 0x38;
 // --- a hidden page of our own ---
 // content::WebContents::CreateParams, by what its ctor fills (up to +0x150),
 // and its bool that has the page start hidden, which a new background tab sets
