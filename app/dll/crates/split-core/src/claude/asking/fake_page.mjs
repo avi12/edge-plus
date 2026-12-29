@@ -9,7 +9,8 @@ const organizations = [
 // What the site hands its app as it starts, the account with it. A setting is named by a hash.
 const startWith = (voicesSetting) => ({
   account: { email_address: "made@up" },
-  growthbook: { features: { 1: { defaultValue: "another setting" }, ...voicesSetting } },
+  growthbook: { features: { 1: { defaultValue: "not the organization's" } } },
+  org_growthbook: { features: { 1: { defaultValue: "another setting" }, ...voicesSetting } },
 });
 const spanish = {
   code: "es-419",

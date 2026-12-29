@@ -99,7 +99,7 @@
       if (!start || this.isOver()) {
         return;
       }
-      const setting = valueOf(start.growthbook?.features?.[hashOf(voicesSetting)]);
+      const setting = valueOf(start.org_growthbook?.features?.[hashOf(voicesSetting)]);
       const languages = setting?.speech_input?.supported_languages ?? [];
       this.#voices = languages.map(({ code, voices }) => ({
         code: textOrNull(code),

@@ -139,7 +139,7 @@ are the same ones, and Claude's need everything Google's do.
   leaves; never from inside an answer of its own, which its frame is still giving.
 - **Voices:** Claude's apps learn them from `GET
   /edge-api/bootstrap/<organization>/app_start?statsig_hashing_algorithm=djb2&growthbook_format=sdk&include_system_prompts=false`,
-  in the setting `mobile_deedee_config` of its `growthbook.features`, which are named by the
+  in the setting `mobile_deedee_config` of its `org_growthbook.features`, which are named by the
   djb2 hash of their name (`3144359428`). A setting's value is the `force` of its first rule
   that has one, else its `defaultValue`. `speech_input.supported_languages[]` has a `code`, a
   `display_name` and `voices[]` of `id`, `display_name`, `preview_url` and, for some, `gender`
