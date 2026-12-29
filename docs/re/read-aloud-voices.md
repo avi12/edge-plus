@@ -273,6 +273,9 @@ address, so the script reaches no site. [static, run]
   (without us too), a kept one where it was left, which after a swap of the DLL is that
   end as well. Its window is cloaked while Edge shows it (`core/cloak.h`), so no frame of
   it is drawn there. [run]
+- **Edge's link, "Learn how to add more voices"** (`.add-more-voice-container`), is about
+  Microsoft's voices, so it is displayed only while Microsoft is the provider. With no
+  other provider on, the box is Edge's own and has its link. [run]
 - Escape closes the whole box, so an open provider list keeps it to itself.
 - It has a feature bit of its own: where a hook can't be placed there is one list with
   everyone's voices.

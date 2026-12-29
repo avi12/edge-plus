@@ -48,6 +48,10 @@
     #${voicesId} option:disabled {
       display: none;
     }
+    /* Edge's link to more voices: there it says how to add Microsoft's. */
+    .voice-container:not(:has(#${pickerId} option[value="${edgesOwn.name}"]:checked)) .add-more-voice-container {
+      display: none;
+    }
     .voice-option-container {
       height: auto;
       min-height: 100vh;
