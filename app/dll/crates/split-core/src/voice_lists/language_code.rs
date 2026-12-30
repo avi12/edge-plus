@@ -13,6 +13,9 @@ const LONGEST_SUBTAG: usize = 8;
 /// A language, its script, its region and one variant.
 const MOST_SUBTAGS: usize = 4;
 
+/// What ISO 639 once called some languages, which Google still does, and what they are called now.
+const FORMER_CODES: [(&str, &str); 3] = [("iw", "he"), ("in", "id"), ("ji", "yi")];
+
 /// A language without its region, such as `he`.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(try_from = "String")]
@@ -42,7 +45,11 @@ impl LanguageCode {
         let language = tag.split('-').next()?;
         let is_code = (SHORTEST_CODE..=LONGEST_CODE).contains(&language.len())
             && language.bytes().all(|byte| byte.is_ascii_alphabetic());
-        is_code.then(|| Self(language.to_ascii_lowercase()))
+        let language = is_code.then(|| language.to_ascii_lowercase())?;
+        let renamed = FORMER_CODES.iter().find(|(former, _)| *former == language);
+        Some(Self(
+            renamed.map_or(language, |(_, code)| (*code).to_owned()),
+        ))
     }
 }
 

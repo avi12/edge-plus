@@ -162,6 +162,8 @@ fn each_language_is_asked_for_once_and_english_when_none_is_known() {
     assert_eq!(asked(Some("fr"), &["fr-CA", "he"]), ["fr", "he"]);
     assert_eq!(asked(None, &["pt-BR", "pt-PT"]), ["pt-BR"]);
     assert_eq!(asked(None, &[]), ["en"]);
+    // Gemini in Hebrew states the code that was given up long ago.
+    assert_eq!(asked(Some("iw"), &["he-IL"]), ["iw"]);
     let calls = calls_for(&[tag("en-GB")]).unwrap();
     assert!(calls.contains(r#"[\"en\",true]"#), "{calls}");
     assert!(calls.contains(r#"[\"en-US\",true]"#), "{calls}");
