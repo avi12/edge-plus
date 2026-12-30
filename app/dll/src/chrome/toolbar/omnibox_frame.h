@@ -10,6 +10,7 @@
 // switch shows on the next of those. UI thread only.
 #pragma once
 #include <intrin.h>
+#include <cstdint>
 #include "edge/api/binding.h"
 #include "theme/skin/cyberpunk_palette.h"
 #include "theme/skin/cyberpunk_skin.h"
@@ -34,7 +35,9 @@ inline void* __fastcall h_create_background(void* locationBar, void* out,
           edge::At(edge155::rva::
                        LocationBarView_RefreshBackground_background_return);
   if (isOmniboxBackground) {
-    const theme_tone::Tone tone = skin_tone::Current();
+    const theme_tone::Tone tone =
+        skin_tone::OfWindowWith(static_cast<uint8_t*>(locationBar) +
+                                edge155::off::LOCATIONBAR_view_offset);
     background =
         cyberpunk_palette::ColourOf(cyberpunk_palette::Role::kField, tone);
     stroke = cyberpunk_skin::IdleLineFor(tone);

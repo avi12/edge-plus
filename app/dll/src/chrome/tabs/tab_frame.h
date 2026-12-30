@@ -33,7 +33,9 @@ inline void __fastcall h_paint_background_stroke(void* styleViews, void* canvas,
   g_frameThickness = cyberpunk_skin::kFrameThicknessDip;
   o_paint_background_stroke(
       styleViews, canvas,
-      cyberpunk_skin::SelectedTabFor(skin_tone::Current()).frame);
+      cyberpunk_skin::SelectedTabFor(
+          skin_tone::OfWindowWith(edge::TabViewOfObject(tab)))
+          .frame);
   g_frameThickness = 0;
 }
 

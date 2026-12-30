@@ -4,6 +4,9 @@
 // browser's colour roles ask. UI thread.
 #pragma once
 #include <windows.h>
+#include <optional>
+#include "edge/api/ui/views.h"
+#include "edge/offsets.h"
 #include "theme/skin/cyberpunk_skin.h"
 #include "theme/theme.h"
 #include "theme/theme_tone.h"
@@ -42,6 +45,8 @@ inline bool IsOsDark() {
   return g_isOsDark;
 }
 
+// The tone of the theme and Windows. For what is drawn from a window's colours,
+// OfWindow.
 inline theme_tone::Tone Current() {
   const bool isForced = g_forcedTone != theme_tone::Tone::kUnknown;
   if (isForced) {
@@ -54,6 +59,20 @@ inline theme_tone::Tone Current() {
     return g_themeTone;
   }
   return cyberpunk_skin::SkinToneFor(theme_tone::Tone::kUnknown, IsOsDark());
+}
+
+// The tone of the window whose toolbar has the colour `toolbar`, unset for a view
+// in no window yet. An InPrivate window is dark whatever the theme and Windows are.
+[[nodiscard]] inline theme_tone::Tone OfWindow(
+    std::optional<theme_tone::Argb> toolbar) {
+  const bool isForced = g_forcedTone != theme_tone::Tone::kUnknown;
+  const bool hasOwnTone = !isForced && toolbar.has_value();
+  return hasOwnTone ? theme_tone::ToneOf(toolbar, std::nullopt) : Current();
+}
+
+// The same for the window that `view` is in.
+[[nodiscard]] inline theme_tone::Tone OfWindowWith(void* view) {
+  return OfWindow(edge::ViewColor(view, edge155::off::UICOLOR_toolbar));
 }
 
 }  // namespace edgeplus::skin_tone

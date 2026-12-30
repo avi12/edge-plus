@@ -58,6 +58,11 @@ inline constexpr int UICOLOR_tab_foreground_last = 0xafc;
 // entries. Seen live (155): a playing tab's speaker was the last one.
 inline constexpr int UICOLOR_active_tab_alert[] = {
     0xadb, 0xadc, 0xadf, 0xae0, 0xad7, 0xad8, 0xc34, 0xc36, 0xc32};
+// kColorToolbar, the last before kColorToolbarBackgroundSubtleEmphasis: what the
+// titles and icons of a window are read on.
+inline constexpr int UICOLOR_toolbar = 0xb6f;
+// LocationBarView: its views::View base, whose colours RefreshBackground asks.
+inline constexpr uintptr_t LOCATIONBAR_view_offset = 0x100;
 // WebContentsImpl::GetController is a bare `lea rax, [this + 0x280]`.
 inline constexpr uintptr_t WEBCONTENTS_controller = 0x280;
 // content::ReloadType::NORMAL.

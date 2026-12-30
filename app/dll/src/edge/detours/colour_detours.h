@@ -163,21 +163,29 @@ inline uint32_t __fastcall h_getuicolor(void* provider, int colorId) {
       colorId <= edge155::off::UICOLOR_tab_foreground_last;
   const bool isActiveTabTitle = isTabForeground && g_isForegroundTabActive;
   const bool isSelectedTabInk = isActiveTabTitle || IsActiveTabAlert(colorId);
-  if (isSelectedTabInk) {
-    return cyberpunk_skin::SelectedTabFor(skin_tone::Current()).ink;
-  }
   // The browser's own colours, as the kit names them (colour_roles.h): by id
   // lookup, so the common case costs one array read.
   const cyberpunk_palette::Role role = colour_ids::RoleOf(colorId);
   const bool isSkinColour = role != cyberpunk_palette::Role::kNone;
-  if (isSkinColour) {
-    return cyberpunk_palette::ColourOf(role, skin_tone::Current());
+  const bool isEdgesOwn =
+      !isTabForeground && !isSelectedTabInk && !isSkinColour;
+  if (isEdgesOwn) {
+    return edgeColor;
   }
-  // Edge's own theme has no pack, so the last pack's idle colour is stale.
-  const bool isIdleTabTitle = isTabForeground && (g_foregroundTab != nullptr) &&
-                              !g_isForegroundTabActive &&
-                              g_idleLabel.has_value() &&
-                              !theme::g_isDefaultThemeApplied;
+  const theme_tone::Tone tone = skin_tone::OfWindow(
+      o_getuicolor(provider, edge155::off::UICOLOR_toolbar));
+  if (isSelectedTabInk) {
+    return cyberpunk_skin::SelectedTabFor(tone).ink;
+  }
+  if (isSkinColour) {
+    return cyberpunk_palette::ColourOf(role, tone);
+  }
+  // Edge's own theme has no pack, so the last pack's idle colour is stale, and an
+  // InPrivate window doesn't wear the pack: a light one's ink is lost on it.
+  const bool isIdleTabTitle =
+      isTabForeground && (g_foregroundTab != nullptr) &&
+      !g_isForegroundTabActive && g_idleLabel.has_value() &&
+      !theme::g_isDefaultThemeApplied && tone == skin_tone::g_themeTone;
   if (isIdleTabTitle) {
     return *g_idleLabel;
   }
