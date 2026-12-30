@@ -47,10 +47,10 @@ struct Shown {
     voice_count: usize,
     /// What the DLL was told of the box.
     told_layouts: Vec<String>,
-    /// Those for the provider's account that can be pressed.
-    buttons: Vec<String>,
-    /// Each with whose account it is.
-    told_of_account: Vec<String>,
+    /// Whether the button for that is shown.
+    can_connect: bool,
+    /// Whose sign-in page was asked for.
+    told_to_connect: Vec<String>,
     /// Each with its name after its id.
     outputs: Vec<String>,
     output: Option<String>,
@@ -66,6 +66,7 @@ struct Shown {
 struct PageScripts {
     /// A function of all but [`box_literal`].
     script: String,
+    show_accounts_function: &'static str,
     show_outputs_function: &'static str,
 }
 
@@ -77,6 +78,7 @@ fn play(scenario: &str) -> Vec<Shown> {
             "(...given) => ({PICKER_SCRIPT})({}, ...given)",
             box_literal().unwrap()
         ),
+        show_accounts_function: SHOW_ACCOUNTS_FUNCTION,
         show_outputs_function: SHOW_OUTPUTS_FUNCTION,
     };
     node_script::ask(page, &[scenario], &scripts).expect("the box tells what it shows")
@@ -157,7 +159,7 @@ fn a_provider_without_voices_says_why() {
         [
             (None, MICROSOFT_VOICE),
             (Some("Microsoft"), MICROSOFT_VOICE),
-            (Some("OpenAI"), "Sign in to ChatGPT for its voices"),
+            (Some("OpenAI"), NO_VOICES_HINT),
             (Some("Microsoft"), MICROSOFT_VOICE),
         ]
     );
@@ -178,72 +180,43 @@ fn a_box_that_was_hidden_shows_the_voice_in_use() {
     );
 }
 
-/// What can be pressed after each step, and what the DLL was told in it.
-fn buttons_and_told(steps: &[Shown]) -> Vec<(String, String)> {
-    let steps = steps.iter();
-    steps
-        .map(|step| (step.buttons.join(", "), step.told_of_account.join(", ")))
-        .collect()
-}
-
 #[test]
-fn an_account_is_disconnected_and_connected_with_its_provider_kept_in_view() {
-    const SIGNED_IN: &str = "Switch account, Disconnect";
-    let steps = play("disconnects");
-    let shown = buttons_and_told(&steps);
-    let expected = [
-        ("", ""),
-        ("", ""),
-        (SIGNED_IN, ""),
-        (SIGNED_IN, "disconnect Anthropic"),
-        ("Connect", ""),
-        ("Connect", "connect Anthropic"),
-        (SIGNED_IN, ""),
-        (SIGNED_IN, "switch-account Anthropic"),
-        ("", ""),
-    ];
+fn a_provider_can_be_connected_only_while_nobody_is_signed_in_to_it() {
+    let steps = play("connects");
     assert_eq!(
-        shown,
-        expected.map(|(buttons, told)| (buttons.to_owned(), told.to_owned()))
-    );
-    assert_eq!(
-        provider_and_voice(&steps)[3..],
+        provider_and_voice(&steps),
         [
-            (Some("Anthropic"), CLAUDE_VOICE),
-            (Some("Anthropic"), "Disconnected"),
-            (Some("Anthropic"), "Disconnected"),
-            (Some("Anthropic"), PROMPT),
-            (Some("Anthropic"), PROMPT),
             (Some("Microsoft"), MICROSOFT_VOICE),
+            (Some("Anthropic"), NO_VOICES_HINT),
+            (Some("Anthropic"), "Not signed in to Claude"),
+            // The provider stays when the lists are put in anew.
+            (Some("Anthropic"), "Not signed in to Claude"),
+            (Some("Anthropic"), "Not signed in to Claude"),
+            (Some("Anthropic"), PROMPT),
+            (Some("Anthropic"), CLAUDE_VOICE),
+            (Some("Anthropic"), "Not signed in to Claude"),
         ]
     );
-}
-
-#[test]
-fn a_provider_without_voices_offers_to_sign_in() {
-    let steps = play("signsIn");
-    let shown = buttons_and_told(&steps);
-    let expected = [
-        ("", ""),
-        ("Sign in", ""),
-        ("Sign in", ""),
-        ("Sign in", "sign-in OpenAI"),
-    ];
+    let can_connect: Vec<_> = steps.iter().map(|step| step.can_connect).collect();
     assert_eq!(
-        shown,
-        expected.map(|(buttons, told)| (buttons.to_owned(), told.to_owned()))
+        can_connect,
+        [false, false, true, true, true, false, false, true]
     );
+    for (i, step) in steps.iter().enumerate() {
+        let want: &[&str] = if i == 4 { &["Anthropic"] } else { &[] };
+        assert_eq!(step.told_to_connect, want, "step {i}");
+    }
 }
 
 #[test]
-fn a_window_without_an_account_of_its_own_has_no_buttons_for_one() {
+fn a_window_without_an_account_of_its_own_has_nothing_to_connect() {
     let steps = play("isPrivate");
-    assert!(steps.iter().all(|step| step.buttons.is_empty()));
+    assert!(steps.iter().all(|step| !step.can_connect));
     assert_eq!(
         provider_and_voice(&steps)[1..],
         [
             (Some("Anthropic"), CLAUDE_VOICE),
-            (Some("OpenAI"), "Disconnected"),
+            (Some("OpenAI"), "Not signed in to ChatGPT"),
         ]
     );
 }
@@ -271,10 +244,12 @@ fn the_dll_is_told_what_the_height_of_the_box_follows_from() {
             .map(|step| layouts(step).join(" "))
             .collect::<Vec<_>>()
     };
-    // An account has its buttons there, and Google's speech needs none.
-    assert_eq!(told("browses"), [SHOWN, HIDDEN, SHOWN, WITH_LANGUAGES, ""]);
-    // Without a voice to pick too, which no pick tells of.
-    assert_eq!(told("signsIn"), [SHOWN, "", "", ""]);
+    assert_eq!(told("browses"), [SHOWN, HIDDEN, SHOWN, LANGUAGES_ALONE, ""]);
+    // The line is there for the button alone.
+    assert_eq!(
+        told("connects"),
+        [SHOWN, HIDDEN, SHOWN, SHOWN, "", LANGUAGES_ALONE, "", SHOWN]
+    );
     assert_eq!(told("isPrivate"), [SHOWN, LANGUAGES_ALONE, HIDDEN]);
     // Once, and not of the voice Edge has the page show first.
     assert_eq!(told("opensAnew"), [HIDDEN]);

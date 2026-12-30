@@ -104,11 +104,10 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   with an account that has one organization that chats, not several.
   The text being read goes to Anthropic, under your own claude.ai account, only
   while one of them is picked. Edge+ asks from a hidden claude.ai page and
-  opens no tab for it. When Claude can't read, a Microsoft voice reads on, and once
-  your sign-in has ended the voice list says to sign in again. Under the voices,
-  "Sign in" and "Switch account" open claude.ai in a tab, where you do it yourself.
-  "Disconnect" makes Edge+ stop using the account until you press "Connect"; you stay
-  signed in to claude.ai. This
+  opens no tab for it. When Claude can't read, a Microsoft voice reads on. Edge+ uses
+  whichever account Edge is signed in with, and follows by itself when that changes; only
+  while nobody is signed in, the voices have a "Connect" button, which opens claude.ai's
+  sign-in page in a tab. This
   uses a private interface of claude.ai that can stop working at any time, and
   Anthropic's consumer terms do not allow automated access to it: turning it on
   is your own decision (`docs/PRIVACY.md`). In an InPrivate window the voices speak
@@ -122,12 +121,11 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   in ChatGPT. Edge+ asks
   from a hidden chatgpt.com page and opens no tab for it, and keeps the last list
   of voices in a small file that it deletes when you turn the switch off. When
-  ChatGPT can't read, a Microsoft voice reads on, and once your sign-in has ended the
-  voice list says to sign in again. The buttons for the account are the same as
-  Anthropic's. This uses a private interface of
+  ChatGPT can't read, a Microsoft voice reads on. The account is found, and connected
+  while nobody is signed in, as Anthropic's is. This uses a private interface of
   chatgpt.com that can stop working at any time, and OpenAI's terms may not allow
   automated access to it: turning it on is your own decision (`docs/PRIVACY.md`).
-  InPrivate works as for Anthropic's voices, and has no buttons for the account there either.
+  InPrivate works as for Anthropic's voices.
 - **Ask to handle links, like Chrome** — when a site such as Gmail offers to
   open email or calendar links, Edge's address-bar handler icon stays an open
   question: closing its bubble or answering "Just this time" no longer blocks

@@ -3,7 +3,6 @@
 pub mod audio;
 pub mod chatgpt;
 pub mod claude;
-pub mod disconnected_accounts;
 pub mod edge_voices;
 pub mod google;
 #[cfg(test)]

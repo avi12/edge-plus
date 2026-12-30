@@ -2,10 +2,8 @@
 //! that was read is also kept in a file, and stands in until a profile's own is read.
 
 use std::collections::HashMap;
-use std::collections::hash_map::Entry;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, JoinHandle};
-use std::time::{Duration, Instant};
 use std::{fmt, mem};
 
 use split_core::service_page::failure::ServiceFailure;
@@ -14,28 +12,19 @@ use split_core::service_page::page::ServicePages;
 use split_core::service_page::script_request::ProfileId;
 use split_core::stop::{StopSource, StopToken};
 use split_core::voice_lists::language_code::LanguageCode;
-use split_core::voice_lists::{ServiceVoices, fetch_voices};
+use split_core::voice_lists::{ServiceVoices, VoicesNews, fetch_voices};
 
+use super::known_list::KnownList;
 use super::voice_file::VoiceFile;
 use crate::google::voice_sample::speech_of;
 use crate::log;
 use crate::service_page::speech_service::log_failure;
 
-/// A list that couldn't be read is not asked for again sooner, however many readers open: the
-/// account may have a limit.
-pub(crate) const PAUSE_AFTER_FAILURE: Duration = Duration::from_mins(1);
-
 /// The most languages of pages that are remembered to be asked for. The one that was first goes.
 const MOST_LANGUAGES: usize = 8;
 
-/// Told on a thread of the lists' own that a profile's voices are known now.
-type Listener = dyn Fn(ProfileId) + Send + Sync;
-
-enum KnownList<List> {
-    BeingRead(RequestId),
-    Read(Arc<List>),
-    Failed(Instant),
-}
+/// Told of some profile's voices, on a thread of the lists' own or the caller's.
+type Listener = dyn Fn(VoicesNews) + Send + Sync;
 
 struct State<List> {
     lists: HashMap<ProfileId, KnownList<List>>,
@@ -60,18 +49,33 @@ impl<List: ServiceVoices> State<List> {
 
     /// A list that some profile's account has now.
     fn read_by_any(&self) -> Option<Arc<List>> {
-        self.lists.values().find_map(|known| {
-            let KnownList::Read(list) = known else {
-                return None;
-            };
-            Some(Arc::clone(list))
-        })
+        self.lists.values().find_map(KnownList::list).cloned()
     }
 
-    /// Whether the last reading failed so recently that the service is left alone.
-    fn is_resting(&self, profile: ProfileId) -> bool {
-        matches!(self.lists.get(&profile),
-            Some(KnownList::Failed(since)) if since.elapsed() < PAUSE_AFTER_FAILURE)
+    /// The reading `id` for `profile` has ended. None when that leaves all as it was, or the profile was
+    /// forgotten or is read by another meanwhile.
+    fn end_reading(
+        &mut self,
+        profile: ProfileId,
+        id: RequestId,
+        result: Result<Arc<List>, ServiceFailure>,
+    ) -> Option<VoicesNews> {
+        let known = self.lists.get_mut(&profile);
+        let known = known.filter(|known| known.is_waiting_for(id))?;
+        let news = known.end_with(result.clone());
+        match result {
+            Ok(list) => self.latest = Some(list),
+            Err(ServiceFailure::NotSignedIn) => self.drop_lost_list(),
+            Err(_) => {}
+        }
+        news
+    }
+
+    /// Once somebody is signed out, only a list that another profile has now may stand in for one.
+    fn drop_lost_list(&mut self) {
+        if !List::IS_SHOWN_SIGNED_OUT {
+            self.latest = self.read_by_any();
+        }
     }
 }
 
@@ -90,12 +94,12 @@ pub(super) struct VoiceLists<List: ServiceVoices, Pages: ServicePages> {
 }
 
 impl<List: ServiceVoices, Pages: ServicePages> VoiceLists<List, Pages> {
-    /// Asks through `pages`, which are of the service's site. `listener` is told of each profile whose list
-    /// was read. What `file` holds is the list until the first one is read.
+    /// Asks through `pages`, which are of the service's site. `listener` is told whenever a profile gets
+    /// another list, or loses it. What `file` holds is the list until the first one is read.
     pub(super) fn new(
         pages: Pages,
         file: VoiceFile<List>,
-        listener: impl Fn(ProfileId) + Send + Sync + 'static,
+        listener: impl Fn(VoicesNews) + Send + Sync + 'static,
     ) -> Self {
         let state = State {
             lists: HashMap::new(),
@@ -121,22 +125,30 @@ impl<List: ServiceVoices, Pages: ServicePages> VoiceLists<List, Pages> {
     /// to a profile that is signed out.
     pub(super) fn list_of(&self, profile: ProfileId) -> Option<Arc<List>> {
         let state = self.shared.state();
-        match state.lists.get(&profile) {
-            Some(KnownList::Read(list)) => Some(Arc::clone(list)),
-            Some(KnownList::BeingRead(_)) | None => state.latest.clone(),
-            Some(KnownList::Failed(_)) if List::IS_SHOWN_SIGNED_OUT => state.latest.clone(),
-            Some(KnownList::Failed(_)) => None,
-        }
+        let known = state.lists.get(&profile);
+        let own = known.and_then(KnownList::list);
+        let has_none = known.is_some_and(KnownList::is_known_to_have_none);
+        let can_stand_in = List::IS_SHOWN_SIGNED_OUT || !has_none;
+        own.or_else(|| state.latest.as_ref().filter(|_| can_stand_in))
+            .cloned()
     }
 
-    /// Has the voices of `profile` read, unless they are known or being read. Returns at once.
+    /// Whether `profile` has no voices because nobody is signed in to the service there.
+    pub(super) fn is_signed_out(&self, profile: ProfileId) -> bool {
+        // The lock is let go before `list_of` takes it.
+        let is_nobody_signed_in = {
+            let state = self.shared.state();
+            let known = state.lists.get(&profile);
+            known.is_some_and(KnownList::is_signed_out)
+        };
+        is_nobody_signed_in && self.list_of(profile).is_none()
+    }
+
+    /// Has the voices of `profile` read, unless they are known or being read. Those of an account are
+    /// read anew now and then, for the user may be somebody else at the site by now. Returns at once.
     pub(super) fn read(&self, profile: ProfileId) {
         let state = self.shared.state();
-        let is_known = matches!(
-            state.lists.get(&profile),
-            Some(KnownList::BeingRead(_) | KnownList::Read(_))
-        );
-        if !is_known && !state.is_resting(profile) {
+        if state.lists.get(&profile).is_none_or(KnownList::is_due) {
             self.start_reading(state, profile);
         }
     }
@@ -153,7 +165,7 @@ impl<List: ServiceVoices, Pages: ServicePages> VoiceLists<List, Pages> {
             languages.remove(0);
         }
         languages.push(language);
-        if !state.is_resting(profile) {
+        if !state.lists.get(&profile).is_some_and(KnownList::is_resting) {
             self.start_reading(state, profile);
         }
     }
@@ -167,26 +179,26 @@ impl<List: ServiceVoices, Pages: ServicePages> VoiceLists<List, Pages> {
         let stop = self.stopping().token();
         let reading =
             thread::Builder::new().spawn(move || shared.read(profile, id, languages, &stop));
-        let known = if reading.is_ok() {
-            KnownList::BeingRead(id)
-        } else {
-            KnownList::Failed(Instant::now())
-        };
-        state.lists.insert(profile, known);
+        let known = state.lists.entry(profile).or_default();
+        known.wait_for(id);
+        if reading.is_err() {
+            known.end_with(Err(ServiceFailure::NoPage));
+        }
         state.readings.retain(|reading| !reading.is_finished());
         state.readings.extend(reading);
     }
 
     /// The site no longer takes the sign-in of `profile`: its voices are in no list from the next
-    /// reader on, until they are read again. The listener isn't told, for a reader whose voice
-    /// leaves its list pauses, and a Microsoft voice is just reading on there.
+    /// reader on, until they are read again.
     pub(super) fn sign_in_ended(&self, profile: ProfileId) {
         let mut state = self.shared.state();
-        let Some(known @ KnownList::Read(_)) = state.lists.get_mut(&profile) else {
+        let has_lost_list = state.lists.get_mut(&profile).is_some_and(KnownList::lose);
+        if !has_lost_list {
             return;
-        };
-        *known = KnownList::Failed(Instant::now());
-        state.latest = state.read_by_any();
+        }
+        state.drop_lost_list();
+        drop(state);
+        (self.shared.listener)(VoicesNews::SignedOut);
     }
 
     /// Forgets the voices of `profile`, which is going away: another may get its id.
@@ -250,51 +262,31 @@ impl<List: ServiceVoices, Pages: ServicePages> Shared<List, Pages> {
         stop: &StopToken,
     ) {
         let page = self.pages.page_of(profile);
-        match fetch_voices::<List>(&page, id, languages, stop) {
-            Ok(mut list) => {
-                let kept = self.state().latest.clone();
-                list.hear(kept.as_deref(), &|voice, text| speech_of(voice, text, stop));
-                let list = Arc::new(list);
-                if self.keep(profile, id, KnownList::Read(Arc::clone(&list))) {
-                    self.remember(&list);
-                    (self.listener)(profile);
-                }
-            }
-            Err(failure) => {
-                log_failure(List::SERVICE, "voices", failure);
-                let is_current = self.keep(profile, id, KnownList::Failed(Instant::now()));
-                let is_list_lost = is_current
-                    && failure == ServiceFailure::NotSignedIn
-                    && !List::IS_SHOWN_SIGNED_OUT;
-                if is_list_lost {
-                    let mut state = self.state();
-                    state.latest = state.read_by_any();
-                }
-            }
+        let result = fetch_voices::<List>(&page, id, languages, stop).map(|mut list| {
+            let kept = self.state().latest.clone();
+            list.hear(kept.as_deref(), &|voice, text| speech_of(voice, text, stop));
+            Arc::new(list)
+        });
+        if let Err(failure) = result {
+            log_failure(List::SERVICE, "voices", failure);
         }
+        let news = self.state().end_reading(profile, id, result.clone());
+        let Some(news) = news else {
+            return;
+        };
+        if let Ok(list) = &result {
+            self.save(list);
+        }
+        (self.listener)(news);
     }
 
-    fn remember(&self, list: &Arc<List>) {
-        self.state().latest = Some(Arc::clone(list));
+    fn save(&self, list: &List) {
         if let Err(failure) = self.file.save(list) {
             let name = List::SERVICE.name();
             log::write(format_args!(
                 "[voices] {name}'s voices were not kept: {failure}"
             ));
         }
-    }
-
-    /// False when the profile was forgotten meanwhile.
-    fn keep(&self, profile: ProfileId, id: RequestId, known: KnownList<List>) -> bool {
-        let mut state = self.state();
-        let Entry::Occupied(mut entry) = state.lists.entry(profile) else {
-            return false;
-        };
-        let is_awaited = matches!(entry.get(), KnownList::BeingRead(awaited) if *awaited == id);
-        if is_awaited {
-            entry.insert(known);
-        }
-        is_awaited
     }
 }
 
@@ -305,6 +297,9 @@ mod tests {
     use split_core::service_page::page::{ScriptFailure, ServicePage};
     use std::sync::atomic::{AtomicUsize, Ordering};
     use std::sync::mpsc;
+    use std::time::{Duration, Instant};
+
+    use super::super::known_list::LONGEST_TRUST;
 
     const PROFILE: ProfileId = ProfileId(4);
     /// What a reader has that just opened.
@@ -326,10 +321,34 @@ mod tests {
         file
     }
 
+    fn wait_until(is_so: impl Fn() -> bool) {
+        let begun = Instant::now();
+        while !is_so() {
+            assert!(begun.elapsed() < PATIENCE);
+            thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    impl<Pages: ServicePages> VoiceLists<ChatgptVoices, Pages> {
+        /// Has a reading go to its end, and makes it one of `earlier`.
+        fn read_and_age(&self, earlier: Duration) {
+            self.read(PROFILE);
+            wait_until(|| !self.is_reading());
+            let mut state = self.shared.state();
+            state.lists.get_mut(&PROFILE).unwrap().age(earlier);
+        }
+
+        fn is_reading(&self) -> bool {
+            let mut state = self.shared.state();
+            state.readings.retain(|reading| !reading.is_finished());
+            !state.readings.is_empty()
+        }
+    }
+
     /// Answers every script alike and counts what it was asked for.
     #[derive(Clone)]
     struct FixedPage {
-        answer: Result<&'static str, ScriptFailure>,
+        answer: Arc<Mutex<Result<&'static str, ScriptFailure>>>,
         start_count: Arc<AtomicUsize>,
         last_start: Arc<Mutex<String>>,
     }
@@ -337,7 +356,7 @@ mod tests {
     impl FixedPage {
         fn new(answer: Result<&'static str, ScriptFailure>) -> Self {
             Self {
-                answer,
+                answer: Arc::new(Mutex::new(answer)),
                 start_count: Arc::default(),
                 last_start: Arc::default(),
             }
@@ -350,7 +369,7 @@ mod tests {
                 self.start_count.fetch_add(1, Ordering::Relaxed);
                 script.clone_into(&mut self.last_start.lock().unwrap());
             }
-            self.answer.map(str::to_owned)
+            self.answer.lock().unwrap().map(str::to_owned)
         }
 
         fn post_script(&self, _script: &str) {}
@@ -369,13 +388,13 @@ mod tests {
         let page = FixedPage::new(Ok(COVE));
         let (sender, told) = mpsc::channel();
         let file = temporary_file("read-once");
-        let lists = VoiceLists::new(page.clone(), file.clone(), move |profile| {
-            sender.send(profile).unwrap();
+        let lists = VoiceLists::new(page.clone(), file.clone(), move |news| {
+            sender.send(news).unwrap();
         });
         assert_eq!(lists.list_of(PROFILE), None);
         lists.read(PROFILE);
         lists.read(PROFILE);
-        assert_eq!(told.recv_timeout(PATIENCE), Ok(PROFILE));
+        assert_eq!(told.recv_timeout(PATIENCE), Ok(VoicesNews::Read));
         assert_eq!(file.load().unwrap().offered()[0].name, "Cove");
         lists.read(PROFILE);
         assert_eq!(lists.list_of(PROFILE).unwrap().offered()[0].name, "Cove");
@@ -392,17 +411,18 @@ mod tests {
         let page = FixedPage::new(Ok(COVE));
         let (sender, told) = mpsc::channel();
         let file = temporary_file("languages");
-        let lists = VoiceLists::new(page.clone(), file, move |profile| {
-            sender.send(profile).unwrap();
+        let lists = VoiceLists::new(page.clone(), file, move |news| {
+            sender.send(news).unwrap();
         });
         let read_in = |tag| lists.read_in(PROFILE, LanguageCode::of_tag(tag).unwrap());
         lists.read(PROFILE);
-        assert_eq!(told.recv_timeout(PATIENCE), Ok(PROFILE));
+        assert_eq!(told.recv_timeout(PATIENCE), Ok(VoicesNews::Read));
         read_in("he");
-        assert_eq!(told.recv_timeout(PATIENCE), Ok(PROFILE));
+        wait_until(|| !lists.is_reading());
         read_in("he");
         read_in("fr");
-        assert_eq!(told.recv_timeout(PATIENCE), Ok(PROFILE));
+        wait_until(|| !lists.is_reading());
+        assert_eq!(told.try_iter().count(), 0, "it is the same list");
         assert_eq!(page.start_count.load(Ordering::Relaxed), 3);
         let asked = page.last_start.lock().unwrap().clone();
         assert!(asked.contains(r#""languages":["he","fr"]"#), "{asked}");
@@ -438,26 +458,26 @@ mod tests {
         let lists = VoiceLists::new(FixedPage::new(Err(ScriptFailure::NoPage)), file, |_| {});
         assert!(lists.list_of(PROFILE).is_some());
         lists.read(PROFILE);
-        let begun = Instant::now();
-        while lists.list_of(PROFILE).is_some() && begun.elapsed() < PATIENCE {
-            thread::sleep(Duration::from_millis(10));
-        }
-        assert_eq!(lists.list_of(PROFILE), None);
+        wait_until(|| lists.list_of(PROFILE).is_none());
+        assert!(!lists.is_signed_out(PROFILE));
     }
 
     #[test]
-    fn a_sign_in_that_ended_takes_the_voices_with_it_and_tells_no_reader() {
+    fn a_sign_in_that_ended_takes_the_voices_with_it() {
         let page = FixedPage::new(Ok(COVE));
         let (sender, told) = mpsc::channel();
-        let lists = VoiceLists::new(page, temporary_file("sign-in-ended"), move |profile| {
-            sender.send(profile).unwrap();
+        let lists = VoiceLists::new(page, temporary_file("sign-in-ended"), move |news| {
+            sender.send(news).unwrap();
         });
         lists.sign_in_ended(PROFILE);
         lists.read(PROFILE);
-        assert_eq!(told.recv_timeout(PATIENCE), Ok(PROFILE));
+        assert_eq!(told.recv_timeout(PATIENCE), Ok(VoicesNews::Read));
         lists.sign_in_ended(PROFILE);
+        assert_eq!(told.try_recv(), Ok(VoicesNews::SignedOut));
+        assert!(lists.is_signed_out(PROFILE));
         assert_eq!(lists.list_of(PROFILE), None);
         assert_eq!(lists.list_of(UNKNOWN), None);
+        lists.sign_in_ended(PROFILE);
         assert_eq!(told.try_iter().count(), 0);
     }
 
@@ -466,12 +486,12 @@ mod tests {
         const OTHER: ProfileId = ProfileId(5);
         let page = FixedPage::new(Ok(COVE));
         let (sender, told) = mpsc::channel();
-        let lists = VoiceLists::new(page, temporary_file("still-signed-in"), move |profile| {
-            sender.send(profile).unwrap();
+        let lists = VoiceLists::new(page, temporary_file("still-signed-in"), move |news| {
+            sender.send(news).unwrap();
         });
         for profile in [PROFILE, OTHER] {
             lists.read(profile);
-            assert_eq!(told.recv_timeout(PATIENCE), Ok(profile));
+            assert_eq!(told.recv_timeout(PATIENCE), Ok(VoicesNews::Read));
         }
         lists.sign_in_ended(PROFILE);
         assert_eq!(lists.list_of(PROFILE), None);
@@ -484,14 +504,48 @@ mod tests {
         file.save(&ChatgptVoices::from_text(COVE_LIST).unwrap())
             .unwrap();
         let page = FixedPage::new(Ok(SIGNED_OUT));
-        let lists = VoiceLists::new(page, file, |_profile| {});
+        let lists = VoiceLists::new(page, file, |_| {});
         assert!(lists.list_of(UNKNOWN).is_some());
         lists.read(PROFILE);
-        let deadline = Instant::now() + PATIENCE;
-        while lists.list_of(UNKNOWN).is_some() && Instant::now() < deadline {
-            thread::sleep(Duration::from_millis(5));
-        }
-        assert_eq!(lists.list_of(UNKNOWN), None);
+        wait_until(|| lists.list_of(UNKNOWN).is_none());
+    }
+
+    #[test]
+    fn a_sign_in_is_noticed_and_so_is_its_end() {
+        const SOON: Duration = Duration::from_secs(5);
+        let page = FixedPage::new(Ok(SIGNED_OUT));
+        let (sender, told) = mpsc::channel();
+        let lists = VoiceLists::new(page.clone(), temporary_file("noticed"), move |news| {
+            sender.send(news).unwrap();
+        });
+        let answer = |answer| *page.answer.lock().unwrap() = Ok(answer);
+        assert!(!lists.is_signed_out(PROFILE), "nobody was asked yet");
+        lists.read_and_age(SOON);
+        lists.read_and_age(SOON);
+        assert_eq!(told.try_iter().collect::<Vec<_>>(), [VoicesNews::SignedOut]);
+        assert!(lists.is_signed_out(PROFILE));
+        answer(COVE);
+        lists.read_and_age(LONGEST_TRUST);
+        assert_eq!(told.try_iter().collect::<Vec<_>>(), [VoicesNews::Read]);
+        assert!(!lists.is_signed_out(PROFILE) && lists.list_of(PROFILE).is_some());
+        answer(SIGNED_OUT);
+        lists.read_and_age(SOON);
+        assert_eq!(told.try_iter().collect::<Vec<_>>(), [VoicesNews::SignedOut]);
+        assert_eq!(lists.list_of(PROFILE), None);
+    }
+
+    #[test]
+    fn the_voices_of_an_account_outlast_a_connection_that_fails() {
+        let page = FixedPage::new(Ok(COVE));
+        let lists = VoiceLists::new(page.clone(), temporary_file("outlasts"), |_| {});
+        lists.read_and_age(LONGEST_TRUST);
+        *page.answer.lock().unwrap() = Err(ScriptFailure::NoPage);
+        lists.read(PROFILE);
+        assert!(lists.list_of(PROFILE).is_some(), "while it is read anew");
+        wait_until(|| !lists.is_reading());
+        assert!(lists.list_of(PROFILE).is_some());
+        lists.read(PROFILE);
+        assert_eq!(page.start_count.load(Ordering::Relaxed), 2);
     }
 
     #[test]
@@ -501,14 +555,7 @@ mod tests {
             panic!("there is no list");
         });
         lists.read(PROFILE);
-        let begun = Instant::now();
-        while matches!(
-            lists.shared.state().lists[&PROFILE],
-            KnownList::BeingRead(_)
-        ) {
-            assert!(begun.elapsed() < PATIENCE);
-            thread::sleep(Duration::from_millis(5));
-        }
+        wait_until(|| !lists.is_reading());
         lists.read(PROFILE);
         assert_eq!(page.start_count.load(Ordering::Relaxed), 1);
     }

@@ -1,6 +1,5 @@
-// wanted_services.h — has everything follow which services are wanted: the panel's
-// switches, and the accounts that were disconnected in a voice box. UI thread only,
-// but for DestroyClosedEngines.
+// wanted_services.h — has everything follow the panel's switches for the services.
+// UI thread only, but for DestroyClosedEngines.
 #pragma once
 #include <windows.h>
 #include <memory>
@@ -52,31 +51,18 @@ inline void DestroyClosedEngines() {
   }
 }
 
-// "on", "off", or that only its account is disconnected.
-[[nodiscard]] inline const char* StateOf(Service service,
-                                         const ServiceSet& listed,
-                                         const ServiceSet& wanted) {
-  if (wanted.Contains(service)) {
-    return "on";
-  }
-  return listed.Contains(service) ? "disconnected" : "off";
-}
-
-// `listed` have their switch on. The readers already open follow; one opened
+// `offered` have their switch on. The readers already open follow; one opened
 // later is given its script as Edge asks for it. A service that isn't wanted any
 // more is cut off first: what it was saying ends, and nothing more is asked of its
 // site. The last list of its voices is deleted too, once nothing can write it.
-inline void ApplyServices(const ServiceSet& listed) {
-  const ServiceSet wanted = ConnectedOf(listed);
-  const bool isUnchanged = g_boxesHave == listed && g_readersHave == wanted;
-  if (isUnchanged) {
+inline void ApplyServices(const ServiceSet& offered) {
+  if (g_given == offered) {
     return;
   }
-  g_boxesHave = listed;
-  g_readersHave = wanted;
+  g_given = offered;
   const std::wstring folder = VoicesFolderPath();
   for (const Service service : kServices) {
-    if (wanted.Contains(service)) {
+    if (offered.Contains(service)) {
       continue;
     }
     if (g_engine) {
@@ -84,44 +70,33 @@ inline void ApplyServices(const ServiceSet& listed) {
     }
     split_remove_voices(folder.data(), folder.size(), service);
   }
-  if (!listed.IsEmpty()) {
+  if (!offered.IsEmpty()) {
     EngineOrNew(nullptr);
   }
-  const int readerCount = edge::RunInReaders([&wanted](const void* context) {
-    return wanted.IsEmpty() ? ReaderRemoveScript()
-                            : PreludeFor(wanted, context);
+  const int readerCount = edge::RunInReaders([&offered](const void* context) {
+    return offered.IsEmpty() ? ReaderRemoveScript()
+                             : PreludeFor(offered, context);
   });
+  const auto stateOf = [&offered](Service service) {
+    return offered.Contains(service) ? "on" : "off";
+  };
   Log("[voices] Google %s, Anthropic %s, OpenAI %s, in %d open reader frame(s)",
-      StateOf(Service::kGoogle, listed, wanted),
-      StateOf(Service::kClaude, listed, wanted),
-      StateOf(Service::kChatgpt, listed, wanted), readerCount);
-  UpdateVoiceBoxes(listed);
+      stateOf(Service::kGoogle), stateOf(Service::kClaude),
+      stateOf(Service::kChatgpt), readerCount);
+  UpdateVoiceBoxes(offered);
   // Only for a Read Aloud that is open: the account is not asked otherwise.
   if (readerCount > 0) {
-    ReadVoicesOf(listed);
+    ReadVoicesOf(offered);
   }
-  const bool shouldRetireEngine = g_engine != nullptr && listed.IsEmpty();
+  const bool shouldRetireEngine = g_engine != nullptr && offered.IsEmpty();
   if (shouldRetireEngine) {
     RetireEngine();
   }
   RouteEdgeVoicesAsOurs();
 }
 
-// The panel's switches. One that the user turns off lets the account be used again
-// once it is on: that is asking for its voices anew. A service that is gone
-// because it stood down in this Edge stays as the user left it.
 inline void ApplyConfig(const config::Wire& wire) {
-  const ServiceSet listed = SwitchedOn(wire);
-  const ServiceSet listable = Listable();
-  const ServiceSet gone = Without(g_boxesHave.value_or(ServiceSet{}), listed);
-  for (const Service service : kServices) {
-    const bool isTurnedOff =
-        gone.Contains(service) && listable.Contains(service);
-    if (isTurnedOff) {
-      SetAccountConnected(service, true);
-    }
-  }
-  ApplyServices(listed);
+  ApplyServices(SwitchedOn(wire));
 }
 
 }  // namespace edgeplus::voices

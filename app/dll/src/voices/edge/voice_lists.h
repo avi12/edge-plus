@@ -25,11 +25,9 @@ namespace edgeplus::voices {
 // engine's threads are gone before a destructor could wait for them.
 inline constinit VoiceEngine* g_engine = nullptr;
 
-// The services whose voices the readers already open were last given. Nullopt at
-// first: an earlier copy of this DLL may have left its script there.
-inline constinit std::optional<ServiceSet> g_readersHave;
-// The services that were last put into the voice boxes.
-inline constinit std::optional<ServiceSet> g_boxesHave;
+// The services that the readers and voice boxes already open were last given.
+// Nullopt at first: an earlier copy of this DLL may have left its scripts there.
+inline constinit std::optional<ServiceSet> g_given;
 
 // The engine, made when it is first needed: at the first text for one of our
 // voices, or before that at the first list of voices that a service is asked
@@ -37,20 +35,15 @@ inline constinit std::optional<ServiceSet> g_boxesHave;
 inline VoiceEngine* EngineOrNew(void* controller);
 
 // On the UI thread, as a reader or a voice box is about to list the voices of
-// `listed`: has those of every profile that has a window read from each service
-// that may be asked, and what Microsoft says of Edge's own, unless they are known
-// or being read.
-inline void ReadVoicesOf(const ServiceSet& listed) {
-  VoiceEngine* engine = listed.IsEmpty() ? nullptr : EngineOrNew(nullptr);
+// `offered`: has those of every profile that has a window read, and what Microsoft
+// says of Edge's own, unless they are known or being read.
+inline void ReadVoicesOf(const ServiceSet& offered) {
+  VoiceEngine* engine = offered.IsEmpty() ? nullptr : EngineOrNew(nullptr);
   if (!engine) {
     return;
   }
   engine->ReadEdgeVoices();
-  const ServiceSet offered = ConnectedOf(listed);
-  for (const Service service : kServices) {
-    if (!offered.Contains(service)) {
-      continue;
-    }
+  for (const Service service : ServicesOf(offered)) {
     service_pages::ForEachShownProfile([engine, service](ProfileId profile) {
       engine->ReadVoices(service, profile);
     });
@@ -101,20 +94,33 @@ inline void TellPrivateReaders() {
 // On the UI thread: the readers get the lists and the picked voice as they are
 // now.
 inline void RefreshReaders(const char* reason) {
-  const bool isListed = !g_isGoingAway && g_readersHave.has_value();
-  if (!isListed) {
+  const bool isGiven = !g_isGoingAway && g_given.has_value();
+  if (!isGiven) {
     return;
   }
-  const ServiceSet offered = *g_readersHave;
+  const ServiceSet offered = *g_given;
   const int readerCount = edge::RunInReaders([&offered](const void* context) {
     return PreludeFor(offered, context);
   });
   Log("[voices] %s, in %d open reader frame(s)", reason, readerCount);
 }
 
+// Whether the service said that nobody is signed in to it in `profile`.
+[[nodiscard]] inline bool IsSignedOut(Service service, ProfileId profile) {
+  return g_engine != nullptr && g_engine->IsSignedOut(service, profile);
+}
+
+// The voice boxes show who is signed in now. A task for the engine's window, which
+// any thread may post. The readers are not told of a sign-in that ended: one whose
+// voice leaves its list pauses, and a Microsoft voice is just reading on there.
+inline void ShowAccounts() {
+  ShowAccountsInBoxes(IsSignedOut);
+}
+
 // A task for the engine's window, which any thread may post.
-inline void RefreshReadersAfterVoices() {
+inline void ShowVoicesRead() {
   RefreshReaders("a service's voices read");
+  ShowAccounts();
 }
 
 // The playback devices, as the script in a voice box takes them.
@@ -123,21 +129,21 @@ inline void RefreshReadersAfterVoices() {
   return canList ? g_engine->AudioOutputs() : std::string{kNoAudioOutputs};
 }
 
-// On the UI thread: the voice boxes list the providers of `listed`, with what is
+// On the UI thread: the voice boxes list the providers of `offered`, with what is
 // known by now of their accounts, of Microsoft's voices and of the playback
 // devices.
-inline void UpdateVoiceBoxes(const ServiceSet& listed) {
+inline void UpdateVoiceBoxes(const ServiceSet& offered) {
   UpdateProviderBoxes(
-      {.listed = listed,
-       .disconnected = Without(listed, ConnectedOf(listed)),
+      {.offered = offered,
        .edgeVoiceDetails = g_engine ? g_engine->EdgeVoiceDetails()
                                     : std::string{kNoEdgeVoiceDetails},
-       .outputs = AudioOutputsLiteral()});
+       .outputs = AudioOutputsLiteral()},
+      IsSignedOut);
 }
 
 // A task for the engine's window, which any thread may post.
 inline void UpdateVoiceBoxesAfterEdgeVoices() {
-  UpdateVoiceBoxes(Listed());
+  UpdateVoiceBoxes(Offered());
 }
 
 // On the UI thread: Edge's own voices are heard from the device ours are, or from
@@ -163,7 +169,8 @@ inline VoiceEngine* EngineOrNew(void* controller) {
   if (!g_engine) {
     g_engine =
         VoiceEngine::Create(
-            controller, {.voicesChanged = &RefreshReadersAfterVoices,
+            controller, {.voicesChanged = &ShowVoicesRead,
+                         .signedOut = &ShowAccounts,
                          .edgeVoicesChanged = &UpdateVoiceBoxesAfterEdgeVoices,
                          .outputsChanged = &UpdateAudioOutput})
             .release();

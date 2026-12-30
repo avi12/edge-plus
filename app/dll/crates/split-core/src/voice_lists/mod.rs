@@ -43,6 +43,21 @@ pub enum EnglishLocale {
 /// Has a voice say a text, and gives its sound. None when it couldn't. Several are asked at a time.
 pub type VoiceSample<'sample> = dyn Fn(GoogleVoiceId, &str) -> Option<Vec<f32>> + Sync + 'sample;
 
+/// What the DLL is told of the voices some profile has from a service.
+#[repr(i32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum VoicesNews {
+    /// They are known now, or are others than before.
+    Read = 1,
+    /// There are none: nobody is signed in to the service.
+    SignedOut,
+}
+
+impl VoicesNews {
+    /// Each of them.
+    pub const ALL: [Self; 2] = [Self::Read, Self::SignedOut];
+}
+
 /// The voices of a service that says itself which it has. Written down as it is kept in a file: what
 /// was said of each voice, and nothing of the account.
 pub trait ServiceVoices:

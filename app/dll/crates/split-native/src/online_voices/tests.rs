@@ -12,6 +12,7 @@ use split_core::service_page::script_request::ProfileId;
 use split_core::service_page::speech::ProfileVoice;
 use split_core::speech::speaker::Speaker;
 use split_core::speech::utterance::{SpeechEvent, Utterance, UtteranceId};
+use split_core::voice_lists::VoicesNews;
 
 use super::*;
 
@@ -79,11 +80,14 @@ fn tone_news() -> String {
 /// Lists that ask a page which has `answers`, and what they tell.
 fn lists_with(
     mut answers: Vec<Result<String, ScriptFailure>>,
-) -> (Arc<AllVoiceLists<AnsweringPage>>, mpsc::Receiver<ProfileId>) {
+) -> (
+    Arc<AllVoiceLists<AnsweringPage>>,
+    mpsc::Receiver<VoicesNews>,
+) {
     answers.reverse();
     let page = AnsweringPage(Arc::new(Mutex::new(answers)));
     let (sender, receiver) = mpsc::channel();
-    let tell = move |profile| sender.send(profile).unwrap();
+    let tell = move |news| sender.send(news).unwrap();
     let folder = std::env::temp_dir().join("edgeplus-online-voices");
     std::fs::create_dir_all(&folder).unwrap();
     let lists = AllVoiceLists::new(|_service| page.clone(), &folder, tell);
@@ -154,7 +158,7 @@ fn only_a_text_refused_for_the_sign_in_takes_the_voices_out_of_the_list() {
     let (lists, told) = lists_with(answers);
     let table = || lists.table_of(Service::Claude, PROFILE);
     lists.read(Service::Claude, PROFILE);
-    assert_eq!(told.recv_timeout(PATIENCE), Ok(PROFILE));
+    assert_eq!(told.recv_timeout(PATIENCE), Ok(VoicesNews::Read));
     assert!(table().contains("Buttery"));
     let _events = events_beside(&lists, vec![Err(ScriptFailure::NoPage)]);
     assert!(table().contains("Buttery"));

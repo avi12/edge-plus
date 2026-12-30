@@ -36,6 +36,8 @@ static_assert(kEngineId.size() <= edge::kStdStringInlineCapacity);
 struct EngineNews {
   // A service's voices were read.
   UiThreadWindow::Task voicesChanged;
+  // A service has none for a profile: nobody is signed in to it there.
+  UiThreadWindow::Task signedOut;
   // More is known of the voices in Edge's own list.
   UiThreadWindow::Task edgeVoicesChanged;
   // The playback devices are known, or are others now.
@@ -83,8 +85,10 @@ class VoiceEngine {
                         window_.Post(report);
                       },
                   .voices =
-                      [this, task = news.voicesChanged](ProfileId) {
-                        window_.PostTask(task);
+                      [this, news](VoicesNews told) {
+                        window_.PostTask(told == VoicesNews::kRead
+                                             ? news.voicesChanged
+                                             : news.signedOut);
                       },
                   .edgeVoices =
                       [this, task = news.edgeVoicesChanged] {
@@ -161,10 +165,9 @@ class VoiceEngine {
     speaker_.ReadVoicesIn(service, profile, language);
   }
 
-  // On the UI thread: has the service asked again when the profile's voices are
-  // read next, its user being somebody else by then.
-  void ForgetAccount(Service service, ProfileId profile) {
-    speaker_.ForgetAccount(service, profile);
+  // Whether the service said that nobody is signed in to it in `profile`.
+  [[nodiscard]] bool IsSignedOut(Service service, ProfileId profile) const {
+    return speaker_.IsSignedOut(service, profile);
   }
 
   // The entries of the service's voices for `profile`, as the prelude's table

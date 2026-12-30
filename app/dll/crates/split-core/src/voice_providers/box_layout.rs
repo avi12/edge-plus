@@ -9,7 +9,7 @@ pub(super) const LIST_GROWTH: i32 = 64;
 
 /// How much lower the box is with nothing on the line under the voices: that line and the gap above
 /// it, in CSS pixels. It has Edge's link to more voices for Edge's own ones, and the
-/// [`ACCOUNT_BUTTONS`](super::account_buttons::ACCOUNT_BUTTONS) for others.
+/// [`CONNECT_BUTTON`](super::connect_button::CONNECT_BUTTON) for a provider nobody is signed in to.
 const LINE_HEIGHT: i32 = 27;
 
 /// What a box shows besides the list of providers and the voices.
@@ -30,7 +30,7 @@ impl BoxLayout {
         Self {
             has_language_list: in_use.is_some_and(Service::has_language_list),
             has_output_list,
-            is_line_shown: in_use.is_none_or(Service::uses_account),
+            is_line_shown: in_use.is_none(),
         }
     }
 
@@ -91,10 +91,9 @@ mod tests {
     fn a_box_is_likely_to_open_on_the_voice_last_picked() {
         let is_line_shown =
             |kept, offered: &[Service]| BoxLayout::likely(kept, offered, true).is_line_shown;
-        // Edge's own voices have a link there and an account has buttons; Google's speech needs none.
+        // Edge's own voices have a link there, and a voice in use has somebody signed in.
         assert!(is_line_shown(None, &EVERYBODY));
-        assert!(is_line_shown(Some(Service::Claude), &EVERYBODY));
-        assert!(!is_line_shown(Some(Service::Google), &EVERYBODY));
+        assert!(!is_line_shown(Some(Service::Claude), &EVERYBODY));
         // Edge reads with a voice of its own once the service is off.
         assert!(is_line_shown(Some(Service::Google), &[Service::Claude]));
     }

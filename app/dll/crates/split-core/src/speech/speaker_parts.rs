@@ -4,15 +4,16 @@
 use std::ffi::c_void;
 
 use super::utterance::SpeechReport;
-use crate::service_page::script_request::{ProfileId, ScriptRequest};
+use crate::service_page::script_request::ScriptRequest;
+use crate::voice_lists::VoicesNews;
 
 /// Takes a report, good during the call, on the speaker's own thread. It has to return soon, must
 /// not throw, and must not free the speaker.
 pub type SpeechListener = unsafe extern "C" fn(context: *mut c_void, report: *const SpeechReport);
 
-/// Told on a thread of the voice lists' own that the voices of a profile are known now. It has to
+/// Told of the voices of some profile, on a thread of the voice lists' own or the speaker's. It has to
 /// return soon and must not throw, wait for another thread, or free the speaker.
-pub type VoicesListener = unsafe extern "C" fn(context: *mut c_void, profile: ProfileId);
+pub type VoicesListener = unsafe extern "C" fn(context: *mut c_void, news: VoicesNews);
 
 /// Told on a thread of its own that more is known of the voices in Edge's own list. The same holds
 /// for it.
@@ -39,7 +40,7 @@ pub struct SpeakerParts {
     pub ask_page: AskPage,
     /// What `ask_page` is called with.
     pub pages: *mut c_void,
-    /// Told that the voices of a profile are known.
+    /// Told what became of the voices of a profile.
     pub voices_listener: VoicesListener,
     /// What `voices_listener` is called with.
     pub voices_context: *mut c_void,

@@ -36,6 +36,14 @@ struct ServiceSet {
   }
 };
 
+// The services that `isIncluded` says yes to.
+template <class IsIncluded>
+[[nodiscard]] constexpr ServiceSet ServicesThat(IsIncluded isIncluded) {
+  return {.hasGoogle = isIncluded(Service::kGoogle),
+          .hasClaude = isIncluded(Service::kClaude),
+          .hasChatgpt = isIncluded(Service::kChatgpt)};
+}
+
 // Whether the service's voices speak through the user's sign-in.
 [[nodiscard]] constexpr bool UsesAccount(Service service) {
   return std::ranges::find(kServicesWithAccount, service) !=
@@ -44,24 +52,13 @@ struct ServiceSet {
 
 // The services whose voices do. The text of an InPrivate window goes to such a service only under the
 // regular profile's account, and only after a pick made in that window.
-inline constexpr ServiceSet kAccountServices = {
-    .hasGoogle = UsesAccount(Service::kGoogle),
-    .hasClaude = UsesAccount(Service::kClaude),
-    .hasChatgpt = UsesAccount(Service::kChatgpt)};
+inline constexpr ServiceSet kAccountServices = ServicesThat(UsesAccount);
 
 // The site through whose page the service speaks; none for Google's speech, which
 // carries its own key straight to the service. Google's site (SiteOf) is asked
 // for its list of voices only, so that no text to read ever opens its page.
 [[nodiscard]] constexpr std::optional<Site> SpeechSiteOf(Service service) {
   return UsesAccount(service) ? std::optional(SiteOf(service)) : std::nullopt;
-}
-
-// Those of `services` that are not in `others`.
-[[nodiscard]] constexpr ServiceSet Without(const ServiceSet& services,
-                                           const ServiceSet& others) {
-  return {.hasGoogle = services.hasGoogle && !others.hasGoogle,
-          .hasClaude = services.hasClaude && !others.hasClaude,
-          .hasChatgpt = services.hasChatgpt && !others.hasChatgpt};
 }
 
 // Each of `services`.

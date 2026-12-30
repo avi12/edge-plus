@@ -15,9 +15,7 @@ namespace edgeplus::voices {
 // What the lists in a box are made of.
 struct VoiceBoxContents {
   // Listed with Microsoft. With none of them the box is as Edge made it.
-  ServiceSet listed;
-  // Those of them whose account is disconnected: they have no voices to pick.
-  ServiceSet disconnected;
+  ServiceSet offered;
   // An object literal of what Microsoft says of each voice, by its name in Edge's
   // list: "{}" while that is not known.
   std::string edgeVoiceDetails;
@@ -25,25 +23,31 @@ struct VoiceBoxContents {
   std::string outputs;
 };
 
+// What a box knows of the accounts of its window's profile.
+struct VoiceBoxAccounts {
+  // The services that said nobody is signed in to them.
+  ServiceSet signedOut;
+  // Whether that can be changed from its window. An InPrivate one borrows the
+  // regular profile's accounts.
+  bool canConnect;
+};
+
+[[nodiscard]] inline std::string AccountsLiteral(
+    const VoiceBoxAccounts& accounts) {
+  std::string literal = "{ signedOut: ";
+  literal += ServiceNamesLiteral(accounts.signedOut);
+  literal += ", canConnect: ";
+  literal += accounts.canConnect ? "true" : "false";
+  literal += " }";
+  return literal;
+}
+
 // Which box a script is for.
 struct VoiceBoxIdentity {
   // Tells the boxes apart (VoiceBoxName).
   std::string name;
-  // Whether its window has accounts of its own, so that it has the buttons for
-  // them. An InPrivate one borrows the regular profile's.
-  bool hasAccounts;
+  VoiceBoxAccounts accounts;
 };
-
-// The accounts of the services, as the script takes them.
-[[nodiscard]] inline std::string AccountsLiteral(const ServiceSet& disconnected,
-                                                 bool canChange) {
-  std::string literal = "{ canChange: ";
-  literal += canChange ? "true" : "false";
-  literal += ", disconnected: ";
-  literal += ServiceNamesLiteral(disconnected);
-  literal += " }";
-  return literal;
-}
 
 // With what the script in the box named `boxName` tells the DLL something.
 [[nodiscard]] inline std::string NotesLiteral(std::string_view token,
@@ -52,13 +56,9 @@ struct VoiceBoxIdentity {
     std::string_view name;
     ScriptNote note;
   };
-  constexpr std::array kNotes{
-      NamedNote{"layout", ScriptNote::kBoxLayout},
-      NamedNote{"output", ScriptNote::kAudioOutput},
-      NamedNote{"signIn", ScriptNote::kSignIn},
-      NamedNote{"connect", ScriptNote::kConnect},
-      NamedNote{"switchAccount", ScriptNote::kSwitchAccount},
-      NamedNote{"disconnect", ScriptNote::kDisconnect}};
+  constexpr std::array kNotes{NamedNote{"layout", ScriptNote::kBoxLayout},
+                              NamedNote{"output", ScriptNote::kAudioOutput},
+                              NamedNote{"connect", ScriptNote::kConnect}};
   std::string literal = "{ boxName: ";
   literal += web_text::JsStringLiteral(boxName);
   for (const auto& [name, note] : kNotes) {
@@ -80,9 +80,9 @@ struct VoiceBoxIdentity {
   script += ")(";
   script += kVoiceProviderBox;
   script += ", ";
-  script += ServiceNamesLiteral(contents.listed);
+  script += ServiceNamesLiteral(contents.offered);
   script += ", ";
-  script += AccountsLiteral(contents.disconnected, box.hasAccounts);
+  script += AccountsLiteral(box.accounts);
   script += ", ";
   script += NotesLiteral(token, box.name);
   script += ", ";
@@ -93,11 +93,13 @@ struct VoiceBoxIdentity {
   return script;
 }
 
-// For a box that has the lists already: other `outputs`.
-[[nodiscard]] inline std::string ShowOutputsScript(std::string_view outputs) {
-  std::string script(kShowOutputsFunction);
+// For a box that has the lists already: `function` is one that its script left
+// there, and `shown` a literal of what it is to show now.
+[[nodiscard]] inline std::string ShowScript(std::string_view function,
+                                            std::string_view shown) {
+  std::string script(function);
   script += "(";
-  script += outputs;
+  script += shown;
   script += ");\n";
   return script;
 }

@@ -28,49 +28,53 @@ void CheckScriptText() {
   constexpr std::string_view kVoiceDetails =
       R"({"Microsoft Aria Online (Natural) - English":"Female \u00b7 Calm"})";
   constexpr std::string_view kOutputs = R"({"inUse":"default","outputs":[]})";
+  constexpr VoiceBoxAccounts kAccounts{.signedOut = {.hasClaude = true},
+                                       .canConnect = true};
+  constexpr std::string_view kAccountsLiteral =
+      "{ signedOut: [\"Anthropic\", ], canConnect: true }";
   const std::string script =
-      ProviderPickerScript({.listed = {.hasGoogle = true, .hasClaude = true},
-                            .disconnected = {.hasClaude = true},
+      ProviderPickerScript({.offered = {.hasGoogle = true, .hasClaude = true},
                             .edgeVoiceDetails = std::string(kVoiceDetails),
                             .outputs = std::string(kOutputs)},
-                           "x-token", {.name = "42", .hasAccounts = true});
+                           "x-token", {.name = "42", .accounts = kAccounts});
   Check(script.starts_with("((...given) => {"),
         "the script is a function that is called", script);
-  Check(script.ends_with(", [\"Google\", \"Anthropic\", ], { canChange: true, "
-                         "disconnected: [\"Anthropic\", ] }, " +
+  Check(script.ends_with(", [\"Google\", \"Anthropic\", ], " +
+                         std::string(kAccountsLiteral) + ", " +
                          NotesLiteral("x-token", "42") + ", " +
                          std::string(kVoiceDetails) + ", " +
                          std::string(kOutputs) + ");\n"),
-        "with the services that are on, whose account is disconnected, what it "
-        "tells the DLL with, what "
+        "with the services that are on, who is signed out, what it tells the "
+        "DLL with, what "
         "Microsoft says of its voices and the playback devices",
         script);
   Check(script.find("\"name\":\"Microsoft\",\"isEdgesOwn\":true") !=
             std::string::npos,
         "Edge's own voices have a provider", script);
-  Check(ShowOutputsScript(kOutputs) ==
+  Check(ShowScript(kShowOutputsFunction, kOutputs) ==
             "globalThis.edgePlusVoiceProviders?.showOutputs?.(" +
                 std::string(kOutputs) + ");\n",
         "a box is told of other devices");
+  Check(ShowScript(kShowAccountsFunction, AccountsLiteral(kAccounts)) ==
+            "globalThis.edgePlusVoiceProviders?.showAccounts?.(" +
+                std::string(kAccountsLiteral) + ");\n",
+        "a box is told who is signed out now");
 }
 
 void CheckNotes() {
   const std::string literal = NotesLiteral("x-token", "42");
   Check(literal.starts_with("{ boxName: \"42\", layout: "
                             "\"x-token-box-layout\", output: "
-                            "\"x-token-audio-output\", signIn: "
-                            "\"x-token-sign-in\", "),
+                            "\"x-token-audio-output\", connect: "
+                            "\"x-token-connect\" }"),
         "each note has a name in the script", literal);
   Check(ScriptNoteOf("x-token-box-layout", "x-token") == ScriptNote::kBoxLayout,
         "a box that tells what it shows");
-  Check(ScriptNoteOf("x-token-disconnect", "x-token") ==
-                ScriptNote::kDisconnect &&
-            ScriptNoteOf("x-token-switch-account", "x-token") ==
-                ScriptNote::kSwitchAccount,
-        "a box that tells which button was pressed");
+  Check(ScriptNoteOf("x-token-connect", "x-token") == ScriptNote::kConnect,
+        "a box whose button was pressed");
   Check(ServiceNamed("Anthropic") == Service::kClaude &&
             ServiceNamed("Microsoft") == std::nullopt,
-        "and whose account it is for");
+        "and whom it connects to");
   Check(ScriptNoteOf("x-token-audio-output", "x-token") ==
             ScriptNote::kAudioOutput,
         "a box that tells the device picked in it");

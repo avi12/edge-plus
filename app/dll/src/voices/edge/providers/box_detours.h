@@ -22,9 +22,9 @@ inline void __fastcall h_create_page_handler(void* readAloudUi, void* page,
                                              void* receiver) {
   const edge::RunningDetour running;
   o_create_page_handler(readAloudUi, page, receiver);
-  const ServiceSet listed = Listed();
-  if (!listed.IsEmpty()) {
-    UpdateVoiceBoxes(listed);
+  const ServiceSet offered = Offered();
+  if (!offered.IsEmpty()) {
+    UpdateVoiceBoxes(offered);
   }
 }
 
@@ -37,17 +37,17 @@ inline void __fastcall h_show_voice_box(void* bubble, const Rect* bounds,
                                         void* onClosed) {
   const edge::RunningDetour running;
   TellPrivateReaders();
-  // The user may have signed in since the last time.
-  ReadVoicesOf(Listed());
+  const ServiceSet offered = Offered();
+  // The user may have signed in since the last time, or as somebody else.
+  ReadVoicesOf(offered);
   // A copy that Edge can write to: it adds the border.
   Rect grown = *bounds;
   if (availability::IsAvailable(
           edge155::signatures::Feature::kVoiceProviders)) {
     // Kept while it is hidden, a box still has the height its script told.
-    const ServiceSet listed = Listed();
     const int growthNow = edge::VoiceBubbleGrowth(bubble);
-    const bool isFitted = growthNow > 0 && !listed.IsEmpty();
-    const int growth = isFitted ? growthNow : LikelyBoxGrowthFor(listed);
+    const bool isFitted = growthNow > 0 && !offered.IsEmpty();
+    const int growth = isFitted ? growthNow : LikelyBoxGrowthFor(offered);
     grown.height += growth;
     edge::SetVoiceBubbleGrowth(bubble, growth);
   }

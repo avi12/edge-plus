@@ -10,7 +10,6 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use split_core::audio::audio_output::AudioOutput;
-use split_core::disconnected_accounts::AccountUse;
 use split_core::online_voices::{OnlineVoice, Service};
 use split_core::service_page::script_request::{ProfileId, ScriptAnswer};
 use split_core::speech::speaker::Speaker;
@@ -18,13 +17,13 @@ use split_core::speech::speaker_parts::SpeakerParts;
 use split_core::speech::utterance::{
     PlaybackSettings, SpeechReport, Utterance, UtteranceId, UtteranceView,
 };
+use split_core::voice_lists::VoicesNews;
 use split_core::voice_lists::language_code::LanguageCode;
 use split_core::voice_providers::box_layout::{BoxLayout, ToldLayout};
 
 use crate::audio::audio_outputs::AudioOutputs;
 use crate::audio::output_watch::OutputWatch;
 use crate::audio::windows_voice;
-use crate::disconnected_accounts;
 use crate::edge_voices::EdgeVoiceDetails;
 use crate::foreign_memory::copy_foreign;
 use crate::log::{self, LogCallback};
@@ -94,9 +93,9 @@ pub unsafe extern "C" fn split_speaker_new(parts: &SpeakerParts) -> Option<Box<S
     };
     let voices_listener = parts.voices_listener;
     let voices_context = Arc::new(ListenerContext(parts.voices_context));
-    let tell_of_voices = move |profile: ProfileId| {
+    let tell_of_voices = move |news: VoicesNews| {
         // SAFETY: the caller vouched for both.
-        unsafe { voices_listener(voices_context.pointer(), profile) };
+        unsafe { voices_listener(voices_context.pointer(), news) };
     };
     let edge_voices_listener = parts.edge_voices_listener;
     let edge_voices_context = ListenerContext(parts.edge_voices_context);
@@ -240,22 +239,21 @@ pub unsafe extern "C" fn split_speaker_forget_voices(speaker: &SpeakerHandle, pr
     caught("forgetting voices", || speaker.voice_lists.forget(profile));
 }
 
-/// Has the service asked again for the voices of `profile` when they are read next: its user is about
-/// to sign in, or to become somebody else.
+/// Whether `profile` has no voices of the service because nobody is signed in to it there.
 ///
 /// # Safety
 /// As for [`split_speaker_read_voices`].
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn split_speaker_forget_account(
+pub unsafe extern "C" fn split_is_signed_out(
     speaker: &SpeakerHandle,
     service: i32,
     profile: ProfileId,
-) {
-    caught("forgetting an account's voices", || {
-        if let Some(service) = service_numbered(service) {
-            speaker.voice_lists.forget_account(service, profile);
-        }
-    });
+) -> bool {
+    caught("telling whether nobody is signed in", || {
+        service_numbered(service)
+            .is_some_and(|service| speaker.voice_lists.is_signed_out(service, profile))
+    })
+    .unwrap_or(false)
 }
 
 /// Ends what is being read from the service and forgets its lists. The file that keeps the last one
@@ -502,52 +500,6 @@ pub unsafe extern "C" fn split_told_voice_box_growth(
     .unwrap_or_default()
 }
 
-/// Whether the service may be asked with the user's sign-in, as kept in `folder`. When that can't be
-/// told, it may not.
-///
-/// # Safety
-/// `folder` must be null or hold `folder_length` UTF-16 units.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn split_is_account_connected(
-    folder: *const u16,
-    folder_length: usize,
-    service: i32,
-) -> bool {
-    caught("telling whether an account is connected", || {
-        // SAFETY: the caller vouches for the folder's length.
-        let folder = unsafe { copy_path(folder, folder_length) };
-        service_numbered(service).is_some_and(|service| {
-            disconnected_accounts::use_kept_in(&folder, service) == AccountUse::Connected
-        })
-    })
-    .unwrap_or(false)
-}
-
-/// Keeps in `folder` whether the service may be asked with the user's sign-in. Whether it is kept.
-///
-/// # Safety
-/// `folder` must be null or hold `folder_length` UTF-16 units.
-#[unsafe(no_mangle)]
-pub unsafe extern "C" fn split_set_account_connected(
-    folder: *const u16,
-    folder_length: usize,
-    service: i32,
-    is_connected: bool,
-) -> bool {
-    let wanted = if is_connected {
-        AccountUse::Connected
-    } else {
-        AccountUse::Disconnected
-    };
-    caught("keeping whether an account is connected", || {
-        // SAFETY: the caller vouches for the folder's length.
-        let folder = unsafe { copy_path(folder, folder_length) };
-        service_numbered(service)
-            .is_some_and(|service| disconnected_accounts::keep_use_in(&folder, service, wanted))
-    })
-    .unwrap_or(false)
-}
-
 /// Keeps in `folder` the pick that a reader's script told. Whether it was one and is kept.
 ///
 /// # Safety
@@ -693,7 +645,7 @@ mod tests {
     }
 
     unsafe extern "C" fn ignore_report(_context: *mut c_void, _report: *const SpeechReport) {}
-    unsafe extern "C" fn ignore_voices(_context: *mut c_void, _profile: ProfileId) {}
+    unsafe extern "C" fn ignore_voices(_context: *mut c_void, _news: VoicesNews) {}
     unsafe extern "C" fn ignore_change(_context: *mut c_void) {}
     unsafe extern "C" fn refuse(_pages: *mut c_void, _: *const ScriptRequest) -> bool {
         false
@@ -770,7 +722,7 @@ mod tests {
             assert_eq!(output_of(handle), AudioOutput::default().id());
             assert!(!split_choose_audio_output(handle, null(), 0));
             for service in Service::ALL {
-                split_speaker_forget_account(handle, service as i32, PROFILE);
+                assert!(!split_is_signed_out(handle, service as i32, PROFILE));
             }
             split_speaker_forget_voices(handle, PROFILE);
             split_speaker_free(speaker);

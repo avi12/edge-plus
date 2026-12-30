@@ -1,5 +1,6 @@
 //! The voices the services said they have, for each profile, whichever service it is.
 
+mod known_list;
 mod lists;
 mod voice_file;
 
@@ -12,9 +13,9 @@ use split_core::online_voices::Service;
 use split_core::service_page::page::ServicePages;
 use split_core::service_page::script_request::ProfileId;
 use split_core::voice_lists::language_code::LanguageCode;
-use split_core::voice_lists::{ServiceVoices, voice_table};
+use split_core::voice_lists::{ServiceVoices, VoicesNews, voice_table};
 
-pub(crate) use lists::PAUSE_AFTER_FAILURE;
+pub(crate) use known_list::PAUSE_AFTER_FAILURE;
 use lists::VoiceLists;
 pub(crate) use voice_file::save_whole;
 use voice_file::{VoiceFile, remove_whole};
@@ -24,6 +25,7 @@ trait ServiceLists {
     fn read(&self, profile: ProfileId);
     fn read_in(&self, profile: ProfileId, language: LanguageCode);
     fn sign_in_ended(&self, profile: ProfileId);
+    fn is_signed_out(&self, profile: ProfileId) -> bool;
     fn forget(&self, profile: ProfileId);
     fn end(&self);
     fn table_of(&self, profile: ProfileId) -> String;
@@ -40,6 +42,10 @@ impl<List: ServiceVoices, Pages: ServicePages> ServiceLists for VoiceLists<List,
 
     fn sign_in_ended(&self, profile: ProfileId) {
         self.sign_in_ended(profile);
+    }
+
+    fn is_signed_out(&self, profile: ProfileId) -> bool {
+        self.is_signed_out(profile)
     }
 
     fn forget(&self, profile: ProfileId) {
@@ -65,11 +71,11 @@ pub struct AllVoiceLists<Pages: ServicePages> {
 
 impl<Pages: ServicePages> AllVoiceLists<Pages> {
     /// Asks each service through what `pages_of` gives for it, keeps the last lists in
-    /// `data_folder`, and tells `listener` of each profile whose list of some service was read.
+    /// `data_folder`, and tells `listener` whenever some profile gets another list, or loses it.
     pub fn new(
         pages_of: impl Fn(Service) -> Pages,
         data_folder: &Path,
-        listener: impl Fn(ProfileId) + Clone + Send + Sync + 'static,
+        listener: impl Fn(VoicesNews) + Clone + Send + Sync + 'static,
     ) -> Self {
         Self {
             google: lists_of(&pages_of, data_folder, listener.clone()),
@@ -78,7 +84,8 @@ impl<Pages: ServicePages> AllVoiceLists<Pages> {
         }
     }
 
-    /// Has the voices of `profile` read, unless they are known or being read. Returns at once.
+    /// Has the voices of `profile` read, unless they are known or being read. Those of an account are
+    /// read anew now and then, for the user may be somebody else at the site by now. Returns at once.
     pub fn read(&self, service: Service, profile: ProfileId) {
         self.of(service).read(profile);
     }
@@ -95,17 +102,16 @@ impl<Pages: ServicePages> AllVoiceLists<Pages> {
         self.of(service).sign_in_ended(profile);
     }
 
+    /// Whether `profile` has none of `service`'s voices because nobody is signed in to it there.
+    pub fn is_signed_out(&self, service: Service, profile: ProfileId) -> bool {
+        self.of(service).is_signed_out(profile)
+    }
+
     /// Forgets the voices of `profile`, which is going away: another may get its id.
     pub fn forget(&self, profile: ProfileId) {
         for service in Service::ALL {
-            self.forget_account(service, profile);
+            self.of(service).forget(profile);
         }
-    }
-
-    /// Has `service` asked again for the voices of `profile`, whose user may become somebody else, as
-    /// soon as they are [`read`](Self::read) next. Until then the last list that was read stands in.
-    pub fn forget_account(&self, service: Service, profile: ProfileId) {
-        self.of(service).forget(profile);
     }
 
     /// Ends what is being read from `service` and forgets its lists. Not from the listener.
@@ -130,7 +136,7 @@ impl<Pages: ServicePages> AllVoiceLists<Pages> {
 fn lists_of<List: ServiceVoices, Pages: ServicePages>(
     pages_of: &impl Fn(Service) -> Pages,
     data_folder: &Path,
-    listener: impl Fn(ProfileId) + Send + Sync + 'static,
+    listener: impl Fn(VoicesNews) + Send + Sync + 'static,
 ) -> VoiceLists<List, Pages> {
     let path = file_in(data_folder, List::SERVICE);
     VoiceLists::new(pages_of(List::SERVICE), VoiceFile::new(path), listener)

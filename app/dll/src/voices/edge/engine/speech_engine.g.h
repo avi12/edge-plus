@@ -69,9 +69,10 @@ inline constexpr std::array kServicesWithAccount = {Service::kClaude, Service::k
 // The "Provider" and "Audio output" lists of Read Aloud's voice box: the providers; the
 // script that puts the lists there, a function of those, of the names of the services that
 // are switched on, of their accounts, of what it tells the DLL with, of what Microsoft says
-// of its voices and of the outputs; and the function it leaves there to show other outputs.
+// of its voices and of the outputs; and the functions it leaves there to show other outputs
+// or accounts.
 // clang-format off: a page's own script.
-inline constexpr std::string_view kVoiceProviderBox = R"js({"growth":64,"styles":"/* What picker.js and language_field.js put into Edge's \"Voice options\" box. The box's own rules for a `select` apply to\n   the added lists too; these undo what `base-select` changes, and draw an open list as Edge draws the\n   one of the voices. `--edge-plus-list-growth` is how much higher a list makes the box. */\nselect:not(.edge-plus-list) option:disabled {\n  display: none;\n}\n/* Edge's link to more voices: there it says how to add Microsoft's. */\n.voice-container:not(:has(.edge-plus-edges-own:checked)) .add-more-voice-container {\n  display: none;\n}\n.voice-option-container {\n  height: auto;\n  min-height: 100vh;\n}\n/* As high as that link's line. */\n.edge-plus-account {\n  display: flex;\n  align-items: flex-start;\n  gap: var(--smtc-padding-content-medium);\n  height: 19px;\n  &[hidden], button[hidden] {\n    display: none;\n  }\n  button {\n    appearance: none;\n    display: flex;\n    align-items: center;\n    gap: 4px;\n    padding: 0;\n    border: 0;\n    border-radius: 2px;\n    background: none;\n    color: var(--smtc-ctrl-link-foreground-brand-rest, var(--smtc-foreground-ctrl-brand-rest));\n    font-family: var(--smtc-text-style-default-regular-font-family);\n    font-size: var(--smtc-text-global-caption1-font-size);\n    line-height: var(--smtc-text-global-caption1-line-height);\n    cursor: pointer;\n    &:hover {\n      text-decoration: underline;\n    }\n    &:focus-visible {\n      outline: 2px solid currentColor;\n      outline-offset: 2px;\n    }\n  }\n  svg {\n    flex: none;\n    width: 12px;\n    height: 12px;\n  }\n}\n.edge-plus-list-container {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: var(--smtc-padding-content-xx-small);\n  box-sizing: border-box;\n  height: calc(var(--edge-plus-list-growth) - var(--smtc-padding-content-x-small));\n  &[hidden] {\n    display: none;\n  }\n}\n.edge-plus-list, .edge-plus-list::picker(select) {\n  appearance: base-select;\n}\n.edge-plus-list {\n  box-sizing: border-box;\n  justify-content: space-between;\n  padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);\n  font-size: var(--smtc-text-global-body3-font-size);\n  &::picker-icon {\n    content: \"\";\n    width: 10px;\n    height: 6px;\n    flex: none;\n    background: currentColor;\n    clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);\n  }\n  &::picker(select) {\n    width: anchor-size(width);\n    box-sizing: border-box;\n    margin-block: 2px;\n    padding: 0;\n    border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);\n    border-radius: var(--smtc-corner-ctrl-sm-rest);\n    background: var(--smtc-background-flyout-solid);\n    scrollbar-width: thin;\n    scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;\n  }\n  button, selectedcontent, option {\n    display: flex;\n    align-items: center;\n    gap: 8px;\n  }\n  svg {\n    flex: none;\n    width: 16px;\n    height: 16px;\n  }\n  /* A name that is too long is cut, not the arrow. */\n  button, selectedcontent, span {\n    min-width: 0;\n  }\n  span {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n  option {\n    min-height: 28px;\n    padding-block: 0;\n    padding-inline: calc(var(--smtc-padding-content-small) + 4px);\n    border-radius: 0;\n    &::checkmark {\n      display: none;\n    }\n    &:checked {\n      font-weight: 600;\n    }\n    &:is(:hover, :focus-visible) {\n      outline: none;\n      background: color-mix(in srgb, currentColor 18%, var(--smtc-background-flyout-solid));\n    }\n  }\n}\n/* A text box that looks like the lists: Edge has rules for a `select` alone. */\n.edge-plus-language {\n  anchor-name: --edge-plus-language;\n  display: flex;\n  box-sizing: border-box;\n  width: 256px;\n  height: 32px;\n  border: var(--smtc-stroke-width-default) solid var(--smtc-stroke-ctrl-on-outline-rest);\n  border-bottom-color: currentColor;\n  border-radius: var(--smtc-corner-ctrl-rest);\n  background: var(--smtc-background-ctrl-neutral-rest);\n  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);\n  &:focus-within {\n    border-color: transparent;\n    box-shadow: 0 0 0 2px var(--smtc-ctrl-focus-outer-stroke, var(--smtc-background-ctrl-brand-rest));\n  }\n  input, button {\n    padding: 0;\n    border: 0;\n    outline: none;\n    background: none;\n    color: inherit;\n  }\n  input {\n    flex: 1;\n    min-width: 0;\n    padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);\n    font-family: var(--smtc-text-style-default-regular-font-family);\n    font-size: var(--smtc-text-global-body3-font-size);\n    text-overflow: ellipsis;\n  }\n  button {\n    display: grid;\n    place-items: center end;\n    flex: none;\n    width: 32px;\n    padding-inline-end: var(--smtc-padding-content-small);\n    &::before {\n      content: \"\";\n      width: 10px;\n      height: 6px;\n      background: currentColor;\n      clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);\n    }\n  }\n}\n.edge-plus-languages {\n  position-anchor: --edge-plus-language;\n  position-area: block-end;\n  inset: auto;\n  box-sizing: border-box;\n  width: anchor-size(width);\n  max-block-size: min(282px, 100% - 4px);\n  margin: 2px 0;\n  padding: 0;\n  overflow: hidden auto;\n  border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);\n  border-radius: var(--smtc-corner-ctrl-sm-rest);\n  background: var(--smtc-background-flyout-solid);\n  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);\n  font-family: var(--smtc-text-style-default-regular-font-family);\n  font-size: var(--smtc-text-global-body3-font-size);\n  scrollbar-width: thin;\n  scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;\n  [role=\"option\"] {\n    overflow: hidden;\n    padding-inline: calc(var(--smtc-padding-content-small) + 4px);\n    line-height: 28px;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n    cursor: default;\n    &[aria-selected=\"true\"] {\n      background: color-mix(in srgb, currentColor 18%, var(--smtc-background-flyout-solid));\n    }\n  }\n  .edge-plus-current {\n    font-weight: 600;\n  }\n}\n@media (forced-colors: active) {\n  .edge-plus-language button::before {\n    background: ButtonText;\n  }\n  .edge-plus-language:focus-within {\n    outline: 2px solid Highlight;\n  }\n  .edge-plus-languages [aria-selected=\"true\"] {\n    forced-color-adjust: none;\n    background: Highlight;\n    color: HighlightText;\n  }\n  .edge-plus-list {\n    &::picker-icon {\n      background: ButtonText;\n    }\n    option:is(:hover, :focus-visible) {\n      forced-color-adjust: none;\n      background: Highlight;\n      color: HighlightText;\n    }\n  }\n}\n","separator":" \u00b7 ","providers":[{"name":"Microsoft","isEdgesOwn":true,"usesAccount":false,"hasLanguageList":false,"logo":{"viewBox":"1 1 21 21","shapes":[{"fill":"#f25022","path":"M1 1h10v10H1z"},{"fill":"#7fba00","path":"M12 1h10v10H12z"},{"fill":"#00a4ef","path":"M1 12h10v10H1z"},{"fill":"#ffb900","path":"M12 12h10v10H12z"}]},"emptyHint":null,"tag":null},{"name":"Google","isEdgesOwn":false,"usesAccount":false,"hasLanguageList":false,"logo":{"viewBox":"0 0 48 48","shapes":[{"fill":"#ea4335","path":"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"},{"fill":"#4285f4","path":"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"},{"fill":"#fbbc05","path":"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"},{"fill":"#34a853","path":"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"}]},"emptyHint":"Sign in to Gemini for its voices","tag":"\u2063"},{"name":"Anthropic","isEdgesOwn":false,"usesAccount":true,"hasLanguageList":true,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#d97757","path":"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"}]},"emptyHint":"Sign in to Claude for its voices","tag":"\u2062"},{"name":"OpenAI","isEdgesOwn":false,"usesAccount":true,"hasLanguageList":false,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#10a37f","path":"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0 -.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"}]},"emptyHint":"Sign in to ChatGPT for its voices","tag":"\u2064"}],"accountButtons":[{"action":"signIn","label":"Sign in","icon":{"viewBox":"0 0 16 16","shapes":[{"fill":"currentColor","path":"M8.5 1.5H14v13H8.5V13h4V3h-4z"},{"fill":"currentColor","path":"M1.5 7.25h5.2L4.6 5.1l1.05-1.05L9.6 8l-3.95 3.95L4.6 10.9l2.1-2.15H1.5z"}]}},{"action":"connect","label":"Connect","icon":{"viewBox":"0 0 16 16","shapes":[{"fill":"currentColor","path":"M8.5 1.5H14v13H8.5V13h4V3h-4z"},{"fill":"currentColor","path":"M1.5 7.25h5.2L4.6 5.1l1.05-1.05L9.6 8l-3.95 3.95L4.6 10.9l2.1-2.15H1.5z"}]}},{"action":"switchAccount","label":"Switch account","icon":{"viewBox":"0 0 16 16","shapes":[{"fill":"currentColor","path":"M1.5 4.25h9.7L9.1 2.1l1.05-1.05L14.1 5l-3.95 3.95L9.1 7.9l2.1-2.15H1.5z"},{"fill":"currentColor","path":"M14.5 10.25H4.8L6.9 8.1 5.85 7.05 1.9 11l3.95 3.95L6.9 13.9l-2.1-2.15h9.7z"}]}},{"action":"disconnect","label":"Disconnect","icon":{"viewBox":"0 0 16 16","shapes":[{"fill":"currentColor","path":"M3.55 2.5 8 6.95l4.45-4.45 1.05 1.05L9.05 8l4.45 4.45-1.05 1.05L8 9.05 3.55 13.5 2.5 12.45 6.95 8 2.5 3.55z"}]}}],"disconnectedHint":"Disconnected"})js";
+inline constexpr std::string_view kVoiceProviderBox = R"js({"growth":64,"styles":"/* What picker.js and language_field.js put into Edge's \"Voice options\" box. The box's own rules for a `select` apply to\n   the added lists too; these undo what `base-select` changes, and draw an open list as Edge draws the\n   one of the voices. `--edge-plus-list-growth` is how much higher a list makes the box. */\nselect:not(.edge-plus-list) option:disabled {\n  display: none;\n}\n/* Edge's link to more voices: there it says how to add Microsoft's. */\n.voice-container:not(:has(.edge-plus-edges-own:checked)) .add-more-voice-container {\n  display: none;\n}\n.voice-option-container {\n  height: auto;\n  min-height: 100vh;\n}\n/* As high as that link's line. */\n.edge-plus-connect {\n  display: flex;\n  align-items: flex-start;\n  gap: var(--smtc-padding-content-medium);\n  height: 19px;\n  &[hidden] {\n    display: none;\n  }\n  button {\n    appearance: none;\n    display: flex;\n    align-items: center;\n    gap: 4px;\n    padding: 0;\n    border: 0;\n    border-radius: 2px;\n    background: none;\n    color: var(--smtc-ctrl-link-foreground-brand-rest, var(--smtc-foreground-ctrl-brand-rest));\n    font-family: var(--smtc-text-style-default-regular-font-family);\n    font-size: var(--smtc-text-global-caption1-font-size);\n    line-height: var(--smtc-text-global-caption1-line-height);\n    cursor: pointer;\n    &:hover {\n      text-decoration: underline;\n    }\n    &:focus-visible {\n      outline: 2px solid currentColor;\n      outline-offset: 2px;\n    }\n  }\n  svg {\n    flex: none;\n    width: 12px;\n    height: 12px;\n  }\n}\n.edge-plus-list-container {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: var(--smtc-padding-content-xx-small);\n  box-sizing: border-box;\n  height: calc(var(--edge-plus-list-growth) - var(--smtc-padding-content-x-small));\n  &[hidden] {\n    display: none;\n  }\n}\n.edge-plus-list, .edge-plus-list::picker(select) {\n  appearance: base-select;\n}\n.edge-plus-list {\n  box-sizing: border-box;\n  justify-content: space-between;\n  padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);\n  font-size: var(--smtc-text-global-body3-font-size);\n  &::picker-icon {\n    content: \"\";\n    width: 10px;\n    height: 6px;\n    flex: none;\n    background: currentColor;\n    clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);\n  }\n  &::picker(select) {\n    width: anchor-size(width);\n    box-sizing: border-box;\n    margin-block: 2px;\n    padding: 0;\n    border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);\n    border-radius: var(--smtc-corner-ctrl-sm-rest);\n    background: var(--smtc-background-flyout-solid);\n    scrollbar-width: thin;\n    scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;\n  }\n  button, selectedcontent, option {\n    display: flex;\n    align-items: center;\n    gap: 8px;\n  }\n  svg {\n    flex: none;\n    width: 16px;\n    height: 16px;\n  }\n  /* A name that is too long is cut, not the arrow. */\n  button, selectedcontent, span {\n    min-width: 0;\n  }\n  span {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n  option {\n    min-height: 28px;\n    padding-block: 0;\n    padding-inline: calc(var(--smtc-padding-content-small) + 4px);\n    border-radius: 0;\n    &::checkmark {\n      display: none;\n    }\n    &:checked {\n      font-weight: 600;\n    }\n    &:is(:hover, :focus-visible) {\n      outline: none;\n      background: color-mix(in srgb, currentColor 18%, var(--smtc-background-flyout-solid));\n    }\n  }\n}\n/* A text box that looks like the lists: Edge has rules for a `select` alone. */\n.edge-plus-language {\n  anchor-name: --edge-plus-language;\n  display: flex;\n  box-sizing: border-box;\n  width: 256px;\n  height: 32px;\n  border: var(--smtc-stroke-width-default) solid var(--smtc-stroke-ctrl-on-outline-rest);\n  border-bottom-color: currentColor;\n  border-radius: var(--smtc-corner-ctrl-rest);\n  background: var(--smtc-background-ctrl-neutral-rest);\n  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);\n  &:focus-within {\n    border-color: transparent;\n    box-shadow: 0 0 0 2px var(--smtc-ctrl-focus-outer-stroke, var(--smtc-background-ctrl-brand-rest));\n  }\n  input, button {\n    padding: 0;\n    border: 0;\n    outline: none;\n    background: none;\n    color: inherit;\n  }\n  input {\n    flex: 1;\n    min-width: 0;\n    padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);\n    font-family: var(--smtc-text-style-default-regular-font-family);\n    font-size: var(--smtc-text-global-body3-font-size);\n    text-overflow: ellipsis;\n  }\n  button {\n    display: grid;\n    place-items: center end;\n    flex: none;\n    width: 32px;\n    padding-inline-end: var(--smtc-padding-content-small);\n    &::before {\n      content: \"\";\n      width: 10px;\n      height: 6px;\n      background: currentColor;\n      clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);\n    }\n  }\n}\n.edge-plus-languages {\n  position-anchor: --edge-plus-language;\n  position-area: block-end;\n  inset: auto;\n  box-sizing: border-box;\n  width: anchor-size(width);\n  max-block-size: min(282px, 100% - 4px);\n  margin: 2px 0;\n  padding: 0;\n  overflow: hidden auto;\n  border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);\n  border-radius: var(--smtc-corner-ctrl-sm-rest);\n  background: var(--smtc-background-flyout-solid);\n  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);\n  font-family: var(--smtc-text-style-default-regular-font-family);\n  font-size: var(--smtc-text-global-body3-font-size);\n  scrollbar-width: thin;\n  scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;\n  [role=\"option\"] {\n    overflow: hidden;\n    padding-inline: calc(var(--smtc-padding-content-small) + 4px);\n    line-height: 28px;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n    cursor: default;\n    &[aria-selected=\"true\"] {\n      background: color-mix(in srgb, currentColor 18%, var(--smtc-background-flyout-solid));\n    }\n  }\n  .edge-plus-current {\n    font-weight: 600;\n  }\n}\n@media (forced-colors: active) {\n  .edge-plus-language button::before {\n    background: ButtonText;\n  }\n  .edge-plus-language:focus-within {\n    outline: 2px solid Highlight;\n  }\n  .edge-plus-languages [aria-selected=\"true\"] {\n    forced-color-adjust: none;\n    background: Highlight;\n    color: HighlightText;\n  }\n  .edge-plus-list {\n    &::picker-icon {\n      background: ButtonText;\n    }\n    option:is(:hover, :focus-visible) {\n      forced-color-adjust: none;\n      background: Highlight;\n      color: HighlightText;\n    }\n  }\n}\n","separator":" \u00b7 ","providers":[{"name":"Microsoft","isEdgesOwn":true,"hasLanguageList":false,"logo":{"viewBox":"1 1 21 21","shapes":[{"fill":"#f25022","path":"M1 1h10v10H1z"},{"fill":"#7fba00","path":"M12 1h10v10H12z"},{"fill":"#00a4ef","path":"M1 12h10v10H1z"},{"fill":"#ffb900","path":"M12 12h10v10H12z"}]},"signedOutHint":null,"tag":null},{"name":"Google","isEdgesOwn":false,"hasLanguageList":false,"logo":{"viewBox":"0 0 48 48","shapes":[{"fill":"#ea4335","path":"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"},{"fill":"#4285f4","path":"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"},{"fill":"#fbbc05","path":"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"},{"fill":"#34a853","path":"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"}]},"signedOutHint":"Not signed in to Gemini","tag":"\u2063"},{"name":"Anthropic","isEdgesOwn":false,"hasLanguageList":true,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#d97757","path":"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"}]},"signedOutHint":"Not signed in to Claude","tag":"\u2062"},{"name":"OpenAI","isEdgesOwn":false,"hasLanguageList":false,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#10a37f","path":"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0 -.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"}]},"signedOutHint":"Not signed in to ChatGPT","tag":"\u2064"}],"connectButton":{"label":"Connect","icon":{"viewBox":"0 0 16 16","shapes":[{"fill":"currentColor","path":"M8.5 1.5H14v13H8.5V13h4V3h-4z"},{"fill":"currentColor","path":"M1.5 7.25h5.2L4.6 5.1l1.05-1.05L9.6 8l-3.95 3.95L4.6 10.9l2.1-2.15H1.5z"}]}},"noVoicesHint":"No voices yet"})js";
 inline constexpr std::string_view kProviderPickerScript = R"js((...given) => {
 const makeLanguageField = (element, title, onPick) => {
   // The "Language" field of the box: a text box that completes what is typed from a list of
@@ -244,12 +245,13 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
   // Runs in Edge's own "Voice options" box of Read Aloud, next to its script: puts a "Provider" list
   // above the voices, which then shows one provider's only; choosing one there puts a voice of it in
   // use. A provider whose voices are each of one language has a "Language" field between the two
-  // (language_field.js), and the voices are those of that language. Under them go buttons for the account that the provider's voices speak through, where Edge's
-  // link to more voices is for Microsoft's, and an "Audio output" list of the devices to hear them
-  // from. A run takes the place of the one before it; one with nobody offered leaves the box as Edge
-  // made it. What it relies on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
+  // (language_field.js), and the voices are those of that language. Under them, where Edge's link to
+  // more voices is for Microsoft's, goes a button to connect a provider that nobody is signed in to,
+  // and an "Audio output" list of the devices to hear them from. A run takes the place of the one
+  // before it; one with nobody offered leaves the box as Edge made it. What it relies on in Edge's
+  // page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
   "use strict";
-  const { providers, growth, styles, separator, accountButtons, disconnectedHint } = box;
+  const { providers, growth, styles, separator, connectButton, noVoicesHint } = box;
   const stateName = "edgePlusVoiceProviders";
   const promptId = "edgePlusVoicePrompt";
   const lastVoicesKey = "edgePlusLastVoices";
@@ -257,14 +259,8 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
   const languageTitle = "Language";
   const outputTitle = "Audio output";
   const addedList = "edge-plus-list";
-  const accountRow = "edge-plus-account";
+  const connectRow = "edge-plus-connect";
   const edgesOwnClass = "edge-plus-edges-own";
-  const AccountAction = {
-    signIn: "signIn",
-    connect: "connect",
-    switchAccount: "switchAccount",
-    disconnect: "disconnect",
-  };
   const svgNamespace = "http://www.w3.org/2000/svg";
   // As a box opens, Edge has its page show the voice of its own last pick, and the one in use only
   // some 10 ms later.
@@ -356,36 +352,11 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
     speechSynthesis.preload?.(0, [note]);
   };
 
-  const isDisconnected = ({ name }) => accounts.disconnected.includes(name);
-
-  // What can be done about the account of a provider. An InPrivate window has none of its own.
-  const actionsFor = (provider, hasVoices) => {
-    if (!accounts.canChange) {
-      return [];
-    }
-    if (isDisconnected(provider)) {
-      return [AccountAction.connect];
-    }
-    if (!hasVoices) {
-      return provider.emptyHint ? [AccountAction.signIn] : [];
-    }
-    return provider.usesAccount ? [AccountAction.switchAccount, AccountAction.disconnect] : [];
-  };
-
-  const makeAccountButtons = (press) => {
-    const buttons = accountButtons.map(({ action, label, icon }) => {
-      const button = element("button", { type: "button" }, [drawn(icon), element("span", { textContent: label })]);
-      button.addEventListener("click", () => press(action));
-      return { action, button };
-    });
-    const container = element("div", { className: accountRow }, buttons.map(({ button }) => button));
-    const showActions = (actions) => {
-      for (const { action, button } of buttons) {
-        button.hidden = !actions.includes(action);
-      }
-      container.hidden = actions.length === 0;
-    };
-    return { container, showActions };
+  const makeConnectButton = (press) => {
+    const { label, icon } = connectButton;
+    const button = element("button", { type: "button" }, [drawn(icon), element("span", { textContent: label })]);
+    button.addEventListener("click", press);
+    return element("div", { className: connectRow }, [button]);
   };
 
   const makeOutputList = (first) => {
@@ -409,8 +380,9 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
     return { container, showOutputs };
   };
 
-  // `providerHeld` is one to stay on whatever voice is in use: its account was just changed here.
-  const install = (pane, providerHeld) => {
+  // `providerBrowsed` is the one chosen in the list while no voice of it is in use: it has none to
+  // offer.
+  const install = (pane, providerBrowsed) => {
     const { shadowRoot } = pane;
     const voices = shadowRoot?.querySelector("select");
     const voicesContainer = voices?.closest(".voice-container");
@@ -420,14 +392,12 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
     const leaving = new AbortController();
     const untilLeaving = { signal: leaving.signal };
     let voiceInUse = pane.voiceOptionsPaneState.currentVoiceURI;
+    // The one the user last picked a voice from.
+    let providerPicked;
     // The voice last in use from each provider, to go back to. The page itself keeps it, since
     // Edge's own pages do not keep what they store (159.0.4402.78: localStorage is empty again
     // seconds after it was written), and the page outlives the bar.
     const lastVoices = (globalThis[lastVoicesKey] ??= {});
-    // The provider chosen in the list while no voice of it is in use: it has none to offer.
-    let providerBrowsed = providerHeld;
-    // Whether it stays when Edge puts another voice in use, as it does once the voices are gone.
-    let isBrowsedHeld = Boolean(providerHeld);
     // What the DLL was last told of the box; undefined when it has to be told again.
     let toldLayout;
     let telling;
@@ -440,17 +410,15 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
       textContent: voices.ariaLabel,
     });
     const { list: picker, container } = listOf(providerTitle, {}, listed.map(optionOf));
-    const account = makeAccountButtons((action) => {
-      const provider = listed.find(({ name }) => name === picker.value);
-      providerBrowsed = provider;
-      isBrowsedHeld = true;
-      tell(notes[action], provider.name);
-    });
+    const connect = makeConnectButton(() => tell(notes.connect, picker.value));
     const outputs = outputList && makeOutputList(outputList);
     const languageField = makeLanguageField(element, languageTitle, (language) => useLanguage(language));
 
+    const isSignedOut = ({ name }) => accounts.signedOut.includes(name);
+    // None of one that nobody is signed in to: a reader that is open may still list them.
     const optionsOf = (provider) =>
-      [...voices.options].filter((option) => option !== prompt && providerOf(option.value) === provider);
+      [...voices.options].filter((option) =>
+        option !== prompt && providerOf(option.value) === provider && !isSignedOut(provider));
     // Disabled and not only out of sight: a letter typed on the closed list picks any voice that is
     // enabled, displayed or not, and the text would go to a provider nobody chose.
     const offerOnly = (offeredOptions) => {
@@ -493,27 +461,36 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
         tell(notes.layout, layout);
       }, toldLayout === undefined ? settleMilliseconds : 0);
     };
+    // A provider without voices says why the list is empty.
+    const promptFor = (provider, hasVoices) => {
+      if (hasVoices || provider === edgesOwn) {
+        return voices.ariaLabel;
+      }
+      return isSignedOut(provider) ? provider.signedOutHint : noVoicesHint;
+    };
+    // The one to show. A sign-in that ended takes the picked voice away, and Microsoft's that reads
+    // on then was picked by nobody.
+    const providerInView = () => {
+      const hasLostVoice = providerPicked && isSignedOut(providerPicked);
+      return providerBrowsed ?? (hasLostVoice ? providerPicked : providerOf(voiceInUse));
+    };
     // Sets only what differs: Edge's own changes are watched, and an open list would close.
     const showVoice = () => {
-      const inUse = providerOf(voiceInUse);
       if (voiceInUse) {
-        lastVoices[inUse.name] = voiceInUse;
+        lastVoices[providerOf(voiceInUse).name] = voiceInUse;
       }
-      const provider = providerBrowsed ?? inUse;
+      const provider = providerInView();
       picker.value = provider.name;
       const options = optionsOf(provider);
       const hasVoices = options.length > 0;
       offerOnly(showLanguageOf(provider, options));
       labelVoices();
-      // A provider whose voices are not known yet says why the list is empty.
-      const emptyHint = isDisconnected(provider) ? disconnectedHint : provider.emptyHint;
-      const promptText = (!hasVoices && emptyHint) || voices.ariaLabel;
+      const promptText = promptFor(provider, hasVoices);
       if (prompt.textContent !== promptText) {
         prompt.textContent = promptText;
       }
-      const actions = actionsFor(provider, hasVoices);
-      account.showActions(actions);
-      tellLayout(provider === edgesOwn || actions.length > 0);
+      connect.hidden = !(isSignedOut(provider) && accounts.canConnect);
+      tellLayout(provider === edgesOwn || !connect.hidden);
       const shown = options.find(({ value }) => value === voiceInUse) ?? prompt;
       if (voices.selectedOptions[0] !== shown) {
         shown.selected = true;
@@ -521,7 +498,6 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
     };
     const showVoiceInUse = () => {
       providerBrowsed = undefined;
-      isBrowsedHeld = false;
       showVoice();
     };
     // Told to Edge as a pick in its own list.
@@ -535,7 +511,6 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
     // without a last one it waits for a pick.
     const useVoiceOf = (provider) => {
       providerBrowsed = provider;
-      isBrowsedHeld = false;
       showVoice();
       if (provider === providerOf(voiceInUse)) {
         return;
@@ -559,6 +534,7 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
     picker.addEventListener("change", () => useVoiceOf(listed.find(({ name }) => name === picker.value)));
     voices.addEventListener("change", () => {
       voiceInUse = voices.value;
+      providerPicked = providerOf(voiceInUse);
       showVoiceInUse();
     }, untilLeaving);
     // Edge keeps the box while it is hidden: shown again, it is on the voice in use, and may have
@@ -570,11 +546,7 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
 
     const stateWatcher = {
       handleChange() {
-        const { currentVoiceURI } = pane.voiceOptionsPaneState;
-        if (currentVoiceURI !== voiceInUse && !isBrowsedHeld) {
-          providerBrowsed = undefined;
-        }
-        voiceInUse = currentVoiceURI;
+        voiceInUse = pane.voiceOptionsPaneState.currentVoiceURI;
         showVoice();
       },
     };
@@ -587,13 +559,14 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
     shadowRoot.adoptedStyleSheets.push(styleSheet);
     voices.prepend(prompt);
     voicesContainer.prepend(container, languageField.container);
-    voicesContainer.append(account.container);
+    voicesContainer.append(connect);
     if (outputs) {
       voicesContainer.append(outputs.container);
     }
     showVoice();
 
-    // Gives the name of the provider to stay on, for the run that takes this one's place.
+    // Gives the name of the provider in view, if no voice of it is in use, for the run that takes this
+    // one's place.
     const remove = () => {
       leaving.abort();
       clearTimeout(telling);
@@ -601,7 +574,7 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
       pane.$fastController.unsubscribe(stateWatcher, "voiceOptionsPaneState");
       container.remove();
       languageField.container.remove();
-      account.container.remove();
+      connect.remove();
       outputs?.container.remove();
       prompt.remove();
       for (const option of voices.options) {
@@ -614,20 +587,26 @@ return ((makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, out
         optionInUse.selected = true;
       }
       delete globalThis[stateName];
-      return isBrowsedHeld ? providerBrowsed.name : undefined;
+      const inView = providerInView();
+      return inView === providerOf(voiceInUse) ? undefined : inView.name;
     };
-    globalThis[stateName] = { remove, showOutputs: outputs?.showOutputs };
+    const showAccounts = (known) => {
+      accounts = known;
+      showVoice();
+    };
+    globalThis[stateName] = { remove, showAccounts, showOutputs: outputs?.showOutputs };
   };
 
-  const heldName = globalThis[stateName]?.remove();
+  const browsedName = globalThis[stateName]?.remove();
   const pane = document.querySelector("voice-options-pane");
   if (pane && offered.length > 0) {
-    install(pane, listed.find(({ name }) => name === heldName));
+    install(pane, listed.find(({ name }) => name === browsedName));
   }
 }
 )(makeLanguageField, ...given);
 })js";
 inline constexpr std::string_view kShowOutputsFunction = "globalThis.edgePlusVoiceProviders?.showOutputs?.";
+inline constexpr std::string_view kShowAccountsFunction = "globalThis.edgePlusVoiceProviders?.showAccounts?.";
 // clang-format on
 
 enum class SpeechEvent : int32_t {
@@ -636,6 +615,13 @@ enum class SpeechEvent : int32_t {
   kEnd = 3,
   kError = 4,
   kNoSound = 5
+};
+
+// What the voices listener is told: a profile has other voices of a service now,
+// or none, nobody being signed in to it.
+enum class VoicesNews : int32_t {
+  kRead = 1,
+  kSignedOut = 2
 };
 
 // Whose site a hidden page is of. kNone is what a field holds that does not
@@ -786,9 +772,10 @@ using SpeechListener = void (*)(void* context, const SpeechReport* report);
 // Any thread; never waits and must not throw. False when no answer will come,
 // else exactly one follows through split_speaker_take_answer.
 using AskPage = bool (*)(void* pages, const ScriptRequest* request);
-// Called on a thread of the voice lists' own. It has to return soon and must
-// neither throw, wait for another thread, nor free the speaker.
-using VoicesListener = void (*)(void* context, ProfileId profile);
+// Told of the voices of some profile, on a thread of the voice lists' own or the
+// speaker's. It has to return soon and must neither throw, wait for another
+// thread, nor free the speaker.
+using VoicesListener = void (*)(void* context, VoicesNews news);
 // The same, when more is known of the voices in Edge's own list.
 using EdgeVoicesListener = void (*)(void* context);
 // The same, when the list of the playback devices is known or changed.
@@ -854,9 +841,10 @@ void split_speaker_read_voices_in(const SpeakerHandle* speaker, Service service,
                                   size_t languageLength) noexcept;
 void split_speaker_forget_voices(const SpeakerHandle* speaker,
                                  ProfileId profile) noexcept;
-// Has the service asked again when the profile's voices are read next.
-void split_speaker_forget_account(const SpeakerHandle* speaker, Service service,
-                                  ProfileId profile) noexcept;
+// Whether the profile has no voices of the service because nobody is signed in to
+// it there.
+bool split_is_signed_out(const SpeakerHandle* speaker, Service service,
+                         ProfileId profile) noexcept;
 void split_speaker_end_voices(const SpeakerHandle* speaker,
                               Service service) noexcept;
 void split_voice_table(const SpeakerHandle* speaker, Service service,
@@ -899,12 +887,6 @@ int32_t split_likely_voice_box_growth(const wchar_t* folder,
                                       bool hasOutputList) noexcept;
 int32_t split_told_voice_box_growth(const char* told, size_t toldLength,
                                     TakeText take, void* context) noexcept;
-// Whether the service may be asked with the user's sign-in, as kept in `folder`; and
-// keeps that. Whether it is kept.
-bool split_is_account_connected(const wchar_t* folder, size_t folderLength,
-                                Service service) noexcept;
-bool split_set_account_connected(const wchar_t* folder, size_t folderLength,
-                                 Service service, bool isConnected) noexcept;
 // Keeps the pick a reader's script told. Whether it was one and is kept.
 bool split_keep_voice(const wchar_t* folder, size_t folderLength,
                       const wchar_t* told, size_t toldLength) noexcept;

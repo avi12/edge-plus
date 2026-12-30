@@ -37,9 +37,9 @@ class Speaker {
   // come from. It may call the speaker itself, but not destroy it.
   using Listener = std::function<void(const SpeechReport& report)>;
 
-  // Called on a thread of the voice lists' own: the voices of a profile are
-  // known now. It must return soon and never wait for another thread: post.
-  using VoicesListener = std::function<void(ProfileId profile)>;
+  // Told of a profile's voices, on a thread of the voice lists' own or the
+  // speaker's. It must return soon and never wait for another thread: post.
+  using VoicesListener = std::function<void(VoicesNews news)>;
 
   // The same, when something else changed.
   using ChangeListener = std::function<void()>;
@@ -107,7 +107,8 @@ class Speaker {
   }
 
   // Has the service's voices for `profile` read, unless they are known or being
-  // read. Never waits; the voices listener hears when they are there.
+  // read. An account's are read anew now and then: the user may be somebody else
+  // there by now. Never waits; the voices listener hears when they are there.
   void ReadVoices(Service service, ProfileId profile) {
     split_speaker_read_voices(handle_.get(), service, profile);
   }
@@ -124,10 +125,9 @@ class Speaker {
     split_speaker_forget_voices(handle_.get(), profile);
   }
 
-  // Has the service asked again when the profile's voices are read next: its user
-  // is about to be somebody else.
-  void ForgetAccount(Service service, ProfileId profile) {
-    split_speaker_forget_account(handle_.get(), service, profile);
+  // Whether the service said that nobody is signed in to it in `profile`.
+  [[nodiscard]] bool IsSignedOut(Service service, ProfileId profile) const {
+    return split_is_signed_out(handle_.get(), service, profile);
   }
 
   // Ends what is being read from the service and forgets its lists. Not from the
@@ -206,8 +206,8 @@ class Speaker {
     (*static_cast<const Listener*>(context))(*report);
   }
 
-  static void TellOfVoices(void* context, ProfileId profile) noexcept {
-    (*static_cast<const VoicesListener*>(context))(profile);
+  static void TellOfVoices(void* context, VoicesNews news) noexcept {
+    (*static_cast<const VoicesListener*>(context))(news);
   }
 
   static void TellOfChange(void* context) noexcept {

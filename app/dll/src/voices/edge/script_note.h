@@ -40,12 +40,9 @@ enum class ScriptNote : uint8_t {
   kBoxLayout,
   // A voice box's: the id of the playback device the user picked.
   kAudioOutput,
-  // A voice box's, its text being the name of the service: the button for its
-  // account that the user pressed.
-  kSignIn,
+  // A voice box's, its text being the name of the service: the user pressed the
+  // button to sign in to it.
   kConnect,
-  kSwitchAccount,
-  kDisconnect,
 };
 
 [[nodiscard]] constexpr std::string_view TagOf(ScriptNote note) {
@@ -58,14 +55,8 @@ enum class ScriptNote : uint8_t {
       return "box-layout";
     case ScriptNote::kAudioOutput:
       return "audio-output";
-    case ScriptNote::kSignIn:
-      return "sign-in";
     case ScriptNote::kConnect:
       return "connect";
-    case ScriptNote::kSwitchAccount:
-      return "switch-account";
-    case ScriptNote::kDisconnect:
-      return "disconnect";
   }
   return "";
 }
@@ -73,11 +64,9 @@ enum class ScriptNote : uint8_t {
 // What an utterance with this `lang` tells, or none for a text to be read.
 [[nodiscard]] inline std::optional<ScriptNote> ScriptNoteOf(
     std::string_view lang, std::string_view token) {
-  constexpr std::array kNotes{
-      ScriptNote::kPick,          ScriptNote::kPageLanguage,
-      ScriptNote::kBoxLayout,     ScriptNote::kAudioOutput,
-      ScriptNote::kSignIn,        ScriptNote::kConnect,
-      ScriptNote::kSwitchAccount, ScriptNote::kDisconnect};
+  constexpr std::array kNotes{ScriptNote::kPick, ScriptNote::kPageLanguage,
+                              ScriptNote::kBoxLayout, ScriptNote::kAudioOutput,
+                              ScriptNote::kConnect};
   const std::optional<std::string_view> tag = BehindMark(lang, token);
   const auto note = std::ranges::find_if(kNotes, [&tag](ScriptNote candidate) {
     return tag == TagOf(candidate);

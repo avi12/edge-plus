@@ -13,12 +13,12 @@ select:not(.edge-plus-list) option:disabled {
   min-height: 100vh;
 }
 /* As high as that link's line. */
-.edge-plus-account {
+.edge-plus-connect {
   display: flex;
   align-items: flex-start;
   gap: var(--smtc-padding-content-medium);
   height: 19px;
-  &[hidden], button[hidden] {
+  &[hidden] {
     display: none;
   }
   button {

@@ -11,14 +11,17 @@ use split_core::service_page::script_request::{
 };
 use split_core::speech::speaker_parts::SpeakerParts;
 use split_core::speech::utterance::{SpeechEvent, SpeechReport, UtteranceView};
-use split_core::voice_providers::{PICKER_SCRIPT, SHOW_OUTPUTS_FUNCTION, box_literal};
+use split_core::voice_lists::VoicesNews;
+use split_core::voice_providers::{
+    PICKER_SCRIPT, SHOW_ACCOUNTS_FUNCTION, SHOW_OUTPUTS_FUNCTION, box_literal,
+};
 
 mod fixed_text;
 use fixed_text::{
     FUNCTIONS, MARK_PREFIXES_OPENING, OPENING, PAGE_NEED_COMMENT, PROVIDER_BOX_COMMENT,
     SCRIPT_OUTCOME_COMMENT, SCRIPT_TYPES, SERVICE_NAMES_OPENING, SITE_COMMENT,
     SITE_OF_SERVICE_OPENING, SITE_ORIGINS_OPENING, SITE_PAGES_OPENING, SITE_SIGN_INS_OPENING,
-    SPEAKER_CALLBACKS, SPEAKER_TYPES, VOICES_FILES_OPENING,
+    SPEAKER_CALLBACKS, SPEAKER_TYPES, VOICES_FILES_OPENING, VOICES_NEWS_COMMENT,
 };
 
 /// The header's text.
@@ -60,6 +63,8 @@ pub(crate) fn header() -> io::Result<String> {
         "SpeechEvent",
         &named(SpeechEvent::ALL, |event| event as i32),
     );
+    header += VOICES_NEWS_COMMENT;
+    header += &enumeration("VoicesNews", &named(VoicesNews::ALL, |news| news as i32));
     header += SITE_COMMENT;
     let none = [("None".to_owned(), 0)];
     header += &enumeration(
@@ -155,6 +160,7 @@ fn provider_box() -> io::Result<String> {
          inline constexpr std::string_view kVoiceProviderBox = R\"js({})js\";\n\
          inline constexpr std::string_view kProviderPickerScript = R\"js({})js\";\n\
          inline constexpr std::string_view kShowOutputsFunction = \"{SHOW_OUTPUTS_FUNCTION}\";\n\
+         inline constexpr std::string_view kShowAccountsFunction = \"{SHOW_ACCOUNTS_FUNCTION}\";\n\
          // clang-format on\n\n",
         box_literal()?,
         PICKER_SCRIPT.trim_end(),

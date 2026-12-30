@@ -32,7 +32,7 @@
 #include "voices/edge/engine/voice_engine.h"
 #include "voices/edge/engine/voices_folder.h"
 #include "voices/edge/output/edge_voices_output.h"
-#include "voices/edge/providers/account_press.h"
+#include "voices/edge/providers/connect_press.h"
 #include "voices/edge/providers/provider_boxes.h"
 #include "voices/edge/reader/reader_script.h"
 #include "voices/edge/reader/speech_token.h"
@@ -89,9 +89,8 @@ inline void AddPrelude(void* script) {
   if (!hasScript) {
     return;
   }
-  const ServiceSet listed = Listed();
-  ReadVoicesOf(listed);
-  const ServiceSet offered = ConnectedOf(listed);
+  const ServiceSet offered = Offered();
+  ReadVoicesOf(offered);
   if (!offered.IsEmpty()) {
     edge::PrependToStdString(script, PreludeFor(offered, nullptr));
   }
@@ -144,16 +143,13 @@ inline void TakeNote(ScriptNote note, const void* utterance) {
       ReadVoicesForPage(utterance);
       break;
     case ScriptNote::kBoxLayout:
-      FitVoiceBox(edge::UtteranceUtf8Text(utterance), Listed());
+      FitVoiceBox(edge::UtteranceUtf8Text(utterance), Offered());
       break;
     case ScriptNote::kAudioOutput:
       ChooseAudioOutput(utterance);
       break;
-    case ScriptNote::kSignIn:
     case ScriptNote::kConnect:
-    case ScriptNote::kSwitchAccount:
-    case ScriptNote::kDisconnect:
-      TakeAccountPress(note, utterance);
+      TakeConnectPress(utterance);
       break;
   }
 }
@@ -186,14 +182,14 @@ inline void TearDown() {
     return;
   }
   g_isGoingAway = true;
-  const bool hasListedServices = g_boxesHave && !g_boxesHave->IsEmpty();
-  if (hasListedServices) {
+  const bool hasGivenAny = g_given && !g_given->IsEmpty();
+  if (hasGivenAny) {
     g_areReadersLeft = true;
     guard::Run(
         edge155::signatures::Feature::kGoogleVoices, "voices going away", [] {
           const int readerCount = edge::RunInAllReaders(
-              ConnectedOf(SwitchedOnNow()).IsEmpty() ? ReaderRemoveScript()
-                                                     : ReaderSleepScript());
+              SwitchedOnNow().IsEmpty() ? ReaderRemoveScript()
+                                        : ReaderSleepScript());
           Log("[voices] going away, from %d open reader frame(s)", readerCount);
           UpdateVoiceBoxes(ServiceSet{});
           RouteEdgeVoicesAsOurs();

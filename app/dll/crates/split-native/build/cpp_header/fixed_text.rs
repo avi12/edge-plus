@@ -33,6 +33,11 @@ pub(super) const MARK_PREFIXES_OPENING: &str =
   switch (service) {
 ";
 
+pub(super) const VOICES_NEWS_COMMENT: &str = "
+// What the voices listener is told: a profile has other voices of a service now,
+// or none, nobody being signed in to it.
+";
+
 pub(super) const SITE_COMMENT: &str = "
 // Whose site a hidden page is of. kNone is what a field holds that does not
 // apply.
@@ -64,7 +69,8 @@ pub(super) const SITE_OF_SERVICE_OPENING: &str =
 pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider" and "Audio output" lists of Read Aloud's voice box: the providers; the
 // script that puts the lists there, a function of those, of the names of the services that
 // are switched on, of their accounts, of what it tells the DLL with, of what Microsoft says
-// of its voices and of the outputs; and the function it leaves there to show other outputs.
+// of its voices and of the outputs; and the functions it leaves there to show other outputs
+// or accounts.
 "#;
 
 pub(super) const PAGE_NEED_COMMENT: &str =
@@ -147,9 +153,10 @@ using SpeechListener = void (*)(void* context, const SpeechReport* report);
 // Any thread; never waits and must not throw. False when no answer will come,
 // else exactly one follows through split_speaker_take_answer.
 using AskPage = bool (*)(void* pages, const ScriptRequest* request);
-// Called on a thread of the voice lists' own. It has to return soon and must
-// neither throw, wait for another thread, nor free the speaker.
-using VoicesListener = void (*)(void* context, ProfileId profile);
+// Told of the voices of some profile, on a thread of the voice lists' own or the
+// speaker's. It has to return soon and must neither throw, wait for another
+// thread, nor free the speaker.
+using VoicesListener = void (*)(void* context, VoicesNews news);
 // The same, when more is known of the voices in Edge's own list.
 using EdgeVoicesListener = void (*)(void* context);
 // The same, when the list of the playback devices is known or changed.
@@ -204,9 +211,10 @@ void split_speaker_read_voices_in(const SpeakerHandle* speaker, Service service,
                                   size_t languageLength) noexcept;
 void split_speaker_forget_voices(const SpeakerHandle* speaker,
                                  ProfileId profile) noexcept;
-// Has the service asked again when the profile's voices are read next.
-void split_speaker_forget_account(const SpeakerHandle* speaker, Service service,
-                                  ProfileId profile) noexcept;
+// Whether the profile has no voices of the service because nobody is signed in to
+// it there.
+bool split_is_signed_out(const SpeakerHandle* speaker, Service service,
+                         ProfileId profile) noexcept;
 void split_speaker_end_voices(const SpeakerHandle* speaker,
                               Service service) noexcept;
 void split_voice_table(const SpeakerHandle* speaker, Service service,
@@ -249,12 +257,6 @@ int32_t split_likely_voice_box_growth(const wchar_t* folder,
                                       bool hasOutputList) noexcept;
 int32_t split_told_voice_box_growth(const char* told, size_t toldLength,
                                     TakeText take, void* context) noexcept;
-// Whether the service may be asked with the user's sign-in, as kept in `folder`; and
-// keeps that. Whether it is kept.
-bool split_is_account_connected(const wchar_t* folder, size_t folderLength,
-                                Service service) noexcept;
-bool split_set_account_connected(const wchar_t* folder, size_t folderLength,
-                                 Service service, bool isConnected) noexcept;
 // Keeps the pick a reader's script told. Whether it was one and is kept.
 bool split_keep_voice(const wchar_t* folder, size_t folderLength,
                       const wchar_t* told, size_t toldLength) noexcept;

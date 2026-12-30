@@ -38,11 +38,6 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
   ChatGPT's voices (their ids, names and the descriptions ChatGPT gives them), so
   that your pick is still there when Edge starts. It holds nothing of your account.
   The app deletes it when you turn OpenAI off.
-- `disconnected-accounts.json`: for which of these companies you pressed "Disconnect"
-  in Read Aloud's "Voice options", and nothing else. While a company is in it, the app
-  asks its site nothing, sends it no text and keeps no list of its voices. "Connect", or
-  turning the company's switch off, takes it out again. You stay signed in to the site
-  itself.
 - `panel.log` and `split-native.log`: a log of what the app did, kept on your
   device for troubleshooting. They never leave it.
 
@@ -133,7 +128,9 @@ towards your limits, and handles it under its own privacy policy. If your accoun
 belongs to several organizations that can chat, the app can't tell which one you
 have selected, so it sends no text and a Microsoft voice reads.
 
-**It reads the list of voices.** When Read Aloud is open with Anthropic on, the app
+**It reads the list of voices.** When Read Aloud is open with Anthropic on, and again at
+most every five minutes as you open it or its "Voice options", in case you signed in as
+somebody else, the app
 asks claude.ai for what it hands Claude's own apps as they start, because the list of
 voices is part of that answer. The answer also holds details of your account. They
 stay inside the hidden page and are dropped there: only each voice's name, ID, gender
@@ -185,8 +182,8 @@ keep, log or pass on your cookies, your token or your password. OpenAI can link 
 text to your account, may count it towards your limits, and handles it under its
 own privacy policy.
 
-**It reads the list of voices once.** When Read Aloud is open with OpenAI
-on, the app asks chatgpt.com which voices your account has and shows each with
+**It reads the list of voices.** When Read Aloud is open with OpenAI on, and again as
+seldom as claude.ai's, the app asks chatgpt.com which voices your account has and shows each with
 the name, description and accent that ChatGPT gives it. It never sends a chat
 message. An InPrivate window
 asks through its regular profile (below), so it shows that account's voices. A profile that is signed out is never shown the

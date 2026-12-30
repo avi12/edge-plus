@@ -1,6 +1,5 @@
-// account_page.h — a service's own page in a tab of Edge, for what only the user can
-// do there: to sign in, or to become somebody else. It is opened when a button of
-// the voice box is pressed, and never by itself. UI thread only.
+// account_page.h — a service's sign-in page in a tab of Edge. It is opened when the
+// voice box's button for that is pressed, and never by itself. UI thread only.
 #pragma once
 #include <windows.h>
 #include <string_view>
