@@ -343,8 +343,8 @@ everything catch up first (`CatchUpWithSwitches`), a box that Edge kept hidden t
 - **The line under the voices** has Edge's link, "Learn how to add more voices"
   (`.add-more-voice-container`), while Microsoft is the provider, as it is with no service on,
   for that is whose voices it is about, and the button "Connect" (below) for a provider nobody
-  is signed in to. The line and the gap above it
-  are 27 px (`LINE_HEIGHT`), so the script tells the DLL what the box shows each time that changes
+  is signed in to, or the row that says who is. The line and the gap above it
+  are 27 px, the row and its gap 40 (`UnderVoices`), so the script tells the DLL what the box shows each time that changes
   (`voice_providers/box_layout.rs`): by a marked preload like a reader's (`script_note.h`), whose
   text also names the box. As a box opens, Edge
   has its page show the voice of Edge's own last pick for some 10 ms, so the script waits
@@ -355,9 +355,21 @@ everything catch up first (`CatchUpWithSwitches`), a box that Edge kept hidden t
   have ended. Until it has answered, and when it can't, the box says "No voices yet" and has no
   button. An answer that comes later is shown in the box that is open (`showAccounts`). A press
   is told by a marked preload too, its text naming the service, and answered from a task of the
-  engine's window (`providers/connect_press.h`), for a tab in front closes the box: it opens the
+  engine's window (`providers/account_press.h`), for a tab in front closes the box: it opens the
   site's sign-in page. Edge+ signs nobody in or out. An InPrivate or Guest window's box has no
   button, and the DLL refuses its note from one. [run, with stand-ins for both sites]
+- **"Signed in as"** (`voice_providers/account_row.rs`, `account_identity/`) stands there while
+  somebody is, with the picture or the initials, and "Switch account". The service is asked as a
+  box is shown, at most every 5 s and in memory only: Claude at `/api/account` (`email_address`,
+  `full_name`; no picture), ChatGPT at `/backend-api/me` (`email`, `name`, `picture`). The box is
+  told in two steps, for the picture comes later, and `null` for an account keeps the room of the
+  row until the first answer. Somebody else, or nobody, has the list of voices read anew. When it
+  can't be had there is no row, and the voices go on. [run, with stand-ins for both sites]
+- **"Switch account"** is told and answered like "Connect". The plain sign-in pages send a user
+  who is signed in straight back, so each link is the one the site's own button uses: chatgpt.com's
+  login with `account_switch=true` in `next`, and claude.ai's `/logout` that returns to its login
+  with `selectAccount=true`, which signs out first. [ChatGPT's: run, up to its form; Claude's:
+  static]
 - **Microsoft's rows are worded there**, `Aria · Female · Positive · Confident · English
   (United States)`: the script gives an option a `label`, and leaves its value and text
   Edge's own, which are what Edge saves and compares. They end with the language, as Edge
@@ -671,6 +683,10 @@ closes it in time.
   first-party request and the `SameSite` cookies go with it. The server sees
   `sec-fetch-site: same-origin`. It isn't redirected, retried by us or cached, and its
   `Set-Cookie` lines aren't handed over. [static, run]
+- **A picture** lies on a server that isn't the site's, so its load has `credentials_mode`
+  (`ResourceRequest+0x2e0`) 0, kOmit, and mode no-cors: no cookie goes along or is kept. The server
+  sees no origin and no referrer. The bytes are told apart by how they begin (PNG, JPEG, GIF,
+  WebP; at most 512 KB) and handed to the box as a `data:` address. [static, run]
 - **A WebSocket** (`web_socket.h`) is `NetworkContext::CreateWebSocket`. Edge has nine clients of
   its own for that, and each drops something we need: the net error, the text messages or an
   `Origin` that isn't the address's. So the two mojo interfaces it answers on are implemented
@@ -695,7 +711,7 @@ closes it in time.
 - **Unloading:** a load, a socket, the cookie's question and the toast are all counted as something
   Edge may still call (`g_liveCallbacks`), and the DLL stays while there is one.
 - **What is logged:** the site, Edge's net error and an HTTP status. Never a header, a body, a
-  text, a cookie or a token.
+  text, a cookie or a token, nor who is signed in.
 - **Robot checks:** signed out, claude.ai answered 403 with JSON, chatgpt.com and
   gemini.google.com 200, none of them with a check. [run, 2026-12-30] Should one come, the request
   has failed and a Microsoft voice reads.

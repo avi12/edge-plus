@@ -1,6 +1,6 @@
 # Privacy policy
 
-Last updated: 2026-12-30
+Last updated: 2026-12-31
 
 Edge+ ("the app") is open source software by Avi (<https://avi12.com>).
 
@@ -144,7 +144,14 @@ takes each voice's name, ID, gender and language from it and drops the rest at o
 not kept, logged or passed on. That list is kept in `claude-voices.json` (see *What it stores
 on your device*), and removed when you turn Anthropic off.
 
-**It opens no tab and no page.** The requests are Edge's own, like those of its built-in
+**It shows which account that is.** As you open "Voice options" the app asks claude.ai who
+is signed in, and shows you the email address, or the name of an account without one, under
+the voices. It is kept in memory only, until Edge closes or you turn Anthropic off: it is not
+written down, logged or sent anywhere. "Switch account" beside it opens claude.ai's own page
+for that in a tab, which signs you out of claude.ai in that Edge profile first. The app
+itself signs nobody in or out.
+
+**It opens no tab and no page by itself.** The requests are Edge's own, like those of its built-in
 features: they are in no tab and no window, not in your history, and they touch none of
 your own claude.ai tabs. They end when you turn Anthropic off, when the app leaves Edge
 and when the window's profile closes. In an InPrivate
@@ -214,7 +221,14 @@ speaks in it everywhere you use it. The app changes no other setting, and the vo
 stays set when you pick another provider or turn OpenAI off. When ChatGPT no longer has
 the voice you picked, the app reads in the one your account is set to and changes nothing.
 
-**It opens no tab and no page.** As with Anthropic, the requests are Edge's own, in no tab
+**It shows which account that is.** As you open "Voice options" the app asks chatgpt.com who
+is signed in, and shows you the email address, or the name of an account without one, and your
+profile picture. The picture lies where ChatGPT says, often on a server of another company, which
+sees your IP address and which picture is asked for; no cookie goes there. All of it is kept in
+memory only, until Edge closes or you turn OpenAI off: it is not written down, logged or sent
+anywhere. "Switch account" beside it opens chatgpt.com's own page for that in a tab.
+
+**It opens no tab and no page by itself.** As with Anthropic, the requests are Edge's own, in no tab
 and no window and not in your history, and they touch none of your own chatgpt.com tabs. They
 end when you turn OpenAI off, when the app leaves Edge and when the window's
 profile closes. In an InPrivate
