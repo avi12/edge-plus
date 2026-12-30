@@ -20,10 +20,18 @@ const CYBERPUNK_SKIN: &[&str] = &["CyberpunkSkin"];
 const FOLLOWS_THEME: &[&str] = &["WebUiFollowsTheme", "RemixTheme"];
 const ENHANCED_FIND: &[&str] = &["EnhancedFind"];
 /// Claude's and `ChatGPT`'s voices use all that Google's do.
-const ONLINE_VOICES: &[&str] = &["GoogleVoices", "ClaudeVoices", "ChatgptVoices"];
+/// So do the voice box's lists, whose script tells the DLL everything the same way.
+const ONLINE_VOICES: &[&str] = &[
+    "GoogleVoices",
+    "ClaudeVoices",
+    "ChatgptVoices",
+    "VoiceProviders",
+    "AudioOutput",
+];
 /// The hidden pages that Claude's and `ChatGPT`'s voices are asked through.
 const SERVICE_PAGES: &[&str] = &["ClaudeVoices", "ChatgptVoices"];
-const VOICE_PROVIDERS: &[&str] = &["VoiceProviders"];
+/// The list of playback devices is in the box.
+const VOICE_PROVIDERS: &[&str] = &["VoiceProviders", "AudioOutput"];
 const AUDIO_OUTPUT: &[&str] = &["AudioOutput"];
 
 /// The banner of offsets.h an entry sits under -> the features that use it. A banner
