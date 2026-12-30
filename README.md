@@ -97,11 +97,12 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   goes to Microsoft then (`docs/PRIVACY.md`, `docs/re/read-aloud-voices.md`).
 - **Anthropic voices** — adds the read-aloud voices of claude.ai in the same
   way, with a "Language" field to find one of Claude's languages by typing: it starts with
-  the page's. You need to be signed in to claude.ai in the Edge profile you read in,
-  with an account that has one organization that chats, not several.
+  the page's. You need to be signed in to claude.ai in the Edge profile you read in.
+  An account with several organizations is asked under the one you used last on claude.ai.
   The text being read goes to Anthropic, under your own claude.ai account, only
-  while one of them is picked. Edge+ asks from a hidden claude.ai page and
-  opens no tab for it. When Claude can't read, a Microsoft voice reads on. Edge+ uses
+  while one of them is picked. Edge+ asks through Edge's own network code and
+  opens no tab or page for it. When Claude can't read, a Microsoft voice reads on, and when
+  that is because your sign-in has ended, a notice in Edge says so. Edge+ uses
   whichever account Edge is signed in with, and follows by itself when that changes; only
   while nobody is signed in, the voices have a "Connect" button, which opens claude.ai's
   sign-in page in a tab. This
@@ -116,7 +117,7 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   under your own ChatGPT account, only while one of them is picked. ChatGPT reads
   in the voice set in your account, so the one you pick becomes your voice everywhere
   in ChatGPT. Edge+ asks
-  from a hidden chatgpt.com page and opens no tab for it, and keeps the last list
+  as it does for Anthropic's, and keeps the last list
   of voices in a small file that it deletes when you turn the switch off. When
   ChatGPT can't read, a Microsoft voice reads on. The account is found, and connected
   while nobody is signed in, as Anthropic's is. This uses a private interface of

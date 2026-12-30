@@ -48,8 +48,10 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
 
 The app loads its own library into Edge's browser process and changes how Edge
 draws and lays out its interface, in memory. It does not read your browsing
-history, passwords or sign-in data. Three features work on a page's text, and only
-when you use them. The voices you add under "Voices for Read Aloud" send the text being
+history, your passwords or your sign-in cookies. For voices you turn on it does use a few values
+of your accounts, such as an access token or the ID of an organization, and sends each only to the
+site it came from (see *Google voices*, *Anthropic voices* and *OpenAI voices*). Three features work
+on a page's text, and only when you use them. The voices you add under "Voices for Read Aloud" send the text being
 read to their company: Google, Anthropic or OpenAI (see *Google voices*, *Anthropic
 voices* and *OpenAI voices*).
 "Enhanced find" works on the page you are searching, in Edge,
@@ -81,13 +83,15 @@ own privacy policy. They carry no account and no cookies, and nothing else about
 you, the page or your Edge. With a Microsoft voice picked, or with Google
 off, the app sends Google none of your text.
 
-**The list of voices** is asked for in a hidden page of `gemini.google.com`, while
-Google is on and Read Aloud is open. Edge sends that page's requests with your
-Google sign-in, as it would if you opened Gemini yourself. The app asks which
-voices there are, in Gemini's language, the ones your browser prefers and the
-language of a page you read aloud (its two-letter code, once; never for a page in
+**The list of voices** is asked for at `gemini.google.com`, while Google is on and
+Read Aloud is open. The app has Edge's own network code ask, for the Edge profile you
+read in, so Edge adds your Google sign-in, as it does when you open Gemini yourself. The
+answers come to the app inside Edge. It reads Gemini's page for the values the question
+has to carry, and asks which
+voices there are, in Gemini's language, the ones you prefer in
+Windows' settings and the language of a page you read aloud (its two-letter code, once; never for a page in
 an InPrivate or Guest window), and nothing else: it changes no setting of your
-account and never sees your sign-in.
+account, and never sees your cookies or your password.
 
 Google names the accent of hardly any voice. To tell which English each of the others
 speaks, the app has Google say three short sentences of the app's own with it, once
@@ -116,37 +120,48 @@ sends Anthropic no text. With Anthropic on, the app also asks claude.ai for the
 list of voices, but only while Read Aloud is open (see below).
 
 **It uses your own claude.ai sign-in.** You need to be signed in to claude.ai in
-the Edge profile you are reading in. The app asks from inside a claude.ai page in
-that profile, so Edge itself adds your sign-in to the request, as it does when you
-use claude.ai. The app never reads, keeps or sends your cookies or password. It
+the Edge profile you are reading in. The app has Edge's own network code ask claude.ai
+the way the site's own page does, and Edge adds your sign-in to the request, as it does
+when you use claude.ai. The app never sees the cookies of your sign-in or your password. It
 does read the ID of your claude.ai organization, which the request has to name,
 and does not keep it. Anthropic can link the text to your account, may count it
-towards your limits, and handles it under its own privacy policy. If your account
-belongs to several organizations that can chat, the app can't tell which one you
-have selected, so it sends no text and a Microsoft voice reads.
+towards your limits, and handles it under its own privacy policy.
+
+**It reads one cookie, and only when it has to.** If your account belongs to several
+organizations that can chat, your own and an employer's for example, the text must not
+go out under the wrong one. claude.ai notes the one you used last in a cookie,
+`lastActiveOrg`. The app asks Edge for that cookie by its name, and gets no other. It
+holds an ID and nothing you could sign in with. The app compares it with your
+organizations and does not keep it. When it names none of them, no text is sent and a
+Microsoft voice reads. With one organization the cookie is never read.
 
 **It reads the list of voices.** When Read Aloud is open with Anthropic on, and again at
 most every five minutes as you open it or its "Voice options", in case you signed in as
 somebody else, the app
 asks claude.ai for what it hands Claude's own apps as they start, because the list of
-voices is part of that answer. The answer also holds details of your account. They
-stay inside the hidden page and are dropped there: only each voice's name, ID, gender
-and language leave it. That list is kept in `claude-voices.json` (see *What it stores
+voices is part of that answer. The answer also holds details of your account. The app
+takes each voice's name, ID, gender and language from it and drops the rest at once: it is
+not kept, logged or passed on. That list is kept in `claude-voices.json` (see *What it stores
 on your device*), and removed when you turn Anthropic off.
 
-**It opens no tab.** For as long as you use one of these voices, or while the list is
-read, the app keeps a hidden page of claude.ai in Edge, one per profile: a small text file of the site,
-in no tab and no window, not in your history, and never one of your own claude.ai
-tabs. It closes that page five minutes after the last use, when you turn Anthropic
-off, when the app leaves Edge and when the window's profile closes. In an InPrivate
+**It opens no tab and no page.** The requests are Edge's own, like those of its built-in
+features: they are in no tab and no window, not in your history, and they touch none of
+your own claude.ai tabs. They end when you turn Anthropic off, when the app leaves Edge
+and when the window's profile closes. In an InPrivate
 window the voice speaks through that window's regular profile, the one it was opened
-from and no other: the hidden page lives there, so its sign-in is used as it is and
-no credential is copied. The voice list says so ("regular profile's account"). A
+from and no other: the requests are made for that profile, so its sign-in is used as it is
+and no credential is copied. The voice list says so ("regular profile's account"). A
 voice picked in your normal windows is not carried into InPrivate: text of an
 InPrivate window goes to the account only after you choose that voice, or its
 provider, in that InPrivate session, and the pick is forgotten with the session. Nothing of the
 InPrivate window is kept in the regular profile's history or files, or in the app's
-log. A Guest window has no regular profile to use, so it stays without.
+log. A Guest window has no regular profile to use, so it stays without, and
+nobody is asked for it.
+
+**When your sign-in ends while a page is read**, Edge shows a short notice that says so,
+with a "Connect" button that opens claude.ai's sign-in page in a tab, and a Microsoft voice
+reads on. No tab opens unless you press it. With only InPrivate windows open there is no window
+to sign in from, so the notice asks you to do it in a normal one.
 
 **It can stop working, and it is not an official feature.** claude.ai offers this
 to its own page only. Anthropic can change or block it at any time, and its
@@ -170,12 +185,15 @@ app sends OpenAI no text. With OpenAI on, the app also asks chatgpt.com for
 the list of voices, but only while Read Aloud is open (see below).
 
 **It needs your own ChatGPT sign-in.** You need to be signed in to chatgpt.com in
-the Edge profile you are reading in. The app asks from inside a chatgpt.com page in
-that profile, so Edge itself adds your sign-in to the request, as it does when you
-use chatgpt.com. The page's script asks chatgpt.com for the access token of your
-session, as the site does for its own read-aloud button, and uses it only for the
-requests to chatgpt.com. The token never leaves that page: the app does not read,
-keep, log or pass on your cookies, your token or your password. OpenAI can link the
+the Edge profile you are reading in. The app has Edge's own network code ask chatgpt.com
+the way the site's own page does, and Edge adds your sign-in to the request, as it does
+when you use chatgpt.com. The app then asks chatgpt.com for the access token of your
+session, as the site does for its own read-aloud button. It holds the token in memory for
+a minute at most, sends it to chatgpt.com and nowhere else, and wipes its own copies. The same
+answer holds the ID of your account, which goes along when the app sets the voice (below) and is
+kept no longer than the token. The token is
+never written to a file or a log, and the app never sees your cookies or your password.
+OpenAI can link the
 text to your account, may count it towards your limits, and handles it under its
 own privacy policy.
 
@@ -193,22 +211,25 @@ turn OpenAI off.
 that is set in your account. So when Read Aloud reads in one of these voices, the app
 sets that voice in your account, as ChatGPT's own voice settings do, and ChatGPT then
 speaks in it everywhere you use it. The app changes no other setting, and the voice
-stays set when you pick another provider or turn OpenAI off.
+stays set when you pick another provider or turn OpenAI off. When ChatGPT no longer has
+the voice you picked, the app reads in the one your account is set to and changes nothing.
 
-**It opens no tab.** For as long as you use one of these voices, or while a list is
-read, the app keeps a hidden page of chatgpt.com in Edge, one per profile: a small
-text file of the site, in no tab and no window, not in your history, and never one
-of your own chatgpt.com tabs. It closes that page five minutes after the last use,
-when you turn OpenAI off, when the app leaves Edge and when the window's
+**It opens no tab and no page.** As with Anthropic, the requests are Edge's own, in no tab
+and no window and not in your history, and they touch none of your own chatgpt.com tabs. They
+end when you turn OpenAI off, when the app leaves Edge and when the window's
 profile closes. In an InPrivate
 window the voice speaks through that window's regular profile, the one it was opened
-from and no other: the hidden page lives there, so its sign-in is used as it is and
-no credential is copied. The voice list says so ("regular profile's account"). A
+from and no other: the requests are made for that profile, so its sign-in is used as it is
+and no credential is copied. The voice list says so ("regular profile's account"). A
 voice picked in your normal windows is not carried into InPrivate: text of an
 InPrivate window goes to the account only after you choose that voice, or its
 provider, in that InPrivate session, and the pick is forgotten with the session. Nothing of the
 InPrivate window is kept in the regular profile's history or files, or in the app's
-log. A Guest window has no regular profile to use, so it stays without.
+log. A Guest window has no regular profile to use, so it stays without, and
+nobody is asked for it.
+
+**When your sign-in ends while a page is read**, you get the same notice as for Anthropic,
+with a "Connect" button for chatgpt.com.
 
 **It can stop working, and it is not an official feature.** chatgpt.com offers
 this to its own page only. OpenAI can change or block it at any time, and its terms

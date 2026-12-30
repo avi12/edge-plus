@@ -45,7 +45,7 @@ reverse-engineered ABI). Authorized personal customization of the user's own Edg
 |---|---|
 | `core/` | config wire, log, handles, control channel, verification, focus |
 | `edge/` | RVAs and offsets, hooks, Edge geometry |
-| `edge/api/` | the calls into msedge.dll and the Edge struct fields, one header per area: `tabs/`, `split/`, `ui/`, `find_bar/`, `page/`, `window/`, `speech/` over `binding.h`, `memory.h`, `strings.h` |
+| `edge/api/` | the calls into msedge.dll and the Edge struct fields, one header per area: `tabs/`, `split/`, `ui/`, `find_bar/`, `page/`, `network/`, `window/`, `speech/` over `binding.h`, `memory.h`, `strings.h` |
 | `edge/detours/` | the detours the hooks install |
 | `edge/resolve/` | finding the offsets again in another Edge build: signatures, bodies, verdicts, feature availability |
 | `layout/` | the panes on screen: geometry, live state, motion, collapse, repaint |
@@ -63,7 +63,7 @@ reverse-engineered ABI). Authorized personal customization of the user's own Edg
 | `theme/remix/pages/` | Create a remix's own pages: the skin, the colour selector, the wheel bridge |
 | `permissions/` | a site's protocol handler requests |
 | `voices/edge/` | Google's, Claude's and ChatGPT's voices in Read Aloud (`docs/re/read-aloud-voices.md`): `reader/` the page script that lists them and has a Microsoft voice read on when they can't, the detours that take their texts, `engine/` what Edge talks to, with `speaker.h` over the speaker in Rust, `providers/` the lists in the voice box |
-| `voices/edge/pages/` | runs Rust's scripts in a hidden page of a service's site (claude.ai, chatgpt.com, gemini.google.com) for the reader's profile, which is in no tab and closes before its profile does |
+| `voices/edge/network/` | has Edge's own network code ask a service's site (claude.ai, chatgpt.com, gemini.google.com) what Rust wants, with the sign-in of the reader's regular profile: `exchanges.h` the queue and who still waits, `edge_network.h` over `edge/api/network/`; nothing outlives its profile, its site's switch or the DLL |
 
 The speaker itself is Rust, in `crates/`, linked into the DLL as a static library:
 
@@ -71,11 +71,11 @@ The speaker itself is Rust, in `crates/`, linked into the DLL as a static librar
 |---|---|
 | `split-core/` | logic only: no `unsafe`, no Windows, no Edge |
 | `split-core/src/speech/` | the speaker: which text is fetched, played and reported; `timing/` finds each word in the sound |
-| `split-core/src/google/` | what Google's speech service is asked and answers: the voices, `wire/` its messages, `words/` which word a mark is on; and the page script that reads Gemini's list of them |
-| `split-core/src/service_page/` | how any service is asked through a hidden page of its site: the sites, the request and its answer, the failures, the script all services share |
+| `split-core/src/google/` | what Google's speech service is asked and answers: the voices, `wire/` its messages, `words/` which word a mark is on; and Gemini's list of them |
+| `split-core/src/service_network/` | how any service is asked at its site through Edge's network code: the sites, `boundary.rs` what C++ takes and gives, `exchange/` a request or a connection and how long it is waited for, the failures |
 | `split-core/src/voice_lists/` | from what a service says of its voices to the reader's table, for every service |
-| `split-core/src/claude/` | what a claude.ai page is told and answers: the voices and the page script |
-| `split-core/src/chatgpt/` | the same for chatgpt.com: its voices, the page script, the MP3 frames |
+| `split-core/src/claude/` | what claude.ai is asked and answers: the organization, the voices, the speech |
+| `split-core/src/chatgpt/` | the same for chatgpt.com: the account, its voices, the speech and its MP3 frames |
 | `split-core/src/voice_providers/` | whose voices there are, with their logos, and the script of the lists in the voice box |
 | `split-core/src/audio/` | speech stretched to another speed, and the clock of what is heard |
 | `split-native/` | every Win32 and COM call, and `boundary.rs`, the C functions the C++ calls |
@@ -84,8 +84,8 @@ The speaker itself is Rust, in `crates/`, linked into the DLL as a static librar
   structs and functions. `split-native`'s build script writes it, so change the Rust.
 - Google answers nothing any more: the key's marker in `google/api_key_page.rs`. A
   field of its messages moved: the enums in `google/wire/messages.rs`.
-- Claude answers nothing any more: `claude/page_script.js`. It asks a private interface of
-  claude.ai, through the user's own session, which only Edge ever sees.
+- Claude or ChatGPT answers nothing any more: `claude/`, `chatgpt/`. They ask a private
+  interface of the site, through the user's own session, which only Edge ever sees.
 - Neither a text nor the key is ever logged, and no thread outlives the speaker, so
   the DLL can be unloaded.
 

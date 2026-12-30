@@ -111,36 +111,9 @@ speaker reads with both, and a voice's type says whose it is, so a text can't re
 the other service. Each service has its own switch and its own feature bit. The hooks
 are the same ones, and Claude's need everything Google's do.
 
-- **Only a claude.ai page can ask.** The service takes the user's own session, which
-  Edge's network code adds to what such a page sends. So Rust's script runs in a page
-  of the reader's profile, in an isolated world, and no cookie is ever seen by Edge+
-  (`voices/edge/pages/`, `crates/split-core/src/service_page/`, `crates/split-core/src/claude/`). An utterance names its
-  profile: `TtsUtteranceImpl` `+0x8`, a `BrowserContext*`. InPrivate has its own, but its
-  voices speak through the page of the regular profile behind it, never another
-  regular profile's: `Profile::IsIncognitoProfile` `0x107cedc` (browser profile type 1; Guest
-  is 2, so it has no regular profile and stays without), the original at
-  `OffTheRecordProfileImpl+0xf8` (all `GetOriginalProfile` `0xe8d8bf0` does), checked with
-  `Profile::IsRegularProfile` `0x107399e`. [static] No credential is copied: the page just
-  lives in the regular profile, so its network stack adds the cookies.
-  `edge_pages.h`'s `ProfileIdOf` maps an InPrivate context to its regular one, so a page,
-  a ChatGPT voice list and a script are shared by both windows. Edge's saved pick
-  (`read_aloud.speech_preferences`) is read through into an InPrivate profile, writes stay
-  in its memory (what the live run showed is in "InPrivate picks" below).
-- **Which page:** a hidden one of our own, never a tab, not even in the background, and
-  never a tab of the user. It is a `content::WebContents` that the DLL makes and owns
-  (`edge/api/page/hidden_contents.h`): `CreateParams` for the reader's profile with
-  `initially_hidden`, `WebContents::Create`, then a load through its
-  `NavigationController`. It is in no tab strip and has no delegate and none of the
-  tab helpers, which is what puts a page into the tab search, the history, the
-  restored session and the extensions' tab events. Edge has hidden pages of its own
-  made the same way. [static] It shows `robots.txt`, which answers at once; signed out,
-  the app's sign-in page kept a script waiting for up to 90 s. [run]
-- **It must not outlive its profile**, or Edge crashes as it quits. Every end of a
-  profile goes through `Profile::MaybeSendDestroyedNotification` `0x2d75f90` while the
-  profile is still whole, an InPrivate window's and Edge's own too, so a detour there
-  closes the page. [static, run] It is opened only for a profile that a browser window
-  shows. Otherwise it closes after five idle minutes, at switch-off and before the DLL
-  leaves; never from inside an answer of its own, which its frame is still giving.
+- **Who asks:** Edge's own network code, for the reader's profile ("Asking a service with
+  the user's sign-in" below). What is asked and what the answer means is Rust's
+  (`crates/split-core/src/claude/`).
 - **Voices:** Claude's apps learn them from `GET
   /edge-api/bootstrap/<organization>/app_start?statsig_hashing_algorithm=djb2&growthbook_format=sdk&include_system_prompts=false`,
   in the setting `mobile_deedee_config` of its `org_growthbook.features`, which are named by the
@@ -152,7 +125,8 @@ are the same ones, and Claude's need everything Google's do.
   `glassy`, `rounded`) and 105 for 53 others, a woman's and a man's for each but Arabic, Hebrew's
   `he-a` and `he-b` among them; every voice had a gender. [run] So a page lists the voices of all of
   them, its own language's first, for the box's "Language" field (below), and no voice stands in
-  Edge+'s code. The answer tells of the account too, so the script passes on nothing but the voices.
+  Edge+'s code. The answer tells of the account too, so only the voices are taken from it, and
+  its bytes are wiped.
 - **A pick stands for the one most like it** where a service has other voices for the page's
   language: of the same gender, else its first (`voicePicked` in `reader_prelude.h`). A voice of
   another language that was picked on purpose stays for pages in the language it was picked on
@@ -167,30 +141,36 @@ are the same ones, and Claude's need everything Google's do.
 - **No `language` is sent.** Claude's page adds one only when the account has set a language;
   otherwise it names the voice alone, for a voice of another language too. [static] The English
   voices all read Hebrew in one and the same voice. [heard]
-- **Edge doesn't wait for a promise** that a script returns, so the page is asked
-  every 50 ms while a text is arriving, and never otherwise. [run] When nobody asks
-  for five seconds the script ends its request itself.
-- **The text leaves only from inside such a question**, one asked less than two seconds
-  ago. Scripts queue in a page that hangs and run when it goes on, long after a
-  Microsoft voice took over.
-- **One organization that chats, or none.** An account in several (one's own and an
-  employer's) gets no Claude voice: only a cookie says which is selected, and the text
-  must not go out under the wrong one.
-- **Every request that is given up must be aborted in the page.** Six lookups left
-  hanging used up the browser's connections to the host, and every later text failed
-  until the page was closed. [run, with a stand-in server]
+- **The text:** a WebSocket to `/api/ws/text_to_speech/text_stream`, which names the
+  organization, the voice and the backend (`claudeai-speech`). It takes the text as JSON
+  (`text_chunk`, then `close_stream`) and gives Opus sound as binary messages and
+  `speech_complete` at the end; a close code of 4421 says the backend is not known.
+  [static, run against a stand-in server]
+- **Several organizations that chat:** an account can have one's own and an employer's, and
+  the text must not go out under the wrong one. claude.ai keeps the one used last in the
+  cookie `lastActiveOrg`, so that one cookie is asked for, only then, and compared with
+  the account's list. When it names none of them, no text is sent. [run, with a stand-in server]
 - **Words come without times**, so they are placed by the sound alone.
 - **Where no gender is stated**, any grown-up voice of Microsoft's in the same `lang` reads
   on, then one in the same language.
 - **Failures:** signed out (401 or 403), refused, a check that this is a person, the
   account's limit, a connection that breaks, sound that can't be decoded. Silence
-  ends after 5 seconds, and so does a page that won't load. No check is ever answered or worked around.
+  ends after 5 seconds. No check is ever answered or worked around.
 - **A sign-in that ended** (a text answered with 401 or 403, or a list that couldn't be read
   for that) takes the service's voices away from the next reader on, and the box says to sign
   in (`VoiceLists::sign_in_ended`). The reader that is open keeps them: Edge pauses when the
   voice in use leaves its list, and there a Microsoft voice is just reading on. The kept pick
   stays, and is in use again from the second page after the user signed in.
-  [run, with a stand-in for ChatGPT]
+  [run, with stand-ins for both]
+- **The user is told**, once for each time a sign-in ends: "Your Claude sign-in has expired. A
+  Microsoft voice reads on." with a "Connect" button, which opens the site's sign-in page
+  (`voices/edge/sign_in/sign_in_notice.h`). It is one of Edge's own toasts
+  (`ToastController`, in the window of the page being read), registered under an id of ours. It stays for 20 seconds, or
+  for an hour when its window is not in front as it appears. With only InPrivate windows open, no
+  window has the profile that is to sign in, so it says to do that in a normal one instead. The next text is asked for before the last one has ended, so the
+  toast can come a few seconds before the other voice does. It has a feature bit of its own
+  (`kSignInNotice`): a build where a toast's address is missing reads as before, without the
+  toast. [static, run]
 - **Whose account it is** is never asked: every text and every list goes out with the sign-in
   Edge has at that moment. Only the list is remembered (`voice_lists/known_list.rs`), so it is
   asked for again as a reader or a voice box opens: an account's after five minutes, for the
@@ -485,11 +465,9 @@ Microsoft's online voices stop after `start`. It does with
 
 ## ChatGPT's voices
 
-They use the same hooks, the same hidden-page owner and the same speaker as Claude's
-(`voices/edge/pages/` is one owner for any site: a page per profile and site, the
-`robots.txt` of each, five idle minutes). A site is a typed value (`Site`, Rust's
-`service_page::script_request`), and the generated header gives C++ its origin and
-page address, so neither is written twice. ChatGPT has its own switch
+They use the same hooks, the same way to ask and the same speaker as Claude's. A site is
+a typed value (`Site`, Rust's `service_network::site`), and the generated header gives C++
+its origin, so it isn't written twice. ChatGPT has its own switch
 (`chatgptVoicesActive`, the last field of the config wire; a shorter file reads as off)
 and its own feature bit (`FeatureBitChatgptVoices`, 8192), carried by every signature
 that Claude's has.
@@ -497,9 +475,11 @@ that Claude's has.
 - **Service:** `POST /backend-api/read-aloud/synthesize?format=mp3`, a text of at
   most 4096 characters in `{"text": ...}`, as the site's own button asks for a reply
   it does not hold. It answers MP3 at a rate nobody knows before it comes
-  (`SoundFormat::Mp3OfAnyRate` counts frames). The access token is `GET /api/auth/session`,
-  read and used only by the script in the page; what crosses carries sound and typed
-  status, nothing else. No chat message, no conversation, no proof-of-work, no check
+  (`SoundFormat::Mp3OfAnyRate` counts frames). The access token comes from `GET
+  /api/auth/session`, as the site's own page gets it. It is held in memory for a minute at
+  most and goes to chatgpt.com only. Our copies are wiped (`AccessToken`, `ChatgptAccounts`, C++'s
+  `SecretText`); those Edge makes to send it are Edge's. It has no `Debug` and is in no log. A text answered with 401 has the token looked up once more. No
+  chat message, no conversation, no proof-of-work, no check
   worked around; 401, 403, 429 and a check each end the request, and a Microsoft
   voice reads on. [static, run against a stand-in server]
 - **The voice of a text:** the site names none: the server reads in the one set in the
@@ -535,18 +515,17 @@ that Claude's has.
 
 ## Gemini's list of Google's voices
 
-Google's speech needs neither a page nor a sign-in, and no text to read ever opens one.
-Only the list of its voices is read through a hidden page of gemini.google.com
-(`robots.txt`, as for the others), by the path ChatGPT's list takes (`split-core`'s
-`voice_lists/`, `split-native`'s `voice_lists/`).
+Google's speech needs no sign-in. Only the list of its voices is asked for at
+gemini.google.com with the profile's sign-in, by the path ChatGPT's list takes
+(`split-core`'s `google/voice_call.rs` and `voice_lists/`, `split-native`'s `voice_lists/`).
 
 - **The call:** `ehqUIc` (`GetAvailableVoices`) with a language as its argument, `["en"]`, or
   `["en", true]` for every voice, posted to `/_/BardChatUi/data/batchexecute`, one call for
   each language in one request.
   Signed out the server answers status 7, and status 3 for an argument of another shape.
-  What the call has to carry (`SNlM0e`, `FdrFJe`, `cfb2h`) is in the HTML of `/app`; our
-  script's world doesn't see the app's variables. The first is there for a signed-in
-  account only. They stay in the page, and only the answers' own lines leave it.
+  What the call has to carry (`SNlM0e`, `FdrFJe`, `cfb2h`) is in the HTML of `/app`, which is
+  read first. `SNlM0e` is there for a signed-in account only; it goes back to the site and
+  nowhere else, and our copies of it are wiped.
 - **Nothing is written:** no voice is picked, no setting saved, no text sent.
 - **The language decides the list**, and the words that describe a voice are in it. [run,
   one signed-in account, 2026-12-29]
@@ -605,11 +584,13 @@ Only the list of its voices is read through a hidden page of gemini.google.com
   Australia from Britain, nor Ireland or Canada from the United States. Formants found by
   linear prediction were tried first and took two of Microsoft's American voices for British.
 - **Which languages we ask for:** the one Gemini's page states as its own (`TuX5cc`), as
-  its picker does, each other in `navigator.languages`, and that of a page being read: its
+  its picker does, each other that the user prefers in Windows' settings
+  (`preferred_languages.rs`), and that of a page being read: its
   reader tells the DLL by a marked preload (`ScriptNote::kPageLanguage`), and the list is
   read once more with it. The kept list's languages are asked for again after a restart.
   A page lists the voices of its own language, or of the first of the browser's that has a
-  list.
+  list. Gemini in Hebrew states `iw`, the code before `he`: both are one language here
+  (`LanguageCode`), or each voice would be asked for and listed twice. [run]
 - **The server's list is the only one** (`google/voice_list.rs`): no voice is written in
   the code, and a new list replaces the one before. The list is kept in
   `%LOCALAPPDATA%\EdgePlus\google-voices.json` until the switch goes off, and is shown
@@ -636,9 +617,12 @@ Edge's own saved picks are by the whole name, so one for a voice that is worded 
 now (a service rewords its voices) is found again by the voice's own name (`voiceRenamed`).
 
 **A picked voice that its service lists no more** gives way to that service's first voice for
-the page's language (`voicePicked`); the kept pick stays as it was. ChatGPT's doesn't: it reads
-in the voice set in the user's account, so another one would change that setting without the
-user's own pick, and Edge's choice stands instead. [run, with stand-in servers]
+the page's language (`voicePicked`); the kept pick stays as it was. ChatGPT reads in the voice
+set in the user's account, so its picked voice gives way to that one (`selected` in its list): any
+other would change the setting without the user's own pick. Such a text is marked `chatgpt-*`
+(`accountVoiceId`, `ChatgptVoiceChoice::SetInAccount`), and then nothing is set at all: the list may
+be minutes old, and the user may have set another voice since. When the account's isn't in the list
+either, Edge's choice stands. [run, with stand-in servers]
 
 ## InPrivate picks
 
@@ -653,6 +637,65 @@ user's own pick, and Edge's choice stands instead. [run, with stand-in servers]
   voice reads on; no text goes anywhere. A reader that was never told (it was opened and
   not yet refreshed) is refused the same way.
 - **Lifetimes.** An InPrivate profile ending (`Profile::MaybeSendDestroyedNotification`)
-  stops what it says and nothing more: the page is the regular profile's and closes with
+  stops what it says and nothing more: what is asked belongs to the regular profile and ends with
   it. The regular profile cannot go before the InPrivate one (Chromium destroys the
   off-the-record profiles first).
+
+## Asking a service with the user's sign-in
+
+Claude's and ChatGPT's voices and Gemini's list belong to an account, and the only sign-in is
+the one in the Edge profile. Edge+ never copies it: the DLL has Edge's network code make the
+request for that profile, and Edge adds the cookies, as it does for its own features. No page,
+tab or window is made for it. Until 2026-12-30 a hidden page of the site did this. It is gone:
+a page needs a renderer process, scripts that are asked for news every 50 ms, and an owner who
+closes it in time.
+
+| Layer | Where | What it does |
+|---|---|---|
+| What to ask | `split-core`: `claude/`, `chatgpt/`, `google/voice_call.rs` | the requests and what their answers mean |
+| How long to wait | `split-core/src/service_network/` | one exchange (a load, a socket or the cookie), its limits, its stop, wiped bytes |
+| The crossing | `service_network/boundary.rs`, `voices/edge/network/exchanges.h` | typed orders to the UI thread, typed news back |
+| Edge's side | `voices/edge/network/edge_network.h` over `edge/api/network/` | the only code that calls msedge.dll for it |
+
+- **Whose sign-in:** an utterance names its profile, `TtsUtteranceImpl` `+0x8`, a
+  `BrowserContext*`. An InPrivate window's voices use the regular profile behind it, never
+  another one's: `Profile::IsIncognitoProfile` `0x107cedc` (browser profile type 1; Guest is 2,
+  so it has no regular profile and stays without), the original at `OffTheRecordProfileImpl+0xf8`
+  (all `GetOriginalProfile` `0xe8d8bf0` does), checked with `Profile::IsRegularProfile`
+  `0x107399e` (`account_profile.h`). [static] A profile is asked for only while a browser window
+  shows it: its id is an address, which another could have later. For a Guest window nobody is
+  asked: it is answered as signed out.
+- **A load** (`url_load.h`) is a `network::SimpleURLLoader` over
+  `StoragePartitionImpl::GetURLLoaderFactoryForBrowserProcess`. The request names the site as
+  its initiator, its site for cookies and its isolation (`site_request.h`), so it is a
+  first-party request and the `SameSite` cookies go with it. The server sees
+  `sec-fetch-site: same-origin`. It isn't redirected, retried by us or cached, and its
+  `Set-Cookie` lines aren't handed over. [static, run]
+- **A WebSocket** (`web_socket.h`) is `NetworkContext::CreateWebSocket`. Edge has nine clients of
+  its own for that, and each drops something we need: the net error, the text messages or an
+  `Origin` that isn't the address's. So the two mojo interfaces it answers on are implemented
+  here. The network service takes only a request of type `kOther` and never a null
+  `ClientSecurityState`: a bad message closes the network context of the whole profile. [static,
+  run]
+- **The one cookie** (`last_organization.h`) is asked for through a `RestrictedCookieManager`,
+  which answers for one origin and takes the cookie's name: the network process drops the others
+  before it answers. The `CookieManager` of the profile has no such choice, so it isn't used. The
+  name and the site are constants in that header, and no function takes another. [static, run]
+- **Nothing may outlive its profile**, or Edge crashes as it quits. Every end of a profile goes
+  through `Profile::MaybeSendDestroyedNotification` `0x2d75f90` while the profile is still whole,
+  an InPrivate window's and Edge's own too, so a detour there (`profile_end.h`) ends what is
+  running. It ends as well at the site's switch and before the DLL leaves. [static, run]
+- **Nobody waits on the UI thread.** The speaker's threads wait for news in Rust, and an
+  exchange that is given up is ended in Edge at once: six that were left hanging would use up
+  the connections to the host.
+- **A fault in Edge's code** as an exchange is begun or a text is sent turns the account voices off
+  for the session (`kNetworkFeatures`), and one as an exchange is ended is only logged; Edge and the
+  rest of Edge+ go on. What Edge calls back with later (heads, bodies, messages, the cookie) is not
+  guarded.
+- **Unloading:** a load, a socket, the cookie's question and the toast are all counted as something
+  Edge may still call (`g_liveCallbacks`), and the DLL stays while there is one.
+- **What is logged:** the site, Edge's net error and an HTTP status. Never a header, a body, a
+  text, a cookie or a token.
+- **Robot checks:** signed out, claude.ai answered 403 with JSON, chatgpt.com and
+  gemini.google.com 200, none of them with a check. [run, 2026-12-30] Should one come, the request
+  has failed and a Microsoft voice reads.
