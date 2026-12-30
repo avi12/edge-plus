@@ -18,6 +18,7 @@
 #include "voices/edge/providers/provider_boxes.h"
 #include "voices/edge/reader/reader_script.h"
 #include "voices/edge/reader/speech_token.h"
+#include "voices/edge/sign_in/sign_in_notice.h"
 
 namespace edgeplus::voices {
 
@@ -118,8 +119,9 @@ inline void ShowAccounts() {
   ShowAccountsInBoxes(IsSignedOut);
 }
 
-// A text was to be read in a voice of a service as its sign-in ended.
-inline void ShowSignInEnded(Service /*service*/, const void* /*utterance*/) {
+// `utterance` was to be read in a voice of `service` as its sign-in ended.
+inline void ShowSignInEnded(Service service, const void* utterance) {
+  TellSignInExpired(service, utterance);
   ShowAccounts();
 }
 

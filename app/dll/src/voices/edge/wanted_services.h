@@ -17,6 +17,7 @@
 #include "voices/edge/engine/voice_engine.h"
 #include "voices/edge/engine/voices_folder.h"
 #include "voices/edge/reader/reader_script.h"
+#include "voices/edge/sign_in/sign_in_notice.h"
 
 namespace edgeplus::voices {
 
@@ -57,6 +58,7 @@ inline void DestroyClosedEngines() {
 // was saying ends, and nothing more is asked of its site. The last list of its
 // voices is deleted too, once nothing can write it.
 inline int ApplyServices(const ServiceSet& offered) {
+  CloseSignInNotices();
   const std::wstring folder = VoicesFolderPath();
   for (const Service service : kServices) {
     if (offered.Contains(service)) {

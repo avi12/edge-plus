@@ -64,19 +64,23 @@ enum class TabPlacement : uint8_t {
 // Open the GURL `gurl` in a new tab at strip `index`
 // (chrome::AddTabAt's worker); returns its WebContents, or null. `browser` is
 // what BrowserOf returns: the BrowserWindowInterface view of Edge's Browser
-// (tab_strip_model at +0x30), as AddAndReturnTabAt takes it.
+// (tab_strip_model at +0x30), as AddAndReturnTabAt takes it. A tab in front has
+// its window come to the front too, which may be behind another or minimized.
 inline void* AddTab(void* browser, const void* gurl, int index,
                     TabPlacement placement) {
   alignas(8) uint8_t noGroup[edge155::off::OptionalTabGroupId_size] = {};
   constexpr uint32_t kNoExtraTransition = 0;
   const bool isForeground = placement == TabPlacement::kInFront;
   constexpr bool kIsPinned = false;
-  constexpr uint64_t kNoOptionalInt = 0;  // an empty optional<int>
+  // An optional<int>, NavigateParams::WindowAction: the value is the low half, and
+  // the high one says that there is one.
+  constexpr uint64_t kLeaveWindow = 0;
+  constexpr uint64_t kShowWindow = (uint64_t{1} << 32) | 1;
   using AddFn = void*(__fastcall*)(void*, const void*, uint32_t, int, bool,
                                    const void*, bool, uint64_t);
   return Callable<AddFn>(edge155::rva::Chrome_AddAndReturnTabAt)(
       browser, gurl, kNoExtraTransition, index, isForeground, noGroup,
-      kIsPinned, kNoOptionalInt);
+      kIsPinned, isForeground ? kShowWindow : kLeaveWindow);
 }
 inline void* AddBackgroundTabForGurl(void* browser, const void* gurl,
                                      int index) {

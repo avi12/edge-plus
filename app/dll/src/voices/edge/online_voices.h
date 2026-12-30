@@ -37,6 +37,7 @@
 #include "voices/edge/providers/provider_boxes.h"
 #include "voices/edge/reader/reader_script.h"
 #include "voices/edge/reader/speech_token.h"
+#include "voices/edge/sign_in/sign_in_notice.h"
 
 namespace edgeplus::voices {
 
@@ -204,6 +205,7 @@ inline void TearDown() {
                  UpdateVoiceBoxes(ReadAloudChoice{});
                  RouteEdgeVoicesAsOurs();
                });
+    CloseSignInNotices();
   }
   if (g_engine) {
     g_engine->Close();
