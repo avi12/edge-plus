@@ -280,8 +280,8 @@ one of a third language. The voice that reads and the saved picks are right. [ru
 the bar (`ReadAloudSettingsBubbleView`, its `WebView` at `+0x838`). Its element
 `voice-options-pane` holds a plain `<select>` in an open shadow root. Ours goes above it:
 the providers are listed once, in `crates/split-core/src/voice_providers.rs`, with their
-logos, and `voice_providers/picker.js` puts them there. No other page can have that
-address, so the script reaches no site. [static, run]
+logos, and `voice_providers/box/picker.js` puts them there, styled by the `box.css` beside it. No
+other page can have that address, so the script reaches no site. [static, run]
 
 - **When it runs:** as the page asks for its handler
   (`ReadAloudUI::CreateReadAloudPageHandler`, its elements are there by then), when a

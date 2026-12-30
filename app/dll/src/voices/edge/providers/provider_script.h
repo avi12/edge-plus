@@ -1,6 +1,6 @@
 // provider_script.h — the script that puts the "Provider" and "Audio output" lists into
 // Read Aloud's voice box, and takes them out again. Pure: strings only. What it does
-// there is crates/split-core/src/voice_providers/picker.js.
+// there is crates/split-core/src/voice_providers/box/picker.js.
 #pragma once
 #include <array>
 #include <string>

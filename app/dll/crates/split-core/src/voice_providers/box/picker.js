@@ -6,15 +6,15 @@
   // from. A run takes the place of the one before it; one with nobody offered leaves the box as Edge
   // made it. What it relies on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
   "use strict";
-  const { providers, growth, separator, accountButtons, disconnectedHint } = box;
+  const { providers, growth, styles, separator, accountButtons, disconnectedHint } = box;
   const stateName = "edgePlusVoiceProviders";
-  const pickerId = "edgePlusVoiceProvider";
   const promptId = "edgePlusVoicePrompt";
   const lastVoicesKey = "edgePlusLastVoices";
   const providerTitle = "Provider";
   const outputTitle = "Audio output";
   const addedList = "edge-plus-list";
   const accountRow = "edge-plus-account";
+  const edgesOwnClass = "edge-plus-edges-own";
   const AccountAction = {
     signIn: "signIn",
     connect: "connect",
@@ -74,7 +74,10 @@
   };
 
   const optionOf = (provider) =>
-    element("option", { value: provider.name }, [drawn(provider.logo), element("span", { textContent: provider.name })]);
+    element("option", { value: provider.name, className: provider.isEdgesOwn ? edgesOwnClass : "" }, [
+      drawn(provider.logo),
+      element("span", { textContent: provider.name }),
+    ]);
 
   // A list of ours, with a title as Edge's have one.
   const listOf = (title, properties, options) => {
@@ -155,142 +158,6 @@
     return { container, showOutputs };
   };
 
-  // The box's own rules for a `select` apply to ours too; these undo what `base-select` changes, and
-  // draw the open list as Edge draws the one of the voices.
-  const boxRules = (voicesId) => `
-    #${voicesId} option:disabled {
-      display: none;
-    }
-    /* Edge's link to more voices: there it says how to add Microsoft's. */
-    .voice-container:not(:has(#${pickerId} option[value="${edgesOwn.name}"]:checked)) .add-more-voice-container {
-      display: none;
-    }
-    .voice-option-container {
-      height: auto;
-      min-height: 100vh;
-    }
-    /* As high as that link's line. */
-    .${accountRow} {
-      display: flex;
-      align-items: flex-start;
-      gap: var(--smtc-padding-content-medium);
-      height: 19px;
-      &[hidden], button[hidden] {
-        display: none;
-      }
-      button {
-        appearance: none;
-        display: flex;
-        align-items: center;
-        gap: 4px;
-        padding: 0;
-        border: 0;
-        border-radius: 2px;
-        background: none;
-        color: var(--smtc-ctrl-link-foreground-brand-rest, var(--smtc-foreground-ctrl-brand-rest));
-        font-family: var(--smtc-text-style-default-regular-font-family);
-        font-size: var(--smtc-text-global-caption1-font-size);
-        line-height: var(--smtc-text-global-caption1-line-height);
-        cursor: pointer;
-        &:hover {
-          text-decoration: underline;
-        }
-        &:focus-visible {
-          outline: 2px solid currentColor;
-          outline-offset: 2px;
-        }
-      }
-      svg {
-        flex: none;
-        width: 12px;
-        height: 12px;
-      }
-    }
-    .edge-plus-list-container {
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      gap: var(--smtc-padding-content-xx-small);
-      box-sizing: border-box;
-      height: calc(${growth}px - var(--smtc-padding-content-x-small));
-    }
-    .${addedList}, .${addedList}::picker(select) {
-      appearance: base-select;
-    }
-    .${addedList} {
-      box-sizing: border-box;
-      justify-content: space-between;
-      padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);
-      font-size: var(--smtc-text-global-body3-font-size);
-      &::picker-icon {
-        content: "";
-        width: 10px;
-        height: 6px;
-        flex: none;
-        background: currentColor;
-        clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);
-      }
-      &::picker(select) {
-        width: anchor-size(width);
-        box-sizing: border-box;
-        margin-block: 2px;
-        padding: 0;
-        border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);
-        border-radius: var(--smtc-corner-ctrl-sm-rest);
-        background: var(--smtc-background-flyout-solid);
-        scrollbar-width: thin;
-        scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;
-      }
-      button, selectedcontent, option {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-      }
-      svg {
-        flex: none;
-        width: 16px;
-        height: 16px;
-      }
-      /* A name that is too long is cut, not the arrow. */
-      button, selectedcontent, span {
-        min-width: 0;
-      }
-      span {
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-      }
-      option {
-        min-height: 28px;
-        padding-block: 0;
-        padding-inline: calc(var(--smtc-padding-content-small) + 4px);
-        border-radius: 0;
-        &::checkmark {
-          display: none;
-        }
-        &:checked {
-          font-weight: 600;
-        }
-        &:is(:hover, :focus-visible) {
-          outline: none;
-          background: color-mix(in srgb, currentColor 18%, var(--smtc-background-flyout-solid));
-        }
-      }
-    }
-    @media (forced-colors: active) {
-      .${addedList} {
-        &::picker-icon {
-          background: ButtonText;
-        }
-        option:is(:hover, :focus-visible) {
-          forced-color-adjust: none;
-          background: Highlight;
-          color: HighlightText;
-        }
-      }
-    }
-  `;
-
   // `providerHeld` is one to stay on whatever voice is in use: its account was just changed here.
   const install = (pane, providerHeld) => {
     const { shadowRoot } = pane;
@@ -321,7 +188,7 @@
       disabled: true,
       textContent: voices.ariaLabel,
     });
-    const { list: picker, container } = listOf(providerTitle, { id: pickerId }, listed.map(optionOf));
+    const { list: picker, container } = listOf(providerTitle, {}, listed.map(optionOf));
     const account = makeAccountButtons((action) => {
       const provider = listed.find(({ name }) => name === picker.value);
       providerBrowsed = provider;
@@ -430,9 +297,9 @@
     const optionsWatcher = new MutationObserver(showVoice);
     optionsWatcher.observe(voices, { subtree: true, childList: true, attributeFilter: ["value", "selected"] });
 
-    const styles = new CSSStyleSheet();
-    styles.replaceSync(boxRules(voices.id));
-    shadowRoot.adoptedStyleSheets.push(styles);
+    const styleSheet = new CSSStyleSheet();
+    styleSheet.replaceSync(`:host { --edge-plus-list-growth: ${growth}px; }\n${styles}`);
+    shadowRoot.adoptedStyleSheets.push(styleSheet);
     voices.prepend(prompt);
     voicesContainer.prepend(container);
     voicesContainer.append(account.container);
@@ -455,7 +322,7 @@
         option.disabled = false;
         setLabel(option, null);
       }
-      shadowRoot.adoptedStyleSheets = shadowRoot.adoptedStyleSheets.filter((sheet) => sheet !== styles);
+      shadowRoot.adoptedStyleSheets = shadowRoot.adoptedStyleSheets.filter((sheet) => sheet !== styleSheet);
       const optionInUse = [...voices.options].find(({ value }) => value === voiceInUse);
       if (optionInUse) {
         optionInUse.selected = true;

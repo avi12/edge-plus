@@ -1,0 +1,134 @@
+/* What picker.js puts into Edge's "Voice options" box. The box's own rules for a `select` apply to
+   the added lists too; these undo what `base-select` changes, and draw an open list as Edge draws the
+   one of the voices. `--edge-plus-list-growth` is how much higher a list makes the box. */
+select:not(.edge-plus-list) option:disabled {
+  display: none;
+}
+/* Edge's link to more voices: there it says how to add Microsoft's. */
+.voice-container:not(:has(.edge-plus-edges-own:checked)) .add-more-voice-container {
+  display: none;
+}
+.voice-option-container {
+  height: auto;
+  min-height: 100vh;
+}
+/* As high as that link's line. */
+.edge-plus-account {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--smtc-padding-content-medium);
+  height: 19px;
+  &[hidden], button[hidden] {
+    display: none;
+  }
+  button {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: none;
+    color: var(--smtc-ctrl-link-foreground-brand-rest, var(--smtc-foreground-ctrl-brand-rest));
+    font-family: var(--smtc-text-style-default-regular-font-family);
+    font-size: var(--smtc-text-global-caption1-font-size);
+    line-height: var(--smtc-text-global-caption1-line-height);
+    cursor: pointer;
+    &:hover {
+      text-decoration: underline;
+    }
+    &:focus-visible {
+      outline: 2px solid currentColor;
+      outline-offset: 2px;
+    }
+  }
+  svg {
+    flex: none;
+    width: 12px;
+    height: 12px;
+  }
+}
+.edge-plus-list-container {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--smtc-padding-content-xx-small);
+  box-sizing: border-box;
+  height: calc(var(--edge-plus-list-growth) - var(--smtc-padding-content-x-small));
+}
+.edge-plus-list, .edge-plus-list::picker(select) {
+  appearance: base-select;
+}
+.edge-plus-list {
+  box-sizing: border-box;
+  justify-content: space-between;
+  padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);
+  font-size: var(--smtc-text-global-body3-font-size);
+  &::picker-icon {
+    content: "";
+    width: 10px;
+    height: 6px;
+    flex: none;
+    background: currentColor;
+    clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);
+  }
+  &::picker(select) {
+    width: anchor-size(width);
+    box-sizing: border-box;
+    margin-block: 2px;
+    padding: 0;
+    border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);
+    border-radius: var(--smtc-corner-ctrl-sm-rest);
+    background: var(--smtc-background-flyout-solid);
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;
+  }
+  button, selectedcontent, option {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  svg {
+    flex: none;
+    width: 16px;
+    height: 16px;
+  }
+  /* A name that is too long is cut, not the arrow. */
+  button, selectedcontent, span {
+    min-width: 0;
+  }
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  option {
+    min-height: 28px;
+    padding-block: 0;
+    padding-inline: calc(var(--smtc-padding-content-small) + 4px);
+    border-radius: 0;
+    &::checkmark {
+      display: none;
+    }
+    &:checked {
+      font-weight: 600;
+    }
+    &:is(:hover, :focus-visible) {
+      outline: none;
+      background: color-mix(in srgb, currentColor 18%, var(--smtc-background-flyout-solid));
+    }
+  }
+}
+@media (forced-colors: active) {
+  .edge-plus-list {
+    &::picker-icon {
+      background: ButtonText;
+    }
+    option:is(:hover, :focus-visible) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+  }
+}

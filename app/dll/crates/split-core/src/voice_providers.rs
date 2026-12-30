@@ -69,7 +69,7 @@ const DISCONNECTED_HINT: &str = "Disconnected";
 /// changed in this box, what it tells the DLL with, what Microsoft says of its voices, by their names
 /// in Edge's list, and an [`OutputList`](crate::audio::audio_output::OutputList), or null for no list
 /// of them. With no service it takes the lists out again. Plain ASCII.
-pub const PICKER_SCRIPT: &str = include_str!("voice_providers/picker.js");
+pub const PICKER_SCRIPT: &str = include_str!("voice_providers/box/picker.js");
 
 /// What [`PICKER_SCRIPT`] leaves in the box to show another `OutputList` with. It is to be called with
 /// one, and does nothing in a box without the lists.
@@ -79,6 +79,8 @@ pub const SHOW_OUTPUTS_FUNCTION: &str = "globalThis.edgePlusVoiceProviders?.show
 #[serde(rename_all = "camelCase")]
 struct ProviderBox {
     growth: i32,
+    /// The rules for all that the script puts into the box.
+    styles: &'static str,
     /// Between the parts of a voice's row.
     separator: &'static str,
     providers: Vec<ListedProvider>,
@@ -119,6 +121,7 @@ impl From<VoiceProvider> for ListedProvider {
 pub fn box_literal() -> io::Result<String> {
     let listed = ProviderBox {
         growth: LIST_GROWTH,
+        styles: include_str!("voice_providers/box/box.css"),
         separator: DESCRIPTION_SEPARATOR,
         providers: VOICE_PROVIDERS.map(ListedProvider::from).into(),
         account_buttons: ACCOUNT_BUTTONS,

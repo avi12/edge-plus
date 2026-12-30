@@ -56,7 +56,7 @@ struct PageScripts {
 
 /// Plays a scenario of `fake_voice_box.mjs`.
 fn play(scenario: &str) -> Vec<Shown> {
-    let page = "voice_providers/fake_voice_box.mjs";
+    let page = "voice_providers/box/fake_voice_box.mjs";
     let scripts = PageScripts {
         script: format!(
             "(...given) => ({PICKER_SCRIPT})({}, ...given)",
