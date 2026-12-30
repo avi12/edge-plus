@@ -28,6 +28,7 @@ const PATIENCE: Duration = Duration::from_secs(10);
 #[derive(Clone, PartialEq, Eq)]
 pub struct AccountIdentity {
     name: Option<String>,
+    /// It is not shown: it tells two accounts of one name apart.
     email: Option<String>,
     picture: Option<PictureAddress>,
 }

@@ -252,7 +252,7 @@ mod tests {
 
     #[test]
     fn who_is_signed_in_is_shown_with_the_picture_and_asked_anew() {
-        const EXPECTED: &str = r#"{"OpenAI":{"name":"ada@made.up","initials":"A","picture":"data:image/gif;base64,R0lGODlh"}}"#;
+        const EXPECTED: &str = r#"{"OpenAI":{"name":"Ada","initials":"A","picture":"data:image/gif;base64,R0lGODlh"}}"#;
         let fixture = Fixture::answering(ADA, "identity");
         assert_eq!(fixture.shown(), "{}");
         fixture.lists.read_identity_again();

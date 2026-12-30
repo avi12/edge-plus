@@ -43,6 +43,7 @@ struct ShownRow {
     /// The picture's address, or the initials; none while it is empty.
     badge: Option<String>,
     text: Option<String>,
+    title: Option<String>,
     button: Option<String>,
 }
 
@@ -246,6 +247,7 @@ fn a_window_without_an_account_of_its_own_has_nothing_to_connect() {
     // It is told whose account is borrowed.
     let account = steps[1].account.as_ref().unwrap();
     assert_eq!(account.text.as_deref(), Some("Signed in as Ada"));
+    assert_eq!(account.title.as_deref(), Some("Ada"));
     assert_eq!(account.button, None);
 }
 
@@ -287,7 +289,7 @@ fn the_dll_is_told_what_the_height_of_the_box_follows_from() {
     // The room is there before the answer.
     assert_eq!(
         told("showsAccount"),
-        [LINK, "Account", "", "", "", LINK, "Account", NOTHING]
+        [LINK, "Account", "", "", "", LINK, "Account", "", NOTHING]
     );
 }
 
@@ -296,13 +298,21 @@ fn who_is_signed_in_stands_under_the_voices() {
     let steps = play("showsAccount");
     let row = |badge: &str| ShownRow {
         badge: Some(badge.to_owned()),
-        text: Some("Signed in as ada@made.up".to_owned()),
+        text: Some("Signed in as Ada Lovelace".to_owned()),
+        title: Some("Ada Lovelace".to_owned()),
         button: Some("Switch account".to_owned()),
     };
     let asked = ShownRow {
         badge: None,
         text: None,
+        title: None,
         button: None,
+    };
+    let nameless = ShownRow {
+        badge: None,
+        text: Some("Signed in".to_owned()),
+        title: Some(String::new()),
+        button: Some("Switch account".to_owned()),
     };
     let shown: Vec<_> = steps.iter().map(|step| step.account.as_ref()).collect();
     let (ada, with_picture) = (row("AL"), row("data:picture"));
@@ -318,6 +328,7 @@ fn who_is_signed_in_stands_under_the_voices() {
             // Signed out, whatever was known.
             None,
             Some(&ada),
+            Some(&nameless),
             None,
         ]
     );

@@ -173,11 +173,12 @@
         container.replaceChildren();
         return;
       }
-      const text = [accountRow.signedInAs, account.name].join(" ");
+      const { name } = account;
+      const text = name ? `${accountRow.signedInAs} ${name}` : accountRow.signedIn;
       container.replaceChildren(
-        pictureOf(account),
+        ...(account.picture || account.initials ? [pictureOf(account)] : []),
         element("div", {}, [
-          element("span", { textContent: text, title: account.name }),
+          element("span", { textContent: text, title: name ?? "" }),
           ...(canSwitch ? [makeSwitchButton()] : []),
         ]),
       );

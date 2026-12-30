@@ -21,8 +21,8 @@ pub enum ShownAccount {
 /// The row of an account.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize)]
 pub struct AccountRow {
-    /// The address, or the name of an account that has none.
-    name: String,
+    /// The full name. An account without one is shown as signed in alone, not by its address.
+    name: Option<String>,
     /// What stands in the place of the picture until it is there.
     initials: String,
     /// The address of an image that has all of it.
@@ -32,18 +32,16 @@ pub struct AccountRow {
 impl AccountRow {
     /// With `picture` when it is there.
     pub fn new(identity: &AccountIdentity, picture: Option<&ProfilePicture>) -> Self {
-        let AccountIdentity { name, email, .. } = identity;
-        let name = name.as_deref();
-        let email = email.as_deref();
+        let AccountIdentity { name, .. } = identity;
         Self {
-            name: email.or(name).unwrap_or_default().to_owned(),
-            initials: initials_of(name.or(email).unwrap_or_default()),
+            name: name.clone(),
+            initials: initials_of(name.as_deref().unwrap_or_default()),
             picture: picture.map(|picture| picture.as_str().to_owned()),
         }
     }
 }
 
-/// Those of the first and the last word. An address is one word.
+/// Those of the first and the last word.
 fn initials_of(name: &str) -> String {
     let mut words = name
         .split_whitespace()
@@ -72,7 +70,6 @@ mod tests {
         for (name, initials) in [
             ("Ada King Lovelace", "AL"),
             ("ada", "A"),
-            ("ada@example.com", "A"),
             ("(Ada) \u{5D0}\u{5D1}", "A\u{5D0}"),
             ("\u{DF}", "SS"),
             ("- !", ""),
@@ -92,11 +89,14 @@ mod tests {
             accounts_literal([
                 (
                     Service::Chatgpt,
-                    known(identity(Some("Ada Lovelace"), Some("ada@example.com")))
+                    known(identity(Some("\u{C1}da Lovelace"), Some("ada@example.com")))
                 ),
-                (Service::Claude, known(identity(Some("\u{C9}va"), None))),
+                (
+                    Service::Claude,
+                    known(identity(None, Some("eva@example.com")))
+                ),
             ]),
-            r#"{"Anthropic":{"name":"\u00c9va","initials":"\u00c9","picture":null},"OpenAI":{"name":"ada@example.com","initials":"AL","picture":null}}"#
+            r#"{"Anthropic":{"name":null,"initials":"","picture":null},"OpenAI":{"name":"\u00c1da Lovelace","initials":"\u00c1L","picture":null}}"#
         );
         let awaited = accounts_literal([(Service::Claude, ShownAccount::Awaited)]);
         assert_eq!(awaited, r#"{"Anthropic":null}"#);

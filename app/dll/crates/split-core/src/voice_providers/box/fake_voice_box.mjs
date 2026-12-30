@@ -175,16 +175,18 @@ const connectButton = () =>
   container.children.find(({ className, hidden }) => className === "edge-plus-connect" && !hidden)?.children[0];
 const connect = () => connectButton().dispatchEvent(new Event("click"));
 const accountRow = () => container.children.find(({ className, hidden }) => className === "edge-plus-account" && !hidden);
-const switchButton = () => accountRow()?.children[1]?.children[1];
+const switchButton = () => accountRow()?.children.at(-1)?.children[1];
 const shownAccount = () => {
   const row = accountRow();
   if (!row) {
     return null;
   }
-  const [badge, words] = row.children;
+  const words = row.children.at(-1);
+  const badge = row.children.length > 1 ? row.children[0] : undefined;
   return {
     badge: badge?.children[0]?.src ?? badge?.textContent ?? null,
     text: words?.children[0].textContent ?? null,
+    title: words?.children[0].title ?? null,
     button: switchButton()?.textContent ?? null,
   };
 };
@@ -292,11 +294,12 @@ const scenarios = {
       offer("OpenAI");
     },
     () => picker().pick("OpenAI"),
-    () => showSignedIn({ OpenAI: { name: "ada@made.up", initials: "AL", picture: null } }),
-    () => showSignedIn({ OpenAI: { name: "ada@made.up", initials: "AL", picture: "data:picture" } }),
+    () => showSignedIn({ OpenAI: { name: "Ada Lovelace", initials: "AL", picture: null } }),
+    () => showSignedIn({ OpenAI: { name: "Ada Lovelace", initials: "AL", picture: "data:picture" } }),
     () => switchButton().dispatchEvent(new Event("click")),
     () => showSignedOut("OpenAI"),
-    () => showAccounts({ signedOut: [], signedIn: { OpenAI: { name: "ada@made.up", initials: "AL", picture: null } } }),
+    () => showAccounts({ signedOut: [], signedIn: { OpenAI: { name: "Ada Lovelace", initials: "AL", picture: null } } }),
+    () => showSignedIn({ OpenAI: { name: null, initials: "", picture: null } }),
     () => showSignedIn({}),
   ],
   isPrivate: [

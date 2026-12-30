@@ -145,8 +145,9 @@ not kept, logged or passed on. That list is kept in `claude-voices.json` (see *W
 on your device*), and removed when you turn Anthropic off.
 
 **It shows which account that is.** As you open "Voice options" the app asks claude.ai who
-is signed in, and shows you the email address, or the name of an account without one, under
-the voices. It is kept in memory only, until Edge closes or you turn Anthropic off: it is not
+is signed in, and shows you the name of the account under the voices. The answer also has
+its email address, which is not shown: the app uses it to notice that it is another account.
+Both are kept in memory only, until Edge closes or you turn Anthropic off: they are not
 written down, logged or sent anywhere. "Switch account" beside it opens claude.ai's own page
 for that in a tab, which signs you out of claude.ai in that Edge profile first. The app
 itself signs nobody in or out.
@@ -222,11 +223,12 @@ stays set when you pick another provider or turn OpenAI off. When ChatGPT no lon
 the voice you picked, the app reads in the one your account is set to and changes nothing.
 
 **It shows which account that is.** As you open "Voice options" the app asks chatgpt.com who
-is signed in, and shows you the email address, or the name of an account without one, and your
-profile picture. The picture lies where ChatGPT says, often on a server of another company, which
-sees your IP address and which picture is asked for; no cookie goes there. All of it is kept in
-memory only, until Edge closes or you turn OpenAI off: it is not written down, logged or sent
-anywhere. "Switch account" beside it opens chatgpt.com's own page for that in a tab.
+is signed in, and shows you the name of the account and your profile picture; the email
+address is used as above. The picture lies where ChatGPT says, often on a server of another
+company, which sees your IP address and which picture is asked for; no cookie goes there.
+All of it is kept in memory only, until Edge closes or you turn OpenAI off: it is not
+written down, logged or sent anywhere. "Switch account" beside it opens chatgpt.com's own
+page for that in a tab.
 
 **It opens no tab and no page by itself.** As with Anthropic, the requests are Edge's own, in no tab
 and no window and not in your history, and they touch none of your own chatgpt.com tabs. They
