@@ -1,10 +1,10 @@
 //! What is known of one profile's voices, and when its service is asked again.
 
+use std::mem;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use split_core::service_page::failure::ServiceFailure;
-use split_core::service_page::messages::RequestId;
+use split_core::service_network::failure::ServiceFailure;
 use split_core::voice_lists::{ServiceVoices, VoicesNews};
 
 /// A list that couldn't be read is not asked for again sooner, however many readers open: the
@@ -17,6 +17,10 @@ const PAUSE_SIGNED_OUT: Duration = Duration::from_secs(5);
 /// How long an account's voices are taken for those of whoever is signed in, for that may be somebody
 /// else by now.
 pub(super) const LONGEST_TRUST: Duration = Duration::from_mins(5);
+
+/// Tells the readings of a service's lists apart: one that was replaced has nothing more to say.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) struct ReadingId(pub(super) u32);
 
 /// A reading that has ended.
 struct Ended {
@@ -31,7 +35,9 @@ pub(super) struct KnownList<List> {
     /// The last reading. None until the first one has ended.
     last: Option<Ended>,
     /// The one that is under way.
-    awaited: Option<RequestId>,
+    awaited: Option<ReadingId>,
+    /// Whether it was told that the sign-in ended, and nobody was seen signed in since.
+    is_end_told: bool,
 }
 
 impl<List> Default for KnownList<List> {
@@ -40,6 +46,7 @@ impl<List> Default for KnownList<List> {
             list: None,
             last: None,
             awaited: None,
+            is_end_told: false,
         }
     }
 }
@@ -89,12 +96,12 @@ impl<List: ServiceVoices> KnownList<List> {
     }
 
     /// The list is being read by `id`, which takes the place of a reading under way.
-    pub(super) fn wait_for(&mut self, id: RequestId) {
+    pub(super) fn wait_for(&mut self, id: ReadingId) {
         self.awaited = Some(id);
     }
 
     /// Whether it is `id` that reads the list.
-    pub(super) fn is_waiting_for(&self, id: RequestId) -> bool {
+    pub(super) fn is_waiting_for(&self, id: ReadingId) -> bool {
         self.awaited == Some(id)
     }
 
@@ -110,6 +117,7 @@ impl<List: ServiceVoices> KnownList<List> {
             Ok(list) => {
                 let is_new = self.list.as_ref() != Some(&list);
                 self.list = Some(list);
+                self.is_end_told = false;
                 is_new.then_some(VoicesNews::Read)
             }
             Err(ServiceFailure::NotSignedIn) => {
@@ -120,13 +128,14 @@ impl<List: ServiceVoices> KnownList<List> {
         }
     }
 
-    /// The site no longer takes the sign-in. Whether there was a list to lose by that.
-    pub(super) fn lose(&mut self) -> bool {
-        let had_list = self.list.take().is_some();
-        if had_list {
+    /// The site no longer took the sign-in for a text, whether or not there was a list. None when that
+    /// was told already: the texts that follow are turned down too.
+    pub(super) fn end_sign_in(&mut self) -> Option<VoicesNews> {
+        if self.list.take().is_some() {
             self.end(Some(ServiceFailure::NotSignedIn));
         }
-        had_list
+        let is_told = mem::replace(&mut self.is_end_told, true);
+        (!is_told).then_some(VoicesNews::SignInEnded)
     }
 
     fn end(&mut self, failure: Option<ServiceFailure>) {

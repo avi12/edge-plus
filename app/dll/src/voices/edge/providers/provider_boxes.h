@@ -19,7 +19,7 @@
 #include "voices/edge/engine/speaker.h"
 #include "voices/edge/engine/speech_engine.g.h"
 #include "voices/edge/engine/voices_folder.h"
-#include "voices/edge/pages/edge_pages.h"
+#include "voices/edge/network/account_profile.h"
 #include "voices/edge/providers/provider_script.h"
 #include "voices/edge/reader/speech_token.h"
 
@@ -65,7 +65,7 @@ template <class IsSignedOut>
 [[nodiscard]] inline VoiceBoxAccounts AccountsOf(void* voiceBox,
                                                  IsSignedOut isSignedOut) {
   const void* browserContext = edge::BrowserContextOf(voiceBox);
-  const ProfileId profile = service_pages::ProfileIdOf(browserContext);
+  const ProfileId profile = ProfileIdOf(browserContext);
   return {.signedOut = ServicesThat([&](Service service) {
             return isSignedOut(service, profile);
           }),

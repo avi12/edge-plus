@@ -1,6 +1,6 @@
 //! What is asked of the speaker, and what it tells about it.
 
-use crate::service_page::script_request::ProfileId;
+use crate::service_network::site::ProfileId;
 
 /// The caller's name for an utterance; it comes back with every report.
 #[repr(transparent)]

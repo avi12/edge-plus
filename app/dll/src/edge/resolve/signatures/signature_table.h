@@ -44,15 +44,18 @@ inline constexpr uint16_t kFeatureBitClaudeVoices = 2048;
 // are in one list.
 // @share FeatureBitVoiceProviders
 inline constexpr uint16_t kFeatureBitVoiceProviders = 4096;
-// An entry that Claude's voices need has this bit too: both ask through a hidden
-// page of their site.
+// An entry that Claude's voices need has this bit too: both are asked through the
+// user's sign-in, by the same code.
 // @share FeatureBitChatgptVoices
 inline constexpr uint16_t kFeatureBitChatgptVoices = 8192;
 // The switch for the "Audio output" list in the same box: without it every
 // voice is heard from Windows' default device.
 // @share FeatureBitAudioOutput
 inline constexpr uint16_t kFeatureBitAudioOutput = 16384;
-inline constexpr uint16_t kEveryFeature = 32767;
+// The toast about a sign-in that ended. It has no switch: without it the voices
+// work as they do, and only the log says why a Microsoft voice reads on.
+inline constexpr uint16_t kFeatureBitSignInNotice = 32768;
+inline constexpr uint16_t kEveryFeature = 65535;
 
 enum class Feature : uint16_t {
   kSplit = kFeatureBitSplit,
@@ -70,6 +73,7 @@ enum class Feature : uint16_t {
   kVoiceProviders = kFeatureBitVoiceProviders,
   kChatgptVoices = kFeatureBitChatgptVoices,
   kAudioOutput = kFeatureBitAudioOutput,
+  kSignInNotice = kFeatureBitSignInNotice,
 };
 
 [[nodiscard]] constexpr uint16_t BitOf(Feature feature) noexcept {

@@ -3,8 +3,8 @@
 //! nothing.
 
 use crate::audio::sound_format::SAMPLES_PER_SECOND;
-use crate::service_page::failure::ServiceFailure;
-use crate::service_page::speech::SoundFraming;
+use crate::service_network::failure::ServiceFailure;
+use crate::service_network::speech::SoundFraming;
 
 const HEADER_BYTES: usize = 4;
 /// A tag in front of the sound: these letters, the version and flags, and its size.

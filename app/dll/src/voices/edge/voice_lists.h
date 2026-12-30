@@ -13,6 +13,7 @@
 #include "voices/edge/engine/speech_engine.g.h"
 #include "voices/edge/engine/voice_engine.h"
 #include "voices/edge/engine/voices_folder.h"
+#include "voices/edge/network/account_profile.h"
 #include "voices/edge/output/edge_voices_output.h"
 #include "voices/edge/providers/provider_boxes.h"
 #include "voices/edge/reader/reader_script.h"
@@ -45,7 +46,7 @@ inline void ReadVoicesOf(const ReadAloudChoice& choice) {
   }
   engine->ReadEdgeVoices();
   for (const Service service : ServicesOf(choice.services)) {
-    service_pages::ForEachShownProfile([engine, service](ProfileId profile) {
+    ForEachShownProfile([engine, service](ProfileId profile) {
       engine->ReadVoices(service, profile);
     });
   }
@@ -64,7 +65,7 @@ inline void ReadVoicesOf(const ReadAloudChoice& choice) {
 // Without a profile it has the voices that were read last.
 [[nodiscard]] inline std::string PreludeFor(const ServiceSet& offered,
                                             const void* browserContext) {
-  const ProfileId profile = service_pages::ProfileIdOf(browserContext);
+  const ProfileId profile = ProfileIdOf(browserContext);
   std::vector<std::string> tables;
   for (const Service service : kServices) {
     const bool canList = g_engine != nullptr && offered.Contains(service);
@@ -115,6 +116,11 @@ inline void RefreshReaders(const char* reason) {
 // voice leaves its list pauses, and a Microsoft voice is just reading on there.
 inline void ShowAccounts() {
   ShowAccountsInBoxes(IsSignedOut);
+}
+
+// A text was to be read in a voice of a service as its sign-in ended.
+inline void ShowSignInEnded(Service /*service*/, const void* /*utterance*/) {
+  ShowAccounts();
 }
 
 // A task for the engine's window, which any thread may post.
@@ -171,6 +177,7 @@ inline VoiceEngine* EngineOrNew(void* controller) {
     g_engine = VoiceEngine::Create(controller,
                                    {.voicesChanged = &ShowVoicesRead,
                                     .signedOut = &ShowAccounts,
+                                    .signInEnded = &ShowSignInEnded,
                                     .edgeVoicesChanged = &ShowEdgeVoiceDetails,
                                     .outputsChanged = &UpdateAudioOutput})
                    .release();

@@ -64,12 +64,7 @@ inline constexpr size_t GLOBALFRAMETOKEN_size = 0x18;
 inline constexpr int32_t BROWSERTHREAD_io = 1;
 // TtsPlatformImplBackgroundWorker: its ISpVoice*, one for all of Windows' voices.
 inline constexpr uintptr_t TTSWORKER_speech_object = 0x38;
-// --- a hidden page of our own ---
-// content::WebContents::CreateParams, by what its ctor fills (up to +0x150),
-// and its bool that has the page start hidden, which a new background tab sets
-// too (disposition 4, in the browser's Navigate).
-inline constexpr size_t CREATEPARAMS_size = 0x158;
-inline constexpr uintptr_t CREATEPARAMS_initially_hidden = 0xb0;
+// --- who calls ---
 // base::Location: function, file, line and program counter.
 inline constexpr size_t Location_size = 0x20;
 }  // namespace edgeplus::edge155::off

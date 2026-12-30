@@ -28,8 +28,10 @@ const ONLINE_VOICES: &[&str] = &[
     "VoiceProviders",
     "AudioOutput",
 ];
-/// The hidden pages that Claude's and `ChatGPT`'s voices are asked through.
-const SERVICE_PAGES: &[&str] = &["ClaudeVoices", "ChatgptVoices"];
+/// The services of these are asked through Edge's own network code.
+const SERVICE_NETWORK: &[&str] = &["GoogleVoices", "ClaudeVoices", "ChatgptVoices"];
+/// The voices work without it.
+const SIGN_IN_NOTICE: &[&str] = &["SignInNotice"];
 /// The list of playback devices is in the box.
 const VOICE_PROVIDERS: &[&str] = &["VoiceProviders", "AudioOutput"];
 const AUDIO_OUTPUT: &[&str] = &["AudioOutput"];
@@ -62,7 +64,8 @@ const SECTION_FEATURES: &[FeatureRule] = &[
         ENHANCED_FIND,
     ),
     rule("live tab hover preview", &["LivePreview"]),
-    rule("a hidden page of our own", SERVICE_PAGES),
+    rule("asking a service", SERVICE_NETWORK),
+    rule("a toast about a sign-in", SIGN_IN_NOTICE),
     rule("online voices in Read Aloud", ONLINE_VOICES),
     rule("the voice box of Read Aloud", VOICE_PROVIDERS),
     rule("what Edge's own voices are heard from", AUDIO_OUTPUT),
@@ -107,8 +110,10 @@ pub(crate) const FILE_FEATURES: &[FeatureRule] = &[
     rule("theme/reading/", &["ReadingTheme"]),
     rule("find/", ENHANCED_FIND),
     rule("assistant/", ENHANCED_FIND),
-    rule("voices/edge/pages/", SERVICE_PAGES),
+    rule("voices/edge/network/", SERVICE_NETWORK),
     rule("voices/edge/providers/", VOICE_PROVIDERS),
+    rule("voices/edge/sign_in/account_page.h", VOICE_PROVIDERS),
+    rule("voices/edge/sign_in/sign_in_notice.h", SIGN_IN_NOTICE),
     rule("voices/edge/output/", AUDIO_OUTPUT),
     rule("voices/", ONLINE_VOICES),
 ];

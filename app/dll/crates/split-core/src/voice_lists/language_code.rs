@@ -46,10 +46,23 @@ impl LanguageCode {
     }
 }
 
-/// A language as a service states it for a voice, with its region where it says one, such as `fr-CA`.
+/// A language with its region where one is stated, such as `fr-CA`: that of a voice, or one a service
+/// is asked for.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Deserialize, Serialize)]
 #[serde(try_from = "String")]
 pub struct LanguageTag(String);
+
+impl LanguageTag {
+    /// As it is written.
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+
+    /// Without its region.
+    pub(crate) fn language(&self) -> Option<LanguageCode> {
+        LanguageCode::of_tag(&self.0)
+    }
+}
 
 impl TryFrom<String> for LanguageTag {
     type Error = NotALanguage;

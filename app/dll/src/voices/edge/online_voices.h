@@ -31,6 +31,7 @@
 #include "voices/edge/engine/speech_engine.g.h"
 #include "voices/edge/engine/voice_engine.h"
 #include "voices/edge/engine/voices_folder.h"
+#include "voices/edge/network/account_profile.h"
 #include "voices/edge/output/edge_voices_output.h"
 #include "voices/edge/providers/connect_press.h"
 #include "voices/edge/providers/provider_boxes.h"
@@ -78,8 +79,7 @@ inline void ReadVoicesForPage(const void* utterance) {
       edge::IsRegularProfile(browserContext) && Wanted().services.hasGoogle;
   VoiceEngine* engine = canAsk ? EngineOrNew(nullptr) : nullptr;
   if (engine) {
-    engine->ReadVoicesIn(Service::kGoogle,
-                         service_pages::ProfileIdOf(browserContext),
+    engine->ReadVoicesIn(Service::kGoogle, ProfileIdOf(browserContext),
                          edge::UtteranceText(utterance));
   }
 }

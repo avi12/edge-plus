@@ -9,6 +9,6 @@ pub mod google;
 mod https;
 pub mod log;
 pub mod online_voices;
-pub mod service_page;
+pub mod service_network;
 mod voice_choice;
 pub mod voice_lists;

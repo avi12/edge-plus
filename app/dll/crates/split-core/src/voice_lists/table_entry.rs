@@ -36,6 +36,11 @@ pub struct TableEntry {
     has_language_list: bool,
     /// Whether the voice is known to read other languages too.
     reads_any_language: bool,
+    /// For the voice set in the account only, in which the service reads until another is picked: the
+    /// id a marked text carries to be read in whichever is set there. The reader goes over to it when
+    /// the voice that was picked is gone.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    account_voice_id: Option<String>,
     /// What ends its name in the list ([`Service::name_tag`]).
     tag: &'static str,
 }
@@ -53,6 +58,7 @@ impl TableEntry {
             language: None,
             has_language_list: service.has_language_list(),
             reads_any_language: false,
+            account_voice_id: None,
             tag: service.name_tag(),
         }
     }
@@ -75,6 +81,14 @@ impl TableEntry {
 
     pub(crate) fn with_stated_language(self, language: Option<LanguageTag>) -> Self {
         Self { language, ..self }
+    }
+
+    /// It is the voice set in the account; `id` asks for that one, whichever it is by then.
+    pub(crate) fn set_in_account(self, service: Service, id: &str) -> Self {
+        Self {
+            account_voice_id: Some(format!("{}{id}", service.mark_prefix())),
+            ..self
+        }
     }
 
     /// Its place in the list: by name, so that it stays when the service's own order changes.

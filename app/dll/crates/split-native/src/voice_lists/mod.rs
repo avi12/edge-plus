@@ -2,6 +2,7 @@
 
 mod known_list;
 mod lists;
+mod preferred_languages;
 mod voice_file;
 
 use std::path::{Path, PathBuf};
@@ -10,8 +11,8 @@ use split_core::chatgpt::voices::ChatgptVoices;
 use split_core::claude::voice_list::ClaudeVoices;
 use split_core::google::voice_list::GoogleVoices;
 use split_core::online_voices::Service;
-use split_core::service_page::page::ServicePages;
-use split_core::service_page::script_request::ProfileId;
+use split_core::service_network::edge_network::ServiceNetwork;
+use split_core::service_network::site::ProfileId;
 use split_core::voice_lists::language_code::LanguageCode;
 use split_core::voice_lists::{ServiceVoices, VoicesNews, voice_table};
 
@@ -31,7 +32,7 @@ trait ServiceLists {
     fn table_of(&self, profile: ProfileId) -> String;
 }
 
-impl<List: ServiceVoices, Pages: ServicePages> ServiceLists for VoiceLists<List, Pages> {
+impl<List: ServiceVoices> ServiceLists for VoiceLists<List> {
     fn read(&self, profile: ProfileId) {
         self.read(profile);
     }
@@ -63,24 +64,24 @@ impl<List: ServiceVoices, Pages: ServicePages> ServiceLists for VoiceLists<List,
 
 /// Every service's lists. Dropping it waits for the threads that read, so not from the listener.
 #[derive(Debug)]
-pub struct AllVoiceLists<Pages: ServicePages> {
-    google: VoiceLists<GoogleVoices, Pages>,
-    claude: VoiceLists<ClaudeVoices, Pages>,
-    chatgpt: VoiceLists<ChatgptVoices, Pages>,
+pub struct AllVoiceLists {
+    google: VoiceLists<GoogleVoices>,
+    claude: VoiceLists<ClaudeVoices>,
+    chatgpt: VoiceLists<ChatgptVoices>,
 }
 
-impl<Pages: ServicePages> AllVoiceLists<Pages> {
-    /// Asks each service through what `pages_of` gives for it, keeps the last lists in
-    /// `data_folder`, and tells `listener` whenever some profile gets another list, or loses it.
+impl AllVoiceLists {
+    /// Asks each service through `network`, keeps the last lists in `data_folder`, and tells `listener`
+    /// whenever some profile gets another list of a service, or loses it.
     pub fn new(
-        pages_of: impl Fn(Service) -> Pages,
+        network: &ServiceNetwork,
         data_folder: &Path,
-        listener: impl Fn(VoicesNews) + Clone + Send + Sync + 'static,
+        listener: impl Fn(VoicesNews, Service) + Clone + Send + Sync + 'static,
     ) -> Self {
         Self {
-            google: lists_of(&pages_of, data_folder, listener.clone()),
-            claude: lists_of(&pages_of, data_folder, listener.clone()),
-            chatgpt: lists_of(&pages_of, data_folder, listener),
+            google: lists_of(network, data_folder, listener.clone()),
+            claude: lists_of(network, data_folder, listener.clone()),
+            chatgpt: lists_of(network, data_folder, listener),
         }
     }
 
@@ -97,7 +98,7 @@ impl<Pages: ServicePages> AllVoiceLists<Pages> {
     }
 
     /// `service` turned down a text for the sign-in of `profile`: its voices are in no list
-    /// from the next reader on, until they are read again.
+    /// from the next reader on, until they are read again. Told once until then.
     pub fn sign_in_ended(&self, service: Service, profile: ProfileId) {
         self.of(service).sign_in_ended(profile);
     }
@@ -133,13 +134,15 @@ impl<Pages: ServicePages> AllVoiceLists<Pages> {
     }
 }
 
-fn lists_of<List: ServiceVoices, Pages: ServicePages>(
-    pages_of: &impl Fn(Service) -> Pages,
+fn lists_of<List: ServiceVoices>(
+    network: &ServiceNetwork,
     data_folder: &Path,
-    listener: impl Fn(VoicesNews) + Send + Sync + 'static,
-) -> VoiceLists<List, Pages> {
-    let path = file_in(data_folder, List::SERVICE);
-    VoiceLists::new(pages_of(List::SERVICE), VoiceFile::new(path), listener)
+    listener: impl Fn(VoicesNews, Service) + Send + Sync + 'static,
+) -> VoiceLists<List> {
+    let file = VoiceFile::new(file_in(data_folder, List::SERVICE));
+    VoiceLists::new(network.clone(), file, move |news| {
+        listener(news, List::SERVICE);
+    })
 }
 
 /// Deletes the last list of `service`'s voices from `data_folder`, when one is kept there.

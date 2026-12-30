@@ -2,14 +2,17 @@
 //! [`ClaudeVoices`](super::voice_list::ClaudeVoices) says. The service says any text in some voice
 //! when it doesn't know the one asked for.
 
+use std::time::Duration;
+
 use serde::{Deserialize, Serialize};
 
-use super::PAGE_SCRIPT;
+use super::{PATIENCE_AT_FIRST, speech_stream};
 use crate::audio::opus_packets::frame_packet;
 use crate::audio::sound_format::SoundFormat;
-use crate::service_page::failure::ServiceFailure;
-use crate::service_page::messages::PageScript;
-use crate::service_page::speech::{PageVoice, SoundFraming};
+use crate::service_network::edge_network::ProfileNetwork;
+use crate::service_network::exchange::patience::Patience;
+use crate::service_network::failure::ServiceFailure;
+use crate::service_network::speech::{ServiceVoice, SoundFraming, TakeSound};
 use crate::speech::voice::Voice;
 use crate::voice_lists::service_voice_id::ServiceVoiceId;
 
@@ -42,12 +45,18 @@ impl Voice for ClaudeVoiceId {
     }
 }
 
-impl PageVoice for ClaudeVoiceId {
-    const SCRIPT: &'static PageScript = &PAGE_SCRIPT;
+impl ServiceVoice for ClaudeVoiceId {
+    const PATIENCE_AT_FIRST: Duration = PATIENCE_AT_FIRST;
     type Framing = OpusFraming;
 
-    fn requested_id(&self) -> &str {
-        self.as_str()
+    fn say(
+        self,
+        text: &str,
+        network: &ProfileNetwork,
+        patience: Patience<'_>,
+        take: &mut TakeSound<'_>,
+    ) -> Result<(), ServiceFailure> {
+        speech_stream::say(text, self, network, patience, take)
     }
 }
 

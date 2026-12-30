@@ -54,9 +54,9 @@ template <class IsIncluded>
 // regular profile's account, and only after a pick made in that window.
 inline constexpr ServiceSet kAccountServices = ServicesThat(UsesAccount);
 
-// The site through whose page the service speaks; none for Google's speech, which
-// carries its own key straight to the service. Google's site (SiteOf) is asked
-// for its list of voices only, so that no text to read ever opens its page.
+// The site that is asked for the service's speech; none for Google's, which has a
+// key of its own and no sign-in. Google's site (SiteOf) is asked for its list of
+// voices only, so that a text to read never has it asked.
 [[nodiscard]] constexpr std::optional<Site> SpeechSiteOf(Service service) {
   return UsesAccount(service) ? std::optional(SiteOf(service)) : std::nullopt;
 }

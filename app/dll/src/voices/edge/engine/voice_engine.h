@@ -1,18 +1,17 @@
 // voice_engine.h — the speech engine Edge's controller hands the texts of our
 // voices to, whoever owns them: the speaker, the way its reports come back to
-// Edge, and the hidden pages the services are asked through.
+// Edge, and Edge's own network code, through which the services are asked.
 #pragma once
 #include <memory>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <utility>
 #include "core/log.h"
 #include "edge/api/speech/tts_controller.h"
 #include "edge/api/speech/utterance.h"
 #include "edge/api/strings.h"
 #include "edge/api/window/profile_kind.h"
-#include "voices/edge/pages/edge_pages.h"
-#include "voices/edge/pages/page_bridge.h"
 #include "voices/edge/engine/chosen_voice.h"
 #include "voices/edge/engine/service_set.h"
 #include "voices/edge/engine/speech_engine.g.h"
@@ -20,6 +19,8 @@
 #include "voices/edge/engine/ui_thread_window.h"
 #include "voices/edge/engine/speaker.h"
 #include "voices/edge/engine/voices_folder.h"
+#include "voices/edge/network/account_profile.h"
+#include "voices/edge/network/network_bridge.h"
 
 namespace edgeplus::voices {
 
@@ -35,13 +36,16 @@ static_assert(kEngineId.size() <= edge::kStdStringInlineCapacity);
 // What an engine runs on the UI thread as it hears of something.
 struct EngineNews {
   // A service's voices were read.
-  UiThreadWindow::Task voicesChanged;
+  void (*voicesChanged)();
   // A service has none for a profile: nobody is signed in to it there.
-  UiThreadWindow::Task signedOut;
+  void (*signedOut)();
+  // The same, seen as a text was to be read in one of its voices. `utterance` is
+  // what Edge is speaking, valid for the call, or null.
+  void (*signInEnded)(Service service, const void* utterance);
   // More is known of the voices in Edge's own list.
-  UiThreadWindow::Task edgeVoicesChanged;
+  void (*edgeVoicesChanged)();
   // The playback devices are known, or are others now.
-  UiThreadWindow::Task outputsChanged;
+  void (*outputsChanged)();
 };
 
 class VoiceEngine {
@@ -53,8 +57,8 @@ class VoiceEngine {
   [[nodiscard]] static std::unique_ptr<VoiceEngine> Create(
       void* controller, const EngineNews& news) {
     auto engine = std::make_unique<VoiceEngine>(controller, news);
-    const bool hasPages = engine->pages_ != nullptr;
-    if (!hasPages) {
+    if (!engine->network_.HasWindow()) {
+      Log("[voices] Windows has no window to ask the services from");
       return nullptr;
     }
     if (!engine->speaker_.CanSpeak()) {
@@ -70,36 +74,31 @@ class VoiceEngine {
 
   VoiceEngine(void* controller, const EngineNews& news)
       : controller_(controller),
-        window_([this](const SpeechReport& report) {
-          LogChangeOfReader(report.event);
-          edge::SendTtsEvent(controller_, report.utteranceId,
-                             TtsEventFor(report));
-        }),
-        pages_(service_pages::PageBridge::Create(
-            [](void* engine, const ScriptAnswer* answer) {
-              static_cast<VoiceEngine*>(engine)->speaker_.TakeAnswer(*answer);
+        network_(
+            [](void* engine, const NetworkEvent* event) {
+              static_cast<VoiceEngine*>(engine)->speaker_.TakeNetworkEvent(
+                  *event);
             },
-            this)),
+            this),
         speaker_({.speech =
                       [this](const SpeechReport& report) {
-                        window_.Post(report);
+                        Report(report);
                       },
                   .voices =
-                      [this, news](VoicesNews told) {
-                        window_.PostTask(told == VoicesNews::kRead
-                                             ? news.voicesChanged
-                                             : news.signedOut);
+                      [this, news](VoicesNews told, Service service) {
+                        window_.Post([this, news, told, service] {
+                          Tell(news, told, service);
+                        });
                       },
                   .edgeVoices =
                       [this, task = news.edgeVoicesChanged] {
-                        window_.PostTask(task);
+                        window_.Post(task);
                       },
                   .outputs =
                       [this, task = news.outputsChanged] {
-                        window_.PostTask(task);
+                        window_.Post(task);
                       }},
-                 &service_pages::PageBridge::AskFromRust, pages_.get(),
-                 VoicesFolderPath()) {
+                 network_.Calls(), VoicesFolderPath()) {
   }
 
   // The controller of the text that is coming now.
@@ -114,7 +113,7 @@ class VoiceEngine {
       return;
     }
     speakingPrivateContext_ = PrivateContextOf(utterance);
-    OpenSpeechPage(voice.service);
+    OpenSpeechSite(voice.service);
     const std::wstring text = edge::UtteranceText(utterance);
     if (!speaker_.Speak(ViewOf(utterance, text, voice))) {
       Refuse(utterance);
@@ -125,7 +124,7 @@ class VoiceEngine {
     if (IsUnpickedAccountVoice(utterance, voice)) {
       return;
     }
-    OpenSpeechPage(voice.service);
+    OpenSpeechSite(voice.service);
     const std::wstring text = edge::UtteranceText(utterance);
     speaker_.Preload(ViewOf(utterance, text, voice));
   }
@@ -140,28 +139,28 @@ class VoiceEngine {
     speaker_.Resume();
   }
 
-  // On the UI thread: nothing more is asked of the service's site, and our pages
-  // of it are closed. What one of its voices is saying ends; the others' read
-  // on. Its list of voices is forgotten with it.
+  // On the UI thread: nothing more is asked of the service's site, and what is
+  // under way there ends. What one of its voices is saying does too; the others'
+  // read on. Its list of voices is forgotten with it.
   void Retire(Service service) {
     if (speakingService_ == service) {
       EndSpeech();
     }
-    pages_->Retire(SiteOf(service));
+    network_.RetireSite(SiteOf(service));
     speaker_.EndVoices(service);
   }
 
   // On the UI thread: has the voices of `profile` read from the service, if they
-  // aren't known. Lets its page be opened; the reading is done elsewhere.
+  // aren't known. Lets its site be asked; the reading is done elsewhere.
   void ReadVoices(Service service, ProfileId profile) {
-    pages_->Open(SiteOf(service));
+    network_.OpenSite(SiteOf(service));
     speaker_.ReadVoices(service, profile);
   }
 
   // On the UI thread: the same, for a page in `language`.
   void ReadVoicesIn(Service service, ProfileId profile,
                     std::wstring_view language) {
-    pages_->Open(SiteOf(service));
+    network_.OpenSite(SiteOf(service));
     speaker_.ReadVoicesIn(service, profile, language);
   }
 
@@ -178,7 +177,7 @@ class VoiceEngine {
   }
 
   // Has Microsoft asked what it says of the voices in Edge's own list, if that
-  // isn't known. No page is needed for it.
+  // isn't known. No site has to be open for it.
   void ReadEdgeVoices() {
     speaker_.ReadEdgeVoices();
   }
@@ -210,16 +209,16 @@ class VoiceEngine {
 
   // On the UI thread, as the profile `browserContext` is about to go.
   void EndProfile(const void* browserContext) {
-    // An InPrivate profile goes: what it says stops at once. The page it spoke
-    // through is its regular profile's, which other windows may be using.
+    // An InPrivate profile goes: what it says stops at once. The sign-in it spoke
+    // with is its regular profile's, which other windows may be using.
     if (edge::IsPrivateProfile(browserContext)) {
       if (speakingPrivateContext_ == browserContext) {
         EndSpeech();
       }
       return;
     }
-    const ProfileId profile = service_pages::ProfileIdOf(browserContext);
-    pages_->EndProfile(profile);
+    const ProfileId profile = ProfileIdOf(browserContext);
+    network_.EndProfile(profile);
     speaker_.ForgetVoices(profile);
   }
 
@@ -227,21 +226,49 @@ class VoiceEngine {
   // with Edge. What remains can be destroyed on any thread.
   void Close() {
     EndSpeech();
-    pages_->Close();
+    network_.Close();
     window_.Close();
   }
 
   // Runs `task` on the UI thread later, unless this is closed.
   void Post(UiThreadWindow::Task task) {
-    window_.PostTask(task);
+    window_.Post(std::move(task));
   }
 
   // Off the UI thread: runs `task` on it, unless this is closed.
-  void RunOnUiThread(UiThreadWindow::Task task) {
+  void RunOnUiThread(void (*task)()) {
     window_.Run(task);
   }
 
  private:
+  // Any thread: Edge hears of it.
+  void Report(const SpeechReport& report) {
+    window_.Post([this, report] {
+      LogChangeOfReader(report.event);
+      edge::SendTtsEvent(controller_, report.utteranceId, TtsEventFor(report));
+    });
+  }
+
+  void Tell(const EngineNews& news, VoicesNews told, Service service) const {
+    switch (told) {
+      case VoicesNews::kRead:
+        news.voicesChanged();
+        break;
+      case VoicesNews::kSignedOut:
+        news.signedOut();
+        break;
+      case VoicesNews::kSignInEnded:
+        news.signInEnded(service, SpokenUtterance());
+        break;
+    }
+  }
+
+  // What Edge is having read; null when there is nothing. A text that fails is
+  // still the current one while its sign-in's end is told: that is posted first.
+  [[nodiscard]] const void* SpokenUtterance() const {
+    return controller_ ? edge::CurrentUtterance(controller_) : nullptr;
+  }
+
   // Read Aloud pauses at it.
   void EndSpeech() {
     speaker_.Stop();
@@ -279,16 +306,16 @@ class VoiceEngine {
 
   // Ends the text unread: Edge's reader gives it to a Microsoft voice.
   void Refuse(const void* utterance) {
-    window_.Post({.utteranceId = edge::UtteranceId(utterance),
-                  .event = SpeechEvent::kError,
-                  .charIndex = 0,
-                  .length = 0});
+    Report({.utteranceId = edge::UtteranceId(utterance),
+            .event = SpeechEvent::kError,
+            .charIndex = 0,
+            .length = 0});
   }
 
-  // Lets the page be opened that the service speaks through, if it does.
-  void OpenSpeechPage(Service service) {
+  // Lets the site be asked that the service speaks through, if it does.
+  void OpenSpeechSite(Service service) {
     if (const std::optional<Site> site = SpeechSiteOf(service)) {
-      pages_->Open(*site);
+      network_.OpenSite(*site);
     }
   }
 
@@ -303,8 +330,7 @@ class VoiceEngine {
             .utteranceId = edge::UtteranceId(utterance),
             .rate = edge::UtteranceRate(utterance),
             .volume = edge::UtteranceVolume(utterance),
-            .profile = service_pages::ProfileIdOf(
-                edge::UtteranceBrowserContext(utterance))};
+            .profile = ProfileIdOf(edge::UtteranceBrowserContext(utterance))};
   }
 
   void LogChangeOfReader(SpeechEvent event) {
@@ -337,7 +363,7 @@ class VoiceEngine {
   std::optional<Service> failed_;
   UiThreadWindow window_;
   // Outlives the speaker, which asks it.
-  std::unique_ptr<service_pages::PageBridge> pages_;
+  network::NetworkBridge network_;
   // Last, so that it is gone, its threads with it, before what they report to.
   Speaker speaker_;
 };

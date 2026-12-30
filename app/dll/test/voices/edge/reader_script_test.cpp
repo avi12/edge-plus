@@ -184,10 +184,10 @@ void CheckPrivatePick() {
         "Google needs no account");
   Check(SiteOf(Service::kGoogle) == Site::kGemini &&
             !SpeechSiteOf(Service::kGoogle).has_value(),
-        "Google lists through a page and speaks without one");
+        "Google's site is asked for its voices, never for speech");
   Check(SpeechSiteOf(Service::kClaude) == Site::kClaude &&
             SpeechSiteOf(Service::kChatgpt) == Site::kChatgpt,
-        "the services with an account speak through their page");
+        "the services with an account speak through their site");
 }
 
 void CheckPrivateWindowInPrelude() {

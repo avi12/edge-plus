@@ -1,13 +1,18 @@
 //! The voices claude.ai's server tells Claude's apps of, by the language they speak. The words
 //! about a voice are the server's: its name and, where it says one, its gender. It states no accent.
 
+use std::time::Duration;
+
 use serde::{Deserialize, Serialize};
 
-use super::PAGE_SCRIPT;
+use super::PATIENCE_AT_FIRST;
+use super::app_start::{ReturnedLanguage, ReturnedVoice, fetch_languages};
+use super::organization::find_organization;
 use super::voices::ClaudeVoiceId;
 use crate::online_voices::Service;
-use crate::service_page::failure::ServiceFailure;
-use crate::service_page::messages::PageScript;
+use crate::service_network::edge_network::ProfileNetwork;
+use crate::service_network::exchange::patience::Patience;
+use crate::service_network::failure::ServiceFailure;
 use crate::voice_lists::language_code::LanguageTag;
 use crate::voice_lists::{
     EnglishLocale, MOST_VOICES, ServiceVoices, TableEntry, VoiceWords, kept_words,
@@ -32,20 +37,6 @@ pub struct ClaudeVoices {
     voices: Vec<ClaudeVoice>,
 }
 
-/// The voices for one language as the page passes them on: any field may be missing.
-#[derive(Debug, PartialEq, Eq, Deserialize)]
-pub struct ReturnedLanguage {
-    code: Option<String>,
-    voices: Vec<ReturnedVoice>,
-}
-
-#[derive(Debug, PartialEq, Eq, Deserialize)]
-struct ReturnedVoice {
-    id: Option<String>,
-    name: Option<String>,
-    gender: Option<String>,
-}
-
 impl ReturnedLanguage {
     /// None of a language that has no name.
     fn into_voices(self) -> impl Iterator<Item = ClaudeVoice> {
@@ -60,7 +51,7 @@ impl ReturnedVoice {
     fn read(self, language: LanguageTag) -> Option<ClaudeVoice> {
         Some(ClaudeVoice {
             id: ClaudeVoiceId::new(self.id.as_deref()?)?,
-            name: kept_words(self.name)?,
+            name: kept_words(self.display_name)?,
             gender: kept_words(self.gender),
             language,
         })
@@ -69,12 +60,17 @@ impl ReturnedVoice {
 
 impl ServiceVoices for ClaudeVoices {
     const SERVICE: Service = Service::Claude;
-    const SCRIPT: &'static PageScript = &PAGE_SCRIPT;
-    type Answer = Vec<ReturnedLanguage>;
+    const PATIENCE_AT_FIRST: Duration = PATIENCE_AT_FIRST;
 
-    fn read(languages: Vec<ReturnedLanguage>) -> Result<Self, ServiceFailure> {
+    /// All languages come at once, whichever are wanted.
+    fn fetch(
+        network: &ProfileNetwork,
+        _languages: &[LanguageTag],
+        patience: &Patience<'_>,
+    ) -> Result<Self, ServiceFailure> {
+        let organization = find_organization(network, patience)?;
         let mut voices: Vec<ClaudeVoice> = Vec::new();
-        let returned = languages
+        let returned = fetch_languages(network, &organization, patience)?
             .into_iter()
             .flat_map(ReturnedLanguage::into_voices);
         for voice in returned {

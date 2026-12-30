@@ -6,9 +6,11 @@ use std::io;
 use std::mem::offset_of;
 
 use split_core::online_voices::Service;
-use split_core::service_page::script_request::{
-    PageNeed, ScriptAnswer, ScriptOutcome, ScriptRequest, Site,
+use split_core::service_network::boundary::{
+    HttpMethod, HttpRequestView, NetworkCalls, NetworkEventKind, NetworkEventView, NetworkFailure,
+    SocketRequestView,
 };
+use split_core::service_network::site::Site;
 use split_core::speech::speaker_parts::SpeakerParts;
 use split_core::speech::utterance::{SpeechEvent, SpeechReport, UtteranceView};
 use split_core::voice_lists::VoicesNews;
@@ -20,10 +22,10 @@ use split_core::voice_providers::{
 
 mod fixed_text;
 use fixed_text::{
-    FUNCTIONS, MARK_PREFIXES_OPENING, OPENING, PAGE_NEED_COMMENT, PROVIDER_BOX_COMMENT,
-    SCRIPT_OUTCOME_COMMENT, SCRIPT_TYPES, SERVICE_NAMES_OPENING, SITE_COMMENT,
-    SITE_OF_SERVICE_OPENING, SITE_ORIGINS_OPENING, SITE_PAGES_OPENING, SITE_SIGN_INS_OPENING,
-    SPEAKER_CALLBACKS, SPEAKER_TYPES, VOICE_BOX_TYPES, VOICES_FILES_OPENING, VOICES_NEWS_COMMENT,
+    EVENT_KIND_COMMENT, FUNCTIONS, MARK_PREFIXES_OPENING, NETWORK_FAILURE_COMMENT, NETWORK_TYPES,
+    OPENING, PROVIDER_BOX_COMMENT, REQUEST_TYPES, SERVICE_NAMES_OPENING, SITE_COMMENT,
+    SITE_OF_SERVICE_OPENING, SITE_ORIGINS_OPENING, SITE_SIGN_INS_OPENING, SPEAKER_CALLBACKS,
+    SPEAKER_TYPES, VOICE_BOX_TYPES, VOICES_FILES_OPENING, VOICES_NEWS_COMMENT,
 };
 
 /// The header's text.
@@ -74,9 +76,7 @@ pub(crate) fn header() -> io::Result<String> {
         &[none.as_slice(), &named(Site::ALL, |site| site as i32)].concat(),
     );
     header.push('\n');
-    header += &list_of("kSites", "Site", Site::ALL);
     header += &text_function(SITE_ORIGINS_OPENING, "Site", Site::ALL, Site::origin);
-    header += &text_function(SITE_PAGES_OPENING, "Site", Site::ALL, Site::page_address);
     header += &text_function(
         SITE_SIGN_INS_OPENING,
         "Site",
@@ -91,20 +91,30 @@ pub(crate) fn header() -> io::Result<String> {
         site_of,
         "Site::kNone",
     );
-    header += PAGE_NEED_COMMENT;
-    header += &enumeration("PageNeed", &named(PageNeed::ALL, |need| need as i32));
-    header += SCRIPT_OUTCOME_COMMENT;
-    header += &enumeration(
-        "ScriptOutcome",
-        &named(ScriptOutcome::ALL, |outcome| outcome as i32),
-    );
-    header += SCRIPT_TYPES;
+    header += &network_types();
     header += SPEAKER_TYPES;
     header += SPEAKER_CALLBACKS;
     header += VOICE_BOX_TYPES;
     header += &layout_checks();
     header += FUNCTIONS;
     Ok(header)
+}
+
+/// What Edge's network code is asked, and what it tells.
+fn network_types() -> String {
+    let methods = named(HttpMethod::ALL, |method| method as i32);
+    let kinds = named(NetworkEventKind::ALL, |kind| kind as i32);
+    let failures = named(NetworkFailure::ALL, |failure| failure as i32);
+    [
+        &enumeration("HttpMethod", &methods),
+        REQUEST_TYPES,
+        EVENT_KIND_COMMENT,
+        &enumeration("NetworkEventKind", &kinds),
+        NETWORK_FAILURE_COMMENT,
+        &enumeration("NetworkFailure", &failures),
+        NETWORK_TYPES,
+    ]
+    .concat()
 }
 
 /// These values of the enum `kind`, as the C++ array `name`.
@@ -211,8 +221,7 @@ fn layout_checks() -> String {
     let parts = [
         ("listener", offset_of!(SpeakerParts, listener)),
         ("context", offset_of!(SpeakerParts, context)),
-        ("askPage", offset_of!(SpeakerParts, ask_page)),
-        ("pages", offset_of!(SpeakerParts, pages)),
+        ("network", offset_of!(SpeakerParts, network)),
         ("voicesListener", offset_of!(SpeakerParts, voices_listener)),
         ("voicesContext", offset_of!(SpeakerParts, voices_context)),
         (
@@ -239,20 +248,6 @@ fn layout_checks() -> String {
             offset_of!(SpeakerParts, data_folder_length),
         ),
     ];
-    let request = [
-        ("site", offset_of!(ScriptRequest, site)),
-        ("profile", offset_of!(ScriptRequest, profile)),
-        ("id", offset_of!(ScriptRequest, id)),
-        ("script", offset_of!(ScriptRequest, script)),
-        ("scriptLength", offset_of!(ScriptRequest, script_length)),
-        ("need", offset_of!(ScriptRequest, need)),
-    ];
-    let answer = [
-        ("id", offset_of!(ScriptAnswer, id)),
-        ("outcome", offset_of!(ScriptAnswer, outcome)),
-        ("text", offset_of!(ScriptAnswer, text)),
-        ("textLength", offset_of!(ScriptAnswer, text_length)),
-    ];
     let lists = [
         ("hasOutputList", offset_of!(VoiceBoxLists, has_output_list)),
         (
@@ -264,15 +259,64 @@ fn layout_checks() -> String {
         layout_check("SpeechReport", &report, size_of::<SpeechReport>()),
         layout_check("UtteranceView", &utterance, size_of::<UtteranceView>()),
         layout_check("SpeakerParts", &parts, size_of::<SpeakerParts>()),
-        layout_check("ScriptRequest", &request, size_of::<ScriptRequest>()),
-        layout_check("ScriptAnswer", &answer, size_of::<ScriptAnswer>()),
         layout_check("VoiceBoxLists", &lists, size_of::<VoiceBoxLists>()),
     ];
     format!(
         "// Where Rust has each field, and the size of the whole.\n\
-         // clang-format off: a struct a line.\n{}// clang-format on\n",
-        checks.concat()
+         // clang-format off: a struct a line.\n{}{}// clang-format on\n",
+        checks.concat(),
+        network_layout_checks()
     )
+}
+
+fn network_layout_checks() -> String {
+    let request = [
+        ("site", offset_of!(HttpRequestView, site)),
+        ("profile", offset_of!(HttpRequestView, profile)),
+        ("id", offset_of!(HttpRequestView, id)),
+        ("method", offset_of!(HttpRequestView, method)),
+        ("address", offset_of!(HttpRequestView, address)),
+        ("addressLength", offset_of!(HttpRequestView, address_length)),
+        ("headers", offset_of!(HttpRequestView, headers)),
+        ("headersLength", offset_of!(HttpRequestView, headers_length)),
+        ("body", offset_of!(HttpRequestView, body)),
+        ("bodyLength", offset_of!(HttpRequestView, body_length)),
+    ];
+    let socket = [
+        ("site", offset_of!(SocketRequestView, site)),
+        ("profile", offset_of!(SocketRequestView, profile)),
+        ("id", offset_of!(SocketRequestView, id)),
+        ("address", offset_of!(SocketRequestView, address)),
+        (
+            "addressLength",
+            offset_of!(SocketRequestView, address_length),
+        ),
+    ];
+    let calls = [
+        ("context", offset_of!(NetworkCalls, context)),
+        ("load", offset_of!(NetworkCalls, load)),
+        ("connect", offset_of!(NetworkCalls, connect)),
+        ("sendText", offset_of!(NetworkCalls, send_text)),
+        (
+            "askLastOrganization",
+            offset_of!(NetworkCalls, ask_last_organization),
+        ),
+        ("cancel", offset_of!(NetworkCalls, cancel)),
+    ];
+    let event = [
+        ("id", offset_of!(NetworkEventView, id)),
+        ("kind", offset_of!(NetworkEventView, kind)),
+        ("status", offset_of!(NetworkEventView, status)),
+        ("bytes", offset_of!(NetworkEventView, bytes)),
+        ("length", offset_of!(NetworkEventView, length)),
+    ];
+    [
+        layout_check("HttpRequestView", &request, size_of::<HttpRequestView>()),
+        layout_check("SocketRequestView", &socket, size_of::<SocketRequestView>()),
+        layout_check("NetworkCalls", &calls, size_of::<NetworkCalls>()),
+        layout_check("NetworkEvent", &event, size_of::<NetworkEventView>()),
+    ]
+    .concat()
 }
 
 fn layout_check(name: &str, fields: &[(&str, usize)], size: usize) -> String {

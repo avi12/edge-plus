@@ -4,6 +4,7 @@
 //! `chunk_reader` takes apart.
 
 use super::base64::encode_base64;
+use crate::url_encoding::{form_of, percent_encode};
 
 /// The server to ask.
 pub const CHANNEL_HOST: &str = "speechs3proto2-pa.googleapis.com";
@@ -21,31 +22,6 @@ pub struct ChannelRequest<'a> {
     pub messages: &'a [Vec<u8>],
     /// Any number below [`REQUEST_ID_LIMIT`].
     pub request_id: u32,
-}
-
-fn hex_digit(value: u8) -> char {
-    const FIRST_LETTER: u8 = 10;
-    char::from(match value {
-        ..FIRST_LETTER => b'0' + value,
-        _ => b'A' + (value - FIRST_LETTER),
-    })
-}
-
-fn percent_encode(text: &str) -> String {
-    const HEX_DIGIT_BITS: u32 = 4;
-    const LOW_DIGIT_MASK: u8 = 0x0F;
-    let mut encoded = String::with_capacity(text.len());
-    for byte in text.bytes() {
-        let is_plain = byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'_' | b'.');
-        if is_plain {
-            encoded.push(char::from(byte));
-            continue;
-        }
-        encoded.push('%');
-        encoded.push(hex_digit(byte >> HEX_DIGIT_BITS));
-        encoded.push(hex_digit(byte & LOW_DIGIT_MASK));
-    }
-    encoded
 }
 
 /// The headers the page would send, which the channel takes in its query.
@@ -79,18 +55,7 @@ pub fn channel_target(request: &ChannelRequest) -> String {
         ("SID", "null"),
         ("t", "1"),
     ];
-    let mut target = String::from(CHANNEL_PATH);
-    let mut separator = "?";
-    for (name, value) in parameters {
-        target.extend([
-            separator,
-            &percent_encode(name),
-            "=",
-            &percent_encode(value),
-        ]);
-        separator = "&";
-    }
-    target
+    format!("{CHANNEL_PATH}?{}", form_of(&parameters))
 }
 
 #[cfg(test)]

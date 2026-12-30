@@ -1,7 +1,7 @@
 //! Gemini's own list of voices, the only source of Google's: no voice is written here.
 //!
 //! Every voice Google has is asked for: Gemini Live's own picker leaves out two for each language.
-//! A voice Google no longer names goes. It needs a signed-in page and changes its order from one
+//! A voice Google no longer names goes. It needs a sign-in and changes its order from one
 //! answer to the next. English is asked for twice, as Google words it for everybody and as America's:
 //! only the second names the accent of a voice that has another, and leaves other words out for it.
 //! Of no other voice does Google state the accent, by this call or any other. So each of those says a
@@ -10,15 +10,17 @@
 
 use std::collections::HashMap;
 use std::thread;
+use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use super::PAGE_SCRIPT;
+use super::voice_call::fetch_lists;
 use super::voice_reply::read_voices;
 use super::voices::GoogleVoiceId;
 use crate::online_voices::Service;
-use crate::service_page::failure::ServiceFailure;
-use crate::service_page::messages::PageScript;
+use crate::service_network::edge_network::ProfileNetwork;
+use crate::service_network::exchange::patience::Patience;
+use crate::service_network::failure::ServiceFailure;
 use crate::speech::accent::{ACCENT_TEXT, english_of_speech};
 use crate::voice_lists::language_code::{LanguageCode, LanguageTag};
 use crate::voice_lists::{
@@ -79,6 +81,15 @@ pub struct GoogleVoices {
 }
 
 impl GoogleVoices {
+    /// What the `lines` of Gemini's reply say.
+    fn read<'line>(lines: impl IntoIterator<Item = &'line str>) -> Result<Self, ServiceFailure> {
+        let mut list = Self::default();
+        for voice in read_voices(lines)? {
+            list.add(voice);
+        }
+        Ok(list)
+    }
+
     fn add(&mut self, voice: ServerVoice) {
         let mut kept = self.voices.iter_mut();
         if let Some(same) = kept.find(|kept| kept.is_same_entry(&voice)) {
@@ -157,18 +168,17 @@ impl GoogleVoices {
 
 impl ServiceVoices for GoogleVoices {
     const SERVICE: Service = Service::Google;
-    const SCRIPT: &'static PageScript = &PAGE_SCRIPT;
+    const PATIENCE_AT_FIRST: Duration = Duration::from_secs(10);
     /// The catalogue is the same for everybody, and speaking with a voice needs no account.
     const IS_SHOWN_SIGNED_OUT: bool = true;
-    /// The rows of Gemini's reply that hold the answers.
-    type Answer = String;
 
-    fn read(reply: String) -> Result<Self, ServiceFailure> {
-        let mut list = Self::default();
-        for voice in read_voices(&reply)? {
-            list.add(voice);
-        }
-        Ok(list)
+    fn fetch(
+        network: &ProfileNetwork,
+        languages: &[LanguageTag],
+        patience: &Patience<'_>,
+    ) -> Result<Self, ServiceFailure> {
+        let lines = fetch_lists(network, languages, patience)?;
+        Self::read(lines.iter().map(String::as_str))
     }
 
     fn languages(&self) -> Vec<LanguageCode> {

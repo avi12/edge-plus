@@ -31,7 +31,7 @@ fn server_answer() -> String {
 }
 
 fn list_from(answer: &str) -> GoogleVoices {
-    GoogleVoices::read(reply_of(answer)).unwrap()
+    GoogleVoices::read(reply_of(answer).lines()).unwrap()
 }
 
 #[test]
@@ -57,7 +57,7 @@ fn reads_each_voice_in_the_server_order() {
 #[test]
 fn a_reply_without_the_answer_row_is_none() {
     for reply in ["", ")]}'\n\n[[\"di\",1]]", "not json at all"] {
-        let read = GoogleVoices::read(reply.to_owned());
+        let read = GoogleVoices::read(reply.lines());
         assert_eq!(read, Err(ServiceFailure::Unreadable), "{reply:?}");
     }
 }
@@ -148,7 +148,7 @@ fn both_answers_for_english_make_one_row_whichever_comes_first() {
     let everybodys = answer("en", r"Serene \u00b7 Higher voice");
     let americas = answer("en-US", r"British Accent \u00b7 Higher voice");
     let hebrew = answer("he", "רגוע");
-    let list_of = |answers: [&str; 3]| GoogleVoices::read(answers.join("\n")).unwrap();
+    let list_of = |answers: [&str; 3]| GoogleVoices::read(answers.join("\n").lines()).unwrap();
     for list in [
         list_of([&everybodys, &americas, &hebrew]),
         list_of([&hebrew, &americas, &everybodys]),
@@ -204,7 +204,7 @@ fn a_voice_is_kept_once_for_each_language_and_a_language_without_a_list_is_left_
     let french = r#"[[["orbit","fr","Orbit","Dynamique",["s"],"male","bye"]]]"#;
     let refused = r#"[["wrb.fr","ehqUIc",null,null,null,[3],"3"],["di",30]]"#;
     let reply = [&reply_of(english), refused, &reply_of(french)].join("\n");
-    let list = GoogleVoices::read(reply).unwrap();
+    let list = GoogleVoices::read(reply.lines()).unwrap();
     let languages: Vec<Option<LanguageCode>> = list
         .voices
         .iter()
@@ -275,7 +275,7 @@ fn a_refused_call_says_why() {
         ("null", ServiceFailure::Refused),
     ] {
         let row = format!(r#"[["wrb.fr","ehqUIc",null,null,null,{status},"generic"],["di",30]]"#);
-        assert_eq!(GoogleVoices::read(row), Err(failure), "{status}");
+        assert_eq!(GoogleVoices::read(row.lines()), Err(failure), "{status}");
     }
 }
 

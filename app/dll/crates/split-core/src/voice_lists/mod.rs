@@ -6,6 +6,8 @@ pub mod service_voice_id;
 mod spoken_words;
 mod table_entry;
 
+use std::time::Duration;
+
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 
@@ -17,12 +19,11 @@ pub(crate) use table_entry::{TableEntry, ascii_json};
 
 use crate::google::voices::GoogleVoiceId;
 use crate::online_voices::Service;
-use crate::service_page::asking::ask;
-use crate::service_page::failure::ServiceFailure;
-use crate::service_page::messages::{ArrivedVoices, PageRequest, PageScript, RequestId};
-use crate::service_page::page::ServicePage;
+use crate::service_network::edge_network::ProfileNetwork;
+use crate::service_network::exchange::patience::Patience;
+use crate::service_network::failure::ServiceFailure;
 use crate::stop::StopToken;
-use language_code::LanguageCode;
+use language_code::{LanguageCode, LanguageTag};
 
 /// The English a voice is listed under. Edge restores a pick by this label, so it is the voice's own
 /// and does not follow the page.
@@ -50,12 +51,15 @@ pub enum VoicesNews {
     /// They are known now, or are others than before.
     Read = 1,
     /// There are none: nobody is signed in to the service.
-    SignedOut,
+    SignedOut = 2,
+    /// The same, and it showed as a text was to be said in a voice the user picked. Told once until
+    /// somebody signs in again.
+    SignInEnded = 3,
 }
 
 impl VoicesNews {
     /// Each of them.
-    pub const ALL: [Self; 2] = [Self::Read, Self::SignedOut];
+    pub const ALL: [Self; 3] = [Self::Read, Self::SignedOut, Self::SignInEnded];
 }
 
 /// The voices of a service that says itself which it has. Written down as it is kept in a file: what
@@ -65,18 +69,21 @@ pub trait ServiceVoices:
 {
     /// Whose they are.
     const SERVICE: Service;
-    /// How the service is asked.
-    const SCRIPT: &'static PageScript;
+    /// How long the service has for all of the list.
+    const PATIENCE_AT_FIRST: Duration;
     /// Whether the kept list is still shown to a profile whose own can't be read.
     const IS_SHOWN_SIGNED_OUT: bool = false;
-    /// The list as the service's script passes it on.
-    type Answer: DeserializeOwned + PartialEq;
 
-    /// Reads what the script passed on.
+    /// Blocks until the voices of the account that is signed in are known. A service that lists them
+    /// by language is asked for `languages` too, the ones that matter most first.
     ///
     /// # Errors
-    /// When there is no list in it.
-    fn read(answer: Self::Answer) -> Result<Self, ServiceFailure>;
+    /// When they can't be had.
+    fn fetch(
+        network: &ProfileNetwork,
+        languages: &[LanguageTag],
+        patience: &Patience<'_>,
+    ) -> Result<Self, ServiceFailure>;
 
     /// The languages there is a list for, of a service that has one for each.
     fn languages(&self) -> Vec<LanguageCode> {
@@ -107,18 +114,12 @@ pub trait ServiceVoices:
 /// # Errors
 /// When they can't be had.
 pub fn fetch_voices<List: ServiceVoices>(
-    page: &impl ServicePage,
-    id: RequestId,
-    languages: Vec<LanguageCode>,
+    network: &ProfileNetwork,
+    languages: &[LanguageTag],
     stop: &StopToken,
 ) -> Result<List, ServiceFailure> {
-    let request = PageRequest::for_voices(List::SCRIPT, id, languages);
-    let mut answer = None;
-    ask(page, request, stop, |news: ArrivedVoices<List::Answer>| {
-        answer = news.voices.or(answer.take());
-        Ok(())
-    })?;
-    List::read(answer.ok_or(ServiceFailure::Unreadable)?)
+    let patience = Patience::new(List::PATIENCE_AT_FIRST, stop);
+    List::fetch(network, languages, &patience)
 }
 
 /// The reader's table of a service whose voices aren't known: which there are, only the service says.

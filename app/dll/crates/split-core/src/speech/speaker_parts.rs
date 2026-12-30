@@ -4,16 +4,18 @@
 use std::ffi::c_void;
 
 use super::utterance::SpeechReport;
-use crate::service_page::script_request::ScriptRequest;
+use crate::online_voices::Service;
+use crate::service_network::boundary::NetworkCalls;
 use crate::voice_lists::VoicesNews;
 
 /// Takes a report, good during the call, on the speaker's own thread. It has to return soon, must
 /// not throw, and must not free the speaker.
 pub type SpeechListener = unsafe extern "C" fn(context: *mut c_void, report: *const SpeechReport);
 
-/// Told of the voices of some profile, on a thread of the voice lists' own or the speaker's. It has to
-/// return soon and must not throw, wait for another thread, or free the speaker.
-pub type VoicesListener = unsafe extern "C" fn(context: *mut c_void, news: VoicesNews);
+/// Told of the voices some profile has of `service`, on a thread of the voice lists' own or the
+/// speaker's. It has to return soon and must not throw, wait for another thread, or free the speaker.
+pub type VoicesListener =
+    unsafe extern "C" fn(context: *mut c_void, news: VoicesNews, service: Service);
 
 /// Told on a thread of its own that more is known of the voices in Edge's own list. The same holds
 /// for it.
@@ -22,10 +24,6 @@ pub type EdgeVoicesListener = unsafe extern "C" fn(context: *mut c_void);
 /// Told on a thread of its own that the list of the playback devices is known, or is another one now.
 /// The same holds for it.
 pub type OutputsListener = unsafe extern "C" fn(context: *mut c_void);
-
-/// Has C++ run a script. Called from any thread; copies the script and never waits. False when no
-/// answer will come.
-pub type AskPage = unsafe extern "C" fn(asked: *mut c_void, request: *const ScriptRequest) -> bool;
 
 /// What C++ gives a new speaker. Every pointer and function stays good, from any thread, until it
 /// is freed.
@@ -36,10 +34,8 @@ pub struct SpeakerParts {
     pub listener: SpeechListener,
     /// What `listener` is called with.
     pub context: *mut c_void,
-    /// Has a script run in a page.
-    pub ask_page: AskPage,
-    /// What `ask_page` is called with.
-    pub pages: *mut c_void,
+    /// Asks the services through Edge's network code. Copied: only what it holds has to stay good.
+    pub network: *const NetworkCalls,
     /// Told what became of the voices of a profile.
     pub voices_listener: VoicesListener,
     /// What `voices_listener` is called with.

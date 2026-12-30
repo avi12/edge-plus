@@ -207,7 +207,7 @@ inline constexpr uintptr_t WeakReference_dtor = 0x107c4c0;
 // A new pane's tab offer (docs/re/split-offer.md):
 // WebContents* chrome::AddAndReturnTabAt(BrowserWindowInterface*, const GURL&,
 // uint32 extra transition flags, int index, bool foreground,
-// optional<TabGroupId>*, bool pinned, optional<int>): a new tab at `index`,
+// optional<TabGroupId>*, bool pinned, optional<int> window action): a new tab at `index`,
 // loading the URL; returns its contents.
 inline constexpr uintptr_t Chrome_AddAndReturnTabAt = 0x1018fd1b;
 // GURL::GURL(this, const std::string_view*) and its dtor.

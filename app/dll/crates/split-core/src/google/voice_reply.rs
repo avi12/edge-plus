@@ -6,12 +6,12 @@ use serde::de::IgnoredAny;
 
 use super::voice_list::ServerVoice;
 use super::voices::GoogleVoiceId;
-use crate::service_page::failure::ServiceFailure;
+use crate::service_network::failure::ServiceFailure;
 use crate::voice_lists::kept_words;
 use crate::voice_lists::language_code::LanguageCode;
 
 /// The id of the call that lists the voices.
-const LIST_CALL: &str = "ehqUIc";
+pub(super) const LIST_CALL: &str = "ehqUIc";
 /// The tag of the row that holds a call's answer.
 const ANSWER_ROW_TAG: &str = "wrb.fr";
 /// The status of a call that needs somebody to be signed in: gRPC's `PERMISSION_DENIED`.
@@ -37,15 +37,24 @@ impl Cell {
     }
 }
 
-/// The voices in `reply`, which has a list for each language that was asked for, in the server's
+/// The lines of `reply` that hold an answer.
+pub(super) fn answer_lines(reply: &str) -> Vec<String> {
+    let start = format!(r#"[["{ANSWER_ROW_TAG}","{LIST_CALL}","#);
+    let lines = reply.lines().filter(|line| line.starts_with(&start));
+    lines.map(str::to_owned).collect()
+}
+
+/// The voices in `lines`, which have a list for each language that was asked for, in the server's
 /// order. A voice of another shape is left out, and so is a language the server has no list for.
 ///
 /// # Errors
-/// When there is no list in it.
-pub(super) fn read_voices(reply: &str) -> Result<Vec<ServerVoice>, ServiceFailure> {
+/// When there is no list in them.
+pub(super) fn read_voices<'line>(
+    lines: impl IntoIterator<Item = &'line str>,
+) -> Result<Vec<ServerVoice>, ServiceFailure> {
     let mut lists = Vec::new();
     let mut failure = ServiceFailure::Unreadable;
-    for answer in reply.lines().filter_map(answer_in) {
+    for answer in lines.into_iter().filter_map(answer_in) {
         match answer.and_then(|text| voices_in(&text)) {
             Ok(voices) => lists.push(voices),
             Err(reason) => failure = reason,

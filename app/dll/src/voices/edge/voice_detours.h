@@ -14,10 +14,10 @@
 #include "edge/api/strings.h"
 #include "edge/offsets.h"
 #include "edge/resolve/availability.h"
-#include "voices/edge/pages/page_bridge.h"
-#include "voices/edge/pages/profile_end.h"
 #include "voices/edge/online_voices.h"
 #include "voices/edge/engine/voice_engine.h"
+#include "voices/edge/network/edge_network.h"
+#include "voices/edge/network/profile_end.h"
 #include "voices/edge/output/output_detours.h"
 #include "voices/edge/providers/box_detours.h"
 
@@ -152,15 +152,14 @@ inline void Install() {
   const bool isInstalled = edge::InstallHooks(HookSites(), "read aloud voices");
   if (!isInstalled) {
     availability::StandDown(Feature::kGoogleVoices);
-    std::ranges::for_each(service_pages::kPageFeatures,
-                          availability::StandDown);
+    std::ranges::for_each(network::kNetworkFeatures, availability::StandDown);
     availability::StandDown(Feature::kVoiceProviders);
     availability::StandDown(Feature::kAudioOutput);
     return;
   }
-  // No Claude or ChatGPT without this one; Google's voices need no page.
-  InstallOptional(service_pages::kPageFeatures,
-                  service_pages::ProfileEndSites(), "the voices' pages");
+  // No Claude or ChatGPT without this one; Google's voices need no sign-in.
+  InstallOptional(network::kNetworkFeatures, network::ProfileEndSites(),
+                  "the voices' network");
   // Without these the box has no list of ours: the voices of all are in one.
   InstallOptional(std::array{Feature::kVoiceProviders}, BoxHookSites(),
                   "voice providers");

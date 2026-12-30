@@ -37,9 +37,9 @@ class Speaker {
   // come from. It may call the speaker itself, but not destroy it.
   using Listener = std::function<void(const SpeechReport& report)>;
 
-  // Told of a profile's voices, on a thread of the voice lists' own or the
-  // speaker's. It must return soon and never wait for another thread: post.
-  using VoicesListener = std::function<void(VoicesNews news)>;
+  // Told of a profile's voices of `service`, on a thread of the voice lists' own
+  // or the speaker's. It must return soon and never wait for another thread: post.
+  using VoicesListener = std::function<void(VoicesNews news, Service service)>;
 
   // The same, when something else changed.
   using ChangeListener = std::function<void()>;
@@ -53,10 +53,9 @@ class Speaker {
     ChangeListener outputs;
   };
 
-  // `askPage` is called with `pages`, from any thread, until this is destroyed.
-  // `voicesFolder` keeps the last list of each service's voices and the chosen
-  // playback device.
-  Speaker(Listeners listeners, AskPage askPage, void* pages,
+  // `network` is called from any thread, until this is destroyed. `voicesFolder`
+  // keeps the last list of each service's voices and the chosen playback device.
+  Speaker(Listeners listeners, const NetworkCalls& network,
           std::wstring voicesFolder)
       : listeners_(std::move(listeners)),
         voicesFolder_(std::move(voicesFolder)) {
@@ -64,8 +63,7 @@ class Speaker {
     split_set_log_callback(&LogLine);
     const SpeakerParts parts{.listener = &Tell,
                              .context = &listeners_.speech,
-                             .askPage = askPage,
-                             .pages = pages,
+                             .network = &network,
                              .voicesListener = &TellOfVoices,
                              .voicesContext = &listeners_.voices,
                              .edgeVoicesListener = &TellOfChange,
@@ -89,9 +87,10 @@ class Speaker {
     return handle_ != nullptr;
   }
 
-  // What became of a script that `askPage` took. Any thread; never waits.
-  void TakeAnswer(const ScriptAnswer& answer) {
-    split_speaker_take_answer(handle_.get(), &answer);
+  // What became of something that was asked through `network`. On the UI thread;
+  // never waits.
+  void TakeNetworkEvent(const NetworkEvent& event) {
+    split_speaker_take_network_event(handle_.get(), &event);
   }
 
   // Replaces what is being said. False when the service can have no such voice:
@@ -212,8 +211,9 @@ class Speaker {
     (*static_cast<const Listener*>(context))(*report);
   }
 
-  static void TellOfVoices(void* context, VoicesNews news) noexcept {
-    (*static_cast<const VoicesListener*>(context))(news);
+  static void TellOfVoices(void* context, VoicesNews news,
+                           Service service) noexcept {
+    (*static_cast<const VoicesListener*>(context))(news, service);
   }
 
   static void TellOfChange(void* context) noexcept {

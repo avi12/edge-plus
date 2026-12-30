@@ -295,16 +295,7 @@ inline constexpr uintptr_t TabHoverCardController_OnCardClosing = 0xfe3f0d8;
 // bare `jmp` to it), which asks GetForcedTextDirection and then the default ICU
 // locale; Views mirrors every tab by it.
 inline constexpr uintptr_t kBaseI18nIsRtl = 0x108d630;
-// --- a hidden page of our own (docs/re/read-aloud-voices.md) ---
-// CreateParams::CreateParams(this, content::BrowserContext*, const
-// base::Location&), and its dtor.
-inline constexpr uintptr_t WebContents_CreateParams_ctor = 0xec875d8;
-inline constexpr uintptr_t WebContents_CreateParams_dtor = 0x3010f0c;
-// static std::unique_ptr<WebContents> content::WebContents::Create(const
-// CreateParams&): hidden return pointer in rcx.
-inline constexpr uintptr_t WebContents_Create = 0x2b8276c;
-// void* content::WebContentsImpl::~WebContentsImpl(this, 1), the deleting one.
-inline constexpr uintptr_t WebContentsImpl_deleting_dtor = 0x2b9dc30;
+// --- asking a service: the profile (docs/re/read-aloud-voices.md) ---
 // void Profile::MaybeSendDestroyedNotification(this): tells who watches the
 // profile that it goes, once (bool at +0x55), before anything of it is gone.
 // Every way a profile ends comes through here, also an InPrivate one and Edge

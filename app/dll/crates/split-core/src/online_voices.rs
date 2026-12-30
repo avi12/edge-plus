@@ -3,11 +3,11 @@
 use serde::{Deserialize, Serialize};
 
 use crate::audio::sound_format::SoundFormat;
-use crate::chatgpt::voices::ChatgptVoiceId;
+use crate::chatgpt::voices::ChatgptVoiceChoice;
 use crate::claude::voices::ClaudeVoiceId;
 use crate::google::voices::GoogleVoiceId;
-use crate::service_page::script_request::{ProfileId, Site};
-use crate::service_page::speech::ProfileVoice;
+use crate::service_network::site::{ProfileId, Site};
+use crate::service_network::speech::ProfileVoice;
 use crate::speech::voice::Voice;
 
 /// Who owns a voice, and gets the texts it reads. The DLL's C++ knows it by its number.
@@ -76,8 +76,8 @@ impl Service {
         }
     }
 
-    /// The site whose page the service is asked through: Google's only for its list of voices, the
-    /// others' for their speech too.
+    /// The site that is asked with the user's sign-in: Google's only for its list of voices, the others'
+    /// for their speech too.
     pub const fn site(self) -> Site {
         match self {
             Self::Google => Site::Gemini,
@@ -104,7 +104,7 @@ pub enum OnlineVoice {
     /// One of Claude's.
     Claude(ProfileVoice<ClaudeVoiceId>),
     /// One of `ChatGPT`'s.
-    Chatgpt(ProfileVoice<ChatgptVoiceId>),
+    Chatgpt(ProfileVoice<ChatgptVoiceChoice>),
 }
 
 impl OnlineVoice {
@@ -115,9 +115,8 @@ impl OnlineVoice {
             Service::Claude => {
                 ClaudeVoiceId::new(id).map(|voice| Self::Claude(ProfileVoice { voice, profile }))
             }
-            Service::Chatgpt => {
-                ChatgptVoiceId::new(id).map(|voice| Self::Chatgpt(ProfileVoice { voice, profile }))
-            }
+            Service::Chatgpt => ChatgptVoiceChoice::new(id)
+                .map(|voice| Self::Chatgpt(ProfileVoice { voice, profile })),
         }
     }
 }
@@ -166,7 +165,7 @@ mod tests {
         }
     }
 
-    /// A page's site is the one that its own service's voices are asked at.
+    /// A site has the sign-in of its own service and of no other.
     #[test]
     fn a_service_has_its_own_site() {
         let sites: HashSet<_> = Service::ALL.iter().map(|service| service.site()).collect();
@@ -183,7 +182,7 @@ mod tests {
             named(Service::Google, "koda"),
             Some(OnlineVoice::Google(new_voice))
         );
-        let voice = ChatgptVoiceId::new("orbit").unwrap();
+        let voice = ChatgptVoiceChoice::new("orbit").unwrap();
         let expected = OnlineVoice::Chatgpt(ProfileVoice { voice, profile });
         assert_eq!(named(Service::Chatgpt, "orbit"), Some(expected));
         let voice = ClaudeVoiceId::new("orbit").unwrap();

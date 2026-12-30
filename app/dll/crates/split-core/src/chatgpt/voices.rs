@@ -1,16 +1,21 @@
 //! `ChatGPT`'s voices. Which there are is read from the service while Edge runs, so no name is
 //! written here.
 
+use std::time::Duration;
+
 use serde::{Deserialize, Serialize};
 
-use super::PAGE_SCRIPT;
+use super::PATIENCE_AT_FIRST;
 use super::mp3_frames::Mp3Framing;
+use super::read_aloud::{self, ReturnedVoices};
 use crate::audio::sound_format::SoundFormat;
 use crate::online_voices::Service;
-use crate::service_page::failure::ServiceFailure;
-use crate::service_page::messages::PageScript;
-use crate::service_page::speech::PageVoice;
+use crate::service_network::edge_network::ProfileNetwork;
+use crate::service_network::exchange::patience::Patience;
+use crate::service_network::failure::ServiceFailure;
+use crate::service_network::speech::{ServiceVoice, TakeSound};
 use crate::speech::voice::Voice;
+use crate::voice_lists::language_code::LanguageTag;
 use crate::voice_lists::service_voice_id::ServiceVoiceId;
 use crate::voice_lists::{MOST_VOICES, ServiceVoices, TableEntry, VoiceWords, kept_words};
 
@@ -21,7 +26,7 @@ const LONGEST_REQUEST: usize = 4096;
 const FIRST_REQUEST: usize = 800;
 
 /// The id `ChatGPT` knows a voice by.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct ChatgptVoiceId(ServiceVoiceId);
 
 impl ChatgptVoiceId {
@@ -36,7 +41,29 @@ impl ChatgptVoiceId {
     }
 }
 
-impl Voice for ChatgptVoiceId {
+/// What a mark says instead of an id for the voice that is set in the account. No id has this letter.
+const SET_IN_ACCOUNT: &str = "*";
+
+/// The voice a text is read in.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ChatgptVoiceChoice {
+    /// The user picked it here, so it is set in the account.
+    Picked(ChatgptVoiceId),
+    /// Whichever one is set in the account, where nothing is changed.
+    SetInAccount,
+}
+
+impl ChatgptVoiceChoice {
+    /// What `mark` asks for. None when it can't be a voice.
+    pub fn new(mark: &str) -> Option<Self> {
+        if mark == SET_IN_ACCOUNT {
+            return Some(Self::SetInAccount);
+        }
+        ChatgptVoiceId::new(mark).map(Self::Picked)
+    }
+}
+
+impl Voice for ChatgptVoiceChoice {
     fn sound_format(self) -> SoundFormat {
         SoundFormat::Mp3OfAnyBitRate
     }
@@ -50,12 +77,18 @@ impl Voice for ChatgptVoiceId {
     }
 }
 
-impl PageVoice for ChatgptVoiceId {
-    const SCRIPT: &'static PageScript = &PAGE_SCRIPT;
+impl ServiceVoice for ChatgptVoiceChoice {
+    const PATIENCE_AT_FIRST: Duration = PATIENCE_AT_FIRST;
     type Framing = Mp3Framing;
 
-    fn requested_id(&self) -> &str {
-        self.as_str()
+    fn say(
+        self,
+        text: &str,
+        network: &ProfileNetwork,
+        patience: Patience<'_>,
+        take: &mut TakeSound<'_>,
+    ) -> Result<(), ServiceFailure> {
+        read_aloud::say(text, self, network, patience, take)
     }
 }
 
@@ -75,11 +108,14 @@ pub struct ChatgptVoice {
     pub gender: Option<String>,
 }
 
-/// The voices of an account. Written down and read again as the page passes it on.
+/// The voices of an account.
 #[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
-#[serde(from = "ReturnedList", into = "ReturnedList")]
+#[serde(from = "KeptList", into = "KeptList")]
 pub struct ChatgptVoices {
     voices: Vec<ChatgptVoice>,
+    /// The one that is set in the account, if the service says it. It isn't written down: it is of the
+    /// account, and the user may set another one.
+    set_in_account: Option<ChatgptVoiceId>,
 }
 
 impl ChatgptVoices {
@@ -89,14 +125,15 @@ impl ChatgptVoices {
     }
 }
 
-/// The list as the page passes it on: any field may be missing in the service's answer.
+/// The list as a file keeps it.
 #[derive(Deserialize, Serialize)]
-struct ReturnedList {
-    voices: Vec<ReturnedVoice>,
+struct KeptList {
+    voices: Vec<KeptVoice>,
 }
 
+/// What was said of a voice. Any of it may be missing in the service's answer.
 #[derive(Deserialize, Serialize)]
-struct ReturnedVoice {
+struct KeptVoice {
     id: Option<String>,
     name: Option<String>,
     description: Option<String>,
@@ -104,22 +141,39 @@ struct ReturnedVoice {
     gender: Option<String>,
 }
 
-impl From<ReturnedList> for ChatgptVoices {
-    fn from(returned: ReturnedList) -> Self {
-        let voices = returned
-            .voices
-            .into_iter()
-            .filter_map(read_voice)
-            .take(MOST_VOICES);
+impl From<KeptList> for ChatgptVoices {
+    fn from(kept: KeptList) -> Self {
+        let voices = kept.voices.into_iter();
+        let voices = voices.filter_map(KeptVoice::read).take(MOST_VOICES);
         Self {
             voices: voices.collect(),
+            set_in_account: None,
         }
     }
 }
 
-impl From<ChatgptVoices> for ReturnedList {
+impl From<ReturnedVoices> for ChatgptVoices {
+    fn from(returned: ReturnedVoices) -> Self {
+        let voices = returned.voices.into_iter().map(|voice| KeptVoice {
+            id: voice.voice,
+            name: voice.name,
+            description: voice.description,
+            accent: voice.accent,
+            gender: voice.gender,
+        });
+        let list = KeptList {
+            voices: voices.collect(),
+        };
+        Self {
+            set_in_account: returned.selected.as_deref().and_then(ChatgptVoiceId::new),
+            ..list.into()
+        }
+    }
+}
+
+impl From<ChatgptVoices> for KeptList {
     fn from(list: ChatgptVoices) -> Self {
-        let voices = list.voices.into_iter().map(|voice| ReturnedVoice {
+        let voices = list.voices.into_iter().map(|voice| KeptVoice {
             id: Some(voice.id.as_str().to_owned()),
             name: Some(voice.name),
             description: voice.description,
@@ -132,28 +186,41 @@ impl From<ChatgptVoices> for ReturnedList {
     }
 }
 
-/// None without an id to ask for or a name to show.
-fn read_voice(returned: ReturnedVoice) -> Option<ChatgptVoice> {
-    Some(ChatgptVoice {
-        id: ChatgptVoiceId::new(returned.id.as_deref()?)?,
-        name: kept_words(returned.name)?,
-        description: kept_words(returned.description),
-        accent: kept_words(returned.accent),
-        gender: kept_words(returned.gender),
-    })
+impl KeptVoice {
+    /// None without an id to ask for or a name to show.
+    fn read(self) -> Option<ChatgptVoice> {
+        Some(ChatgptVoice {
+            id: ChatgptVoiceId::new(self.id.as_deref()?)?,
+            name: kept_words(self.name)?,
+            description: kept_words(self.description),
+            accent: kept_words(self.accent),
+            gender: kept_words(self.gender),
+        })
+    }
 }
 
 impl ServiceVoices for ChatgptVoices {
     const SERVICE: Service = Service::Chatgpt;
-    const SCRIPT: &'static PageScript = &PAGE_SCRIPT;
-    type Answer = Self;
+    const PATIENCE_AT_FIRST: Duration = PATIENCE_AT_FIRST;
 
-    fn read(answer: Self) -> Result<Self, ServiceFailure> {
-        Ok(answer)
+    /// The service says nothing of their languages.
+    fn fetch(
+        network: &ProfileNetwork,
+        _languages: &[LanguageTag],
+        patience: &Patience<'_>,
+    ) -> Result<Self, ServiceFailure> {
+        read_aloud::fetch_voices(network, patience).map(Self::from)
     }
 
     fn entries(&self) -> Vec<TableEntry> {
-        self.offered().iter().map(TableEntry::from).collect()
+        let entry_of = |voice: &ChatgptVoice| {
+            let entry = TableEntry::from(voice);
+            if self.set_in_account == Some(voice.id) {
+                return entry.set_in_account(Service::Chatgpt, SET_IN_ACCOUNT);
+            }
+            entry
+        };
+        self.offered().iter().map(entry_of).collect()
     }
 }
 
