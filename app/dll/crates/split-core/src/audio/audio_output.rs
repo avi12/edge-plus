@@ -121,7 +121,7 @@ impl OutputList {
 mod tests {
     use super::*;
 
-    const HEADSET: &str = "{0.0.0.00000000}.{3758c0b7-82eb-4de0-a283-39a9c5449b45}";
+    const HEADSET: &str = "{0.0.0.00000000}.{11111111-2222-4333-8444-555555555555}";
 
     fn headset() -> AudioOutput {
         AudioOutput::named(HEADSET).unwrap()
