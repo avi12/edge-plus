@@ -7,8 +7,24 @@
 
 namespace edgeplus::edge {
 
-// Callbacks that Edge holds (callback.h).
+// What of ours Edge holds and may call: callbacks (callback.h), and objects it was
+// given the address of (HeldByEdge).
 inline constinit std::atomic<int> g_liveCallbacks{0};
+
+// The first member of an object whose address Edge has: as long as it lives, the
+// DLL stays.
+struct HeldByEdge {
+  HeldByEdge() {
+    g_liveCallbacks++;
+  }
+  ~HeldByEdge() {
+    g_liveCallbacks--;
+  }
+  HeldByEdge(const HeldByEdge&) = delete;
+  HeldByEdge& operator=(const HeldByEdge&) = delete;
+  HeldByEdge(HeldByEdge&&) = delete;
+  HeldByEdge& operator=(HeldByEdge&&) = delete;
+};
 
 // Detours that count themselves while they run (RunningDetour): a hot one that a
 // thread may be inside as the DLL unloads.
@@ -42,7 +58,7 @@ inline constexpr DWORD kDrainStepMs = 20;
   return count == 0;
 }
 
-// Whether Edge let go of every callback within `timeoutMs`.
+// Whether Edge let go of everything of ours within `timeoutMs`.
 [[nodiscard]] inline bool WaitForCallbacks(DWORD timeoutMs) {
   return WaitForZero(g_liveCallbacks, timeoutMs);
 }
