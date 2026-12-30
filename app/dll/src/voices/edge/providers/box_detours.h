@@ -1,14 +1,16 @@
 // box_detours.h — the detours that give a voice box its added lists
-// (provider_boxes.h): as its page is made, and the room for them each time Edge
-// shows it.
+// (provider_boxes.h) and the skin (read_aloud_skin_mode.h) as its page is made,
+// and the room for the lists each time Edge shows it.
 #pragma once
 #include <array>
+#include "chrome/tabs/tab_shape.h"
 #include "core/cloak.h"
 #include "edge/api/binding.h"
 #include "edge/api/in_flight.h"
 #include "edge/geom.h"
 #include "edge/offsets.h"
 #include "edge/resolve/availability.h"
+#include "theme/skin/read_aloud_skin_mode.h"
 #include "voices/edge/online_voices.h"
 #include "voices/edge/providers/provider_boxes.h"
 
@@ -23,6 +25,9 @@ inline void __fastcall h_create_page_handler(void* readAloudUi, void* page,
                                              void* receiver) {
   const edge::RunningDetour running;
   o_create_page_handler(readAloudUi, page, receiver);
+  if (tab_shape::g_isCyberpunkSkinOn) {
+    read_aloud_skin_mode::ApplyToPages();
+  }
   CatchUpWithSwitches();
   const ReadAloudChoice wanted = Wanted();
   if (!wanted.IsEmpty()) {

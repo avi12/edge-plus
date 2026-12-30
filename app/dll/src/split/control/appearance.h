@@ -14,6 +14,7 @@
 #include "split/control/browser_windows.h"
 #include "theme/follow/theme_follow.h"
 #include "theme/reading/reading_mode.h"
+#include "theme/skin/read_aloud_skin_mode.h"
 #include "theme/skin/skin_tone.h"
 #include "theme/theme.h"
 #include "theme/theme_tone.h"
@@ -37,6 +38,7 @@ inline void ApplyCyberpunkSkin(bool isOn) {
       tab_views::RepaintTabs(edge::ViewRoot(anyView));
     }
   });
+  read_aloud_skin_mode::ApplyToPages();
   // Every view reads its colours again, as after a theme change.
   const bool hasWindow = channel::g_window != nullptr;
   if (hasWindow) {

@@ -330,6 +330,17 @@ rounds, inside a thin outline that `InfoBarContainerView::OnPaintBorder` (cold p
 A button that is on screen as the skin is switched keeps its corners until Edge makes
 it anew. [run]
 
+## Read Aloud's bar and "Voice options" (159.0.4402.78)
+
+Both are WebUI (`edge://read-aloud-bar/bar` and `/pane`) drawn from `--smtc-*`
+properties inside shadow roots. `read_aloud_skin.h` is one style sheet with both tones:
+the page's `prefers-color-scheme` is its window's, so nothing has to be told of a
+change. `page_skin.h` puts it in every shadow root, as for Create a remix's pages. It is
+handed over as a page asks for its handler (`h_create_page_handler`) and as the skin is
+switched; off, the pages have no style of ours left. The pages' own sheets are adopted
+ones, which come after a `<style>`, hence the `!important`s. A Windows contrast theme
+keeps the pages' own shapes. [run]
+
 ## Runtime verification
 
 Throwaway Edge only: own `--user-data-dir` and LOCALAPPDATA under

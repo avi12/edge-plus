@@ -14,6 +14,7 @@
 
 namespace edgeplus::edge {
 
+inline constexpr std::string_view kReadAloudPagesUrl = "edge://read-aloud-bar/";
 inline constexpr std::string_view kVoiceBoxUrl = "edge://read-aloud-bar/pane";
 
 // Of every window and profile, the hidden ones too. No site can have this
@@ -21,6 +22,13 @@ inline constexpr std::string_view kVoiceBoxUrl = "edge://read-aloud-bar/pane";
 [[nodiscard]] inline std::vector<void*> LiveVoiceBoxes() {
   return LivePagesWhere([](std::string_view url) {
     return url == kVoiceBoxUrl;
+  });
+}
+
+// Those, and the bars their buttons are in.
+[[nodiscard]] inline std::vector<void*> LiveReadAloudPages() {
+  return LivePagesWhere([](std::string_view url) {
+    return url.starts_with(kReadAloudPagesUrl);
   });
 }
 
