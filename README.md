@@ -84,6 +84,8 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   steps), and `? where do they discuss pricing?` asks Copilot and highlights
   just the sentences that answer, wherever they are on the page. Anything else
   is Edge's own find, as are Edge pages and PDFs (`docs/re/find-bar.md`).
+- **Voices for Read Aloud** — one card with a chip for each company whose voices you can add;
+  any of them can be on together. All are off until you turn them on.
 - **Google voices** — adds Google's voices to Edge's own Read Aloud, with the
   word being said highlighted as usual. Its "Voice options" get a "Provider"
   list, Microsoft first, and show the voices of the one you choose; choosing one

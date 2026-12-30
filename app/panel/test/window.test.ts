@@ -45,6 +45,20 @@ const SWITCH_KEYS = [
   "autoUpdate"
 ];
 
+// What a fresh install has the other way round.
+const FLIPS = [
+  {
+    control: "switch",
+    key: "nativeSplit",
+    isOn: false
+  },
+  {
+    control: "chip",
+    key: "claudeVoices",
+    isOn: true
+  }
+];
+
 // The skin is part of theming, which is off in a fresh install.
 const HELD_KEY = "cyberpunkSkin";
 // Shown whatever is switched on, and filled in the theme's own colour.
@@ -117,30 +131,32 @@ describe("the panel window", () => {
     assert.ok(accentLead(color) > BLUE_LEAD, `the switch is accent blue, not ${color}`);
   });
 
-  it("saves a flipped switch in the core and shows the state the core answers with", async () => {
-    const id = "switch-nativeSplit";
-    const before = read({
-      pid,
-      id
-    }).toggle;
-    act({
-      pid,
-      id,
-      action: "toggle"
+  for (const { control, key, isOn } of FLIPS) {
+    it(`saves a flipped ${control} in the core and shows the state the core answers with`, async () => {
+      const id = `switch-${key}`;
+      const before = read({
+        pid,
+        id
+      }).toggle;
+      act({
+        pid,
+        id,
+        action: "toggle"
+      });
+      await until(`the ${control} to change`)(
+        () =>
+          read({
+            pid,
+            id
+          }).toggle !== before
+      );
+      await until("the core to save it")(
+        () =>
+          core?.settings().includes(`"${key}":${isOn}`) === true ||
+          core?.settings().includes(`"${key}": ${isOn}`) === true
+      );
     });
-    await until("the switch to change")(
-      () =>
-        read({
-          pid,
-          id
-        }).toggle !== before
-    );
-    await until("the core to save it")(
-      () =>
-        core?.settings().includes('"nativeSplit":false') === true ||
-        core?.settings().includes('"nativeSplit": false') === true
-    );
-  });
+  }
 });
 
 describe("the panel window in each theme", () => {

@@ -22,22 +22,22 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
 - `themes\`: the theme files you added, as you added them.
 - `app-x.y.z\` and `packages\`: the installed versions of the app, and a newer
   one downloaded and waiting for you to restart into it.
-- `google-voices.json`: while the "Google voices" switch is on, the voices Google
+- `google-voices.json`: while Google is on under "Voices for Read Aloud", the voices Google
   has listed (their ids, names, descriptions, genders, accents and the languages
   they were asked for in). It holds nothing of your
-  account. The app deletes it when you turn the switch off.
+  account. The app deletes it when you turn Google off.
 - `voice-choice.json`: the Read Aloud voice you picked last, so that it comes back.
   A pick made in an InPrivate or Guest window is not written.
 - `audio-output.json`: the speakers or headphones you picked for Read Aloud, by the ID
   Windows gives them. It is one choice for all windows, so a pick made in an InPrivate
   or Guest window is written too. It never leaves your device.
-- `claude-voices.json`: while the "Anthropic voices" switch is on, the last list of
+- `claude-voices.json`: while Anthropic is on under "Voices for Read Aloud", the last list of
   Claude's voices (their ids, names, genders and languages). It holds nothing of your
-  account. The app deletes it when you turn the switch off.
-- `chatgpt-voices.json`: while the "OpenAI voices" switch is on, the last list of
+  account. The app deletes it when you turn Anthropic off.
+- `chatgpt-voices.json`: while OpenAI is on under "Voices for Read Aloud", the last list of
   ChatGPT's voices (their ids, names and the descriptions ChatGPT gives them), so
   that your pick is still there when Edge starts. It holds nothing of your account.
-  The app deletes it when you turn the switch off.
+  The app deletes it when you turn OpenAI off.
 - `disconnected-accounts.json`: for which of these companies you pressed "Disconnect"
   in Read Aloud's "Voice options", and nothing else. While a company is in it, the app
   asks its site nothing, sends it no text and keeps no list of its voices. "Connect", or
@@ -51,9 +51,9 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
 The app loads its own library into Edge's browser process and changes how Edge
 draws and lays out its interface, in memory. It does not read your browsing
 history, passwords or sign-in data. Three features work on a page's text, and only
-when you use them. "Google voices" sends the text being read to Google, and
-"Anthropic voices" sends it to Anthropic and "OpenAI voices" sends it to OpenAI (see
-*Google voices*, *Anthropic voices* and *OpenAI voices*).
+when you use them. The voices you add under "Voices for Read Aloud" send the text being
+read to their company: Google, Anthropic or OpenAI (see *Google voices*, *Anthropic
+voices* and *OpenAI voices*).
 "Enhanced find" works on the page you are searching, in Edge,
 and "Ask Copilot" sends your question and that page's text to Microsoft Copilot
 through Edge, under Edge's and Copilot's own terms and settings, not through
@@ -64,7 +64,7 @@ downloads it, as it does any extension. The app only hands Edge the link.
 
 ## Google voices
 
-With the "Google voices" switch on (it is off by default), Google's voices are
+With Google on under "Voices for Read Aloud" (it is off by default), Google's voices are
 in the voice list of Edge's Read Aloud. Choosing Google, Anthropic or OpenAI in
 the "Provider" list above it picks one of that provider's voices for you. While
 you have a Google voice picked and
@@ -80,11 +80,11 @@ your text is sent there.
 
 These are ordinary web requests, so Google sees your IP address, under Google's
 own privacy policy. They carry no account and no cookies, and nothing else about
-you, the page or your Edge. With a Microsoft voice picked, or with the switch
+you, the page or your Edge. With a Microsoft voice picked, or with Google
 off, the app sends Google none of your text.
 
 **The list of voices** is asked for in a hidden page of `gemini.google.com`, while
-the switch is on and Read Aloud is open. Edge sends that page's requests with your
+Google is on and Read Aloud is open. Edge sends that page's requests with your
 Google sign-in, as it would if you opened Gemini yourself. The app asks which
 voices there are, in Gemini's language, the ones your browser prefers and the
 language of a page you read aloud (its two-letter code, once; never for a page in
@@ -114,13 +114,13 @@ version, and nothing about you, your account or the page.
 
 ## Anthropic voices
 
-With the "Anthropic voices" switch on (it is off by default), the read-aloud voices
+With Anthropic on under "Voices for Read Aloud" (it is off by default), the read-aloud voices
 of claude.ai are in the voice list of Edge's Read Aloud. While you have one of
 them picked and Read Aloud is reading, the text of the page being read and the
 name of the voice go to Anthropic, the company behind Claude, and Anthropic sends
 back the sound. The text goes in parts as the reading moves along, each a little
-before it is spoken. With another voice picked, or with the switch off, the app
-sends Anthropic no text. With the switch on, the app also asks claude.ai for the
+before it is spoken. With another voice picked, or with Anthropic off, the app
+sends Anthropic no text. With Anthropic on, the app also asks claude.ai for the
 list of voices, but only while Read Aloud is open (see below).
 
 **It uses your own claude.ai sign-in.** You need to be signed in to claude.ai in
@@ -133,17 +133,17 @@ towards your limits, and handles it under its own privacy policy. If your accoun
 belongs to several organizations that can chat, the app can't tell which one you
 have selected, so it sends no text and a Microsoft voice reads.
 
-**It reads the list of voices.** When Read Aloud is open with the switch on, the app
+**It reads the list of voices.** When Read Aloud is open with Anthropic on, the app
 asks claude.ai for what it hands Claude's own apps as they start, because the list of
 voices is part of that answer. The answer also holds details of your account. They
 stay inside the hidden page and are dropped there: only each voice's name, ID, gender
 and language leave it. That list is kept in `claude-voices.json` (see *What it stores
-on your device*), and removed when you turn the switch off.
+on your device*), and removed when you turn Anthropic off.
 
 **It opens no tab.** For as long as you use one of these voices, or while the list is
 read, the app keeps a hidden page of claude.ai in Edge, one per profile: a small text file of the site,
 in no tab and no window, not in your history, and never one of your own claude.ai
-tabs. It closes that page five minutes after the last use, when you turn the switch
+tabs. It closes that page five minutes after the last use, when you turn Anthropic
 off, when the app leaves Edge and when the window's profile closes. In an InPrivate
 window the voice speaks through that window's regular profile, the one it was opened
 from and no other: the hidden page lives there, so its sign-in is used as it is and
@@ -166,13 +166,13 @@ other way round.
 
 ## OpenAI voices
 
-With the "OpenAI voices" switch on (it is off by default), the voices of
+With OpenAI on under "Voices for Read Aloud" (it is off by default), the voices of
 ChatGPT's read-aloud button are in the voice list of Edge's Read Aloud. While you
 have one of them picked and Read Aloud is reading, the text of the page being read
 and the name of the voice go to OpenAI, the company behind ChatGPT, and OpenAI
 sends back the sound. The text goes in parts as the reading moves along, each a
-little before it is spoken. With another voice picked, or with the switch off, the
-app sends OpenAI no text. With the switch on, the app also asks chatgpt.com for
+little before it is spoken. With another voice picked, or with OpenAI off, the
+app sends OpenAI no text. With OpenAI on, the app also asks chatgpt.com for
 the list of voices, but only while Read Aloud is open (see below).
 
 **It needs your own ChatGPT sign-in.** You need to be signed in to chatgpt.com in
@@ -185,27 +185,27 @@ keep, log or pass on your cookies, your token or your password. OpenAI can link 
 text to your account, may count it towards your limits, and handles it under its
 own privacy policy.
 
-**It reads the list of voices once.** When Read Aloud is open with the switch
+**It reads the list of voices once.** When Read Aloud is open with OpenAI
 on, the app asks chatgpt.com which voices your account has and shows each with
 the name, description and accent that ChatGPT gives it. It never sends a chat
 message. An InPrivate window
 asks through its regular profile (below), so it shows that account's voices. A profile that is signed out is never shown the
 voices of another account. The list file is removed, together with the temporary
-file its saving uses, when you turn the switch off. The last list is kept in
+file its saving uses, when you turn OpenAI off. The last list is kept in
 `chatgpt-voices.json` (see *What it stores on your device*), and removed when you
-turn the switch off.
+turn OpenAI off.
 
 **It sets the voice of your ChatGPT account.** ChatGPT reads every text in the voice
 that is set in your account. So when Read Aloud reads in one of these voices, the app
 sets that voice in your account, as ChatGPT's own voice settings do, and ChatGPT then
 speaks in it everywhere you use it. The app changes no other setting, and the voice
-stays set when you pick another provider or turn the switch off.
+stays set when you pick another provider or turn OpenAI off.
 
 **It opens no tab.** For as long as you use one of these voices, or while a list is
 read, the app keeps a hidden page of chatgpt.com in Edge, one per profile: a small
 text file of the site, in no tab and no window, not in your history, and never one
 of your own chatgpt.com tabs. It closes that page five minutes after the last use,
-when you turn the switch off, when the app leaves Edge and when the window's
+when you turn OpenAI off, when the app leaves Edge and when the window's
 profile closes. In an InPrivate
 window the voice speaks through that window's regular profile, the one it was opened
 from and no other: the hidden page lives there, so its sign-in is used as it is and

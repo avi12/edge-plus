@@ -18,7 +18,7 @@
     glyph: GlyphInput;
     note?: string;
     children: Snippet;
-    end: Snippet<[CardLabel]>;
+    end?: Snippet<[CardLabel]>;
     body?: Snippet | undefined;
   }
 
@@ -36,9 +36,11 @@
       <TextBlock class="note {invisibleWhen(!hasNote)}"
       >{note}</TextBlock>
     </StackPanel>
-    <Border class="card-end">
-      {@render end(label)}
-    </Border>
+    {#if end}
+      <Border class="card-end">
+        {@render end(label)}
+      </Border>
+    {/if}
     {#if body}
       <Border class="card-body">
         {@render body()}

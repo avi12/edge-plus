@@ -3,7 +3,7 @@
   import CardFrame from "./CardFrame.svelte";
   import CardTitle from "./CardTitle.svelte";
   import type { CardHold, CardView } from "#src/protocol.g.ts";
-  import { runAndReport, usePanel } from "#src/window/host/panel.svelte.ts";
+  import { createCardSwitch } from "#src/window/host/card-switch.svelte.ts";
   import { edgeLead, featureTitle } from "#src/window/wording/shared-wording.ts";
   import type { Snippet } from "svelte";
   import { type GlyphInput, ToggleSwitch } from "winui-svelte/components";
@@ -19,12 +19,10 @@
   }
 
   const { card, glyph, title, children, body }: Props = $props();
-  const panel = usePanel();
+  const cardSwitch = createCardSwitch(() => card);
 
   const cardTitle = $derived(title ?? featureTitle(card.key) ?? "");
   const note = $derived(card.hold === null ? "" : holdNote(card.hold));
-
-  let isOn = $derived(card.isOn);
 
   function holdNote(hold: CardHold) {
     switch (hold.kind) {
@@ -39,18 +37,6 @@
       }
     }
   }
-
-  function flip(isNext: boolean) {
-    isOn = isNext;
-    void runAndReport({
-      panel,
-      action: {
-        kind: "setSwitch",
-        key: card.key,
-        isOn: isNext
-      }
-    });
-  }
 </script>
 
 <CardFrame {body} {glyph} {note}>
@@ -64,7 +50,7 @@
       isEnabled={!card.isLocked}
       offContent=""
       onContent=""
-      bind:isOn={() => isOn, flip}
+      bind:isOn={cardSwitch.isOn}
     />
   {/snippet}
 </CardFrame>
