@@ -31,6 +31,9 @@ pub struct TableEntry {
     /// Left out when the service states none.
     #[serde(skip_serializing_if = "Option::is_none")]
     language: Option<LanguageTag>,
+    /// Whether it is listed on pages of other languages too, its language ending its name for the
+    /// box's list of languages ([`Service::has_language_list`]).
+    has_language_list: bool,
     /// Whether the voice is known to read other languages too.
     reads_any_language: bool,
     /// What ends its name in the list ([`Service::name_tag`]).
@@ -48,6 +51,7 @@ impl TableEntry {
             is_female: None,
             english: EnglishLocale::default(),
             language: None,
+            has_language_list: service.has_language_list(),
             reads_any_language: false,
             tag: service.name_tag(),
         }

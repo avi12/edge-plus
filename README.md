@@ -97,7 +97,8 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   Google can't be reached, the closest Microsoft voice reads on, and the text
   goes to Microsoft then (`docs/PRIVACY.md`, `docs/re/read-aloud-voices.md`).
 - **Anthropic voices** — adds the read-aloud voices of claude.ai in the same
-  way. You need to be signed in to claude.ai in the Edge profile you read in,
+  way, with a "Language" field to find one of Claude's languages by typing: it starts with
+  the page's. You need to be signed in to claude.ai in the Edge profile you read in,
   with an account that has one organization that chats, not several.
   The text being read goes to Anthropic, under your own claude.ai account, only
   while one of them is picked. Edge+ asks from a hidden claude.ai page and

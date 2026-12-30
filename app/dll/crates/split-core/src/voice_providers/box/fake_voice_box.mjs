@@ -8,7 +8,11 @@ const microsoftVoice = "Microsoft Ava - English (United States)";
 // Each ends with its provider's invisible tag (`Service::name_tag`).
 const googleVoice = "Nova (Calm)\u2063";
 const otherGoogleVoice = "Orbit (Warm)\u2063";
-const claudeVoice = "Airy\u2062";
+const claudeVoice = "Airy \u00B7 English\u2062";
+const otherClaudeVoice = "Glassy \u00B7 Female \u00B7 English\u2062";
+const frenchVoice = "Calm \u00B7 Female \u00B7 French\u2062";
+const otherFrenchVoice = "Bright \u00B7 Male \u00B7 French\u2062";
+const canadianVoice = "Calm \u00B7 Female \u00B7 French (Canada)\u2062";
 const chatgptVoice = "Sol (Savvy and relaxed)\u2064";
 const ariaVoice = "Microsoft Aria Online (Natural) - English (United States)";
 const guyVoice = "Microsoft Guy Online (Natural) - English (United States)";
@@ -16,6 +20,8 @@ const hebrewVoice = "Microsoft \u05D4\u05D9\u05DC\u05D4 Online (Natural) - Hebre
 
 // How often a label was set or taken away in this step.
 let labelChanges = 0;
+// Whether the last key pressed in the text box was kept from Edge's own box.
+let isKeyTaken = false;
 
 class FakeElement extends EventTarget {
   attributes = new Map();
@@ -63,8 +69,80 @@ class FakeElement extends EventTarget {
     this.attributes.delete(name);
   }
 
-  matches() {
-    return false;
+  matches(selector) {
+    return selector === ":popover-open" && this.isOpen;
+  }
+
+  // The list of languages is a popover.
+  isOpen = false;
+
+  showPopover() {
+    this.isOpen = true;
+  }
+
+  hidePopover() {
+    this.isOpen = false;
+  }
+
+  get nextElementSibling() {
+    return this.parent.children[this.parent.children.indexOf(this) + 1] ?? null;
+  }
+
+  get previousElementSibling() {
+    return this.parent.children[this.parent.children.indexOf(this) - 1] ?? null;
+  }
+
+  closest() {
+    return this;
+  }
+
+  scrollIntoView() {}
+}
+
+// One on a child, as its parent hears of it.
+class ClickOn extends Event {
+  constructor(clicked) {
+    super("click");
+    this.clicked = clicked;
+  }
+
+  get target() {
+    return this.clicked;
+  }
+}
+
+class FakeInput extends FakeElement {
+  value = "";
+  isFocused = false;
+
+  matches(selector) {
+    return selector === ":focus" && this.isFocused;
+  }
+
+  select() {}
+
+  focus() {
+    this.isFocused = true;
+    this.dispatchEvent(new Event("focus"));
+  }
+
+  blur() {
+    this.isFocused = false;
+    this.dispatchEvent(new Event("blur"));
+  }
+
+  write(text) {
+    if (!this.isFocused) {
+      this.focus();
+    }
+    this.value = text;
+    this.dispatchEvent(new Event("input"));
+  }
+
+  press(key) {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { key });
+    this.dispatchEvent(event);
+    isKeyTaken = event.defaultPrevented;
   }
 }
 
@@ -122,7 +200,7 @@ class FakeSelect extends FakeElement {
   }
 }
 
-const elements = { option: FakeOption, select: FakeSelect };
+const elements = { input: FakeInput, option: FakeOption, select: FakeSelect };
 const createElement = (tag) => new (elements[tag] ?? FakeElement)();
 
 const voices = Object.assign(new FakeSelect(), { id: "Voices", ariaLabel: "Choose a voice" });
@@ -162,6 +240,7 @@ const pane = {
 };
 const document = Object.assign(new EventTarget(), {
   hidden: false,
+  hasFocus: () => true,
   createElement,
   createElementNS: createElement,
   querySelector: () => pane,
@@ -240,6 +319,12 @@ const world = createContext({
 const addedLists = () => container.children.flatMap(({ children }) => children).filter((child) => child instanceof FakeSelect);
 const picker = () => addedLists().find(({ ariaLabel }) => ariaLabel === "Provider");
 const outputList = () => addedLists().find(({ ariaLabel }) => ariaLabel === "Audio output");
+const languageField = () => {
+  const [field, languages] =
+    container.children.find(({ children, hidden }) => !hidden && children[1]?.className === "edge-plus-language")?.children.slice(1) ?? [];
+  return field && { input: field.children[0], arrow: field.children[1], languages };
+};
+const addLanguages = () => addVoices(otherClaudeVoice, canadianVoice, frenchVoice, otherFrenchVoice);
 const accountButtons = () => {
   const row = container.children.find(({ className, hidden }) => className === "edge-plus-account" && !hidden);
   return row?.children.filter(({ hidden }) => !hidden) ?? [];
@@ -334,6 +419,49 @@ const scenarios = {
     },
     () => picker().pick("Anthropic"),
     () => picker().pick("OpenAI"),
+  ],
+  languages: [
+    () => {
+      addLanguages();
+      offer("Google", "Anthropic");
+    },
+    () => picker().pick("Google"),
+    () => picker().pick("Anthropic"),
+    () => languageField().input.focus(),
+    () => languageField().arrow.dispatchEvent(new Event("click")),
+    () => languageField().input.press("ArrowDown"),
+    () => languageField().input.press("Enter"),
+    () => voices.pick(otherFrenchVoice),
+    () => picker().pick("Microsoft"),
+    () => picker().pick("Anthropic"),
+    () => useVoice(canadianVoice),
+  ],
+  typesLanguage: [
+    () => {
+      addLanguages();
+      offer("Anthropic");
+      picker().pick("Anthropic");
+    },
+    () => languageField().input.write("CANA"),
+    () => languageField().input.press("Escape"),
+    () => languageField().input.press("Escape"),
+    () => languageField().input.blur(),
+    () => languageField().input.write("fren"),
+    () => tellOfNewVoices(),
+    () => languageField().input.press("ArrowDown"),
+    () => languageField().input.press("ArrowDown"),
+    () => languageField().input.press("ArrowUp"),
+    () => languageField().input.write("french"),
+    () => languageField().input.blur(),
+    () => languageField().input.write("Klingon"),
+    () => languageField().input.press("Enter"),
+    () => languageField().input.blur(),
+    () => languageField().input.write(""),
+    () => {
+      const { languages } = languageField();
+      const [english] = languages.children;
+      languages.dispatchEvent(new ClickOn(english));
+    },
   ],
   opensAnew: [
     () => {
@@ -434,7 +562,21 @@ const scenarios = {
   ],
 };
 
+const shownLanguage = () => {
+  const field = languageField();
+  if (!field) {
+    return null;
+  }
+  const options = field.languages.isOpen ? field.languages.children : [];
+  return {
+    text: field.input.value,
+    listed: options.map(({ textContent }) => textContent),
+    active: options.find(({ ariaSelected }) => ariaSelected === "true")?.textContent ?? null,
+    isKeyTaken,
+  };
+};
 const shown = () => ({
+  language: shownLanguage(),
   providers: picker()?.options.map(({ value }) => value) ?? [],
   provider: picker()?.value ?? null,
   voice: voices.shownOption?.textContent ?? voices.value,
@@ -453,6 +595,7 @@ const steps = scenarios[process.argv[2]].map((step) => {
   toldOfAccount = [];
   toldOfOutput = [];
   labelChanges = 0;
+  isKeyTaken = false;
   step();
   runWaiting();
   return shown();

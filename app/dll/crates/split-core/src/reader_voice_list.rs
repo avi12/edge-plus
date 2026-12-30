@@ -6,7 +6,7 @@ use std::collections::HashMap;
 use serde::{Deserialize, Serialize};
 
 use crate::node_script;
-use crate::voice_choice::VoiceChoice;
+use crate::voice_choice::{PickedVoice, VoiceChoice};
 
 const PRELUDE: &str = include_str!("../../../src/voices/edge/reader/reader_prelude.h");
 const NOVA: &str = "Nova · Male · Calm\u{2063}";
@@ -53,7 +53,10 @@ struct Shown {
     listed: Vec<Entry>,
     listed_in_private: Vec<String>,
     picked: Vec<Picked>,
+    /// The voice that reads the page for a pick of each, made on a page of nobody knows what
+    /// language, and made on an English one.
     carried: HashMap<String, Option<String>>,
+    carried_from_english: HashMap<String, Option<String>>,
     gone: HashMap<String, Option<String>>,
     chatgpt_picks: HashMap<String, Option<String>>,
     renamed: HashMap<String, Option<String>>,
@@ -219,12 +222,25 @@ fn a_pick_stands_for_the_most_like_it_on_a_page_of_another_language() {
         let name = run(page, &["en-US"]).carried[picked].clone();
         name.map(|name| name.trim_end_matches('\u{2061}').to_owned())
     };
-    assert_eq!(reader_of("en", "Dana").as_deref(), Some("Dana"));
-    assert_eq!(reader_of("he", "Dana").as_deref(), Some("Gila"));
-    assert_eq!(reader_of("he", "Dan").as_deref(), Some("Gil"));
-    assert_eq!(reader_of("en", "Gil").as_deref(), Some("Dan"));
+    assert_eq!(reader_of("en", "Dana").as_deref(), Some("Dana · English"));
+    assert_eq!(reader_of("he", "Dana").as_deref(), Some("Gila · Hebrew"));
+    assert_eq!(reader_of("he", "Dan").as_deref(), Some("Gil · Hebrew"));
+    assert_eq!(reader_of("en", "Gil").as_deref(), Some("Dan · English"));
     // No woman reads French there, so a man does.
     assert_eq!(reader_of("fr", "Dana").as_deref(), Some("Luc · French"));
+}
+
+/// A French voice may be wanted for English pages: it stays for them, and for them alone.
+#[test]
+fn a_pick_of_another_language_stays_for_the_pages_it_was_made_on() {
+    let reader_of = |page: &str, picked: &str| {
+        let name = run(page, &["en-US"]).carried_from_english[picked].clone();
+        name.map(|name| name.trim_end_matches('\u{2061}').to_owned())
+    };
+    assert_eq!(reader_of("en", "Gil").as_deref(), Some("Gil · Hebrew"));
+    assert_eq!(reader_of("en-GB", "Gil").as_deref(), Some("Gil · Hebrew"));
+    assert_eq!(reader_of("fr", "Gil").as_deref(), Some("Luc · French"));
+    assert_eq!(reader_of("he", "Gil").as_deref(), Some("Gil · Hebrew"));
 }
 
 #[test]
@@ -239,8 +255,11 @@ fn the_voices_of_the_pages_own_country_come_first() {
         reader_of("fr", &["en-US", "fr-CA"]),
         "Luc · French (Canada)"
     );
-    assert_eq!(reader_of("es", &["en-US"]), "Eva");
-    assert_eq!(reader_of("es-MX", &["en-US"]), "Elsa");
+    assert_eq!(reader_of("es", &["en-US"]), "Eva · Spanish");
+    assert_eq!(
+        reader_of("es-MX", &["en-US"]),
+        "Elsa · Spanish (Latin America)"
+    );
 }
 
 #[test]
@@ -285,13 +304,31 @@ fn a_chatgpt_voice_no_longer_listed_gives_way_to_none_of_its_own() {
 
 /// Edge knows a voice by its name alone, so two of one name would be one.
 #[test]
-fn two_voices_of_one_name_say_which_language_they_are_listed_for() {
-    let listed = run("fr", &["en-US"]).listed;
-    let names: Vec<&str> = listed
-        .iter()
-        .filter_map(|entry| entry.name.strip_suffix('\u{2061}'))
-        .collect();
-    assert_eq!(names, ["Luc · French", "Luc · French (Canada)"]);
+fn voices_picked_by_language_name_it_and_are_listed_on_every_page_its_own_first() {
+    let listed = |page| {
+        let mut names = Vec::new();
+        for entry in run(page, &["en-US"]).listed {
+            if let Some(name) = entry.name.strip_suffix('\u{2061}') {
+                names.push(name.to_owned());
+            }
+        }
+        names
+    };
+    let french = listed("fr");
+    let others = [
+        "Dan · English",
+        "Dana · English",
+        "Gila · Hebrew",
+        "Gil · Hebrew",
+        "Eva · Spanish",
+        "Elsa · Spanish (Latin America)",
+    ];
+    assert_eq!(french[..2], ["Luc · French", "Luc · French (Canada)"]);
+    assert_eq!(french[2..8], others);
+    // There is none for Japanese, so English stands in.
+    let japanese = listed("ja");
+    assert_eq!(japanese[..2], ["Dan · English", "Dana · English"]);
+    assert_eq!(japanese.len(), french.len());
 }
 
 #[test]
@@ -325,9 +362,13 @@ fn a_pick_is_kept_by_id_and_given_back_where_the_voice_reads_the_page() {
         let mut picked = listed.picked.into_iter();
         picked.find(|one| one.pick == pick).and_then(|one| one.back)
     };
-    let nova = VoiceChoice::Added("google-nova".to_owned());
-    let polaris = VoiceChoice::Added("google-E22".to_owned());
-    let hila = VoiceChoice::Edges("Microsoft Hila - he-IL".to_owned());
+    let pick_of = |voice| VoiceChoice {
+        voice,
+        page_language: None,
+    };
+    let nova = pick_of(PickedVoice::Added("google-nova".to_owned()));
+    let polaris = pick_of(PickedVoice::Added("google-E22".to_owned()));
+    let hila = pick_of(PickedVoice::Edges("Microsoft Hila - he-IL".to_owned()));
     assert_eq!(back_of("he", nova.clone()).as_deref(), Some(NOVA));
     assert_eq!(back_of("en", nova).as_deref(), Some(NOVA));
     // It reads no Hebrew, but another voice of the service does.

@@ -5,7 +5,7 @@ use super::*;
 use crate::node_script;
 
 const MICROSOFT_VOICE: &str = "Microsoft Ava - English (United States)";
-const CLAUDE_VOICE: &str = "Airy\u{2062}";
+const CLAUDE_VOICE: &str = "Airy · English\u{2062}";
 const CHATGPT_VOICE: &str = "Sol (Savvy and relaxed)\u{2064}";
 const GOOGLE_VOICE: &str = "Nova (Calm)\u{2063}";
 const PROMPT: &str = "Choose a voice";
@@ -22,12 +22,26 @@ struct Row {
     label: Option<String>,
 }
 
+/// The field for the language.
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ShownLanguage {
+    text: String,
+    /// Those in its open list.
+    listed: Vec<String>,
+    /// The one the arrow keys are at.
+    active: Option<String>,
+    /// Whether the key pressed in this step was kept from Edge's own box.
+    is_key_taken: bool,
+}
+
 /// What the box shows.
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct Shown {
     providers: Vec<String>,
     provider: Option<String>,
+    language: Option<ShownLanguage>,
     voice: String,
     /// Those that can be picked.
     voice_count: usize,
@@ -235,28 +249,33 @@ fn a_window_without_an_account_of_its_own_has_no_buttons_for_one() {
 }
 
 #[test]
-fn the_dll_is_told_when_the_line_under_the_voices_comes_and_goes() {
-    const SHOWN: &str = "shown";
-    const HIDDEN: &str = "hidden";
-    let line_in = |text: &String| {
+fn the_dll_is_told_what_the_height_of_the_box_follows_from() {
+    const SHOWN: &str = "line";
+    const HIDDEN: &str = "no line";
+    const WITH_LANGUAGES: &str = "line, languages";
+    const LANGUAGES_ALONE: &str = "no line, languages";
+    let shown_by = |text: &String| {
         let told = ToldLayout::from_text(text).unwrap();
         assert_eq!(told.box_name, "the box");
-        if told.layout.is_line_shown {
-            SHOWN
-        } else {
-            HIDDEN
+        match (told.layout.is_line_shown, told.layout.has_language_list) {
+            (true, false) => SHOWN,
+            (false, false) => HIDDEN,
+            (true, true) => WITH_LANGUAGES,
+            (false, true) => LANGUAGES_ALONE,
         }
     };
     let told = |scenario| {
-        let lines = |step: Shown| step.told_layouts.iter().map(line_in).collect::<Vec<_>>();
+        let layouts = |step: Shown| step.told_layouts.iter().map(shown_by).collect::<Vec<_>>();
         let steps = play(scenario).into_iter();
-        steps.map(|step| lines(step).join(" ")).collect::<Vec<_>>()
+        steps
+            .map(|step| layouts(step).join(" "))
+            .collect::<Vec<_>>()
     };
     // An account has its buttons there, and Google's speech needs none.
-    assert_eq!(told("browses"), [SHOWN, HIDDEN, SHOWN, "", ""]);
+    assert_eq!(told("browses"), [SHOWN, HIDDEN, SHOWN, WITH_LANGUAGES, ""]);
     // Without a voice to pick too, which no pick tells of.
     assert_eq!(told("signsIn"), [SHOWN, "", "", ""]);
-    assert_eq!(told("isPrivate"), [SHOWN, HIDDEN, ""]);
+    assert_eq!(told("isPrivate"), [SHOWN, LANGUAGES_ALONE, HIDDEN]);
     // Once, and not of the voice Edge has the page show first.
     assert_eq!(told("opensAnew"), [HIDDEN]);
     // Anew as the box is shown again.
@@ -337,12 +356,18 @@ fn a_typed_letter_picks_no_voice_of_another_provider() {
 
 /// The list as Edge wrote it, but for the labels of its online voices.
 fn rows_with(online_labels: [Option<&str>; 3]) -> Vec<Row> {
-    let unlabeled =
-        [MICROSOFT_VOICE, GOOGLE_VOICE, CLAUDE_VOICE, CHATGPT_VOICE].map(|voice| (voice, None));
+    // Claude's has its language for the field, whatever is known of Edge's.
+    let has_lists = online_labels.iter().any(Option::is_some);
+    let others = [
+        (MICROSOFT_VOICE, None),
+        (GOOGLE_VOICE, None),
+        (CLAUDE_VOICE, has_lists.then_some("Airy")),
+        (CHATGPT_VOICE, None),
+    ];
     let online = [ARIA_VOICE, GUY_VOICE, HEBREW_VOICE]
         .into_iter()
         .zip(online_labels);
-    unlabeled
+    others
         .into_iter()
         .chain(online)
         .map(|(voice, label)| Row {
@@ -380,6 +405,106 @@ fn edges_online_voices_are_worded_like_the_added_ones() {
     assert_eq!(steps[4].rows, known_rows);
     // With the list of providers gone.
     assert_eq!(steps[5].rows, rows_with([None; 3]));
+}
+
+const FRENCH_VOICE: &str = "Calm · Female · French\u{2062}";
+const OTHER_FRENCH_VOICE: &str = "Bright · Male · French\u{2062}";
+const CANADIAN_VOICE: &str = "Calm · Female · French (Canada)\u{2062}";
+
+/// The language, the voice in use and the number of those to pick from.
+fn languages_and_voices(steps: &[Shown]) -> Vec<(Option<&str>, &str, usize)> {
+    steps
+        .iter()
+        .map(|step| {
+            let language = step.language.as_ref().map(|shown| shown.text.as_str());
+            (language, step.voice.as_str(), step.voice_count)
+        })
+        .collect()
+}
+
+#[test]
+fn a_language_chosen_puts_a_voice_of_it_in_use() {
+    let steps = play("languages");
+    let english = (Some("English"), CLAUDE_VOICE, 2);
+    assert_eq!(
+        languages_and_voices(&steps),
+        [
+            (None, MICROSOFT_VOICE, 1),
+            (None, GOOGLE_VOICE, 1),
+            english,
+            english,
+            english,
+            english,
+            (Some("French"), FRENCH_VOICE, 2),
+            (Some("French"), OTHER_FRENCH_VOICE, 2),
+            (None, MICROSOFT_VOICE, 1),
+            (Some("French"), OTHER_FRENCH_VOICE, 2),
+            // Picked elsewhere.
+            (Some("French (Canada)"), CANADIAN_VOICE, 1),
+        ]
+    );
+    let opened = steps[4].language.as_ref().unwrap();
+    assert_eq!(opened.listed, ["English", "French", "French (Canada)"]);
+    assert_eq!(opened.active.as_deref(), Some("English"));
+    // The field has the language.
+    let label_of = |voice: &str| {
+        let row = steps[6].rows.iter().find(|row| row.value == voice);
+        row.and_then(|row| row.label.clone())
+    };
+    assert_eq!(label_of(FRENCH_VOICE).as_deref(), Some("Calm · Female"));
+    assert_eq!(label_of(CLAUDE_VOICE).as_deref(), Some("Airy"));
+}
+
+#[test]
+fn the_languages_with_the_typed_text_are_listed() {
+    let steps = play("typesLanguage");
+    let shown: Vec<_> = steps
+        .iter()
+        .map(|step| {
+            let field = step.language.as_ref().unwrap();
+            let listed = field.listed.join(", ");
+            let active = field.active.as_deref().unwrap_or_default();
+            (field.text.as_str(), listed, active, field.is_key_taken)
+        })
+        .collect();
+    let all = "English, French, French (Canada)";
+    let both_french = "French, French (Canada)";
+    let expected = [
+        ("English", "", "", false),
+        ("CANA", "French (Canada)", "French (Canada)", false),
+        // The first Escape closes the list and the second one Edge's box.
+        ("CANA", "", "", true),
+        ("CANA", "", "", false),
+        ("English", "", "", false),
+        ("fren", both_french, "French", false),
+        // Edge telling of its voices again leaves what is being typed.
+        ("fren", both_french, "French", false),
+        ("fren", both_french, "French (Canada)", true),
+        ("fren", both_french, "French (Canada)", true),
+        ("fren", both_french, "French", true),
+        ("french", both_french, "French", false),
+        // Left with a language in it.
+        ("French", "", "", false),
+        ("Klingon", "", "", false),
+        ("Klingon", "", "", false),
+        ("French", "", "", false),
+        ("", all, "English", false),
+        ("English", "", "", false),
+    ];
+    assert_eq!(
+        shown,
+        expected.map(|(text, listed, active, is_taken)| (
+            text,
+            listed.to_owned(),
+            active,
+            is_taken
+        ))
+    );
+    let voice_after = |step: usize| steps[step].voice.as_str();
+    assert_eq!(voice_after(10), CLAUDE_VOICE, "nothing is picked by typing");
+    assert_eq!(voice_after(11), FRENCH_VOICE);
+    assert_eq!(voice_after(14), FRENCH_VOICE, "no language picks nothing");
+    assert_eq!(voice_after(16), CLAUDE_VOICE);
 }
 
 #[test]

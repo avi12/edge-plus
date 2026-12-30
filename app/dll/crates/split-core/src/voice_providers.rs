@@ -63,7 +63,13 @@ const DISCONNECTED_HINT: &str = "Disconnected";
 /// changed in this box, what it tells the DLL with, what Microsoft says of its voices, by their names
 /// in Edge's list, and an [`OutputList`](crate::audio::audio_output::OutputList), or null for no list
 /// of them. With no service it takes the lists out again. Plain ASCII.
-pub const PICKER_SCRIPT: &str = include_str!("voice_providers/box/picker.js");
+pub const PICKER_SCRIPT: &str = concat!(
+    "(...given) => {\nconst makeLanguageField = ",
+    include_str!("voice_providers/box/language_field.js"),
+    ";\nreturn (",
+    include_str!("voice_providers/box/picker.js"),
+    ")(makeLanguageField, ...given);\n}"
+);
 
 /// What [`PICKER_SCRIPT`] leaves in the box to show another `OutputList` with. It is to be called with
 /// one, and does nothing in a box without the lists.
@@ -89,6 +95,8 @@ struct ListedProvider {
     is_edges_own: bool,
     /// Whether its voices speak through the user's sign-in.
     uses_account: bool,
+    /// Whether a language is chosen before the voice.
+    has_language_list: bool,
     logo: Picture,
     empty_hint: Option<&'static str>,
     /// What ends the names of its voices; none for Edge's own.
@@ -102,6 +110,7 @@ impl From<VoiceProvider> for ListedProvider {
             tag: provider.service.map(Service::name_tag),
             is_edges_own: provider.service.is_none(),
             uses_account: provider.service.is_some_and(Service::uses_account),
+            has_language_list: provider.service.is_some_and(Service::has_language_list),
             logo: provider.logo,
             empty_hint: provider.empty_hint,
         }

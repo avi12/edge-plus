@@ -471,7 +471,7 @@ pub unsafe extern "C" fn split_likely_voice_box_growth(
         // SAFETY: the caller vouches for the count.
         let offered = unsafe { copy_foreign(offered, offered_count) };
         let offered: Vec<_> = offered.into_iter().filter_map(service_numbered).collect();
-        let kept = voice_choice::kept_in(&folder).and_then(|kept| kept.service());
+        let kept = voice_choice::kept_in(&folder).and_then(|kept| kept.voice.service());
         BoxLayout::likely(kept, &offered, has_output_list).growth()
     })
     .unwrap_or_default()

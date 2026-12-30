@@ -123,6 +123,7 @@ mod tests {
         let rows = table
             .iter()
             .map(|voice| [&voice["id"], &voice["name"], &voice["description"]]);
+        assert!(table.iter().all(|voice| voice["hasLanguageList"] == true));
         let expected = [
             ["claude-airy", "Airy", ""],
             ["claude-fr-calm", "Calm", "Female"],

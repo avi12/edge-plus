@@ -1,7 +1,8 @@
-(box, offered, accounts, notes, edgeVoiceDetails, outputList) => {
+(makeLanguageField, box, offered, accounts, notes, edgeVoiceDetails, outputList) => {
   // Runs in Edge's own "Voice options" box of Read Aloud, next to its script: puts a "Provider" list
   // above the voices, which then shows one provider's only; choosing one there puts a voice of it in
-  // use. Under them go buttons for the account that the provider's voices speak through, where Edge's
+  // use. A provider whose voices are each of one language has a "Language" field between the two
+  // (language_field.js), and the voices are those of that language. Under them go buttons for the account that the provider's voices speak through, where Edge's
   // link to more voices is for Microsoft's, and an "Audio output" list of the devices to hear them
   // from. A run takes the place of the one before it; one with nobody offered leaves the box as Edge
   // made it. What it relies on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
@@ -11,6 +12,7 @@
   const promptId = "edgePlusVoicePrompt";
   const lastVoicesKey = "edgePlusLastVoices";
   const providerTitle = "Provider";
+  const languageTitle = "Language";
   const outputTitle = "Audio output";
   const addedList = "edge-plus-list";
   const accountRow = "edge-plus-account";
@@ -34,11 +36,18 @@
   // voice is one Edge lists itself.
   const providerOf = (voice) => others.find(({ tag }) => voice.endsWith(tag)) ?? edgesOwn;
 
+  // A voice that is picked by its language has that at the end of its name (reader_prelude.h).
+  const partsOf = (voice) => voice.slice(0, -providerOf(voice).tag.length).split(separator);
+  const languageOf = (voice) => partsOf(voice).at(-1);
+
   // The row of an online voice of Edge's reads as an added voice's does, and ends with the language:
-  // Edge lists every one.
+  // Edge lists every one. A voice under its language's name in the field needs no language.
   const edgesOnlineVoice = /^Microsoft (?<name>.+) Online \(Natural\) - (?<language>.+)$/;
   const detailsOf = new Map(Object.entries(edgeVoiceDetails));
   const labelOf = (voice) => {
+    if (providerOf(voice).hasLanguageList) {
+      return partsOf(voice).slice(0, -1).join(separator);
+    }
     const online = voice.match(edgesOnlineVoice)?.groups;
     return online ? [online.name, detailsOf.get(voice), online.language].filter(Boolean).join(separator) : null;
   };
@@ -196,13 +205,28 @@
       tell(notes[action], provider.name);
     });
     const outputs = outputList && makeOutputList(outputList);
+    const languageField = makeLanguageField(element, languageTitle, (language) => useLanguage(language));
 
+    const optionsOf = (provider) =>
+      [...voices.options].filter((option) => option !== prompt && providerOf(option.value) === provider);
     // Disabled and not only out of sight: a letter typed on the closed list picks any voice that is
     // enabled, displayed or not, and the text would go to a provider nobody chose.
-    const offerVoicesOf = (provider) => {
+    const offerOnly = (offeredOptions) => {
       for (const option of voices.options) {
-        option.disabled = option === prompt || providerOf(option.value) !== provider;
+        option.disabled = !offeredOptions.includes(option);
       }
+    };
+    // Those of `options` to pick from: of the language of the voice in use, or else of the first one.
+    const showLanguageOf = (provider, options) => {
+      if (!provider.hasLanguageList || options.length === 0) {
+        languageField.show([], "");
+        return options;
+      }
+      const { value } = options.find((option) => option.value === voiceInUse) ?? options[0];
+      const language = languageOf(value);
+      const languages = new Set(options.map((option) => languageOf(option.value)));
+      languageField.show([...languages].sort((first, second) => first.localeCompare(second)), language);
+      return options.filter((option) => languageOf(option.value) === language);
     };
     const labelVoices = () => {
       for (const option of voices.options) {
@@ -212,7 +236,12 @@
     // The height of the box follows from it.
     const tellLayout = (isLineShown) => {
       clearTimeout(telling);
-      const layout = JSON.stringify({ boxName: notes.boxName, hasOutputList: Boolean(outputs), isLineShown });
+      const layout = JSON.stringify({
+        boxName: notes.boxName,
+        hasLanguageList: !languageField.container.hidden,
+        hasOutputList: Boolean(outputs),
+        isLineShown,
+      });
       // A hidden box is told of once it is shown again.
       if (document.hidden || layout === toldLayout) {
         return;
@@ -230,10 +259,11 @@
       }
       const provider = providerBrowsed ?? inUse;
       picker.value = provider.name;
-      offerVoicesOf(provider);
+      const options = optionsOf(provider);
+      const hasVoices = options.length > 0;
+      offerOnly(showLanguageOf(provider, options));
       labelVoices();
       // A provider whose voices are not known yet says why the list is empty.
-      const hasVoices = [...voices.options].some(({ disabled }) => !disabled);
       const emptyHint = isDisconnected(provider) ? disconnectedHint : provider.emptyHint;
       const promptText = (!hasVoices && emptyHint) || voices.ariaLabel;
       if (prompt.textContent !== promptText) {
@@ -242,9 +272,7 @@
       const actions = actionsFor(provider, hasVoices);
       account.showActions(actions);
       tellLayout(provider === edgesOwn || actions.length > 0);
-      const isVoiceShown = provider === providerOf(voiceInUse);
-      const optionInUse = isVoiceShown && [...voices.options].find(({ value }) => value === voiceInUse);
-      const shown = optionInUse || prompt;
+      const shown = options.find(({ value }) => value === voiceInUse) ?? prompt;
       if (voices.selectedOptions[0] !== shown) {
         shown.selected = true;
       }
@@ -254,8 +282,14 @@
       isBrowsedHeld = false;
       showVoice();
     };
-    // Choosing a provider puts a voice of it in use, told to Edge as a pick in its own list: the
-    // one last in use from it, else its first. Edge's own list starts with whatever language, so
+    // Told to Edge as a pick in its own list.
+    const use = (option) => {
+      option.disabled = false;
+      option.selected = true;
+      voices.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+    };
+    // Choosing a provider puts a voice of it in use: the one last in use from it, else its first,
+    // which is one for the language of the page. Edge's own list starts with whatever language, so
     // without a last one it waits for a pick.
     const useVoiceOf = (provider) => {
       providerBrowsed = provider;
@@ -264,12 +298,19 @@
       if (provider === providerOf(voiceInUse)) {
         return;
       }
-      const offered = [...voices.options].filter(({ disabled }) => !disabled);
-      const last = offered.find(({ value }) => value === lastVoices[provider.name]);
-      const wanted = last ?? (provider.isEdgesOwn ? undefined : offered[0]);
+      const options = optionsOf(provider);
+      const last = options.find(({ value }) => value === lastVoices[provider.name]);
+      const wanted = last ?? (provider.isEdgesOwn ? undefined : options[0]);
       if (wanted) {
-        wanted.selected = true;
-        voices.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+        use(wanted);
+      }
+    };
+    // The same for a language: its first voice, unless the one in use is of it.
+    const useLanguage = (language) => {
+      const provider = listed.find(({ name }) => name === picker.value);
+      const ofLanguage = optionsOf(provider).filter(({ value }) => languageOf(value) === language);
+      if (ofLanguage.length > 0 && !ofLanguage.some(({ value }) => value === voiceInUse)) {
+        use(ofLanguage[0]);
       }
     };
 
@@ -303,7 +344,7 @@
     styleSheet.replaceSync(`:host { --edge-plus-list-growth: ${growth}px; }\n${styles}`);
     shadowRoot.adoptedStyleSheets.push(styleSheet);
     voices.prepend(prompt);
-    voicesContainer.prepend(container);
+    voicesContainer.prepend(container, languageField.container);
     voicesContainer.append(account.container);
     if (outputs) {
       voicesContainer.append(outputs.container);
@@ -317,6 +358,7 @@
       optionsWatcher.disconnect();
       pane.$fastController.unsubscribe(stateWatcher, "voiceOptionsPaneState");
       container.remove();
+      languageField.container.remove();
       account.container.remove();
       outputs?.container.remove();
       prompt.remove();

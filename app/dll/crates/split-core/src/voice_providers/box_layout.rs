@@ -16,6 +16,7 @@ const LINE_HEIGHT: i32 = 27;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BoxLayout {
+    pub(super) has_language_list: bool,
     pub(super) has_output_list: bool,
     /// Whether there is anything on the line under the voices.
     pub(super) is_line_shown: bool,
@@ -27,6 +28,7 @@ impl BoxLayout {
     pub fn likely(kept: Option<Service>, offered: &[Service], has_output_list: bool) -> Self {
         let in_use = kept.filter(|service| offered.contains(service));
         Self {
+            has_language_list: in_use.is_some_and(Service::has_language_list),
             has_output_list,
             is_line_shown: in_use.is_none_or(Service::uses_account),
         }
@@ -35,7 +37,7 @@ impl BoxLayout {
     /// How much higher than Edge makes it the box is, in CSS pixels.
     pub fn growth(self) -> i32 {
         // The list of providers is always there.
-        let list_count = 1 + i32::from(self.has_output_list);
+        let list_count = 1 + i32::from(self.has_language_list) + i32::from(self.has_output_list);
         let of_lists = list_count * LIST_GROWTH;
         if self.is_line_shown {
             of_lists
@@ -71,16 +73,18 @@ mod tests {
 
     #[test]
     fn a_box_grows_by_its_lists_and_shrinks_by_an_empty_line() {
-        let growth = |has_output_list, is_line_shown| {
+        let growth = |has_language_list, has_output_list, is_line_shown| {
             BoxLayout {
+                has_language_list,
                 has_output_list,
                 is_line_shown,
             }
             .growth()
         };
-        assert_eq!(growth(false, true), LIST_GROWTH);
-        assert_eq!(growth(true, true), 2 * LIST_GROWTH);
-        assert_eq!(growth(true, false), 2 * LIST_GROWTH - LINE_HEIGHT);
+        assert_eq!(growth(false, false, true), LIST_GROWTH);
+        assert_eq!(growth(false, true, true), 2 * LIST_GROWTH);
+        assert_eq!(growth(true, true, true), 3 * LIST_GROWTH);
+        assert_eq!(growth(false, true, false), 2 * LIST_GROWTH - LINE_HEIGHT);
     }
 
     #[test]
@@ -96,9 +100,19 @@ mod tests {
     }
 
     #[test]
+    fn only_a_box_with_a_voice_picked_by_language_is_likely_to_have_languages() {
+        let likely = |kept| BoxLayout::likely(kept, &EVERYBODY, true).has_language_list;
+        assert!(likely(Some(Service::Claude)));
+        assert!(!likely(Some(Service::Chatgpt)));
+        assert!(!likely(None));
+    }
+
+    #[test]
     fn a_layout_is_read_with_the_name_of_its_box() {
-        let told = r#"{"boxName":"42","hasOutputList":true,"isLineShown":false}"#;
+        let told =
+            r#"{"boxName":"42","hasLanguageList":true,"hasOutputList":true,"isLineShown":false}"#;
         let layout = BoxLayout {
+            has_language_list: true,
             has_output_list: true,
             is_line_shown: false,
         };

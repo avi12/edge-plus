@@ -4,7 +4,17 @@ import { readFileSync } from "node:fs";
 import { createContext, runInContext } from "node:vm";
 
 const { source, pageLanguage, languages, saved } = JSON.parse(readFileSync(process.stdin.fd, "utf8"));
-const world = createContext({ Intl, Object, JSON, Map, WeakMap, navigator: { languages } });
+// Of an Edge in English, whatever the computer that tests is in.
+const EdgesIntl = Object.create(Intl, {
+  DisplayNames: {
+    value: class extends Intl.DisplayNames {
+      constructor(locales = "en", options) {
+        super(locales, options);
+      }
+    },
+  },
+});
+const world = createContext({ Intl: EdgesIntl, Object, JSON, Map, WeakMap, navigator: { languages } });
 const list = runInContext(
   `(() => {
     const attempt = (action) => { try { return action(); } catch { return undefined; } };
@@ -38,9 +48,15 @@ const chatgpt = (id, name) => ({ ...entry(name, "en-US", true, `chatgpt-${id}`),
 // A service that lists its voices by language.
 const stating = (name, language, description, id, english = "en-US") =>
   ({ ...entry(name, english, true, id, description), service: "Stating", language, tag: "\u2064" });
-// A service that has other voices for each language.
-const speaking = (name, language, isFemale) =>
-  ({ ...entry(name, "en", true, `speaking-${name}-${language}`), service: "Speaking", language, isFemale, tag: "\u2061" });
+// A service that has other voices for each language, which the user picks by it.
+const speaking = (name, language, isFemale) => ({
+  ...entry(name, "en", true, `speaking-${name}-${language}`),
+  service: "Speaking",
+  language,
+  isFemale,
+  hasLanguageList: true,
+  tag: "\u2061",
+});
 const offered = [
   entry("Nova", "en-US", true, "google-nova", "Male · Calm"),
   entry("Polaris", "en-GB", false, "google-E22", "Female · British Accent"),
@@ -74,8 +90,10 @@ const picked = voices.map(({ voiceURI }) => {
   return { pick, back: list.voicePicked(pick, voices, pageLanguage)?.name ?? null };
 });
 // Which voice reads this page when that one is the pick, whatever the language it was picked in.
-const carried = Object.fromEntries(offered.map(({ id, name }) =>
-  [name, list.voicePicked({ added: id }, voices, pageLanguage)?.name ?? null]));
+const carriedFrom = (pickedOn) => Object.fromEntries(offered.map(({ id, name }) =>
+  [name, list.voicePicked({ added: id, pageLanguage: pickedOn }, voices, pageLanguage)?.name ?? null]));
+const carried = carriedFrom(undefined);
+const carriedFromEnglish = carriedFrom("en");
 // Which voice reads this page when the pick is one that its service lists no more.
 const readsForGone = (service) => list.voicePicked({ added: `${service}-gone` }, voices, pageLanguage)?.name ?? null;
 // Which voice a saved pick of Edge's gives back when it may name one by other words.
@@ -95,4 +113,4 @@ const renamedInPrivate = renamedIn(privateVoices);
 const english = Object.fromEntries(voices.map((voice) => list.entryOf(voice)).filter(Boolean).map((ours) => [ours.id, ours.english]));
 const textLocale = list.textLocale(edgeVoices);
 const unlistedLanguage = list.unlistedLanguage() ?? null;
-console.log(JSON.stringify({ listed, listedInPrivate, picked, carried, gone, chatgptPicks, renamed, renamedInPrivate, english, textLocale, unlistedLanguage }));
+console.log(JSON.stringify({ listed, listedInPrivate, picked, carried, carriedFromEnglish, gone, chatgptPicks, renamed, renamedInPrivate, english, textLocale, unlistedLanguage }));

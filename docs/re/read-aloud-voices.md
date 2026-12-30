@@ -146,17 +146,19 @@ are the same ones, and Claude's need everything Google's do.
   (`female`, `male`). No accent and no other words. [static, claude.ai's own code
   19.28495.1.0] On 2026-12-29 it named the five English voices (`buttery`, `airy`, `mellow`,
   `glassy`, `rounded`) and 105 for 53 others, a woman's and a man's for each but Arabic, Hebrew's
-  `he-a` and `he-b` among them; every voice had a gender. [run] So a page lists the voices of its own
-  language, as Claude's app does, and no voice stands in Edge+'s code. The answer tells of the
-  account too, so the script passes on nothing but the voices.
+  `he-a` and `he-b` among them; every voice had a gender. [run] So a page lists the voices of all of
+  them, its own language's first, for the box's "Language" field (below), and no voice stands in
+  Edge+'s code. The answer tells of the account too, so the script passes on nothing but the voices.
 - **A pick stands for the one most like it** where a service has other voices for the page's
-  language: of the same gender, else its first (`voicePicked` in `reader_prelude.h`).
+  language: of the same gender, else its first (`voicePicked` in `reader_prelude.h`). A voice of
+  another language that was picked on purpose stays for pages in the language it was picked on
+  (`pageLanguage` in the kept pick).
 - **Of a language with voices for several countries** (`fr` and `fr-CA`, `es` and `es-419`,
   `pt` and `pt-PT`, `de` and `de-AT`) those of the page's own come first, so a pick is carried
   to one of them: `fr-CA` for a page that says so, `es-419` for a Mexican one. The country is
   the page's, else the browser's for that language, else the language's likeliest. Norwegian is
   `no` in Claude's list and `nb` in Microsoft's. A page in a language that Claude has no voices
-  for lists those of the browser's first language that has some, else the English ones. `yue`
+  for starts with those of the browser's first language that has some, else the English ones. `yue`
   and `arz` are languages of their own, only for a page that says it is in one.
 - **No `language` is sent.** Claude's page adds one only when the account has set a language;
   otherwise it names the voice alone, for a voice of another language too. [static] The English
@@ -203,9 +205,10 @@ Polaris left its place for the top once it was known to be British, and seemed g
   rows of a service by name. That is the wording of Code Walkthrough's list, which Avi
   picked. It doesn't say whose voice it is, which the box's "Provider" list does by the
   company (Anthropic for Claude's, OpenAI for ChatGPT's, with their marks), nor the
-  language, as only voices of the page's are listed, nor "multilingual", which no server says.
-  Only two of Claude's that would read the same, of France and of Canada, add theirs: Edge
-  knows a voice by its name alone.
+  language, as only voices of one are listed, nor "multilingual", which no server says.
+  The names of Claude's end with theirs all the same, with the country where it has one: Edge
+  knows a voice by its name alone, and those of many languages share one. The box's script
+  makes its "Language" field of that and leaves it out of the rows.
 - A voice is listed **once**, under its own English locale, on every page, and one that
   reads any language (`readsAnyLanguage` in the voice table) is listed under the page's.
   What it reads is the text's language, and so is the Microsoft voice that reads on when
@@ -299,6 +302,14 @@ other page can have that address, so the script reaches no site. [static, run]
   that opens again shows the voice in use, which is what Edge's own
   `voiceOptionsPaneState` says, watched through the element's `$fastController`. Edge keeps
   the box's page when the bar is closed. [run]
+- **A "Language" field stands between the two for Claude**
+  (`Service::has_language_list`, `box/language_field.js`), as each of its voices is of one language.
+  Google has the same voices for every language, and ChatGPT states none. It shows the language of the voice
+  in use; another one puts its first voice in use. It is a text box that completes from a
+  popover of ours, for a `select` can't be typed into and a `datalist` opens a window of
+  Edge's own, which looks like none of the others. Text that is no language picks nothing. The
+  names are in Edge's own language: `Intl`'s default in the box and in the reader, where
+  `navigator.languages` is what sites are told. [run]
 - **The height** is two things in Edge: the `WebView`'s preferred size, from
   `GetLayoutConstant(0x23)`, and the bounds `CreateAndShowReadAloudSettingsBubbleView` is
   given each time, so both grow. An open box follows a larger preferred size by itself, at
@@ -346,7 +357,7 @@ other page can have that address, so the script reaches no site. [static, run]
   `edge_voices`), read once per process when a reader opens with another provider switched
   on, and never written down; until then a row has the name and the language alone. Windows'
   own voices are in neither list and keep Edge's wording.
-- Escape closes the whole box, so an open provider list keeps it to itself.
+- Escape closes the whole box, so an open list of ours keeps it to itself.
 - It has a feature bit of its own: where a hook can't be placed there is one list with
   everyone's voices.
 

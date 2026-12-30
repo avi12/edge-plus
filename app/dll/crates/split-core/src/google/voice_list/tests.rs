@@ -384,7 +384,7 @@ fn the_servers_words_are_plain_ascii_in_the_table() {
     let voice = r#"["koda","en","Koda","Warm \u00b7 voice",["s"],"male","bye",false,false]"#;
     let table = voice_table(Some(&list_from(&format!("[[{voice}]]"))));
     assert!(table.is_ascii(), "{table}");
-    let koda = r#"{"service":"Google","name":"Koda","description":"Male \u00b7 Warm \u00b7 voice","id":"google-koda","isFemale":false,"english":"en-US","language":"en","readsAnyLanguage":true,"tag":"\u2063"}"#;
+    let koda = r#"{"service":"Google","name":"Koda","description":"Male \u00b7 Warm \u00b7 voice","id":"google-koda","isFemale":false,"english":"en-US","language":"en","hasLanguageList":false,"readsAnyLanguage":true,"tag":"\u2063"}"#;
     assert!(table.contains(koda), "{table}");
 }
 

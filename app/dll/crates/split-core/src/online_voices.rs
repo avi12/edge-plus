@@ -67,6 +67,15 @@ impl Service {
         }
     }
 
+    /// Whether the user picks a language before the voice, as each of the voices is of one. Google has
+    /// the same voices for every language, and `ChatGPT` states none.
+    pub const fn has_language_list(self) -> bool {
+        match self {
+            Self::Claude => true,
+            Self::Google | Self::Chatgpt => false,
+        }
+    }
+
     /// The site whose page the service is asked through: Google's only for its list of voices, the
     /// others' for their speech too.
     pub const fn site(self) -> Site {

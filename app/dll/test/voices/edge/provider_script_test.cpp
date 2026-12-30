@@ -34,8 +34,7 @@ void CheckScriptText() {
                             .edgeVoiceDetails = std::string(kVoiceDetails),
                             .outputs = std::string(kOutputs)},
                            "x-token", {.name = "42", .hasAccounts = true});
-  Check(script.starts_with("((box, offered, accounts, notes, edgeVoiceDetails, "
-                           "outputList) => {"),
+  Check(script.starts_with("((...given) => {"),
         "the script is a function that is called", script);
   Check(script.ends_with(", [\"Google\", \"Anthropic\", ], { canChange: true, "
                          "disconnected: [\"Anthropic\", ] }, " +

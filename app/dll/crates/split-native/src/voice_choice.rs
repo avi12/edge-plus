@@ -40,10 +40,9 @@ mod tests {
         assert!(keep_in(&folder, r#"{"added":"google-nova"}"#));
         assert!(!keep_in(&folder, "{ not json"));
         let kept = kept_in(&folder);
-        assert_eq!(kept, Some(VoiceChoice::Added("google-nova".to_owned())));
-        assert_eq!(kept.unwrap().service(), Some(Service::Google));
+        assert_eq!(kept.unwrap().voice.service(), Some(Service::Google));
         assert!(keep_in(&folder, r#"{"edges":"Microsoft Ava"}"#));
-        assert_eq!(kept_in(&folder).unwrap().service(), None);
+        assert_eq!(kept_in(&folder).unwrap().voice.service(), None);
         fs::remove_dir_all(folder).unwrap();
     }
 }

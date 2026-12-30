@@ -1,4 +1,4 @@
-/* What picker.js puts into Edge's "Voice options" box. The box's own rules for a `select` apply to
+/* What picker.js and language_field.js put into Edge's "Voice options" box. The box's own rules for a `select` apply to
    the added lists too; these undo what `base-select` changes, and draw an open list as Edge draws the
    one of the voices. `--edge-plus-list-growth` is how much higher a list makes the box. */
 select:not(.edge-plus-list) option:disabled {
@@ -56,6 +56,9 @@ select:not(.edge-plus-list) option:disabled {
   gap: var(--smtc-padding-content-xx-small);
   box-sizing: border-box;
   height: calc(var(--edge-plus-list-growth) - var(--smtc-padding-content-x-small));
+  &[hidden] {
+    display: none;
+  }
 }
 .edge-plus-list, .edge-plus-list::picker(select) {
   appearance: base-select;
@@ -120,7 +123,97 @@ select:not(.edge-plus-list) option:disabled {
     }
   }
 }
+/* A text box that looks like the lists: Edge has rules for a `select` alone. */
+.edge-plus-language {
+  anchor-name: --edge-plus-language;
+  display: flex;
+  box-sizing: border-box;
+  width: 256px;
+  height: 32px;
+  border: var(--smtc-stroke-width-default) solid var(--smtc-stroke-ctrl-on-outline-rest);
+  border-bottom-color: currentColor;
+  border-radius: var(--smtc-corner-ctrl-rest);
+  background: var(--smtc-background-ctrl-neutral-rest);
+  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);
+  &:focus-within {
+    border-color: transparent;
+    box-shadow: 0 0 0 2px var(--smtc-ctrl-focus-outer-stroke, var(--smtc-background-ctrl-brand-rest));
+  }
+  input, button {
+    padding: 0;
+    border: 0;
+    outline: none;
+    background: none;
+    color: inherit;
+  }
+  input {
+    flex: 1;
+    min-width: 0;
+    padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);
+    font-family: var(--smtc-text-style-default-regular-font-family);
+    font-size: var(--smtc-text-global-body3-font-size);
+    text-overflow: ellipsis;
+  }
+  button {
+    display: grid;
+    place-items: center end;
+    flex: none;
+    width: 32px;
+    padding-inline-end: var(--smtc-padding-content-small);
+    &::before {
+      content: "";
+      width: 10px;
+      height: 6px;
+      background: currentColor;
+      clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);
+    }
+  }
+}
+.edge-plus-languages {
+  position-anchor: --edge-plus-language;
+  position-area: block-end;
+  inset: auto;
+  box-sizing: border-box;
+  width: anchor-size(width);
+  max-block-size: min(282px, 100% - 4px);
+  margin: 2px 0;
+  padding: 0;
+  overflow: hidden auto;
+  border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);
+  border-radius: var(--smtc-corner-ctrl-sm-rest);
+  background: var(--smtc-background-flyout-solid);
+  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);
+  font-family: var(--smtc-text-style-default-regular-font-family);
+  font-size: var(--smtc-text-global-body3-font-size);
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;
+  [role="option"] {
+    overflow: hidden;
+    padding-inline: calc(var(--smtc-padding-content-small) + 4px);
+    line-height: 28px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: default;
+    &[aria-selected="true"] {
+      background: color-mix(in srgb, currentColor 18%, var(--smtc-background-flyout-solid));
+    }
+  }
+  .edge-plus-current {
+    font-weight: 600;
+  }
+}
 @media (forced-colors: active) {
+  .edge-plus-language button::before {
+    background: ButtonText;
+  }
+  .edge-plus-language:focus-within {
+    outline: 2px solid Highlight;
+  }
+  .edge-plus-languages [aria-selected="true"] {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
   .edge-plus-list {
     &::picker-icon {
       background: ButtonText;

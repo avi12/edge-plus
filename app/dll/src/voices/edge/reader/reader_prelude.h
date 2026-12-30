@@ -29,8 +29,9 @@ inline constexpr std::string_view kStateName = "edgePlusGoogleVoices";
 // switched on (each with `service`, `name`, `description`: what follows it in the
 // list, or empty, `id`, `isFemale`: undefined when nobody knows, `english`: its
 // locale for English, just "en" when nobody knows which, `language`: the one its
-// service lists it for, undefined when it states none, `readsAnyLanguage`, and
-// `tag`, which ends its name in the list).
+// service lists it for, undefined when it states none, `hasLanguageList`: whether
+// it is on the pages of other languages too, `readsAnyLanguage`, and `tag`, which
+// ends its name in the list).
 inline constexpr std::string_view kOpening = R"js((() => {
 "use strict";
 const attempt = (action) => {
@@ -181,32 +182,29 @@ const listOurVoices = (pageLanguage) => {
   };
   // What is listed on this page. A service that lists its voices by language has a list for each:
   // the page's, or else that of the first language the browser prefers which it has one for, or
-  // else English.
+  // else English. The others come behind it where the box has the languages to choose from.
   const entriesForPage = () => {
     const wanted = [pageLanguage(), ...navigator.languages, "en"].map(spokenLanguageOf);
     const ofPage = (offered) => {
       const stated = offered.map(({ language }) => spokenLanguageOf(language));
       const chosen = wanted.find((language) => stated.includes(language)) ?? stated[0];
-      return nearestFirst(offered.filter((_, i) => stated[i] === chosen));
+      const ofOthers = offered.filter(({ hasLanguageList }, i) => hasLanguageList && stated[i] !== chosen);
+      return [...nearestFirst(offered.filter((_, i) => stated[i] === chosen)), ...ofOthers];
     };
     return [...Map.groupBy(current, ({ service }) => service).values()].flatMap(ofPage);
   };
-  const languageNames = new Intl.DisplayNames(navigator.languages, { type: "language", languageDisplay: "standard" });
-  // Claude has two voices of one name and gender for French, one of them Canada's. Edge knows a
-  // voice by its name alone, so only such a pair says which language each is listed for.
-  const languageOfNamesake = (entry) => {
-    const isNamesake = (other) => other.id !== entry.id && other.service === entry.service &&
-      other.name === entry.name && other.description === entry.description &&
-      languageOf(other.language) === languageOf(entry.language);
-    return current.some(isNamesake) && (attempt(() => languageNames.of(entry.language)) ?? entry.language);
-  };
+  // In the language of Edge itself, as the box is.
+  const languageNames = new Intl.DisplayNames(undefined, { type: "language", languageDisplay: "standard" });
+  const languageNameOf = (tag) => attempt(() => languageNames.of(tag)) ?? tag;
   // One entry for each voice, under its own English on every page; what it reads is the text's
   // language (reader_speech.h). The box says whose voices it lists, so a name ends with its
-  // service's invisible tag instead (picker.js). Edge shows a voice by either of `name` and
-  // `voiceURI`, so they are one text, as Blink's are.
+  // service's invisible tag instead (picker.js), and with the language before it where the box has
+  // a list of them: Edge knows a voice by its name alone, and Claude's of many languages share one.
+  // Edge shows a voice by either of `name` and `voiceURI`, so they are one text, as Blink's are.
   const voiceFor = (entry, english, followed) => {
     const isPrivatePick = isPrivate && accountServices.includes(entry.service);
-    const parts = [entry.name, entry.description, languageOfNamesake(entry), isPrivatePick && privateAccountNote];
+    const language = entry.hasLanguageList && languageNameOf(entry.language);
+    const parts = [entry.name, entry.description, isPrivatePick && privateAccountNote, language];
     const name = `${parts.filter(Boolean).join(" \u00b7 ")}${entry.tag}`;
     const key = `${name}\n${followed.lang}`;
     if (!made.has(key)) {
@@ -223,13 +221,19 @@ const listOurVoices = (pageLanguage) => {
     voiceNamed,
     entryOf: (voice) => entries.get(voice),
     // A pick as Edge+ keeps it (voice_choice.rs): ours by the id a marked text carries, which
-    // stays when its name changes, Edge's by its name.
+    // stays when its name changes, Edge's by its name. Of a voice that was chosen by its language,
+    // the page's is kept as well: that is the one it was chosen to read.
     pickNamed(voiceURI) {
       const ours = voiceNamed(voiceURI);
-      return ours ? { added: entries.get(ours).id } : { edges: voiceURI };
+      if (!ours) {
+        return { edges: voiceURI };
+      }
+      const { id, hasLanguageList } = entries.get(ours);
+      return { added: id, pageLanguage: hasLanguageList ? languageOf(pageLanguage()) : undefined };
     },
     // The voice of `voices` that `pick` names, when it can read a page in `language`. A service may
-    // have others for each language: then the pick stands for the one most like it. For a voice that
+    // have others for each language: then the pick stands for the one most like it, but for pages in
+    // the language it was made on, whatever voice was chosen for them there. For a voice that
     // its service lists no more, the service's first reads, but for ChatGPT's: it reads in the voice
     // set in the user's account, and only a pick of the user's changes that. An InPrivate window's
     // text goes to an account only after a pick of its own, never by a kept one.
@@ -249,7 +253,13 @@ const listOurVoices = (pageLanguage) => {
       });
       const isPicked = (voice) => entries.get(voice).id === pick.added;
       const isAlike = (voice) => picked && entries.get(voice).isFemale === picked.isFemale;
-      return ofService.find(isPicked) ?? ofService.find(isAlike) ?? ofService[0];
+      const isPickedForPage = pick.pageLanguage && spokenLanguageOf(pick.pageLanguage) === spokenLanguageOf(language);
+      // Those for the page stand first (entriesForPage).
+      const [first] = ofService;
+      const isForPage = (voice) =>
+        spokenLanguageOf(entries.get(voice).language) === spokenLanguageOf(entries.get(first).language);
+      const eligible = isPickedForPage && ofService.some(isPicked) ? ofService : ofService.filter(isForPage);
+      return eligible.find(isPicked) ?? eligible.find(isAlike) ?? first;
     },
     // The added voice that a saved pick of Edge's named before its words changed: Edge keeps a
     // pick by the whole name, which starts with the voice's own, and in earlier builds with the
