@@ -183,6 +183,12 @@ class Speaker {
                                      outputId.size());
   }
 
+  // Whether speech goes to the chosen device, as it does until this is told, or
+  // to Windows' default: also what is being said. The choice stays as it is.
+  void UseChosenAudioOutput(bool isUsed) {
+    split_use_chosen_audio_output(handle_.get(), isUsed);
+  }
+
   // After it returns, no report about what was being said comes any more.
   void Stop() {
     split_speaker_stop(handle_.get());

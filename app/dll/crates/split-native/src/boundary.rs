@@ -19,7 +19,7 @@ use split_core::speech::utterance::{
 };
 use split_core::voice_lists::VoicesNews;
 use split_core::voice_lists::language_code::LanguageCode;
-use split_core::voice_providers::box_layout::{BoxLayout, ToldLayout};
+use split_core::voice_providers::box_layout::{BoxLayout, ToldLayout, VoiceBoxLists};
 
 use crate::audio::audio_outputs::AudioOutputs;
 use crate::audio::output_watch::OutputWatch;
@@ -381,6 +381,15 @@ pub unsafe extern "C" fn split_choose_audio_output(
     .unwrap_or(false)
 }
 
+/// Whether speech goes to the chosen playback device, as it does until this is told, or to Windows'
+/// default from now on, that of the services at once. The choice is kept, also one made meanwhile.
+#[unsafe(no_mangle)]
+pub extern "C" fn split_use_chosen_audio_output(speaker: &SpeakerHandle, is_used: bool) {
+    caught("switching the audio output", || {
+        speaker.outputs.use_choice(is_used);
+    });
+}
+
 /// Has what the `ISpVoice` at `voice` says from now on heard from the playback device `id` names.
 /// Whether it will.
 ///
@@ -449,8 +458,8 @@ pub unsafe extern "C" fn split_kept_voice(
 }
 
 /// How much higher than Edge makes it a voice box is likely to be, before its script tells: by the
-/// voice last picked, as kept in `folder`, and the services whose voices are `offered`, by their
-/// numbers.
+/// voice last picked, as kept in `folder`, the services whose voices are `offered`, by their
+/// numbers, and the `lists` that stand there with or without a service.
 ///
 /// # Safety
 /// `folder` must be null or hold `folder_length` UTF-16 units, and `offered` be null or hold
@@ -461,7 +470,7 @@ pub unsafe extern "C" fn split_likely_voice_box_growth(
     folder_length: usize,
     offered: *const i32,
     offered_count: usize,
-    has_output_list: bool,
+    lists: VoiceBoxLists,
 ) -> i32 {
     caught("guessing the height of a voice box", || {
         // SAFETY: the caller vouches for the folder's length.
@@ -470,7 +479,7 @@ pub unsafe extern "C" fn split_likely_voice_box_growth(
         let offered = unsafe { copy_foreign(offered, offered_count) };
         let offered: Vec<_> = offered.into_iter().filter_map(service_numbered).collect();
         let kept = voice_choice::kept_in(&folder).and_then(|kept| kept.voice.service());
-        BoxLayout::likely(kept, &offered, has_output_list).growth()
+        BoxLayout::likely(kept, &offered, lists).growth()
     })
     .unwrap_or_default()
 }
@@ -721,6 +730,8 @@ mod tests {
             assert_eq!(edge_details_of(handle), NO_DETAILS);
             assert_eq!(output_of(handle), AudioOutput::default().id());
             assert!(!split_choose_audio_output(handle, null(), 0));
+            split_use_chosen_audio_output(handle, false);
+            assert_eq!(output_of(handle), AudioOutput::default().id());
             for service in Service::ALL {
                 assert!(!split_is_signed_out(handle, service as i32, PROFILE));
             }

@@ -12,8 +12,10 @@ use split_core::service_page::script_request::{
 use split_core::speech::speaker_parts::SpeakerParts;
 use split_core::speech::utterance::{SpeechEvent, SpeechReport, UtteranceView};
 use split_core::voice_lists::VoicesNews;
+use split_core::voice_providers::box_layout::VoiceBoxLists;
 use split_core::voice_providers::{
-    PICKER_SCRIPT, SHOW_ACCOUNTS_FUNCTION, SHOW_OUTPUTS_FUNCTION, box_literal,
+    PICKER_SCRIPT, SHOW_ACCOUNTS_FUNCTION, SHOW_EDGE_VOICE_DETAILS_FUNCTION, SHOW_OUTPUTS_FUNCTION,
+    box_literal,
 };
 
 mod fixed_text;
@@ -21,7 +23,7 @@ use fixed_text::{
     FUNCTIONS, MARK_PREFIXES_OPENING, OPENING, PAGE_NEED_COMMENT, PROVIDER_BOX_COMMENT,
     SCRIPT_OUTCOME_COMMENT, SCRIPT_TYPES, SERVICE_NAMES_OPENING, SITE_COMMENT,
     SITE_OF_SERVICE_OPENING, SITE_ORIGINS_OPENING, SITE_PAGES_OPENING, SITE_SIGN_INS_OPENING,
-    SPEAKER_CALLBACKS, SPEAKER_TYPES, VOICES_FILES_OPENING, VOICES_NEWS_COMMENT,
+    SPEAKER_CALLBACKS, SPEAKER_TYPES, VOICE_BOX_TYPES, VOICES_FILES_OPENING, VOICES_NEWS_COMMENT,
 };
 
 /// The header's text.
@@ -99,6 +101,7 @@ pub(crate) fn header() -> io::Result<String> {
     header += SCRIPT_TYPES;
     header += SPEAKER_TYPES;
     header += SPEAKER_CALLBACKS;
+    header += VOICE_BOX_TYPES;
     header += &layout_checks();
     header += FUNCTIONS;
     Ok(header)
@@ -161,6 +164,7 @@ fn provider_box() -> io::Result<String> {
          inline constexpr std::string_view kProviderPickerScript = R\"js({})js\";\n\
          inline constexpr std::string_view kShowOutputsFunction = \"{SHOW_OUTPUTS_FUNCTION}\";\n\
          inline constexpr std::string_view kShowAccountsFunction = \"{SHOW_ACCOUNTS_FUNCTION}\";\n\
+         inline constexpr std::string_view kShowEdgeVoiceDetailsFunction = \"{SHOW_EDGE_VOICE_DETAILS_FUNCTION}\";\n\
          // clang-format on\n\n",
         box_literal()?,
         PICKER_SCRIPT.trim_end(),
@@ -249,12 +253,20 @@ fn layout_checks() -> String {
         ("text", offset_of!(ScriptAnswer, text)),
         ("textLength", offset_of!(ScriptAnswer, text_length)),
     ];
+    let lists = [
+        ("hasOutputList", offset_of!(VoiceBoxLists, has_output_list)),
+        (
+            "hasEdgesLanguages",
+            offset_of!(VoiceBoxLists, has_edges_languages),
+        ),
+    ];
     let checks = [
         layout_check("SpeechReport", &report, size_of::<SpeechReport>()),
         layout_check("UtteranceView", &utterance, size_of::<UtteranceView>()),
         layout_check("SpeakerParts", &parts, size_of::<SpeakerParts>()),
         layout_check("ScriptRequest", &request, size_of::<ScriptRequest>()),
         layout_check("ScriptAnswer", &answer, size_of::<ScriptAnswer>()),
+        layout_check("VoiceBoxLists", &lists, size_of::<VoiceBoxLists>()),
     ];
     format!(
         "// Where Rust has each field, and the size of the whole.\n\

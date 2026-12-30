@@ -20,30 +20,31 @@
 
 namespace edgeplus::voices {
 
-// Made at the first text for one of our voices, so until then there is no thread
-// and no window. A bare pointer, owned here: when Edge ends the process, the
-// engine's threads are gone before a destructor could wait for them.
+// Made once anything of ours is wanted in Read Aloud, so until then there is no
+// thread and no window. A bare pointer, owned here: when Edge ends the process,
+// the engine's threads are gone before a destructor could wait for them.
 inline constinit VoiceEngine* g_engine = nullptr;
 
-// The services that the readers and voice boxes already open were last given.
-// Nullopt at first: an earlier copy of this DLL may have left its scripts there.
-inline constinit std::optional<ServiceSet> g_given;
+// What the readers and voice boxes already open were last given. Nullopt at
+// first: an earlier copy of this DLL may have left its scripts there.
+inline constinit std::optional<ReadAloudChoice> g_given;
 
-// The engine, made when it is first needed: at the first text for one of our
-// voices, or before that at the first list of voices that a service is asked
-// for. Null when it can't be made.
+// The engine, made when it is first needed. Null when it can't be made.
 inline VoiceEngine* EngineOrNew(void* controller);
 
 // On the UI thread, as a reader or a voice box is about to list the voices of
-// `offered`: has those of every profile that has a window read, and what Microsoft
-// says of Edge's own, unless they are known or being read.
-inline void ReadVoicesOf(const ServiceSet& offered) {
-  VoiceEngine* engine = offered.IsEmpty() ? nullptr : EngineOrNew(nullptr);
+// `choice`: has those of every profile that has a window read, and what
+// Microsoft says of Edge's own, unless they are known or being read. The list
+// of audio outputs needs neither.
+inline void ReadVoicesOf(const ReadAloudChoice& choice) {
+  const bool hasVoicesToRead =
+      !choice.services.IsEmpty() || choice.hasEdgesLanguages;
+  VoiceEngine* engine = hasVoicesToRead ? EngineOrNew(nullptr) : nullptr;
   if (!engine) {
     return;
   }
   engine->ReadEdgeVoices();
-  for (const Service service : ServicesOf(offered)) {
+  for (const Service service : ServicesOf(choice.services)) {
     service_pages::ForEachShownProfile([engine, service](ProfileId profile) {
       engine->ReadVoices(service, profile);
     });
@@ -81,7 +82,7 @@ inline void ReadVoicesOf(const ServiceSet& offered) {
 // that use one. A pick made from then on is the window's own; a reader that was
 // never told leaves the DLL to refuse the text of an account's voice.
 inline void TellPrivateReaders() {
-  const ServiceSet offered = Offered();
+  const ServiceSet offered = Wanted().services;
   if (offered.IsEmpty()) {
     return;
   }
@@ -91,14 +92,13 @@ inline void TellPrivateReaders() {
   });
 }
 
-// On the UI thread: the readers get the lists and the picked voice as they are
-// now.
+// On the UI thread: the readers that list a service's voices get the lists and
+// the picked voice as they are now.
 inline void RefreshReaders(const char* reason) {
-  const bool isGiven = !g_isGoingAway && g_given.has_value();
-  if (!isGiven) {
+  const ServiceSet offered = Wanted().services;
+  if (offered.IsEmpty()) {
     return;
   }
-  const ServiceSet offered = *g_given;
   const int readerCount = edge::RunInReaders([&offered](const void* context) {
     return PreludeFor(offered, context);
   });
@@ -123,57 +123,60 @@ inline void ShowVoicesRead() {
   ShowAccounts();
 }
 
-// The playback devices, as the script in a voice box takes them.
-[[nodiscard]] inline std::string AudioOutputsLiteral() {
-  const bool canList = g_engine != nullptr && CanChooseOutput();
-  return canList ? g_engine->AudioOutputs() : std::string{kNoAudioOutputs};
-}
-
-// On the UI thread: the voice boxes list the providers of `offered`, with what is
-// known by now of their accounts, of Microsoft's voices and of the playback
-// devices.
-inline void UpdateVoiceBoxes(const ServiceSet& offered) {
+// On the UI thread: the voice boxes get the lists of `choice`, with what is
+// known by now of the services' accounts, of Microsoft's voices and of the
+// playback devices.
+inline void UpdateVoiceBoxes(const ReadAloudChoice& choice) {
+  const bool canListOutputs = g_engine != nullptr && choice.hasOutputChoice;
   UpdateProviderBoxes(
-      {.offered = offered,
+      {.offered = choice.services,
+       .hasEdgesLanguages = choice.hasEdgesLanguages,
        .edgeVoiceDetails = g_engine ? g_engine->EdgeVoiceDetails()
                                     : std::string{kNoEdgeVoiceDetails},
-       .outputs = AudioOutputsLiteral()},
-      IsSignedOut);
+       .outputs = canListOutputs ? g_engine->AudioOutputs()
+                                 : std::string{kNoAudioOutputs}},
+      LikelyBoxGrowthFor(choice), IsSignedOut);
 }
 
-// A task for the engine's window, which any thread may post.
-inline void UpdateVoiceBoxesAfterEdgeVoices() {
-  UpdateVoiceBoxes(Offered());
+// The voice boxes show what Microsoft says of its voices. A task for the engine's
+// window, which any thread may post.
+inline void ShowEdgeVoiceDetails() {
+  if (g_engine) {
+    ShowInBoxes(kShowEdgeVoiceDetailsFunction, g_engine->EdgeVoiceDetails());
+  }
 }
 
-// On the UI thread: Edge's own voices are heard from the device ours are, or from
-// where Edge has them while there are none of ours.
+// On the UI thread: Edge's own voices are heard from the device ours are. That
+// is Windows' default without an engine, and while the user has no choice of
+// it.
 inline void RouteEdgeVoicesAsOurs() {
-  const bool isDeviceOurs =
-      g_engine != nullptr && !g_isGoingAway && CanChooseOutput();
+  const bool isDeviceOurs = g_engine != nullptr && !g_isGoingAway;
   RouteEdgeVoices(isDeviceOurs ? g_engine->AudioOutput()
                                : std::string{edge::kDefaultOutputId});
 }
 
-// The same, and the voice boxes show it: another device was chosen, or came or
-// went. A task for the engine's window, which any thread may post.
+// The same, and the voice boxes that list the devices show it: another one was
+// chosen, or came or went. A task for the engine's window, which any thread may
+// post.
 inline void UpdateAudioOutput() {
   RouteEdgeVoicesAsOurs();
-  const bool canShow = g_engine != nullptr && CanChooseOutput();
+  const bool canShow = g_engine != nullptr && Wanted().hasOutputChoice;
   if (canShow) {
-    ShowOutputsInBoxes(g_engine->AudioOutputs());
+    ShowInBoxes(kShowOutputsFunction, g_engine->AudioOutputs());
   }
 }
 
 inline VoiceEngine* EngineOrNew(void* controller) {
   if (!g_engine) {
-    g_engine =
-        VoiceEngine::Create(
-            controller, {.voicesChanged = &ShowVoicesRead,
-                         .signedOut = &ShowAccounts,
-                         .edgeVoicesChanged = &UpdateVoiceBoxesAfterEdgeVoices,
-                         .outputsChanged = &UpdateAudioOutput})
-            .release();
+    g_engine = VoiceEngine::Create(controller,
+                                   {.voicesChanged = &ShowVoicesRead,
+                                    .signedOut = &ShowAccounts,
+                                    .edgeVoicesChanged = &ShowEdgeVoiceDetails,
+                                    .outputsChanged = &UpdateAudioOutput})
+                   .release();
+    if (g_engine) {
+      g_engine->UseChosenAudioOutput(Wanted().hasOutputChoice);
+    }
   }
   const bool hasEngineAndController =
       g_engine != nullptr && (controller != nullptr);

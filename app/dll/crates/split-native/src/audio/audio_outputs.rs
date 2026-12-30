@@ -28,24 +28,38 @@ pub struct AudioOutputs {
 #[derive(Debug)]
 struct Known {
     chosen: AudioOutput,
+    /// Without it speech goes to Windows' default, whatever is chosen.
+    is_choice_used: bool,
     /// Windows' last list; empty until there is one.
     devices: Vec<ListedOutput>,
 }
 
+impl Known {
+    const fn in_use(&self) -> &AudioOutput {
+        if self.is_choice_used {
+            &self.chosen
+        } else {
+            &AudioOutput::WindowsDefault
+        }
+    }
+}
+
 impl AudioOutputs {
-    /// With the choice kept in `folder`.
+    /// With the choice kept in `folder`, which is used until [`Self::use_choice`] says otherwise.
     pub fn kept_in(folder: &Path) -> Self {
         let kept = fs::read_to_string(folder.join(OUTPUT_FILE_NAME)).unwrap_or_default();
         Self {
             folder: folder.to_owned(),
             known: Mutex::new(Known {
                 chosen: AudioOutput::from_kept(&kept),
+                is_choice_used: true,
                 devices: Vec::new(),
             }),
         }
     }
 
-    /// Has `output` used from now on, also by what is playing. Whether that is kept, too.
+    /// Has `output` used from now on, also by what is playing, unless the choice is not used at all.
+    /// Whether that is kept, too.
     pub fn choose(&self, output: AudioOutput) -> bool {
         let kept = output.to_kept();
         self.lock().chosen = output;
@@ -55,19 +69,27 @@ impl AudioOutputs {
                 .is_some_and(|text| save_whole(&self.folder.join(OUTPUT_FILE_NAME), &text).is_ok())
     }
 
-    /// What was chosen, whether there is such a device now or not.
-    pub(super) fn chosen(&self) -> AudioOutput {
-        self.lock().chosen.clone()
+    /// Whether speech goes to what is chosen, or to Windows' default, from now on, also what is
+    /// playing. The choice stays as it is.
+    pub fn use_choice(&self, is_used: bool) {
+        self.lock().is_choice_used = is_used;
     }
 
+    /// What was chosen, whether there is such a device now or not; Windows' default while the choice
+    /// is not used.
+    pub(super) fn chosen(&self) -> AudioOutput {
+        self.lock().in_use().clone()
+    }
+
+    /// Whether [`Self::chosen`] is `output`.
     pub(super) fn is_chosen(&self, output: &AudioOutput) -> bool {
-        self.lock().chosen == *output
+        self.lock().in_use() == output
     }
 
     /// The devices there are now, and the one in use.
     pub fn list(&self) -> OutputList {
         let known = self.lock();
-        OutputList::new(known.chosen.clone(), known.devices.clone())
+        OutputList::new(known.in_use().clone(), known.devices.clone())
     }
 
     /// Takes Windows' list. Whether it is another one than before.
@@ -169,6 +191,36 @@ mod tests {
         }
         fs::remove_dir_all(folder).unwrap();
         assert!(!AudioOutputs::kept_in(Path::new("")).choose(AudioOutput::WindowsDefault));
+    }
+
+    /// A player looks at `is_chosen` on every beat, so what is playing moves over, too.
+    #[test]
+    fn a_choice_that_is_not_used_gives_way_to_windows_default_and_is_kept() {
+        let folder = std::env::temp_dir().join("edgeplus-unused-audio-output");
+        fs::create_dir_all(&folder).unwrap();
+        let [headset, speakers] = ["{headset}", "{speakers}"].map(|id| ListedOutput {
+            id: AudioOutput::named(id).unwrap(),
+            name: id.to_owned(),
+        });
+        let outputs = AudioOutputs::kept_in(&folder);
+        outputs.set_devices(vec![headset.clone(), speakers.clone()]);
+        assert!(outputs.choose(headset.id.clone()));
+        let assert_in_use = |output: &AudioOutput| {
+            assert_eq!(outputs.chosen(), *output);
+            assert_eq!(outputs.list().in_use(), output);
+            for other in [&headset.id, &speakers.id, &AudioOutput::WindowsDefault] {
+                assert_eq!(outputs.is_chosen(other), other == output);
+            }
+        };
+        assert_in_use(&headset.id);
+        outputs.use_choice(false);
+        assert_in_use(&AudioOutput::WindowsDefault);
+        assert!(outputs.choose(speakers.id.clone()));
+        assert_in_use(&AudioOutput::WindowsDefault);
+        assert_eq!(AudioOutputs::kept_in(&folder).chosen(), speakers.id);
+        outputs.use_choice(true);
+        assert_in_use(&speakers.id);
+        fs::remove_dir_all(folder).unwrap();
     }
 
     /// On a computer without a playback device both pass.

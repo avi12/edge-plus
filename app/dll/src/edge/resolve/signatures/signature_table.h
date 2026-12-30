@@ -39,15 +39,18 @@ inline constexpr uint16_t kFeatureBitGoogleVoices = 1024;
 // An entry that Google's voices need has this bit too.
 // @share FeatureBitClaudeVoices
 inline constexpr uint16_t kFeatureBitClaudeVoices = 2048;
-// The "Provider" list in Read Aloud's voice box. It has no switch, so the panel doesn't
-// know it: without it the voices are in one list.
+// The lists in Read Aloud's voice box: "Provider", which has no switch of its
+// own, and the switch for Microsoft's voices by language. Without it the voices
+// are in one list.
+// @share FeatureBitVoiceProviders
 inline constexpr uint16_t kFeatureBitVoiceProviders = 4096;
 // An entry that Claude's voices need has this bit too: both ask through a hidden
 // page of their site.
 // @share FeatureBitChatgptVoices
 inline constexpr uint16_t kFeatureBitChatgptVoices = 8192;
-// The "Audio output" list in the same box, without a switch as well: without it
-// every voice is heard from Windows' default device.
+// The switch for the "Audio output" list in the same box: without it every
+// voice is heard from Windows' default device.
+// @share FeatureBitAudioOutput
 inline constexpr uint16_t kFeatureBitAudioOutput = 16384;
 inline constexpr uint16_t kEveryFeature = 32767;
 

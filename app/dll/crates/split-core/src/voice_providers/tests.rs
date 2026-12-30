@@ -4,6 +4,8 @@ use super::box_layout::ToldLayout;
 use super::*;
 use crate::node_script;
 
+mod edges_own;
+
 const MICROSOFT_VOICE: &str = "Microsoft Ava - English (United States)";
 const CLAUDE_VOICE: &str = "Airy · English\u{2062}";
 const CHATGPT_VOICE: &str = "Sol (Savvy and relaxed)\u{2064}";
@@ -56,8 +58,12 @@ struct Shown {
     output: Option<String>,
     told_of_output: Vec<String>,
     rows: Vec<Row>,
-    /// How often a label was set or taken away.
-    label_changes: usize,
+    /// How often a label or the pick in a list was set, which would close it if it were open.
+    list_writes: usize,
+    /// Whether the voices are listed as Edge does, each to pick from and under its own text.
+    is_list_edges_own: bool,
+    /// Whether nothing of ours is around the voices.
+    is_box_edges_own: bool,
 }
 
 /// What the page runs.
@@ -67,6 +73,7 @@ struct PageScripts {
     /// A function of all but [`box_literal`].
     script: String,
     show_accounts_function: &'static str,
+    show_edge_voice_details_function: &'static str,
     show_outputs_function: &'static str,
 }
 
@@ -79,6 +86,7 @@ fn play(scenario: &str) -> Vec<Shown> {
             box_literal().unwrap()
         ),
         show_accounts_function: SHOW_ACCOUNTS_FUNCTION,
+        show_edge_voice_details_function: SHOW_EDGE_VOICE_DETAILS_FUNCTION,
         show_outputs_function: SHOW_OUTPUTS_FUNCTION,
     };
     node_script::ask(page, &[scenario], &scripts).expect("the box tells what it shows")
@@ -102,7 +110,11 @@ fn the_outputs_are_listed_with_the_one_in_use_and_a_pick_is_told() {
     assert_eq!(listed[4], (&both[..], Some("{headset}")), "plugged in");
     assert_eq!(listed[5], nothing, "no outputs are known");
     assert_eq!(listed[6], nothing, "still none");
-    assert_eq!(listed[7], nothing, "with everybody off");
+    assert_eq!(
+        listed[7],
+        (&both[..], Some("{headset}")),
+        "no service is on"
+    );
     for (i, step) in steps.iter().enumerate() {
         let want: &[&str] = if i == 2 { &["{headset}"] } else { &[] };
         assert_eq!(step.told_of_output, want, "step {i}");
@@ -302,13 +314,14 @@ fn the_provider_follows_the_voice_edge_uses() {
 }
 
 #[test]
-fn nothing_is_left_when_no_service_is_on() {
+fn nothing_is_left_when_nothing_is_on() {
     let steps = play("leaves");
     let last = steps.last().unwrap();
     assert_eq!(last.providers, [""; 0]);
     assert_eq!(last.provider, None);
     assert_eq!(last.voice, GOOGLE_VOICE);
     assert_eq!(last.voice_count, 4);
+    assert!(last.is_list_edges_own && last.is_box_edges_own);
 }
 
 #[test]
@@ -373,7 +386,7 @@ fn edges_online_voices_are_worded_like_the_added_ones() {
     assert_eq!(steps[1].rows, known_rows);
     // Looked at again.
     assert_eq!(steps[2].rows, known_rows);
-    assert_eq!(steps[2].label_changes, 0);
+    assert_eq!(steps[2].list_writes, 0);
     // Each voice in another option, then all in new ones.
     steps[3].rows.reverse();
     assert_eq!(steps[3].rows, known_rows);

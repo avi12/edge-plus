@@ -122,7 +122,7 @@ inline constexpr std::string_view kPrivatePickTag = "private/";
   return ReaderStateCall("sleep");
 }
 
-// Both switches are off: the list and the page's speech are as Edge made them.
+// No service is on: the list and the page's speech are as Edge made them.
 [[nodiscard]] inline std::string ReaderRemoveScript() {
   return ReaderStateCall("remove");
 }

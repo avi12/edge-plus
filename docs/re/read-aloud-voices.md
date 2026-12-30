@@ -13,6 +13,10 @@ front of it, adds the voices to the list that script sees, and marks each text
 for one of them. Edge's speech controller gets the marked text, and there the DLL
 takes it. A site sees neither the voices nor the mark.
 
+The box those voices are picked in has two lists that need none of them, each with a
+switch of its own: Microsoft's voices by language, and the device all voices are heard
+from ("The voice box and its lists").
+
 ## Why the script and not the voice list
 
 A page has one voice list, whoever asks for it. On a web page Edge's script runs in
@@ -225,6 +229,12 @@ Polaris left its place for the top once it was known to be British, and seemed g
 - The pick is saved per page language in the profile's Preferences,
   `read_aloud.speech_preferences`. A pick of ours is accepted on a page of any language
   (an English-labelled voice on a Hebrew or French page was saved and spoke). [run]
+- **A saved pick is put back only when the voice is of the page's language**: Edge's script
+  compares the first parts of the two tags (`isVoiceCompatibleWithLanguage`, behind its
+  feature `isReadAloudReliabilityImprovementsEnabled`), and gives a page whose pick doesn't
+  match one of the page's language, with the reason `VoiceLanguageMismatch`. [static] So a
+  Microsoft voice of another language, picked by its language in the box, lasts for that
+  page.
 - **If the voice in use leaves the list, Edge picks one of Microsoft's and saves it
   over the user's pick.** [run] Right when the switch goes off, wrong when only the
   DLL is replaced.
@@ -258,8 +268,9 @@ view. [run]
 | | in the readers | what is being said |
 |---|---|---|
 | on | our script, as in front of Edge's | |
-| one service off, the other on | that service's voices leave the list; the reader pauses only if one of them was picked | ends only if it is one of them |
-| both off | the reader pauses, and the voices leave the list | ends; the speaker's threads and window go too |
+| one service off, another on | that service's voices leave the list; the reader pauses only if one of them was picked | ends only if it is one of them |
+| the last service off | the reader pauses if one of our voices was picked, and they leave the list | ends if it is one of them; the speaker's threads and window go too, once the two switches of the box's lists are off as well |
+| a switch of the box's lists | nothing: they are in the box alone | goes on, on another device for the one of the audio output |
 | the DLL leaves | the voices stay listed, and speaking with one pauses the reader | ends |
 | the DLL comes back | they get the new token, and Play goes on where it stopped | |
 
@@ -282,18 +293,32 @@ picked before. After reading in two languages it shows the voice at the place of
 last pick, and as the list is longer for some languages than for others, that can be
 one of a third language. The voice that reads and the saved picks are right. [run]
 
-## The voice box and its "Provider" list
+## The voice box and its lists
 
 "Voice options" is a page of Edge's own, `edge://read-aloud-bar/pane`, in a bubble under
 the bar (`ReadAloudSettingsBubbleView`, its `WebView` at `+0x838`). Its element
-`voice-options-pane` holds a plain `<select>` in an open shadow root. Ours goes above it:
+`voice-options-pane` holds a plain `<select>` in an open shadow root. Ours go around it:
 the providers are listed once, in `crates/split-core/src/voice_providers.rs`, with their
-logos, and `voice_providers/box/picker.js` puts them there, styled by the `box.css` beside it. No
-other page can have that address, so the script reaches no site. [static, run]
+logos, and `voice_providers/box/picker.js` puts the lists there, styled by the `box.css` beside
+it. No other page can have that address, so the script reaches no site. [static, run]
+
+Each list has its own reason to be there, and none needs another:
+
+| list | there with | feature bit |
+|---|---|---|
+| "Provider", above the voices | the switch of any service | `kVoiceProviders` |
+| "Language", between the two | a provider whose voices are each of one language: Anthropic, and Microsoft with the switch "Microsoft voices by language" | `kVoiceProviders` |
+| "Audio output", under the voices | the switch "Audio output for Read Aloud" | `kAudioOutput`, and `kVoiceProviders` for the box |
+
+With all of these switches off the box is Edge's own. Both switches also need the bit of
+Google's voices, for the box tells the DLL everything by a marked text.
+
+**An Edge without a window is not told of a switch**, so a reader or a box that opens has
+everything catch up first (`CatchUpWithSwitches`), a box that Edge kept hidden too. [run]
 
 - **When it runs:** as the page asks for its handler
   (`ReadAloudUI::CreateReadAloudPageHandler`, its elements are there by then), when a
-  switch changes, and with nobody offered as the DLL leaves. Edge keeps the page while the
+  switch changes, and with nothing to list as the DLL leaves. Edge keeps the page while the
   box is hidden, so it is reached then too. [run]
 - **The other providers' voices are disabled**, and CSS takes the disabled ones out of sight.
   Hiding alone is not enough: the arrow keys pass over what is not displayed, but a letter
@@ -315,6 +340,15 @@ other page can have that address, so the script reaches no site. [static, run]
   Edge's own, which looks like none of the others. Text that is no language picks nothing. The
   names are in Edge's own language: `Intl`'s default in the box and in the reader, where
   `navigator.languages` is what sites are told. [run]
+- **Microsoft's voices have that field with a switch of their own**, off by default. Edge's
+  script sends the box each voice of `getVoices()` as `uri`, `name` and `lang`
+  (`voiceOptionsPaneState.supportedVoices`) [static], so the language comes from the first
+  part of the `lang`, Windows' own voices included, and its name from `Intl.DisplayNames`. The
+  field starts with the language of the voice in use, and that is the page's: Edge itself
+  chooses the voice for the language it detects there. Another language puts the voice last
+  used of it in use, or else an online one, first of a country in `navigator.languages`, for
+  Windows' sound worse. A voice whose `lang` is none is listed under "Other". With no service
+  on there is no "Provider" list above the field. [run]
 - **The height** is two things in Edge: the `WebView`'s preferred size, from
   `GetLayoutConstant(0x23)`, and the bounds `CreateAndShowReadAloudSettingsBubbleView` is
   given each time, so both grow. An open box follows a larger preferred size by itself, at
@@ -327,9 +361,9 @@ other page can have that address, so the script reaches no site. [static, run]
   end as well. Its window is cloaked while Edge shows it (`core/cloak.h`), so no frame of
   it is drawn there. [run]
 - **The line under the voices** has Edge's link, "Learn how to add more voices"
-  (`.add-more-voice-container`), while Microsoft is the provider, for that is whose voices it
-  is about, and the button "Connect" (below) for a provider nobody is signed in to. With no
-  other provider on, the box is Edge's own and has its link. The line and the gap above it
+  (`.add-more-voice-container`), while Microsoft is the provider, as it is with no service on,
+  for that is whose voices it is about, and the button "Connect" (below) for a provider nobody
+  is signed in to. The line and the gap above it
   are 27 px (`LINE_HEIGHT`), so the script tells the DLL what the box shows each time that changes
   (`voice_providers/box_layout.rs`): by a marked preload like a reader's (`script_note.h`), whose
   text also names the box. As a box opens, Edge
@@ -347,22 +381,26 @@ other page can have that address, so the script reaches no site. [static, run]
 - **Microsoft's rows are worded there**, `Aria · Female · Positive · Confident · English
   (United States)`: the script gives an option a `label`, and leaves its value and text
   Edge's own, which are what Edge saves and compares. They end with the language, as Edge
-  lists every one. Gender and words come from Microsoft's two lists (below,
-  `edge_voices`), read once per process when a reader opens with another provider switched
-  on, and never written down; until then a row has the name and the language alone. Windows'
-  own voices are in neither list and keep Edge's wording.
+  lists every one; under the "Language" field with the country alone. Gender and words come
+  from Microsoft's two lists (below, `edge_voices`), read once per engine when a reader opens
+  with a service or Microsoft's languages switched on, and never written down; until then a row
+  is without them. Windows' own voices are in neither list: they keep Edge's wording, but for
+  the language under the field. With the audio output alone every row is as Edge has it. When
+  the words come, the box that is open only gets them (`showEdgeVoiceDetails`): the script run
+  anew would take away what is being typed.
 - Escape closes the whole box, so an open list of ours keeps it to itself.
-- It has a feature bit of its own: where a hook can't be placed there is one list with
-  everyone's voices.
+- **Where a hook of the box can't be placed** (`kVoiceProviders`), there is one list with
+  everyone's voices, and neither Microsoft's languages nor the audio output.
 
 ## The "Audio output" list
 
-The box's second list of ours, under the voices: Windows' default device, then every active
+The last list of ours, under the voices: Windows' default device, then every active
 playback device by the name Windows' settings give it. A pick goes for all voices, ours and
 Edge's, and is kept in `%LOCALAPPDATA%\EdgePlus\audio-output.json` (the id of the device;
-Rust's `AudioOutput`). The list is there when the "Provider" list is; with no provider on,
-box and sound are Edge's own. It has a feature bit of its own (`FeatureBitAudioOutput`,
-16384).
+Rust's `AudioOutput`). It has a switch of its own, off by default, and a feature bit
+(`FeatureBitAudioOutput`, 16384), and needs no service. With the switch off there is no
+list, and every voice is heard from Windows' default (`split_use_chosen_audio_output`); the
+choice stays in the file for when it is on again.
 
 Three kinds of voice are heard from three places:
 
@@ -385,10 +423,10 @@ Three kinds of voice are heard from three places:
 **What else follows:** a site that speaks with one of Edge's own voices, for that is the
 same extension page and the same speech object. A site's other sound doesn't.
 
-**When the DLL leaves,** or the last provider is switched off, Microsoft's voices go back to
-Windows' default at once. [run] Windows' voices go back with their next text when a provider
-is switched off, but stay on the device after the DLL left, until Edge restarts or a new DLL
-speaks with them.
+**When the DLL leaves,** Microsoft's voices go back to Windows' default at once. [run] They do
+so too when the switch goes off, and so do ours, in the middle of a sentence. Windows' voices
+go back with their next text then, but stay on the device after the DLL left, until Edge
+restarts or a new DLL speaks with them.
 
 **A device that is gone** gives way to Windows' default, and is used again once it is back,
 for the choice is kept. The list follows Windows (`output_watch.rs`, a thread of its own that
@@ -590,7 +628,9 @@ last one itself (`voice-choice.json`, `voice_choice.rs`): an added voice by its 
 Microsoft's by its name. The reader's prelude hears the pick as the box sends it
 (`ReadOutLoud_ChangeVoice`), and puts it over Edge's own when Edge's script parses its
 saved preferences. A pick made in an InPrivate or Guest window is not written, and a kept
-one never sends an InPrivate window's text to an account.
+one never sends an InPrivate window's text to an account. The prelude is in the readers only
+with a service on: without one nothing is kept, and Edge's own saved picks stand, also with
+Microsoft's voices by language.
 
 Edge's own saved picks are by the whole name, so one for a voice that is worded otherwise
 now (a service rewords its voices) is found again by the voice's own name (`voiceRenamed`).

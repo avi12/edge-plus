@@ -41,7 +41,7 @@ inline void TakeConnectPress(const void* utterance) {
       ServiceNamed(edge::UtteranceUtf8Text(utterance));
   const void* browserContext = edge::UtteranceBrowserContext(utterance);
   const bool canConnect = service && edge::IsRegularProfile(browserContext) &&
-                          Offered().Contains(*service);
+                          Wanted().services.Contains(*service);
   VoiceEngine* engine = canConnect ? EngineOrNew(nullptr) : nullptr;
   if (engine) {
     g_connectPress = {.service = *service, .browserContext = browserContext};

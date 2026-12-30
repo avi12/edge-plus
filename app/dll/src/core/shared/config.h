@@ -41,17 +41,19 @@ struct Wire {
   // would make it the active one, theme_hold.h keeps it installed but off.
   uint32_t holdLength;  // 0 = none
   char holdId[kIdCapacity];
-  uint32_t remixThemeActive;       // Create a remix's pages, remix_mode.h
-  uint32_t remoteDebuggingActive;  // "Allow this session", remote_debugging.h
-  uint32_t googleVoicesActive;     // Google's voices in Read Aloud, voices/
-  uint32_t claudeVoicesActive;     // Claude's there too, through claude.ai
-  uint32_t chatgptVoicesActive;    // ChatGPT's too, through chatgpt.com
+  uint32_t remixThemeActive;        // Create a remix's pages, remix_mode.h
+  uint32_t remoteDebuggingActive;   // "Allow this session", remote_debugging.h
+  uint32_t googleVoicesActive;      // Google's voices in Read Aloud, voices/
+  uint32_t claudeVoicesActive;      // Claude's there too, through claude.ai
+  uint32_t chatgptVoicesActive;     // ChatGPT's too, through chatgpt.com
+  uint32_t audioOutputActive;       // where to hear them all, in the voice box
+  uint32_t voicesByLanguageActive;  // Microsoft's voices by language, there too
 };
 // ConfigWire.cs writes exactly this many bytes, so the struct must stay packed.
 // A panel that still writes the two reading themes after the switch (180 bytes)
 // is read for its first sizeof(Wire) bytes.
 // @share WireFieldCount
-inline constexpr size_t kWireFieldCount = 17;
+inline constexpr size_t kWireFieldCount = 19;
 // @share WireIdCount
 inline constexpr size_t kWireIdCount = 3;
 static_assert(sizeof(Wire) == kWireFieldCount * sizeof(uint32_t) +
@@ -62,6 +64,7 @@ static_assert(sizeof(Wire) == kWireFieldCount * sizeof(uint32_t) +
 // before an appended field existed.
 inline constexpr DWORD kKnownWireSizes[] = {
     sizeof(Wire),
+    offsetof(Wire, audioOutputActive),
     offsetof(Wire, chatgptVoicesActive),
     offsetof(Wire, claudeVoicesActive),
     offsetof(Wire, googleVoicesActive),

@@ -1,6 +1,7 @@
-//! Whose voices Read Aloud can speak with, for the "Provider" list above the voices in Edge's own
-//! "Voice options" box, with a button to connect one that nobody is signed in to. A provider is added here
-//! alone. The "Audio output" list below the voices is put there by the same script.
+//! What Edge+ adds to Edge's own "Voice options" box of Read Aloud. First, whose voices it can speak
+//! with, for the "Provider" list above the voices, with a button to connect one that nobody is signed in
+//! to: a provider is added here alone. The "Language" field and the "Audio output" list are put there by
+//! the same script, with or without the list of providers.
 
 use std::io;
 
@@ -59,11 +60,17 @@ const EDGES_OWN_NAME: &str = "Microsoft";
 /// asked for them, or didn't answer.
 const NO_VOICES_HINT: &str = "No voices yet";
 
-/// The script that puts the lists into the box: a function of [`box_literal`], the names of the
-/// services that are switched on, which of them nobody is signed in to and whether one can sign in from
-/// this box, what it tells the DLL with, what Microsoft says of its voices, by their names
-/// in Edge's list, and an [`OutputList`](crate::audio::audio_output::OutputList), or null for no list
-/// of them. With no service it takes the lists out again. Plain ASCII.
+/// The script that puts the lists into the box. Plain ASCII. It is a function of:
+///
+/// - [`box_literal`];
+/// - what to show: `offered`, the names of the services that are switched on (none for no list of
+///   providers), `hasEdgesLanguages`, whether Microsoft's voices are listed by language,
+///   `edgeVoiceDetails`, what Microsoft says of its voices, by their names in Edge's list, and
+///   `outputs`, an [`OutputList`](crate::audio::audio_output::OutputList) or null for no list of them;
+/// - which services nobody is signed in to, and whether one can sign in from this box;
+/// - what it tells the DLL with.
+///
+/// With none of the three lists to show it takes them out again.
 pub const PICKER_SCRIPT: &str = concat!(
     "(...given) => {\nconst makeLanguageField = ",
     include_str!("voice_providers/box/language_field.js"),
@@ -78,6 +85,10 @@ pub const SHOW_OUTPUTS_FUNCTION: &str = "globalThis.edgePlusVoiceProviders?.show
 
 /// The same with another word on who is signed in.
 pub const SHOW_ACCOUNTS_FUNCTION: &str = "globalThis.edgePlusVoiceProviders?.showAccounts?.";
+
+/// The same with what Microsoft says of its voices: the words for their rows, by the voices' names.
+pub const SHOW_EDGE_VOICE_DETAILS_FUNCTION: &str =
+    "globalThis.edgePlusVoiceProviders?.showEdgeVoiceDetails?.";
 
 #[derive(Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -97,7 +108,7 @@ struct ProviderBox {
 struct ListedProvider {
     name: &'static str,
     is_edges_own: bool,
-    /// Whether a language is chosen before the voice.
+    /// Whether a language is chosen before the voice. Edge's own have a switch for that.
     has_language_list: bool,
     logo: Picture,
     signed_out_hint: Option<&'static str>,

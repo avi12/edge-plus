@@ -161,7 +161,7 @@ inline void Install() {
   // No Claude or ChatGPT without this one; Google's voices need no page.
   InstallOptional(service_pages::kPageFeatures,
                   service_pages::ProfileEndSites(), "the voices' pages");
-  // Without these the voices of all are in one list.
+  // Without these the box has no list of ours: the voices of all are in one.
   InstallOptional(std::array{Feature::kVoiceProviders}, BoxHookSites(),
                   "voice providers");
   // Without these the user can't choose where the voices are heard.

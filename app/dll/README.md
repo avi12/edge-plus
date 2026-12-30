@@ -62,7 +62,7 @@ reverse-engineered ABI). Authorized personal customization of the user's own Edg
 | `theme/remix/` | Appearance remixes on sites: the switch, colour pair, call rewrite, page helper |
 | `theme/remix/pages/` | Create a remix's own pages: the skin, the colour selector, the wheel bridge |
 | `permissions/` | a site's protocol handler requests |
-| `voices/edge/` | Google's, Claude's and ChatGPT's voices in Read Aloud (`docs/re/read-aloud-voices.md`): `reader/` the page script that lists them and has a Microsoft voice read on when they can't, the detours that take their texts, `engine/` what Edge talks to, with `speaker.h` over the speaker in Rust, `providers/` the "Provider" list in the voice box |
+| `voices/edge/` | Google's, Claude's and ChatGPT's voices in Read Aloud (`docs/re/read-aloud-voices.md`): `reader/` the page script that lists them and has a Microsoft voice read on when they can't, the detours that take their texts, `engine/` what Edge talks to, with `speaker.h` over the speaker in Rust, `providers/` the lists in the voice box |
 | `voices/edge/pages/` | runs Rust's scripts in a hidden page of a service's site (claude.ai, chatgpt.com, gemini.google.com) for the reader's profile, which is in no tab and closes before its profile does |
 
 The speaker itself is Rust, in `crates/`, linked into the DLL as a static library:
@@ -76,7 +76,7 @@ The speaker itself is Rust, in `crates/`, linked into the DLL as a static librar
 | `split-core/src/voice_lists/` | from what a service says of its voices to the reader's table, for every service |
 | `split-core/src/claude/` | what a claude.ai page is told and answers: the voices and the page script |
 | `split-core/src/chatgpt/` | the same for chatgpt.com: its voices, the page script, the MP3 frames |
-| `split-core/src/voice_providers/` | whose voices there are, with their logos, and the script of the "Provider" list |
+| `split-core/src/voice_providers/` | whose voices there are, with their logos, and the script of the lists in the voice box |
 | `split-core/src/audio/` | speech stretched to another speed, and the clock of what is heard |
 | `split-native/` | every Win32 and COM call, and `boundary.rs`, the C functions the C++ calls |
 

@@ -5,7 +5,7 @@ select:not(.edge-plus-list) option:disabled {
   display: none;
 }
 /* Edge's link to more voices: there it says how to add Microsoft's. */
-.voice-container:not(:has(.edge-plus-edges-own:checked)) .add-more-voice-container {
+.voice-container:has(.edge-plus-added-provider:checked) .add-more-voice-container {
   display: none;
 }
 .voice-option-container {

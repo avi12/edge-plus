@@ -203,6 +203,11 @@ class VoiceEngine {
     return speaker_.ChooseAudioOutput(outputId);
   }
 
+  // Whether they are heard from there, or from Windows' default device.
+  void UseChosenAudioOutput(bool isUsed) {
+    speaker_.UseChosenAudioOutput(isUsed);
+  }
+
   // On the UI thread, as the profile `browserContext` is about to go.
   void EndProfile(const void* browserContext) {
     // An InPrivate profile goes: what it says stops at once. The page it spoke

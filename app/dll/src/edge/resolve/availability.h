@@ -48,6 +48,9 @@ inline void Mask(config::Wire* wire) {
       {&config::Wire::googleVoicesActive, signatures::Feature::kGoogleVoices},
       {&config::Wire::claudeVoicesActive, signatures::Feature::kClaudeVoices},
       {&config::Wire::chatgptVoicesActive, signatures::Feature::kChatgptVoices},
+      {&config::Wire::audioOutputActive, signatures::Feature::kAudioOutput},
+      {&config::Wire::voicesByLanguageActive,
+       signatures::Feature::kVoiceProviders},
   };
   for (const Switch& item : kSwitches) {
     if (!IsAvailable(item.feature)) {

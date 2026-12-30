@@ -1,6 +1,6 @@
-// provider_script.h — the script that puts the "Provider" and "Audio output" lists into
-// Read Aloud's voice box, and takes them out again. Pure: strings only. What it does
-// there is crates/split-core/src/voice_providers/box/picker.js.
+// provider_script.h — the script that puts our lists (provider_boxes.h) into
+// Read Aloud's voice box, and takes them out again. Pure: strings only. What it
+// does there is crates/split-core/src/voice_providers/box/picker.js.
 #pragma once
 #include <array>
 #include <string>
@@ -12,10 +12,12 @@
 
 namespace edgeplus::voices {
 
-// What the lists in a box are made of.
+// What the lists in a box are made of. A box with none is as Edge made it.
 struct VoiceBoxContents {
-  // Listed with Microsoft. With none of them the box is as Edge made it.
+  // Listed with Microsoft; none of them, no list of providers.
   ServiceSet offered;
+  // Whether Microsoft's voices are listed by language.
+  bool hasEdgesLanguages;
   // An object literal of what Microsoft says of each voice, by its name in Edge's
   // list: "{}" while that is not known.
   std::string edgeVoiceDetails;
@@ -72,6 +74,20 @@ struct VoiceBoxIdentity {
   return literal;
 }
 
+[[nodiscard]] inline std::string ContentsLiteral(
+    const VoiceBoxContents& contents) {
+  std::string literal = "{ offered: ";
+  literal += ServiceNamesLiteral(contents.offered);
+  literal += ", hasEdgesLanguages: ";
+  literal += contents.hasEdgesLanguages ? "true" : "false";
+  literal += ", edgeVoiceDetails: ";
+  literal += contents.edgeVoiceDetails;
+  literal += ", outputs: ";
+  literal += contents.outputs;
+  literal += " }";
+  return literal;
+}
+
 [[nodiscard]] inline std::string ProviderPickerScript(
     const VoiceBoxContents& contents, std::string_view token,
     const VoiceBoxIdentity& box) {
@@ -80,15 +96,11 @@ struct VoiceBoxIdentity {
   script += ")(";
   script += kVoiceProviderBox;
   script += ", ";
-  script += ServiceNamesLiteral(contents.offered);
+  script += ContentsLiteral(contents);
   script += ", ";
   script += AccountsLiteral(box.accounts);
   script += ", ";
   script += NotesLiteral(token, box.name);
-  script += ", ";
-  script += contents.edgeVoiceDetails;
-  script += ", ";
-  script += contents.outputs;
   script += ");\n";
   return script;
 }

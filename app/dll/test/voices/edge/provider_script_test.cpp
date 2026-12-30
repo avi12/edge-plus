@@ -34,20 +34,28 @@ void CheckScriptText() {
       "{ signedOut: [\"Anthropic\", ], canConnect: true }";
   const std::string script =
       ProviderPickerScript({.offered = {.hasGoogle = true, .hasClaude = true},
+                            .hasEdgesLanguages = true,
                             .edgeVoiceDetails = std::string(kVoiceDetails),
                             .outputs = std::string(kOutputs)},
                            "x-token", {.name = "42", .accounts = kAccounts});
   Check(script.starts_with("((...given) => {"),
         "the script is a function that is called", script);
-  Check(script.ends_with(", [\"Google\", \"Anthropic\", ], " +
+  Check(script.ends_with(", { offered: [\"Google\", \"Anthropic\", ], "
+                         "hasEdgesLanguages: true, edgeVoiceDetails: " +
+                         std::string(kVoiceDetails) +
+                         ", outputs: " + std::string(kOutputs) + " }, " +
                          std::string(kAccountsLiteral) + ", " +
-                         NotesLiteral("x-token", "42") + ", " +
-                         std::string(kVoiceDetails) + ", " +
-                         std::string(kOutputs) + ");\n"),
-        "with the services that are on, who is signed out, what it tells the "
-        "DLL with, what "
-        "Microsoft says of its voices and the playback devices",
+                         NotesLiteral("x-token", "42") + ");\n"),
+        "with what the lists are made of, who is signed out and what it tells "
+        "the DLL with",
         script);
+  Check(ContentsLiteral({.offered = {},
+                         .hasEdgesLanguages = false,
+                         .edgeVoiceDetails = "{}",
+                         .outputs = "null"}) ==
+            "{ offered: [], hasEdgesLanguages: false, edgeVoiceDetails: {}, "
+            "outputs: null }",
+        "a box can be told to have no list");
   Check(script.find("\"name\":\"Microsoft\",\"isEdgesOwn\":true") !=
             std::string::npos,
         "Edge's own voices have a provider", script);
@@ -59,6 +67,10 @@ void CheckScriptText() {
             "globalThis.edgePlusVoiceProviders?.showAccounts?.(" +
                 std::string(kAccountsLiteral) + ");\n",
         "a box is told who is signed out now");
+  Check(ShowScript(kShowEdgeVoiceDetailsFunction, kVoiceDetails) ==
+            "globalThis.edgePlusVoiceProviders?.showEdgeVoiceDetails?.(" +
+                std::string(kVoiceDetails) + ");\n",
+        "a box is told what Microsoft says of its voices");
 }
 
 void CheckNotes() {

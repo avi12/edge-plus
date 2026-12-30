@@ -66,11 +66,11 @@ pub(super) const SITE_OF_SERVICE_OPENING: &str =
   switch (service) {
 ";
 
-pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider" and "Audio output" lists of Read Aloud's voice box: the providers; the
-// script that puts the lists there, a function of those, of the names of the services that
-// are switched on, of their accounts, of what it tells the DLL with, of what Microsoft says
-// of its voices and of the outputs; and the functions it leaves there to show other outputs
-// or accounts.
+pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider", "Language" and "Audio output" lists of Read Aloud's voice box: the
+// providers; the script that puts the lists there, a function of those, of what is switched
+// on (the names of the services, whether Microsoft's voices go by language, what Microsoft
+// says of them, and the outputs), of the services' accounts and of what it tells the DLL
+// with; and the functions it leaves there to show other outputs or accounts.
 "#;
 
 pub(super) const PAGE_NEED_COMMENT: &str =
@@ -188,6 +188,16 @@ struct SpeakerParts {
 
 ";
 
+pub(super) const VOICE_BOX_TYPES: &str =
+    "// The lists a voice box has with or without a service: that of the audio outputs,
+// and that of the languages of Microsoft's voices.
+struct VoiceBoxLists {
+  bool hasOutputList;
+  bool hasEdgesLanguages;
+};
+
+";
+
 pub(super) const FUNCTIONS: &str = r#"
 struct SpeakerHandle;
 
@@ -234,6 +244,10 @@ void split_audio_output_list(const SpeakerHandle* speaker, TakeText take,
                              void* context) noexcept;
 bool split_choose_audio_output(const SpeakerHandle* speaker, const wchar_t* id,
                                size_t idLength) noexcept;
+// Whether speech goes to the chosen device, as it does until this is told, or to
+// Windows' default, at once. The choice is kept, also one made meanwhile.
+void split_use_chosen_audio_output(const SpeakerHandle* speaker,
+                                   bool isUsed) noexcept;
 // Has the ISpVoice `voice`, on the thread it is used on, speak to the device that
 // split_audio_output named. Whether it will.
 bool split_set_windows_voice_output(void* voice, const char* id,
@@ -247,14 +261,14 @@ void split_remove_voices(const wchar_t* folder, size_t folderLength,
 void split_kept_voice(const wchar_t* folder, size_t folderLength, TakeText take,
                       void* context) noexcept;
 // How much higher than Edge makes it a voice box with our lists is, in DIPs: until its
-// script has told, by the voice last picked, kept in `folder`, and the services whose
-// voices are `offered`; and as its script `told`, whose name of the box goes to `take`.
-// Nothing is given for what tells of no box.
+// script has told, by the voice last picked, kept in `folder`, the services whose voices
+// are `offered` and the other `lists`; and as its script `told`, whose name of the box goes
+// to `take`. Nothing is given for what tells of no box.
 int32_t split_likely_voice_box_growth(const wchar_t* folder,
                                       size_t folderLength,
                                       const Service* offered,
                                       size_t offeredCount,
-                                      bool hasOutputList) noexcept;
+                                      VoiceBoxLists lists) noexcept;
 int32_t split_told_voice_box_growth(const char* told, size_t toldLength,
                                     TakeText take, void* context) noexcept;
 // Keeps the pick a reader's script told. Whether it was one and is kept.

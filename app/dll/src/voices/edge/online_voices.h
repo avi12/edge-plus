@@ -5,9 +5,9 @@
 // those, to the engine (voice_engine.h). A marked text is never passed on: it
 // names no voice Edge knows. When its service can't speak it, it ends as failed
 // and our script gives it to a Microsoft voice (reader_speech.h); when this computer
-// can't, or the voices are going away, it ends as interrupted. Which services are
-// wanted is read each time (offered_services.h). UI thread only, but for Remove
-// and Release.
+// can't, or the voices are going away, it ends as interrupted. What is wanted
+// is read each time (offered_services.h). UI thread only, but for Remove and
+// Release.
 #pragma once
 #include <windows.h>
 #include <memory>
@@ -39,9 +39,11 @@
 
 namespace edgeplus::voices {
 
-// The device picked in a voice box, told by a marked preload.
+// The device picked in a voice box, told by a marked preload. A box may tell it
+// just as the switch goes off.
 inline void ChooseAudioOutput(const void* utterance) {
-  if (!g_engine) {
+  const bool canChoose = g_engine != nullptr && Wanted().hasOutputChoice;
+  if (!canChoose) {
     return;
   }
   const bool isKept =
@@ -73,7 +75,7 @@ inline void KeepPick(const void* utterance) {
 inline void ReadVoicesForPage(const void* utterance) {
   const void* browserContext = edge::UtteranceBrowserContext(utterance);
   const bool canAsk =
-      edge::IsRegularProfile(browserContext) && Offered().hasGoogle;
+      edge::IsRegularProfile(browserContext) && Wanted().services.hasGoogle;
   VoiceEngine* engine = canAsk ? EngineOrNew(nullptr) : nullptr;
   if (engine) {
     engine->ReadVoicesIn(Service::kGoogle,
@@ -89,10 +91,11 @@ inline void AddPrelude(void* script) {
   if (!hasScript) {
     return;
   }
-  const ServiceSet offered = Offered();
-  ReadVoicesOf(offered);
-  if (!offered.IsEmpty()) {
-    edge::PrependToStdString(script, PreludeFor(offered, nullptr));
+  CatchUpWithSwitches();
+  const ReadAloudChoice wanted = Wanted();
+  ReadVoicesOf(wanted);
+  if (!wanted.services.IsEmpty()) {
+    edge::PrependToStdString(script, PreludeFor(wanted.services, nullptr));
   }
 }
 
@@ -109,7 +112,7 @@ inline void AddPrelude(void* script) {
     void* controller, const void* utterance) {
   const std::optional<ChosenVoice> voice =
       MarkedVoice(edge::UtteranceLanguage(utterance), ProcessToken());
-  const bool canSpeak = voice && Offered().Contains(voice->service);
+  const bool canSpeak = voice && Wanted().services.Contains(voice->service);
   if (!canSpeak) {
     return std::nullopt;
   }
@@ -143,7 +146,7 @@ inline void TakeNote(ScriptNote note, const void* utterance) {
       ReadVoicesForPage(utterance);
       break;
     case ScriptNote::kBoxLayout:
-      FitVoiceBox(edge::UtteranceUtf8Text(utterance), Offered());
+      FitVoiceBox(edge::UtteranceUtf8Text(utterance), Wanted());
       break;
     case ScriptNote::kAudioOutput:
       ChooseAudioOutput(utterance);
@@ -173,27 +176,34 @@ inline void PreloadMarked(void* controller, void** owner) {
 // Set once the readers were told that this copy goes.
 inline constinit bool g_areReadersLeft = false;
 
+// With a service on, its voices stay in the readers' lists but answer nothing:
+// were they gone, Edge would pick a Microsoft voice and save it over the
+// user's. The next copy of this DLL wakes them.
+inline void LeaveReaders() {
+  g_areReadersLeft = true;
+  const int readerCount = edge::RunInAllReaders(
+      SwitchedOnNow().services.IsEmpty() ? ReaderRemoveScript()
+                                         : ReaderSleepScript());
+  Log("[voices] going away, from %d open reader frame(s)", readerCount);
+}
+
 // Before unload, on the UI thread, while the detours still refuse what is
-// marked. With a switch on, the voices stay in the readers' lists but answer
-// nothing: were they gone, Edge would pick a Microsoft voice and save it over
-// the user's. The next copy of this DLL wakes them.
+// marked.
 inline void TearDown() {
   if (g_isGoingAway) {
     return;
   }
   g_isGoingAway = true;
-  const bool hasGivenAny = g_given && !g_given->IsEmpty();
-  if (hasGivenAny) {
-    g_areReadersLeft = true;
-    guard::Run(
-        edge155::signatures::Feature::kGoogleVoices, "voices going away", [] {
-          const int readerCount = edge::RunInAllReaders(
-              SwitchedOnNow().IsEmpty() ? ReaderRemoveScript()
-                                        : ReaderSleepScript());
-          Log("[voices] going away, from %d open reader frame(s)", readerCount);
-          UpdateVoiceBoxes(ServiceSet{});
-          RouteEdgeVoicesAsOurs();
-        });
+  const ReadAloudChoice given = g_given.value_or(ReadAloudChoice{});
+  if (!given.IsEmpty()) {
+    guard::Run(edge155::signatures::Feature::kGoogleVoices, "voices going away",
+               [&given] {
+                 if (!given.services.IsEmpty()) {
+                   LeaveReaders();
+                 }
+                 UpdateVoiceBoxes(ReadAloudChoice{});
+                 RouteEdgeVoicesAsOurs();
+               });
   }
   if (g_engine) {
     g_engine->Close();
