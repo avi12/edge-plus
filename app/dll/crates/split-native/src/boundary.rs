@@ -19,6 +19,7 @@ use split_core::speech::utterance::{
     PlaybackSettings, SpeechReport, Utterance, UtteranceId, UtteranceView,
 };
 use split_core::voice_lists::language_code::LanguageCode;
+use split_core::voice_providers::box_layout::{BoxLayout, ToldLayout};
 
 use crate::audio::audio_outputs::AudioOutputs;
 use crate::audio::output_watch::OutputWatch;
@@ -449,24 +450,56 @@ pub unsafe extern "C" fn split_kept_voice(
     });
 }
 
-/// Whether the voice last picked, as kept in `folder`, is one that Edge+ adds and that needs no
-/// sign-in.
+/// How much higher than Edge makes it a voice box is likely to be, before its script tells: by the
+/// voice last picked, as kept in `folder`, and the services whose voices are `offered`, by their
+/// numbers.
 ///
 /// # Safety
-/// `folder` must be null or hold `folder_length` UTF-16 units.
+/// `folder` must be null or hold `folder_length` UTF-16 units, and `offered` be null or hold
+/// `offered_count` numbers.
 #[unsafe(no_mangle)]
-pub unsafe extern "C" fn split_is_voice_without_account_kept(
+pub unsafe extern "C" fn split_likely_voice_box_growth(
     folder: *const u16,
     folder_length: usize,
-) -> bool {
-    caught("telling whose voice was picked", || {
+    offered: *const i32,
+    offered_count: usize,
+    has_output_list: bool,
+) -> i32 {
+    caught("guessing the height of a voice box", || {
         // SAFETY: the caller vouches for the folder's length.
         let folder = unsafe { copy_path(folder, folder_length) };
-        voice_choice::kept_in(&folder)
-            .and_then(|kept| kept.service())
-            .is_some_and(|service| !service.uses_account())
+        // SAFETY: the caller vouches for the count.
+        let offered = unsafe { copy_foreign(offered, offered_count) };
+        let offered: Vec<_> = offered.into_iter().filter_map(service_numbered).collect();
+        let kept = voice_choice::kept_in(&folder).and_then(|kept| kept.service());
+        BoxLayout::likely(kept, &offered, has_output_list).growth()
     })
-    .unwrap_or(false)
+    .unwrap_or_default()
+}
+
+/// How much higher than Edge makes it a voice box is, as its script `told`. `take` is given the
+/// box's name; nothing when it tells of no box.
+///
+/// # Safety
+/// `told` must be null or hold `told_length` bytes, and `take` must keep to what [`TakeText`] says.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_told_voice_box_growth(
+    told: *const u8,
+    told_length: usize,
+    take: TakeText,
+    context: *mut c_void,
+) -> i32 {
+    caught("reading the height of a voice box", || {
+        // SAFETY: the caller vouches for the length.
+        let told = unsafe { copy_foreign(told, told_length) };
+        let Some(told) = str::from_utf8(&told).ok().and_then(ToldLayout::from_text) else {
+            return 0;
+        };
+        // SAFETY: the caller vouches for `take` and its context.
+        unsafe { take(context, told.box_name.as_ptr(), told.box_name.len()) };
+        told.layout.growth()
+    })
+    .unwrap_or_default()
 }
 
 /// Whether the service may be asked with the user's sign-in, as kept in `folder`. When that can't be

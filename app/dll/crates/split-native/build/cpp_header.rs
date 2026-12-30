@@ -11,9 +11,7 @@ use split_core::service_page::script_request::{
 };
 use split_core::speech::speaker_parts::SpeakerParts;
 use split_core::speech::utterance::{SpeechEvent, SpeechReport, UtteranceView};
-use split_core::voice_providers::{
-    LINE_HEIGHT, LIST_GROWTH, PICKER_SCRIPT, SHOW_OUTPUTS_FUNCTION, box_literal,
-};
+use split_core::voice_providers::{PICKER_SCRIPT, SHOW_OUTPUTS_FUNCTION, box_literal};
 
 mod fixed_text;
 use fixed_text::{
@@ -154,8 +152,6 @@ fn switch_function<Value: Copy + Debug, const COUNT: usize>(
 fn provider_box() -> io::Result<String> {
     Ok(format!(
         "{PROVIDER_BOX_COMMENT}// clang-format off: a page's own script.\n\
-         inline constexpr int kVoiceBoxListGrowth = {LIST_GROWTH};\n\
-         inline constexpr int kVoiceBoxLineHeight = {LINE_HEIGHT};\n\
          inline constexpr std::string_view kVoiceProviderBox = R\"js({})js\";\n\
          inline constexpr std::string_view kProviderPickerScript = R\"js({})js\";\n\
          inline constexpr std::string_view kShowOutputsFunction = \"{SHOW_OUTPUTS_FUNCTION}\";\n\

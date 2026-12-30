@@ -1,5 +1,6 @@
 use serde::{Deserialize, Serialize};
 
+use super::box_layout::ToldLayout;
 use super::*;
 use crate::node_script;
 
@@ -30,8 +31,8 @@ struct Shown {
     voice: String,
     /// Those that can be picked.
     voice_count: usize,
-    /// What the DLL was told of the line under the voices.
-    told_of_line: Vec<String>,
+    /// What the DLL was told of the box.
+    told_layouts: Vec<String>,
     /// Those for the provider's account that can be pressed.
     buttons: Vec<String>,
     /// Each with whose account it is.
@@ -235,13 +236,21 @@ fn a_window_without_an_account_of_its_own_has_no_buttons_for_one() {
 
 #[test]
 fn the_dll_is_told_when_the_line_under_the_voices_comes_and_goes() {
-    const SHOWN: &str = "line-shown";
-    const HIDDEN: &str = "line-hidden";
+    const SHOWN: &str = "shown";
+    const HIDDEN: &str = "hidden";
+    let line_in = |text: &String| {
+        let told = ToldLayout::from_text(text).unwrap();
+        assert_eq!(told.box_name, "the box");
+        if told.layout.is_line_shown {
+            SHOWN
+        } else {
+            HIDDEN
+        }
+    };
     let told = |scenario| {
+        let lines = |step: Shown| step.told_layouts.iter().map(line_in).collect::<Vec<_>>();
         let steps = play(scenario).into_iter();
-        steps
-            .map(|step| step.told_of_line.join(" "))
-            .collect::<Vec<_>>()
+        steps.map(|step| lines(step).join(" ")).collect::<Vec<_>>()
     };
     // An account has its buttons there, and Google's speech needs none.
     assert_eq!(told("browses"), [SHOWN, HIDDEN, SHOWN, "", ""]);

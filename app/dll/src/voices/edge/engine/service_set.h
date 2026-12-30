@@ -2,9 +2,11 @@
 // its own in the panel.
 #pragma once
 #include <algorithm>
+#include <iterator>
 #include <optional>
 #include <string>
 #include <string_view>
+#include <vector>
 #include "find/text/web_text.h"
 #include "voices/edge/engine/speech_engine.g.h"
 
@@ -62,6 +64,17 @@ inline constexpr ServiceSet kAccountServices = {
           .hasChatgpt = services.hasChatgpt && !others.hasChatgpt};
 }
 
+// Each of `services`.
+[[nodiscard]] inline std::vector<Service> ServicesOf(
+    const ServiceSet& services) {
+  std::vector<Service> listed;
+  std::ranges::copy_if(kServices, std::back_inserter(listed),
+                       [&services](Service service) {
+                         return services.Contains(service);
+                       });
+  return listed;
+}
+
 // The service of this name (NameOf), as a script of ours tells it.
 [[nodiscard]] constexpr std::optional<Service> ServiceNamed(
     std::string_view name) {
@@ -73,11 +86,9 @@ inline constexpr ServiceSet kAccountServices = {
 [[nodiscard]] inline std::string ServiceNamesLiteral(
     const ServiceSet& services) {
   std::string literal = "[";
-  for (const Service service : kServices) {
-    if (services.Contains(service)) {
-      literal += web_text::JsStringLiteral(NameOf(service));
-      literal += ", ";
-    }
+  for (const Service service : ServicesOf(services)) {
+    literal += web_text::JsStringLiteral(NameOf(service));
+    literal += ", ";
   }
   literal += "]";
   return literal;

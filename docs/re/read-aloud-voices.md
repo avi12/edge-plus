@@ -314,8 +314,9 @@ other page can have that address, so the script reaches no site. [static, run]
   (`.add-more-voice-container`), while Microsoft is the provider, for that is whose voices it
   is about, and the buttons for the account (below) for a provider that has one. With no
   other provider on, the box is Edge's own and has its link. The line and the gap above it
-  are 27 px (`LINE_HEIGHT`), so the script tells the DLL when it fills and empties: by a marked
-  preload like a reader's (`script_note.h`), whose text names the box. As a box opens, Edge
+  are 27 px (`LINE_HEIGHT`), so the script tells the DLL what the box shows each time that changes
+  (`voice_providers/box_layout.rs`): by a marked preload like a reader's (`script_note.h`), whose
+  text also names the box. As a box opens, Edge
   has its page show the voice of Edge's own last pick for some 10 ms, so the script waits
   100 ms before it tells the first time; until then the height is a guess from the voice
   that is kept (`LikelyBoxGrowthFor`). [run]

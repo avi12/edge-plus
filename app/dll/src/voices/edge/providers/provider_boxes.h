@@ -13,7 +13,9 @@
 #include "edge/api/speech/voice_box.h"
 #include "edge/api/window/profile_kind.h"
 #include "edge/resolve/availability.h"
+#include "voices/edge/offered_services.h"
 #include "voices/edge/engine/service_set.h"
+#include "voices/edge/engine/speaker.h"
 #include "voices/edge/engine/speech_engine.g.h"
 #include "voices/edge/engine/voices_folder.h"
 #include "voices/edge/providers/provider_script.h"
@@ -26,25 +28,17 @@ namespace edgeplus::voices {
   return availability::IsAvailable(edge155::signatures::Feature::kAudioOutput);
 }
 
-// How much higher than Edge makes it a box is with the lists for `listed` in it.
-// Where Edge's link to more voices was there may be other things, or nothing.
-[[nodiscard]] inline int BoxGrowthFor(const ServiceSet& listed,
-                                      bool isLineShown) {
+// How much higher than Edge makes it a box is likely to be with the lists for
+// `listed` in it, before its script has told.
+[[nodiscard]] inline int LikelyBoxGrowthFor(const ServiceSet& listed) {
   if (listed.IsEmpty()) {
     return 0;
   }
-  const int listCount = CanChooseOutput() ? 2 : 1;
-  const int listsGrowth = listCount * kVoiceBoxListGrowth;
-  return isLineShown ? listsGrowth : listsGrowth - kVoiceBoxLineHeight;
-}
-
-// The same for a box whose script has not told yet: only a voice of ours that
-// needs no account leaves that line empty.
-[[nodiscard]] inline int LikelyBoxGrowthFor(const ServiceSet& listed) {
   const std::wstring folder = VoicesFolderPath();
-  const bool isLineShown =
-      !split_is_voice_without_account_kept(folder.data(), folder.size());
-  return BoxGrowthFor(listed, isLineShown);
+  const std::vector<Service> offered = ServicesOf(ConnectedOf(listed));
+  return split_likely_voice_box_growth(folder.data(), folder.size(),
+                                       offered.data(), offered.size(),
+                                       CanChooseOutput());
 }
 
 // Tells the boxes apart. Its page is Edge's own and tells no site.
@@ -52,17 +46,18 @@ namespace edgeplus::voices {
   return std::to_string(AddressOf(voiceBox));
 }
 
-// The box named `boxName` tells whether anything is on the line under its voices:
-// it gets the height for that.
-inline void FitVoiceBox(const std::string& boxName, const ServiceSet& listed,
-                        bool isLineShown) {
+// The script in a box `told` what is there now: the box gets the height for that.
+inline void FitVoiceBox(std::string_view told, const ServiceSet& listed) {
   using edge155::signatures::Feature;
+  std::string boxName;
+  const int growth = split_told_voice_box_growth(told.data(), told.size(),
+                                                 &KeepText, &boxName);
   const std::vector<void*> voiceBoxes = edge::LiveVoiceBoxes();
-  const auto told = std::ranges::find(voiceBoxes, boxName, VoiceBoxName);
-  const bool canFit = told != voiceBoxes.end() && !listed.IsEmpty() &&
+  const auto voiceBox = std::ranges::find(voiceBoxes, boxName, VoiceBoxName);
+  const bool canFit = voiceBox != voiceBoxes.end() && !listed.IsEmpty() &&
                       availability::IsAvailable(Feature::kVoiceProviders);
   if (canFit) {
-    edge::ResizeVoiceBox(*told, BoxGrowthFor(listed, isLineShown));
+    edge::ResizeVoiceBox(*voiceBox, growth);
   }
 }
 

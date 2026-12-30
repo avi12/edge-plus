@@ -9,9 +9,11 @@ use serde::Serialize;
 use crate::online_voices::Service;
 use crate::voice_lists::{DESCRIPTION_SEPARATOR, ascii_json};
 use account_buttons::{ACCOUNT_BUTTONS, AccountButton};
+use box_layout::LIST_GROWTH;
 use picture::Picture;
 
 mod account_buttons;
+pub mod box_layout;
 mod logos;
 mod picture;
 
@@ -52,14 +54,6 @@ pub const VOICE_PROVIDERS: [VoiceProvider; 4] = [
 
 /// Whose voices Edge lists itself.
 const EDGES_OWN_NAME: &str = "Microsoft";
-
-/// How much higher the box gets for each of the lists: its title, itself and the gaps, in CSS pixels.
-pub const LIST_GROWTH: i32 = 64;
-
-/// How much lower the box is with nothing on the line under the voices: that line and the gap above it,
-/// in CSS pixels. It has Edge's link to more voices for Edge's own ones, and the [`ACCOUNT_BUTTONS`]
-/// for others.
-pub const LINE_HEIGHT: i32 = 27;
 
 /// What the box says while the provider has no voice to pick because its account is disconnected.
 const DISCONNECTED_HINT: &str = "Disconnected";

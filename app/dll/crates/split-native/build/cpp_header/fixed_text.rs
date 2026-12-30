@@ -61,12 +61,10 @@ pub(super) const SITE_OF_SERVICE_OPENING: &str =
   switch (service) {
 ";
 
-pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider" and "Audio output" lists of Read Aloud's voice box: how much higher each
-// makes the box and how much of that goes with the line under the voices, in DIPs; the
-// providers; the script that puts the lists there, a function of those, of the names of
-// the services that are switched on, of their accounts, of what it tells the DLL with, of
-// what Microsoft says of its voices and of the outputs; and the function it leaves there to
-// show other outputs.
+pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider" and "Audio output" lists of Read Aloud's voice box: the providers; the
+// script that puts the lists there, a function of those, of the names of the services that
+// are switched on, of their accounts, of what it tells the DLL with, of what Microsoft says
+// of its voices and of the outputs; and the function it leaves there to show other outputs.
 "#;
 
 pub(super) const PAGE_NEED_COMMENT: &str =
@@ -240,9 +238,17 @@ void split_remove_voices(const wchar_t* folder, size_t folderLength,
 // Nothing is given when none was picked.
 void split_kept_voice(const wchar_t* folder, size_t folderLength, TakeText take,
                       void* context) noexcept;
-// Whether the voice last picked is one of ours whose service needs no sign-in.
-bool split_is_voice_without_account_kept(const wchar_t* folder,
-                                         size_t folderLength) noexcept;
+// How much higher than Edge makes it a voice box with our lists is, in DIPs: until its
+// script has told, by the voice last picked, kept in `folder`, and the services whose
+// voices are `offered`; and as its script `told`, whose name of the box goes to `take`.
+// Nothing is given for what tells of no box.
+int32_t split_likely_voice_box_growth(const wchar_t* folder,
+                                      size_t folderLength,
+                                      const Service* offered,
+                                      size_t offeredCount,
+                                      bool hasOutputList) noexcept;
+int32_t split_told_voice_box_growth(const char* told, size_t toldLength,
+                                    TakeText take, void* context) noexcept;
 // Whether the service may be asked with the user's sign-in, as kept in `folder`; and
 // keeps that. Whether it is kept.
 bool split_is_account_connected(const wchar_t* folder, size_t folderLength,

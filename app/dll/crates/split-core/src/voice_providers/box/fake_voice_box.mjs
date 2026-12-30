@@ -191,8 +191,7 @@ class FakeUtterance {
 }
 const notes = {
   boxName: "the box",
-  lineShown: "line-shown",
-  lineHidden: "line-hidden",
+  layout: "layout",
   output: "output",
   signIn: "sign-in",
   connect: "connect",
@@ -200,15 +199,15 @@ const notes = {
   disconnect: "disconnect",
 };
 // What the DLL was told in this step.
-let toldOfLine = [];
+let toldLayouts = [];
 let toldOfOutput = [];
 let toldOfAccount = [];
 const speechSynthesis = {
   preload: (_queue, [{ text, lang }]) => {
     if (lang === notes.output) {
       toldOfOutput.push(text);
-    } else if (text === notes.boxName) {
-      toldOfLine.push(lang);
+    } else if (lang === notes.layout) {
+      toldLayouts.push(text);
     } else {
       toldOfAccount.push(`${lang} ${text}`);
     }
@@ -440,7 +439,7 @@ const shown = () => ({
   provider: picker()?.value ?? null,
   voice: voices.shownOption?.textContent ?? voices.value,
   voiceCount: voices.options.filter(({ disabled }) => !disabled).length,
-  toldOfLine,
+  toldLayouts,
   buttons: accountButtons().map(labelOf),
   toldOfAccount,
   outputs: outputList()?.options.map(({ value, children: [{ textContent }] }) => `${value} ${textContent}`) ?? [],
@@ -450,7 +449,7 @@ const shown = () => ({
   labelChanges,
 });
 const steps = scenarios[process.argv[2]].map((step) => {
-  toldOfLine = [];
+  toldLayouts = [];
   toldOfAccount = [];
   toldOfOutput = [];
   labelChanges = 0;

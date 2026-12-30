@@ -57,17 +57,13 @@ void CheckScriptText() {
 
 void CheckNotes() {
   const std::string literal = NotesLiteral("x-token", "42");
-  Check(literal.starts_with("{ boxName: \"42\", lineShown: "
-                            "\"x-token-line-shown\", lineHidden: "
-                            "\"x-token-line-hidden\", output: "
+  Check(literal.starts_with("{ boxName: \"42\", layout: "
+                            "\"x-token-box-layout\", output: "
                             "\"x-token-audio-output\", signIn: "
                             "\"x-token-sign-in\", "),
         "each note has a name in the script", literal);
-  Check(ScriptNoteOf("x-token-line-shown", "x-token") == ScriptNote::kLineShown,
-        "a box with something on the line under the voices");
-  Check(
-      ScriptNoteOf("x-token-line-hidden", "x-token") == ScriptNote::kLineHidden,
-      "a box with nothing on it");
+  Check(ScriptNoteOf("x-token-box-layout", "x-token") == ScriptNote::kBoxLayout,
+        "a box that tells what it shows");
   Check(ScriptNoteOf("x-token-disconnect", "x-token") ==
                 ScriptNote::kDisconnect &&
             ScriptNoteOf("x-token-switch-account", "x-token") ==

@@ -177,8 +177,8 @@
     let providerBrowsed = providerHeld;
     // Whether it stays when Edge puts another voice in use, as it does once the voices are gone.
     let isBrowsedHeld = Boolean(providerHeld);
-    // What the DLL was last told of the line under the voices; undefined when it has to be told again.
-    let wasLineShown;
+    // What the DLL was last told of the box; undefined when it has to be told again.
+    let toldLayout;
     let telling;
 
     const prompt = element("option", {
@@ -209,16 +209,18 @@
         setLabel(option, labelOf(option.value));
       }
     };
-    const noteLine = (isLineShown) => {
+    // The height of the box follows from it.
+    const tellLayout = (isLineShown) => {
       clearTimeout(telling);
+      const layout = JSON.stringify({ boxName: notes.boxName, hasOutputList: Boolean(outputs), isLineShown });
       // A hidden box is told of once it is shown again.
-      if (document.hidden || isLineShown === wasLineShown) {
+      if (document.hidden || layout === toldLayout) {
         return;
       }
       telling = setTimeout(() => {
-        wasLineShown = isLineShown;
-        tell(isLineShown ? notes.lineShown : notes.lineHidden, notes.boxName);
-      }, wasLineShown === undefined ? settleMilliseconds : 0);
+        toldLayout = layout;
+        tell(notes.layout, layout);
+      }, toldLayout === undefined ? settleMilliseconds : 0);
     };
     // Sets only what differs: Edge's own changes are watched, and an open list would close.
     const showVoice = () => {
@@ -239,7 +241,7 @@
       }
       const actions = actionsFor(provider, hasVoices);
       account.showActions(actions);
-      noteLine(provider === edgesOwn || actions.length > 0);
+      tellLayout(provider === edgesOwn || actions.length > 0);
       const isVoiceShown = provider === providerOf(voiceInUse);
       const optionInUse = isVoiceShown && [...voices.options].find(({ value }) => value === voiceInUse);
       const shown = optionInUse || prompt;
@@ -279,7 +281,7 @@
     // Edge keeps the box while it is hidden: shown again, it is on the voice in use, and may have
     // another height.
     document.addEventListener("visibilitychange", () => {
-      wasLineShown = undefined;
+      toldLayout = undefined;
       showVoiceInUse();
     }, untilLeaving);
 

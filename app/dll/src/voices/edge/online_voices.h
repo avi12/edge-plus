@@ -143,10 +143,8 @@ inline void TakeNote(ScriptNote note, const void* utterance) {
     case ScriptNote::kPageLanguage:
       ReadVoicesForPage(utterance);
       break;
-    case ScriptNote::kLineShown:
-    case ScriptNote::kLineHidden:
-      FitVoiceBox(edge::UtteranceUtf8Text(utterance), Listed(),
-                  note == ScriptNote::kLineShown);
+    case ScriptNote::kBoxLayout:
+      FitVoiceBox(edge::UtteranceUtf8Text(utterance), Listed());
       break;
     case ScriptNote::kAudioOutput:
       ChooseAudioOutput(utterance);

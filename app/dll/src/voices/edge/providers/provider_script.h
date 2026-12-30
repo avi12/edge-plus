@@ -53,8 +53,7 @@ struct VoiceBoxIdentity {
     ScriptNote note;
   };
   constexpr std::array kNotes{
-      NamedNote{"lineShown", ScriptNote::kLineShown},
-      NamedNote{"lineHidden", ScriptNote::kLineHidden},
+      NamedNote{"layout", ScriptNote::kBoxLayout},
       NamedNote{"output", ScriptNote::kAudioOutput},
       NamedNote{"signIn", ScriptNote::kSignIn},
       NamedNote{"connect", ScriptNote::kConnect},
