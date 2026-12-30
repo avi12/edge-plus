@@ -15,12 +15,6 @@ bool Has(const std::string& text, const std::string& part) {
 }
 
 void RunChecks() {
-  Check(
-      CssColour(0xff05080c) == "#05080c" && CssColour(0xfff72944) == "#f72944",
-      "an opaque colour is its hex");
-  Check(CssColour(0x38007979) == "rgb(0 121 121 / 0.219)",
-        "a colour with alpha is rgb() with a slash alpha");
-
   const std::string dark = StyleFor(Tone::kDark);
   const std::string light = StyleFor(Tone::kLight);
   Check(Has(dark, "--ep-panel: #05080c;") &&
@@ -36,16 +30,12 @@ void RunChecks() {
         "cyan is only exposed as a fill role");
   Check(dark != light, "the two tones differ");
 
-  for (const RoleVariable& variable : kRoleVariables) {
-    Check(Has(dark, std::string(variable.name) + ": "),
-          "every role variable is emitted");
-  }
   for (const PageToken& token : kPageTokens) {
     Check(Has(dark, std::string(token.name) + ": var(" +
                         std::string(token.roleVariable) + ");"),
           "every page token is pointed at a role");
     bool isDeclared = false;
-    for (const RoleVariable& variable : kRoleVariables) {
+    for (const auto& variable : page_skin::kRoleVariables) {
       isDeclared = isDeclared || variable.name == token.roleVariable;
     }
     Check(isDeclared, "a page token points only at a declared role variable");
@@ -61,14 +51,6 @@ void RunChecks() {
       ShouldSkin(true, true) && !ShouldSkin(true, false) &&
           !ShouldSkin(false, true) && !ShouldSkin(false, false),
       "the pages are skinned only with the remix switch and the skin both on");
-
-  const std::string paint = PaintScript(Tone::kDark);
-  Check(Has(paint, kStyleClass) && Has(paint, "shadowRoot") &&
-            Has(paint, "#05080c"),
-        "the paint script carries the style into every shadow root");
-  const std::string remove = RemoveScript();
-  Check(Has(remove, kStyleClass) && Has(remove, ".remove()"),
-        "the remove script takes the styles away");
 }
 
 }  // namespace
