@@ -14,9 +14,18 @@
   const { cardOf }: Props = $props();
 
   const companies = $derived([
-    { name: "Google", card: cardOf("googleVoices") },
-    { name: "Anthropic", card: cardOf("claudeVoices") },
-    { name: "OpenAI", card: cardOf("chatgptVoices") }
+    {
+      name: "Google",
+      card: cardOf("googleVoices")
+    },
+    {
+      name: "Anthropic",
+      card: cardOf("claudeVoices")
+    },
+    {
+      name: "OpenAI",
+      card: cardOf("chatgptVoices")
+    }
   ]);
   const note = $derived(holdNote());
 
@@ -24,7 +33,10 @@
   function holdNote() {
     const held = companies.flatMap(({ name, card: { hold } }) => {
       const isHeldByEdge = hold !== null && hold.kind !== "needs";
-      return isHeldByEdge ? [{ name, edge: hold.edge }] : [];
+      return isHeldByEdge ? [{
+        name,
+        edge: hold.edge
+      }] : [];
     });
     const [first] = held;
     if (first === undefined) {
