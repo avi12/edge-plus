@@ -7,13 +7,13 @@
 // app/dll/src/core/shared/config.h:18
 pub(crate) const WIRE_ID_CAPACITY: u32 = 64;
 
-// app/dll/src/core/shared/config.h:54
-pub(crate) const WIRE_FIELD_COUNT: u32 = 17;
-
 // app/dll/src/core/shared/config.h:56
+pub(crate) const WIRE_FIELD_COUNT: u32 = 19;
+
+// app/dll/src/core/shared/config.h:58
 pub(crate) const WIRE_ID_COUNT: u32 = 3;
 
-// app/dll/src/core/shared/config.h:82
+// app/dll/src/core/shared/config.h:85
 pub(crate) const CONFIG_FILE_RELATIVE_PATH: &str = "\\EdgePlus\\edgeplus-config.bin";
 
 // app/dll/src/core/shared/status.h:19
@@ -97,8 +97,14 @@ pub(crate) const FEATURE_BIT_GOOGLE_VOICES: u32 = 1024;
 // app/dll/src/edge/resolve/signatures/signature_table.h:41
 pub(crate) const FEATURE_BIT_CLAUDE_VOICES: u32 = 2048;
 
-// app/dll/src/edge/resolve/signatures/signature_table.h:48
+// app/dll/src/edge/resolve/signatures/signature_table.h:46
+pub(crate) const FEATURE_BIT_VOICE_PROVIDERS: u32 = 4096;
+
+// app/dll/src/edge/resolve/signatures/signature_table.h:50
 pub(crate) const FEATURE_BIT_CHATGPT_VOICES: u32 = 8192;
+
+// app/dll/src/edge/resolve/signatures/signature_table.h:54
+pub(crate) const FEATURE_BIT_AUDIO_OUTPUT: u32 = 16384;
 
 // app/dll/src/theme/theme_wear.h:22
 pub(crate) const WEAR_CAUSE_EDGE_PLUS: u32 = 0;

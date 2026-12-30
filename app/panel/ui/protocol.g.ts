@@ -3,7 +3,7 @@
 
 import type { ProtocolWithReturn } from "winui-svelte/messaging";
 
-export type Feature = "nativeSplit" | "theming" | "quietDevMode" | "protocolHandlers" | "enhancedFind" | "webUiFollowsTheme" | "livePreview" | "cyberpunkSkin" | "readingTheme" | "remixTheme" | "remoteDebugging" | "googleVoices" | "claudeVoices" | "chatgptVoices";
+export type Feature = "nativeSplit" | "theming" | "quietDevMode" | "protocolHandlers" | "enhancedFind" | "webUiFollowsTheme" | "livePreview" | "cyberpunkSkin" | "readingTheme" | "remixTheme" | "remoteDebugging" | "googleVoices" | "claudeVoices" | "chatgptVoices" | "audioOutput" | "voicesByLanguage";
 
 export type ThemeBadge = "store" | "local" | "inUse" | "installedInEdge" | "light" | "dark";
 

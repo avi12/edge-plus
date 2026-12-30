@@ -80,6 +80,15 @@
       Open Edge first.
     </FeatureCard>
     <VoicesCard {cardOf} />
+    <FeatureCard card={cardOf("audioOutput")} glyph="Speakers">
+      Adds an "Audio output" list to Read Aloud's voice options. It sends every voice there, Microsoft's
+      too, to the speakers or headphones you choose; Edge's other sound stays where it is. Live, no
+      restart. Open Edge first.
+    </FeatureCard>
+    <FeatureCard card={cardOf("voicesByLanguage")} glyph="LocaleLanguage">
+      Adds a "Language" field to Read Aloud's voice options, for Microsoft's voices. It starts with the
+      page's language, and only that language's voices are listed. Live, no restart. Open Edge first.
+    </FeatureCard>
     <FeatureCard card={cardOf("protocolHandlers")} glyph="Link">
       Like Chrome: when a site such as Gmail offers to open email or calendar links, closing the bubble
       no longer blocks it for good; only Ignore or Block does. Turning this on lifts earlier blocks. Live,

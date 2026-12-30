@@ -13,7 +13,9 @@
     "remoteDebugging": "Allow remote debugging per session",
     "googleVoices": "Google voices",
     "claudeVoices": "Anthropic voices",
-    "chatgptVoices": "OpenAI voices"
+    "chatgptVoices": "OpenAI voices",
+    "audioOutput": "Audio output for Read Aloud",
+    "voicesByLanguage": "Microsoft voices by language"
   },
   "edgeUpdated": "Edge updated to {edge}.",
   "edgeOnVersion": "Edge is on version {edge}.",

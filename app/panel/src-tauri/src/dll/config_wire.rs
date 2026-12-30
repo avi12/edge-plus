@@ -55,7 +55,9 @@ pub(crate) const REMOTE_DEBUGGING_ACTIVE_OFFSET: usize = REMIX_THEME_ACTIVE_OFFS
 pub(crate) const GOOGLE_VOICES_ACTIVE_OFFSET: usize = REMOTE_DEBUGGING_ACTIVE_OFFSET + FIELD_BYTES;
 pub(crate) const CLAUDE_VOICES_ACTIVE_OFFSET: usize = GOOGLE_VOICES_ACTIVE_OFFSET + FIELD_BYTES;
 pub(crate) const CHATGPT_VOICES_ACTIVE_OFFSET: usize = CLAUDE_VOICES_ACTIVE_OFFSET + FIELD_BYTES;
-pub(crate) const SIZE: usize = CHATGPT_VOICES_ACTIVE_OFFSET + FIELD_BYTES;
+pub(crate) const AUDIO_OUTPUT_ACTIVE_OFFSET: usize = CHATGPT_VOICES_ACTIVE_OFFSET + FIELD_BYTES;
+pub(crate) const VOICES_BY_LANGUAGE_ACTIVE_OFFSET: usize = AUDIO_OUTPUT_ACTIVE_OFFSET + FIELD_BYTES;
+pub(crate) const SIZE: usize = VOICES_BY_LANGUAGE_ACTIVE_OFFSET + FIELD_BYTES;
 
 /// What config.h asserts at compile time, from its own counts.
 pub(crate) const SIZE_CONFIG_H_EXPECTS: usize =
@@ -84,6 +86,8 @@ const fn switch_offset(feature: Feature) -> Option<usize> {
         Feature::GoogleVoices => Some(GOOGLE_VOICES_ACTIVE_OFFSET),
         Feature::ClaudeVoices => Some(CLAUDE_VOICES_ACTIVE_OFFSET),
         Feature::ChatgptVoices => Some(CHATGPT_VOICES_ACTIVE_OFFSET),
+        Feature::AudioOutput => Some(AUDIO_OUTPUT_ACTIVE_OFFSET),
+        Feature::VoicesByLanguage => Some(VOICES_BY_LANGUAGE_ACTIVE_OFFSET),
         Feature::QuietDevMode => None,
     }
 }
@@ -160,8 +164,8 @@ mod tests {
     }
 
     #[test]
-    fn the_wire_is_config_hs_260_bytes() {
-        assert_eq!(260, SIZE);
+    fn the_wire_is_config_hs_268_bytes() {
+        assert_eq!(268, SIZE);
         assert_eq!(
             SIZE_CONFIG_H_EXPECTS, SIZE,
             "the layout matches config.h's own counts"
@@ -170,7 +174,7 @@ mod tests {
 
     /// Written out, not read from the code under test: the DLL reads each
     /// switch at exactly this place.
-    const SWITCH_OFFSETS: [(Feature, usize); 13] = [
+    const SWITCH_OFFSETS: [(Feature, usize); 15] = [
         (Feature::NativeSplit, 0),
         (Feature::Theming, 4),
         (Feature::ProtocolHandlers, 8),
@@ -184,6 +188,8 @@ mod tests {
         (Feature::GoogleVoices, 248),
         (Feature::ClaudeVoices, 252),
         (Feature::ChatgptVoices, 256),
+        (Feature::AudioOutput, 260),
+        (Feature::VoicesByLanguage, 264),
     ];
 
     #[test]

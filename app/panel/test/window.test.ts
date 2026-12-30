@@ -37,6 +37,8 @@ const SWITCH_KEYS = [
   "googleVoices",
   "claudeVoices",
   "chatgptVoices",
+  "audioOutput",
+  "voicesByLanguage",
   "protocolHandlers",
   "remoteDebugging",
   "quietDevMode",

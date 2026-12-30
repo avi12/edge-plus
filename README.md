@@ -91,10 +91,7 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   list, Microsoft first, and show the voices of the one you choose; choosing one
   switches to the voice you last used from it, or its first. Google's
   list of voices comes from Google: sign in to gemini.google.com once for it.
-  Edge+ keeps the voice you pick, for every page and after a restart. An "Audio
-  output" list in the same place sends all voices, Microsoft's too, to the speakers
-  or headphones you choose, also while one is reading; Edge's other sound stays where
-  it is. The
+  Edge+ keeps the voice you pick, for every page and after a restart. The
   text being read goes to Google only while a Google voice is picked. When
   Google can't be reached, the closest Microsoft voice reads on, and the text
   goes to Microsoft then (`docs/PRIVACY.md`, `docs/re/read-aloud-voices.md`).
@@ -126,6 +123,18 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   chatgpt.com that can stop working at any time, and OpenAI's terms may not allow
   automated access to it: turning it on is your own decision (`docs/PRIVACY.md`).
   InPrivate works as for Anthropic's voices.
+- **Microsoft voices by language** — lists the voices Edge has itself by their
+  language: Read Aloud's "Voice options" get a "Language" field, which starts with the
+  page's and finds another one by typing. Below it are only the voices of that language.
+  A voice of another language than the page's reads that page only; on the next one Edge
+  goes back to a voice of the page's language. It works without any company's voices and
+  is off until you turn it on.
+- **Audio output for Read Aloud** — adds an "Audio output" list to the same "Voice
+  options". It sends all voices, Microsoft's too, to the speakers or headphones you
+  choose, also while one is reading; Edge's other sound stays where it is. It works
+  without any company's voices and is off until you turn it on. While it is off, every
+  voice is heard from Windows' default device, and the one you chose is kept for the next
+  time.
 - **Ask to handle links, like Chrome** — when a site such as Gmail offers to
   open email or calendar links, Edge's address-bar handler icon stays an open
   question: closing its bubble or answering "Just this time" no longer blocks
@@ -145,8 +154,8 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   offers **Restart to update** in the window. Edge keeps running through it.
   The "Check for updates" switch turns it off. The only other connections
   are to Google, for *Google voices*, to claude.ai, for *Anthropic voices*, to chatgpt.com, for
-  *OpenAI voices*, and, with any of the three on, to Microsoft for what it says of its own voices
-  (`docs/RELEASING.md`).
+  *OpenAI voices*, and, with any of the three or *Microsoft voices by language* on, to Microsoft
+  for what it says of its own voices (`docs/RELEASING.md`).
 
 Removed for now: the Gemini integration (Gemini in a side panel from the
 toolbar chat button, with tab sharing). Copilot is the only assistant. The code

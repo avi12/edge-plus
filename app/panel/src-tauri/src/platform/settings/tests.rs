@@ -114,7 +114,9 @@ fn an_existing_file_loads() {
     assert!(
         !settings.features.is_google_voices_enabled
             && !settings.features.is_claude_voices_enabled
-            && !settings.features.is_chatgpt_voices_enabled,
+            && !settings.features.is_chatgpt_voices_enabled
+            && !settings.features.is_audio_output_enabled
+            && !settings.features.is_voices_by_language_enabled,
         "a switch newer than the file is off"
     );
     assert_eq!(2, settings.theming.themes.len());
@@ -144,6 +146,8 @@ fn writes_the_existing_shape() {
         "\"googleVoices\": false",
         "\"claudeVoices\": false",
         "\"chatgptVoices\": false",
+        "\"audioOutput\": false",
+        "\"voicesByLanguage\": false",
         "\"theming\"",
         "\"themes\"",
         "\"source\": \"local\"",
