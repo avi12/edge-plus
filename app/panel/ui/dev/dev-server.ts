@@ -5,6 +5,7 @@ import { createInterface } from "node:readline";
 
 import { type BuildResult, type CoreProcess, createCoreRunner } from "./core-runner.ts";
 import { sandboxEnvironment } from "./sandbox.ts";
+import { createSaveDetector } from "./save-detector.ts";
 import { createWindowSupervisor, pipeNameOf, servePipe, spawnWindowProcess } from "./window-supervisor.ts";
 
 // The panel's dev server: the window stays up and the side that drives it
@@ -74,8 +75,10 @@ function watchFolder({
   onChange: () => void;
 }) {
   let timer: ReturnType<typeof setTimeout> | undefined;
-  watch(folder, { recursive: true }, (_event, file) => {
-    const isChange = file !== null && isRelevant(file);
+  const isSaved = createSaveDetector(folder);
+  watch(folder, { recursive: true }, (event, file) => {
+    // One that was moved here keeps the time it was written.
+    const isChange = file !== null && isRelevant(file) && (event === "rename" || isSaved(file));
     if (isChange) {
       clearTimeout(timer);
       timer = setTimeout(onChange, delay);
