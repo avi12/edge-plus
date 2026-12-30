@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 
-use super::box_layout::ToldLayout;
+use super::box_layout::{ToldLayout, UnderVoices};
 use super::*;
 use crate::node_script;
 
@@ -37,6 +37,15 @@ struct ShownLanguage {
     is_key_taken: bool,
 }
 
+/// The row that tells who is signed in.
+#[derive(Debug, PartialEq, Eq, Deserialize)]
+struct ShownRow {
+    /// The picture's address, or the initials; none while it is empty.
+    badge: Option<String>,
+    text: Option<String>,
+    button: Option<String>,
+}
+
 /// What the box shows.
 #[derive(Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -53,6 +62,9 @@ struct Shown {
     can_connect: bool,
     /// Whose sign-in page was asked for.
     told_to_connect: Vec<String>,
+    account: Option<ShownRow>,
+    /// Who was asked for a page to sign in as somebody else.
+    told_to_switch: Vec<String>,
     /// Each with its name after its id.
     outputs: Vec<String>,
     output: Option<String>,
@@ -231,23 +243,26 @@ fn a_window_without_an_account_of_its_own_has_nothing_to_connect() {
             (Some("OpenAI"), "Not signed in to ChatGPT"),
         ]
     );
+    // It is told whose account is borrowed.
+    let account = steps[1].account.as_ref().unwrap();
+    assert_eq!(account.text.as_deref(), Some("Signed in as Ada"));
+    assert_eq!(account.button, None);
 }
 
 #[test]
 fn the_dll_is_told_what_the_height_of_the_box_follows_from() {
-    const SHOWN: &str = "line";
-    const HIDDEN: &str = "no line";
-    const WITH_LANGUAGES: &str = "line, languages";
-    const LANGUAGES_ALONE: &str = "no line, languages";
+    const LINK: &str = "Link";
+    const NOTHING: &str = "Nothing";
+    const LANGUAGES: &str = "Nothing, languages";
     let shown_by = |text: &String| {
         let told = ToldLayout::from_text(text).unwrap();
         assert_eq!(told.box_name, "the box");
-        match (told.layout.is_line_shown, told.layout.has_language_list) {
-            (true, false) => SHOWN,
-            (false, false) => HIDDEN,
-            (true, true) => WITH_LANGUAGES,
-            (false, true) => LANGUAGES_ALONE,
-        }
+        let languages = if told.layout.has_language_list {
+            ", languages"
+        } else {
+            ""
+        };
+        format!("{:?}{languages}", told.layout.under_voices)
     };
     let told = |scenario| {
         let layouts = |step: Shown| step.told_layouts.iter().map(shown_by).collect::<Vec<_>>();
@@ -256,20 +271,61 @@ fn the_dll_is_told_what_the_height_of_the_box_follows_from() {
             .map(|step| layouts(step).join(" "))
             .collect::<Vec<_>>()
     };
-    assert_eq!(told("browses"), [SHOWN, HIDDEN, SHOWN, LANGUAGES_ALONE, ""]);
-    // The line is there for the button alone.
+    assert_eq!(told("browses"), [LINK, NOTHING, LINK, LANGUAGES, ""]);
     assert_eq!(
         told("connects"),
-        [SHOWN, HIDDEN, SHOWN, SHOWN, "", LANGUAGES_ALONE, "", SHOWN]
+        [LINK, NOTHING, LINK, LINK, "", LANGUAGES, "", LINK]
     );
-    assert_eq!(told("isPrivate"), [SHOWN, LANGUAGES_ALONE, HIDDEN]);
+    assert_eq!(told("isPrivate"), [LINK, "Account, languages", NOTHING]);
     // Once, and not of the voice Edge has the page show first.
-    assert_eq!(told("opensAnew"), [HIDDEN]);
+    assert_eq!(told("opensAnew"), [NOTHING]);
     // Anew as the box is shown again.
-    assert_eq!(told("hides"), [SHOWN, HIDDEN, "", HIDDEN]);
-    assert_eq!(told("isMadeHidden"), ["", SHOWN]);
+    assert_eq!(told("hides"), [LINK, NOTHING, "", NOTHING]);
+    assert_eq!(told("isMadeHidden"), ["", LINK]);
     // Nothing once the script has left.
-    assert_eq!(told("leaves"), [SHOWN, HIDDEN, ""]);
+    assert_eq!(told("leaves"), [LINK, NOTHING, ""]);
+    // The room is there before the answer.
+    assert_eq!(
+        told("showsAccount"),
+        [LINK, "Account", "", "", "", LINK, "Account", NOTHING]
+    );
+}
+
+#[test]
+fn who_is_signed_in_stands_under_the_voices() {
+    let steps = play("showsAccount");
+    let row = |badge: &str| ShownRow {
+        badge: Some(badge.to_owned()),
+        text: Some("Signed in as ada@made.up".to_owned()),
+        button: Some("Switch account".to_owned()),
+    };
+    let asked = ShownRow {
+        badge: None,
+        text: None,
+        button: None,
+    };
+    let shown: Vec<_> = steps.iter().map(|step| step.account.as_ref()).collect();
+    let (ada, with_picture) = (row("AL"), row("data:picture"));
+    assert_eq!(
+        shown,
+        [
+            // Of Microsoft's voices there is no account.
+            None,
+            Some(&asked),
+            Some(&ada),
+            Some(&with_picture),
+            Some(&with_picture),
+            // Signed out, whatever was known.
+            None,
+            Some(&ada),
+            None,
+        ]
+    );
+    for (i, step) in steps.iter().enumerate() {
+        let want: &[&str] = if i == 4 { &["OpenAI"] } else { &[] };
+        assert_eq!(step.told_to_switch, want, "step {i}");
+        assert_eq!(step.told_to_connect, [""; 0], "step {i}");
+    }
 }
 
 #[test]

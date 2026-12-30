@@ -72,7 +72,7 @@ inline constexpr std::array kServicesWithAccount = {Service::kClaude, Service::k
 // says of them, and the outputs), of the services' accounts and of what it tells the DLL
 // with; and the functions it leaves there to show other outputs or accounts.
 // clang-format off: a page's own script.
-inline constexpr std::string_view kVoiceProviderBox = R"js({"growth":64,"styles":"/* What picker.js and language_field.js put into Edge's \"Voice options\" box. The box's own rules for a `select` apply to\n   the added lists too; these undo what `base-select` changes, and draw an open list as Edge draws the\n   one of the voices. `--edge-plus-list-growth` is how much higher a list makes the box. */\nselect:not(.edge-plus-list) option:disabled {\n  display: none;\n}\n/* Edge's link to more voices: there it says how to add Microsoft's. */\n.voice-container:has(.edge-plus-added-provider:checked) .add-more-voice-container {\n  display: none;\n}\n.voice-option-container {\n  height: auto;\n  min-height: 100vh;\n}\n/* As high as that link's line. */\n.edge-plus-connect {\n  display: flex;\n  align-items: flex-start;\n  gap: var(--smtc-padding-content-medium);\n  height: 19px;\n  &[hidden] {\n    display: none;\n  }\n  button {\n    appearance: none;\n    display: flex;\n    align-items: center;\n    gap: 4px;\n    padding: 0;\n    border: 0;\n    border-radius: 2px;\n    background: none;\n    color: var(--smtc-ctrl-link-foreground-brand-rest, var(--smtc-foreground-ctrl-brand-rest));\n    font-family: var(--smtc-text-style-default-regular-font-family);\n    font-size: var(--smtc-text-global-caption1-font-size);\n    line-height: var(--smtc-text-global-caption1-line-height);\n    cursor: pointer;\n    &:hover {\n      text-decoration: underline;\n    }\n    &:focus-visible {\n      outline: 2px solid currentColor;\n      outline-offset: 2px;\n    }\n  }\n  svg {\n    flex: none;\n    width: 12px;\n    height: 12px;\n  }\n}\n.edge-plus-list-container {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: var(--smtc-padding-content-xx-small);\n  box-sizing: border-box;\n  height: calc(var(--edge-plus-list-growth) - var(--smtc-padding-content-x-small));\n  &[hidden] {\n    display: none;\n  }\n}\n.edge-plus-list, .edge-plus-list::picker(select) {\n  appearance: base-select;\n}\n.edge-plus-list {\n  box-sizing: border-box;\n  justify-content: space-between;\n  padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);\n  font-size: var(--smtc-text-global-body3-font-size);\n  &::picker-icon {\n    content: \"\";\n    width: 10px;\n    height: 6px;\n    flex: none;\n    background: currentColor;\n    clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);\n  }\n  &::picker(select) {\n    width: anchor-size(width);\n    box-sizing: border-box;\n    margin-block: 2px;\n    padding: 0;\n    border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);\n    border-radius: var(--smtc-corner-ctrl-sm-rest);\n    background: var(--smtc-background-flyout-solid);\n    scrollbar-width: thin;\n    scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;\n  }\n  button, selectedcontent, option {\n    display: flex;\n    align-items: center;\n    gap: 8px;\n  }\n  svg {\n    flex: none;\n    width: 16px;\n    height: 16px;\n  }\n  /* A name that is too long is cut, not the arrow. */\n  button, selectedcontent, span {\n    min-width: 0;\n  }\n  span {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n  option {\n    min-height: 28px;\n    padding-block: 0;\n    padding-inline: calc(var(--smtc-padding-content-small) + 4px);\n    border-radius: 0;\n    &::checkmark {\n      display: none;\n    }\n    &:checked {\n      font-weight: 600;\n    }\n    &:is(:hover, :focus-visible) {\n      outline: none;\n      background: color-mix(in srgb, currentColor 18%, var(--smtc-background-flyout-solid));\n    }\n  }\n}\n/* A text box that looks like the lists: Edge has rules for a `select` alone. */\n.edge-plus-language {\n  anchor-name: --edge-plus-language;\n  display: flex;\n  box-sizing: border-box;\n  width: 256px;\n  height: 32px;\n  border: var(--smtc-stroke-width-default) solid var(--smtc-stroke-ctrl-on-outline-rest);\n  border-bottom-color: currentColor;\n  border-radius: var(--smtc-corner-ctrl-rest);\n  background: var(--smtc-background-ctrl-neutral-rest);\n  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);\n  &:focus-within {\n    border-color: transparent;\n    box-shadow: 0 0 0 2px var(--smtc-ctrl-focus-outer-stroke, var(--smtc-background-ctrl-brand-rest));\n  }\n  input, button {\n    padding: 0;\n    border: 0;\n    outline: none;\n    background: none;\n    color: inherit;\n  }\n  input {\n    flex: 1;\n    min-width: 0;\n    padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);\n    font-family: var(--smtc-text-style-default-regular-font-family);\n    font-size: var(--smtc-text-global-body3-font-size);\n    text-overflow: ellipsis;\n  }\n  button {\n    display: grid;\n    place-items: center end;\n    flex: none;\n    width: 32px;\n    padding-inline-end: var(--smtc-padding-content-small);\n    &::before {\n      content: \"\";\n      width: 10px;\n      height: 6px;\n      background: currentColor;\n      clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);\n    }\n  }\n}\n.edge-plus-languages {\n  position-anchor: --edge-plus-language;\n  position-area: block-end;\n  inset: auto;\n  box-sizing: border-box;\n  width: anchor-size(width);\n  max-block-size: min(282px, 100% - 4px);\n  margin: 2px 0;\n  padding: 0;\n  overflow: hidden auto;\n  border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);\n  border-radius: var(--smtc-corner-ctrl-sm-rest);\n  background: var(--smtc-background-flyout-solid);\n  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);\n  font-family: var(--smtc-text-style-default-regular-font-family);\n  font-size: var(--smtc-text-global-body3-font-size);\n  scrollbar-width: thin;\n  scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;\n  [role=\"option\"] {\n    overflow: hidden;\n    padding-inline: calc(var(--smtc-padding-content-small) + 4px);\n    line-height: 28px;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n    cursor: default;\n    &[aria-selected=\"true\"] {\n      background: color-mix(in srgb, currentColor 18%, var(--smtc-background-flyout-solid));\n    }\n  }\n  .edge-plus-current {\n    font-weight: 600;\n  }\n}\n@media (forced-colors: active) {\n  .edge-plus-language button::before {\n    background: ButtonText;\n  }\n  .edge-plus-language:focus-within {\n    outline: 2px solid Highlight;\n  }\n  .edge-plus-languages [aria-selected=\"true\"] {\n    forced-color-adjust: none;\n    background: Highlight;\n    color: HighlightText;\n  }\n  .edge-plus-list {\n    &::picker-icon {\n      background: ButtonText;\n    }\n    option:is(:hover, :focus-visible) {\n      forced-color-adjust: none;\n      background: Highlight;\n      color: HighlightText;\n    }\n  }\n}\n","separator":" \u00b7 ","providers":[{"name":"Microsoft","isEdgesOwn":true,"hasLanguageList":false,"logo":{"viewBox":"1 1 21 21","shapes":[{"fill":"#f25022","path":"M1 1h10v10H1z"},{"fill":"#7fba00","path":"M12 1h10v10H12z"},{"fill":"#00a4ef","path":"M1 12h10v10H1z"},{"fill":"#ffb900","path":"M12 12h10v10H12z"}]},"signedOutHint":null,"tag":null},{"name":"Google","isEdgesOwn":false,"hasLanguageList":false,"logo":{"viewBox":"0 0 48 48","shapes":[{"fill":"#ea4335","path":"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"},{"fill":"#4285f4","path":"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"},{"fill":"#fbbc05","path":"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"},{"fill":"#34a853","path":"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"}]},"signedOutHint":"Not signed in to Gemini","tag":"\u2063"},{"name":"Anthropic","isEdgesOwn":false,"hasLanguageList":true,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#d97757","path":"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"}]},"signedOutHint":"Not signed in to Claude","tag":"\u2062"},{"name":"OpenAI","isEdgesOwn":false,"hasLanguageList":false,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#10a37f","path":"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0 -.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"}]},"signedOutHint":"Not signed in to ChatGPT","tag":"\u2064"}],"connectButton":{"label":"Connect","icon":{"viewBox":"0 0 16 16","shapes":[{"fill":"currentColor","path":"M8.5 1.5H14v13H8.5V13h4V3h-4z"},{"fill":"currentColor","path":"M1.5 7.25h5.2L4.6 5.1l1.05-1.05L9.6 8l-3.95 3.95L4.6 10.9l2.1-2.15H1.5z"}]}},"noVoicesHint":"No voices yet"})js";
+inline constexpr std::string_view kVoiceProviderBox = R"js({"growth":64,"styles":"/* What picker.js and language_field.js put into Edge's \"Voice options\" box. The box's own rules for a `select` apply to\n   the added lists too; these undo what `base-select` changes, and draw an open list as Edge draws the\n   one of the voices. `--edge-plus-list-growth` is how much higher a list makes the box. */\nselect:not(.edge-plus-list) option:disabled {\n  display: none;\n}\n/* Edge's link to more voices: there it says how to add Microsoft's. */\n.voice-container:has(.edge-plus-added-provider:checked) .add-more-voice-container {\n  display: none;\n}\n.voice-option-container {\n  height: auto;\n  min-height: 100vh;\n}\n/* As high as that link's line. */\n.edge-plus-connect {\n  display: flex;\n  align-items: flex-start;\n  gap: var(--smtc-padding-content-medium);\n  height: 19px;\n  line-height: var(--smtc-text-global-caption1-line-height);\n  button {\n    display: flex;\n    align-items: center;\n    gap: 4px;\n  }\n  svg {\n    flex: none;\n    width: 12px;\n    height: 12px;\n  }\n}\n/* Who is signed in. As high as UnderVoices in box_layout.rs says. */\n.edge-plus-account {\n  display: flex;\n  align-items: center;\n  gap: 8px;\n  width: 256px;\n  height: 32px;\n  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);\n  font-family: var(--smtc-text-style-default-regular-font-family);\n  font-size: var(--smtc-text-global-caption1-font-size);\n  line-height: 16px;\n  div {\n    display: flex;\n    flex-direction: column;\n    align-items: flex-start;\n    min-width: 0;\n  }\n  div span {\n    max-width: 100%;\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n  .edge-plus-picture {\n    display: grid;\n    place-items: center;\n    flex: none;\n    width: 24px;\n    height: 24px;\n    overflow: hidden;\n    border-radius: 50%;\n    background: color-mix(in srgb, currentColor 18%, transparent);\n    font-size: 10px;\n    font-weight: 600;\n  }\n  img {\n    width: 100%;\n    height: 100%;\n    object-fit: cover;\n  }\n}\n.edge-plus-connect, .edge-plus-account {\n  &[hidden] {\n    display: none;\n  }\n  button {\n    appearance: none;\n    padding: 0;\n    border: 0;\n    border-radius: 2px;\n    background: none;\n    color: var(--smtc-ctrl-link-foreground-brand-rest, var(--smtc-foreground-ctrl-brand-rest));\n    font-family: var(--smtc-text-style-default-regular-font-family);\n    font-size: var(--smtc-text-global-caption1-font-size);\n    line-height: inherit;\n    cursor: pointer;\n    &:hover {\n      text-decoration: underline;\n    }\n    &:focus-visible {\n      outline: 2px solid currentColor;\n      outline-offset: 2px;\n    }\n  }\n}\n.edge-plus-list-container {\n  display: flex;\n  flex-direction: column;\n  align-items: flex-start;\n  gap: var(--smtc-padding-content-xx-small);\n  box-sizing: border-box;\n  height: calc(var(--edge-plus-list-growth) - var(--smtc-padding-content-x-small));\n  &[hidden] {\n    display: none;\n  }\n}\n.edge-plus-list, .edge-plus-list::picker(select) {\n  appearance: base-select;\n}\n.edge-plus-list {\n  box-sizing: border-box;\n  justify-content: space-between;\n  padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);\n  font-size: var(--smtc-text-global-body3-font-size);\n  &::picker-icon {\n    content: \"\";\n    width: 10px;\n    height: 6px;\n    flex: none;\n    background: currentColor;\n    clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);\n  }\n  &::picker(select) {\n    width: anchor-size(width);\n    box-sizing: border-box;\n    margin-block: 2px;\n    padding: 0;\n    border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);\n    border-radius: var(--smtc-corner-ctrl-sm-rest);\n    background: var(--smtc-background-flyout-solid);\n    scrollbar-width: thin;\n    scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;\n  }\n  button, selectedcontent, option {\n    display: flex;\n    align-items: center;\n    gap: 8px;\n  }\n  svg {\n    flex: none;\n    width: 16px;\n    height: 16px;\n  }\n  /* A name that is too long is cut, not the arrow. */\n  button, selectedcontent, span {\n    min-width: 0;\n  }\n  span {\n    overflow: hidden;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n  }\n  option {\n    min-height: 28px;\n    padding-block: 0;\n    padding-inline: calc(var(--smtc-padding-content-small) + 4px);\n    border-radius: 0;\n    &::checkmark {\n      display: none;\n    }\n    &:checked {\n      font-weight: 600;\n    }\n    &:is(:hover, :focus-visible) {\n      outline: none;\n      background: color-mix(in srgb, currentColor 18%, var(--smtc-background-flyout-solid));\n    }\n  }\n}\n/* A text box that looks like the lists: Edge has rules for a `select` alone. */\n.edge-plus-language {\n  anchor-name: --edge-plus-language;\n  display: flex;\n  box-sizing: border-box;\n  width: 256px;\n  height: 32px;\n  border: var(--smtc-stroke-width-default) solid var(--smtc-stroke-ctrl-on-outline-rest);\n  border-bottom-color: currentColor;\n  border-radius: var(--smtc-corner-ctrl-rest);\n  background: var(--smtc-background-ctrl-neutral-rest);\n  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);\n  &:focus-within {\n    border-color: transparent;\n    box-shadow: 0 0 0 2px var(--smtc-ctrl-focus-outer-stroke, var(--smtc-background-ctrl-brand-rest));\n  }\n  input, button {\n    padding: 0;\n    border: 0;\n    outline: none;\n    background: none;\n    color: inherit;\n  }\n  input {\n    flex: 1;\n    min-width: 0;\n    padding-inline-start: calc(var(--smtc-padding-content-small) + 4px);\n    font-family: var(--smtc-text-style-default-regular-font-family);\n    font-size: var(--smtc-text-global-body3-font-size);\n    text-overflow: ellipsis;\n  }\n  button {\n    display: grid;\n    place-items: center end;\n    flex: none;\n    width: 32px;\n    padding-inline-end: var(--smtc-padding-content-small);\n    &::before {\n      content: \"\";\n      width: 10px;\n      height: 6px;\n      background: currentColor;\n      clip-path: polygon(0 1px, 1px 0, 50% 4px, calc(100% - 1px) 0, 100% 1px, 50% 100%);\n    }\n  }\n}\n.edge-plus-languages {\n  position-anchor: --edge-plus-language;\n  position-area: block-end;\n  inset: auto;\n  box-sizing: border-box;\n  width: anchor-size(width);\n  max-block-size: min(282px, 100% - 4px);\n  margin: 2px 0;\n  padding: 0;\n  overflow: hidden auto;\n  border: 1px solid var(--smtc-stroke-ctrl-on-outline-rest);\n  border-radius: var(--smtc-corner-ctrl-sm-rest);\n  background: var(--smtc-background-flyout-solid);\n  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);\n  font-family: var(--smtc-text-style-default-regular-font-family);\n  font-size: var(--smtc-text-global-body3-font-size);\n  scrollbar-width: thin;\n  scrollbar-color: color-mix(in srgb, currentColor 50%, transparent) transparent;\n  [role=\"option\"] {\n    overflow: hidden;\n    padding-inline: calc(var(--smtc-padding-content-small) + 4px);\n    line-height: 28px;\n    text-overflow: ellipsis;\n    white-space: nowrap;\n    cursor: default;\n    &[aria-selected=\"true\"] {\n      background: color-mix(in srgb, currentColor 18%, var(--smtc-background-flyout-solid));\n    }\n  }\n  .edge-plus-current {\n    font-weight: 600;\n  }\n}\n@media (forced-colors: active) {\n  .edge-plus-language button::before {\n    background: ButtonText;\n  }\n  .edge-plus-language:focus-within {\n    outline: 2px solid Highlight;\n  }\n  .edge-plus-languages [aria-selected=\"true\"] {\n    forced-color-adjust: none;\n    background: Highlight;\n    color: HighlightText;\n  }\n  .edge-plus-list {\n    &::picker-icon {\n      background: ButtonText;\n    }\n    option:is(:hover, :focus-visible) {\n      forced-color-adjust: none;\n      background: Highlight;\n      color: HighlightText;\n    }\n  }\n}\n","separator":" \u00b7 ","providers":[{"name":"Microsoft","isEdgesOwn":true,"hasLanguageList":false,"logo":{"viewBox":"1 1 21 21","shapes":[{"fill":"#f25022","path":"M1 1h10v10H1z"},{"fill":"#7fba00","path":"M12 1h10v10H12z"},{"fill":"#00a4ef","path":"M1 12h10v10H1z"},{"fill":"#ffb900","path":"M12 12h10v10H12z"}]},"signedOutHint":null,"tag":null},{"name":"Google","isEdgesOwn":false,"hasLanguageList":false,"logo":{"viewBox":"0 0 48 48","shapes":[{"fill":"#ea4335","path":"M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"},{"fill":"#4285f4","path":"M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"},{"fill":"#fbbc05","path":"M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"},{"fill":"#34a853","path":"M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"}]},"signedOutHint":"Not signed in to Gemini","tag":"\u2063"},{"name":"Anthropic","isEdgesOwn":false,"hasLanguageList":true,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#d97757","path":"M17.3041 3.541h-3.6718l6.696 16.918H24Zm-10.6082 0L0 20.459h3.7442l1.3693-3.5527h7.0052l1.3693 3.5528h3.7442L10.5363 3.5409Zm-.3712 10.2232 2.2914-5.9456 2.2914 5.9456Z"}]},"signedOutHint":"Not signed in to Claude","tag":"\u2062"},{"name":"OpenAI","isEdgesOwn":false,"hasLanguageList":false,"logo":{"viewBox":"0 0 24 24","shapes":[{"fill":"#10a37f","path":"M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0 -.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z"}]},"signedOutHint":"Not signed in to ChatGPT","tag":"\u2064"}],"connectButton":{"label":"Connect","icon":{"viewBox":"0 0 16 16","shapes":[{"fill":"currentColor","path":"M8.5 1.5H14v13H8.5V13h4V3h-4z"},{"fill":"currentColor","path":"M1.5 7.25h5.2L4.6 5.1l1.05-1.05L9.6 8l-3.95 3.95L4.6 10.9l2.1-2.15H1.5z"}]}},"accountRow":{"signedInAs":"Signed in as","switchAccount":"Switch account"},"noVoicesHint":"No voices yet"})js";
 inline constexpr std::string_view kProviderPickerScript = R"js((...given) => {
 const makeLanguageField = (element, title, onPick) => {
   // The "Language" field of the box: a text box that completes what is typed from a list of
@@ -246,7 +246,8 @@ return ((makeLanguageField, box, shown, accounts, notes) => {
   // if it was asked for, and works without the others:
   // - A "Provider" list above the voices, while a service is offered. The voices are then one
   //   provider's only, and choosing one there puts a voice of it in use. Under them, where Edge's link
-  //   to more voices is for Microsoft's, goes a button to connect one that nobody is signed in to.
+  //   to more voices is for Microsoft's, goes a button to connect one that nobody is signed in to, or
+  //   who is.
   // - A "Language" field right above the voices (language_field.js), which are then those of that
   //   language: for a provider whose voices are each of one, and for Microsoft with `hasEdgesLanguages`.
   // - An "Audio output" list under it all, of the devices to hear the voices from. Alone, it leaves
@@ -254,7 +255,7 @@ return ((makeLanguageField, box, shown, accounts, notes) => {
   // A run takes the place of the one before it; one with none of them leaves the box as Edge made it.
   // What it relies on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
   "use strict";
-  const { providers, growth, styles, separator, connectButton, noVoicesHint } = box;
+  const { providers, growth, styles, separator, connectButton, accountRow, noVoicesHint } = box;
   const { offered, hasEdgesLanguages, edgeVoiceDetails, outputs: outputList } = shown;
   const stateName = "edgePlusVoiceProviders";
   const promptId = "edgePlusVoicePrompt";
@@ -264,6 +265,7 @@ return ((makeLanguageField, box, shown, accounts, notes) => {
   const outputTitle = "Audio output";
   const addedList = "edge-plus-list";
   const connectRow = "edge-plus-connect";
+  const accountRowClass = "edge-plus-account";
   const addedProviderClass = "edge-plus-added-provider";
   const svgNamespace = "http://www.w3.org/2000/svg";
   // As a box opens, Edge has its page show the voice of its own last pick, and the one in use only
@@ -383,6 +385,49 @@ return ((makeLanguageField, box, shown, accounts, notes) => {
     return element("div", { className: connectRow, hidden: true }, [button]);
   };
 
+  // Who is signed in: the picture, or the initials until it is there or where there is none, and a button
+  // to sign in as somebody else. Empty while the service is being asked.
+  const makeAccountRow = (press) => {
+    const container = element("div", { className: accountRowClass, hidden: true });
+    let written;
+    const pictureOf = ({ picture, initials }) => {
+      const badge = element("span", { className: "edge-plus-picture", ariaHidden: "true", textContent: initials });
+      if (picture) {
+        const image = element("img", { src: picture, alt: "" });
+        image.addEventListener("error", () => badge.replaceChildren(initials));
+        badge.replaceChildren(image);
+      }
+      return badge;
+    };
+    const makeSwitchButton = () => {
+      const button = element("button", { type: "button", textContent: accountRow.switchAccount });
+      button.addEventListener("click", press);
+      return button;
+    };
+    const showAccount = (account, canSwitch) => {
+      container.hidden = account === undefined;
+      const wanted = JSON.stringify([account, canSwitch]);
+      // The button would lose the focus.
+      if (wanted === written) {
+        return;
+      }
+      written = wanted;
+      if (!account) {
+        container.replaceChildren();
+        return;
+      }
+      const text = [accountRow.signedInAs, account.name].join(" ");
+      container.replaceChildren(
+        pictureOf(account),
+        element("div", {}, [
+          element("span", { textContent: text, title: account.name }),
+          ...(canSwitch ? [makeSwitchButton()] : []),
+        ]),
+      );
+    };
+    return { container, showAccount };
+  };
+
   const makeOutputList = (first) => {
     const { list, container } = listOf(outputTitle, {}, []);
     let written;
@@ -447,6 +492,7 @@ return ((makeLanguageField, box, shown, accounts, notes) => {
     });
     const { list: picker, container } = listOf(providerTitle, {}, listed.map(optionOf));
     const connect = makeConnectButton(() => tell(notes.connect, picker.value));
+    const account = makeAccountRow(() => tell(notes.switchAccount, picker.value));
     const outputs = outputList && makeOutputList(outputList);
     const languageField = makeLanguageField(element, languageTitle, (language) => useLanguage(language));
 
@@ -485,14 +531,14 @@ return ((makeLanguageField, box, shown, accounts, notes) => {
       }
     };
     // The height of the box follows from it.
-    const tellLayout = (isLineShown) => {
+    const tellLayout = (underVoices) => {
       clearTimeout(telling);
       const layout = JSON.stringify({
         boxName: notes.boxName,
         hasProviderList,
         hasLanguageList: !languageField.container.hidden,
         hasOutputList: Boolean(outputs),
-        isLineShown,
+        underVoices,
       });
       // A hidden box is told of once it is shown again.
       if (document.hidden || layout === toldLayout) {
@@ -535,10 +581,20 @@ return ((makeLanguageField, box, shown, accounts, notes) => {
         lastVoices[lastVoiceKey(provider, languageOf(voiceInUse))] = voiceInUse;
       }
     };
+    // One of the kinds that the DLL knows (box_layout.rs).
+    const showUnderVoices = (provider) => {
+      const { canConnect, signedIn } = accounts;
+      const accountShown = isSignedOut(provider) ? undefined : signedIn[provider.name];
+      account.showAccount(accountShown, canConnect);
+      connect.hidden = !(isSignedOut(provider) && canConnect);
+      if (accountShown !== undefined) {
+        return "account";
+      }
+      return provider === edgesOwn || !connect.hidden ? "link" : "nothing";
+    };
     const showVoice = () => {
       if (!isSortingVoices) {
-        // The line has Edge's own link.
-        tellLayout(true);
+        tellLayout("link");
         return;
       }
       if (voiceInUse) {
@@ -554,8 +610,7 @@ return ((makeLanguageField, box, shown, accounts, notes) => {
       if (prompt.textContent !== promptText) {
         prompt.textContent = promptText;
       }
-      connect.hidden = !(isSignedOut(provider) && accounts.canConnect);
-      tellLayout(provider === edgesOwn || !connect.hidden);
+      tellLayout(showUnderVoices(provider));
       select(options.find(({ value }) => value === voiceInUse) ?? prompt);
     };
     const showVoiceInUse = () => {
@@ -631,7 +686,7 @@ return ((makeLanguageField, box, shown, accounts, notes) => {
     if (hasProviderList) {
       voicesContainer.prepend(container);
     }
-    voicesContainer.append(connect);
+    voicesContainer.append(connect, account.container);
     if (outputs) {
       voicesContainer.append(outputs.container);
     }
@@ -647,6 +702,7 @@ return ((makeLanguageField, box, shown, accounts, notes) => {
       container.remove();
       languageField.container.remove();
       connect.remove();
+      account.container.remove();
       outputs?.container.remove();
       prompt.remove();
       for (const option of voices.options) {
@@ -699,10 +755,12 @@ enum class SpeechEvent : int32_t {
 // - kSignedOut: it has none, nobody being signed in to it.
 // - kSignInEnded: the same, as it showed when a text was to be said in a voice the
 //   user picked. Told once until somebody signs in again.
+// - kAccount: who is signed in to it there is known now, or is somebody else.
 enum class VoicesNews : int32_t {
   kRead = 1,
   kSignedOut = 2,
-  kSignInEnded = 3
+  kSignInEnded = 3,
+  kAccount = 4
 };
 
 // Whose site is asked. kNone is what a field holds that does not apply.
@@ -739,6 +797,22 @@ enum class Site : int32_t {
   return "";
 }
 
+// Where a user who is signed in to the site signs in as somebody else, in a tab.
+// clang-format off: an address stays in one piece.
+[[nodiscard]] constexpr std::string_view SiteSwitchAccountAddress(Site site) {
+  switch (site) {
+    case Site::kClaude:
+      return "https://claude.ai/logout?returnTo=%2Flogin%3Ffrom%3Dlogout%26selectAccount%3Dtrue";
+    case Site::kChatgpt:
+      return "https://chatgpt.com/auth/login?next=%2F%3Faccount_switch%3Dtrue%26account_switch_login%3Dadd_account";
+    case Site::kGemini:
+      return "https://gemini.google.com/app";
+  }
+  return "";
+}
+
+// clang-format on
+
 // The site that a service is asked at with the user's sign-in: Google's only for its
 // list of voices.
 [[nodiscard]] constexpr Site SiteOf(Service service) {
@@ -759,6 +833,13 @@ enum class HttpMethod : int32_t {
   kPatch = 3
 };
 
+// Whether the user's sign-in goes along with a request: that of the profile at the site,
+// or none, for a server that is not the site's own.
+enum class Cookies : int32_t {
+  kOfProfile = 1,
+  kNone = 2
+};
+
 // Names the profile whose session on the site is used: the address of its
 // content::BrowserContext, compared and never followed. A private window names the
 // regular profile it was opened from, whose session it speaks with.
@@ -775,7 +856,8 @@ struct HttpRequestView {
   ProfileId profile;
   ExchangeId id;
   HttpMethod method;
-  // One of the site's.
+  Cookies cookies;
+  // One of the site's, unless no cookies go along.
   const char* address;
   size_t addressLength;
   // `Name: value` lines, each ending in CR LF. They may hold the account's token.
@@ -932,8 +1014,8 @@ inline constexpr std::array kSpeakerPartsInRust = {size_t{0}, size_t{8}, size_t{
 static_assert(kSpeakerPartsInRust == std::array{offsetof(SpeakerParts, listener), offsetof(SpeakerParts, context), offsetof(SpeakerParts, network), offsetof(SpeakerParts, voicesListener), offsetof(SpeakerParts, voicesContext), offsetof(SpeakerParts, edgeVoicesListener), offsetof(SpeakerParts, edgeVoicesContext), offsetof(SpeakerParts, outputsListener), offsetof(SpeakerParts, outputsContext), offsetof(SpeakerParts, edgeVersion), offsetof(SpeakerParts, edgeVersionLength), offsetof(SpeakerParts, dataFolder), offsetof(SpeakerParts, dataFolderLength), sizeof(SpeakerParts)});
 inline constexpr std::array kVoiceBoxListsInRust = {size_t{0}, size_t{1}, size_t{2}};
 static_assert(kVoiceBoxListsInRust == std::array{offsetof(VoiceBoxLists, hasOutputList), offsetof(VoiceBoxLists, hasEdgesLanguages), sizeof(VoiceBoxLists)});
-inline constexpr std::array kHttpRequestViewInRust = {size_t{0}, size_t{8}, size_t{16}, size_t{24}, size_t{32}, size_t{40}, size_t{48}, size_t{56}, size_t{64}, size_t{72}, size_t{80}};
-static_assert(kHttpRequestViewInRust == std::array{offsetof(HttpRequestView, site), offsetof(HttpRequestView, profile), offsetof(HttpRequestView, id), offsetof(HttpRequestView, method), offsetof(HttpRequestView, address), offsetof(HttpRequestView, addressLength), offsetof(HttpRequestView, headers), offsetof(HttpRequestView, headersLength), offsetof(HttpRequestView, body), offsetof(HttpRequestView, bodyLength), sizeof(HttpRequestView)});
+inline constexpr std::array kHttpRequestViewInRust = {size_t{0}, size_t{8}, size_t{16}, size_t{24}, size_t{28}, size_t{32}, size_t{40}, size_t{48}, size_t{56}, size_t{64}, size_t{72}, size_t{80}};
+static_assert(kHttpRequestViewInRust == std::array{offsetof(HttpRequestView, site), offsetof(HttpRequestView, profile), offsetof(HttpRequestView, id), offsetof(HttpRequestView, method), offsetof(HttpRequestView, cookies), offsetof(HttpRequestView, address), offsetof(HttpRequestView, addressLength), offsetof(HttpRequestView, headers), offsetof(HttpRequestView, headersLength), offsetof(HttpRequestView, body), offsetof(HttpRequestView, bodyLength), sizeof(HttpRequestView)});
 inline constexpr std::array kSocketRequestViewInRust = {size_t{0}, size_t{8}, size_t{16}, size_t{24}, size_t{32}, size_t{40}};
 static_assert(kSocketRequestViewInRust == std::array{offsetof(SocketRequestView, site), offsetof(SocketRequestView, profile), offsetof(SocketRequestView, id), offsetof(SocketRequestView, address), offsetof(SocketRequestView, addressLength), sizeof(SocketRequestView)});
 inline constexpr std::array kNetworkCallsInRust = {size_t{0}, size_t{8}, size_t{16}, size_t{24}, size_t{32}, size_t{40}, size_t{48}};
@@ -968,6 +1050,13 @@ void split_speaker_forget_voices(const SpeakerHandle* speaker,
 // it there.
 bool split_is_signed_out(const SpeakerHandle* speaker, Service service,
                          ProfileId profile) noexcept;
+// Has the service asked who is signed in to it, for the voice boxes.
+void split_speaker_read_account(const SpeakerHandle* speaker, Service service,
+                                ProfileId profile) noexcept;
+// Who is signed in to the services in the profile, by their names: an object literal of a
+// script. For the user's own eyes, never for a log or a file.
+void split_signed_in_accounts(const SpeakerHandle* speaker, ProfileId profile,
+                              TakeText take, void* context) noexcept;
 void split_speaker_end_voices(const SpeakerHandle* speaker,
                               Service service) noexcept;
 void split_voice_table(const SpeakerHandle* speaker, Service service,

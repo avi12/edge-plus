@@ -1,4 +1,5 @@
-//! The voices the services said they have, for each profile, whichever service it is.
+//! The voices the services said they have, for each profile, and who is signed in there, whichever
+//! service it is.
 
 mod known_list;
 mod lists;
@@ -7,6 +8,7 @@ mod voice_file;
 
 use std::path::{Path, PathBuf};
 
+use split_core::account_identity::{ShownAccount, accounts_literal};
 use split_core::chatgpt::voices::ChatgptVoices;
 use split_core::claude::voice_list::ClaudeVoices;
 use split_core::google::voice_list::GoogleVoices;
@@ -25,8 +27,10 @@ use voice_file::{VoiceFile, remove_whole};
 trait ServiceLists {
     fn read(&self, profile: ProfileId);
     fn read_in(&self, profile: ProfileId, language: LanguageCode);
+    fn read_identity(&self, profile: ProfileId);
     fn sign_in_ended(&self, profile: ProfileId);
     fn is_signed_out(&self, profile: ProfileId) -> bool;
+    fn account_of(&self, profile: ProfileId) -> Option<ShownAccount>;
     fn forget(&self, profile: ProfileId);
     fn end(&self);
     fn table_of(&self, profile: ProfileId) -> String;
@@ -41,8 +45,16 @@ impl<List: ServiceVoices> ServiceLists for VoiceLists<List> {
         self.read_in(profile, language);
     }
 
+    fn read_identity(&self, profile: ProfileId) {
+        self.read_identity(profile);
+    }
+
     fn sign_in_ended(&self, profile: ProfileId) {
         self.sign_in_ended(profile);
+    }
+
+    fn account_of(&self, profile: ProfileId) -> Option<ShownAccount> {
+        self.account_of(profile)
     }
 
     fn is_signed_out(&self, profile: ProfileId) -> bool {
@@ -72,7 +84,7 @@ pub struct AllVoiceLists {
 
 impl AllVoiceLists {
     /// Asks each service through `network`, keeps the last lists in `data_folder`, and tells `listener`
-    /// whenever some profile gets another list of a service, or loses it.
+    /// whenever some profile gets another list of a service, or loses it, or another account there.
     pub fn new(
         network: &ServiceNetwork,
         data_folder: &Path,
@@ -97,6 +109,21 @@ impl AllVoiceLists {
         self.of(service).read_in(profile, language);
     }
 
+    /// Has `service` asked who is signed in to it in `profile`, unless it said so a moment ago. When it
+    /// is somebody else, the voices are read anew. Returns at once.
+    pub fn read_identity(&self, service: Service, profile: ProfileId) {
+        self.of(service).read_identity(profile);
+    }
+
+    /// Who is signed in to the services in `profile`, as [`accounts_literal`] writes it. A service that
+    /// nobody is known to be signed in to is not in it.
+    pub fn accounts_of(&self, profile: ProfileId) -> String {
+        accounts_literal(Service::ALL.into_iter().filter_map(|service| {
+            let account = self.of(service).account_of(profile)?;
+            Some((service, account))
+        }))
+    }
+
     /// `service` turned down a text for the sign-in of `profile`: its voices are in no list
     /// from the next reader on, until they are read again. Told once until then.
     pub fn sign_in_ended(&self, service: Service, profile: ProfileId) {
@@ -108,7 +135,7 @@ impl AllVoiceLists {
         self.of(service).is_signed_out(profile)
     }
 
-    /// Forgets the voices of `profile`, which is going away: another may get its id.
+    /// Forgets the voices and the accounts of `profile`, which is going away: another may get its id.
     pub fn forget(&self, profile: ProfileId) {
         for service in Service::ALL {
             self.of(service).forget(profile);

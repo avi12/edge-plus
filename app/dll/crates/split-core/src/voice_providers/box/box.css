@@ -18,14 +18,65 @@ select:not(.edge-plus-list) option:disabled {
   align-items: flex-start;
   gap: var(--smtc-padding-content-medium);
   height: 19px;
+  line-height: var(--smtc-text-global-caption1-line-height);
+  button {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  svg {
+    flex: none;
+    width: 12px;
+    height: 12px;
+  }
+}
+/* Who is signed in. As high as UnderVoices in box_layout.rs says. */
+.edge-plus-account {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 256px;
+  height: 32px;
+  color: var(--smtc-foreground-ctrl-neutral-secondary-rest);
+  font-family: var(--smtc-text-style-default-regular-font-family);
+  font-size: var(--smtc-text-global-caption1-font-size);
+  line-height: 16px;
+  div {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+  }
+  div span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .edge-plus-picture {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 24px;
+    height: 24px;
+    overflow: hidden;
+    border-radius: 50%;
+    background: color-mix(in srgb, currentColor 18%, transparent);
+    font-size: 10px;
+    font-weight: 600;
+  }
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+.edge-plus-connect, .edge-plus-account {
   &[hidden] {
     display: none;
   }
   button {
     appearance: none;
-    display: flex;
-    align-items: center;
-    gap: 4px;
     padding: 0;
     border: 0;
     border-radius: 2px;
@@ -33,7 +84,7 @@ select:not(.edge-plus-list) option:disabled {
     color: var(--smtc-ctrl-link-foreground-brand-rest, var(--smtc-foreground-ctrl-brand-rest));
     font-family: var(--smtc-text-style-default-regular-font-family);
     font-size: var(--smtc-text-global-caption1-font-size);
-    line-height: var(--smtc-text-global-caption1-line-height);
+    line-height: inherit;
     cursor: pointer;
     &:hover {
       text-decoration: underline;
@@ -42,11 +93,6 @@ select:not(.edge-plus-list) option:disabled {
       outline: 2px solid currentColor;
       outline-offset: 2px;
     }
-  }
-  svg {
-    flex: none;
-    width: 12px;
-    height: 12px;
   }
 }
 .edge-plus-list-container {

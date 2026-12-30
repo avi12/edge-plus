@@ -7,8 +7,8 @@ use std::mem::offset_of;
 
 use split_core::online_voices::Service;
 use split_core::service_network::boundary::{
-    HttpMethod, HttpRequestView, NetworkCalls, NetworkEventKind, NetworkEventView, NetworkFailure,
-    SocketRequestView,
+    Cookies, HttpMethod, HttpRequestView, NetworkCalls, NetworkEventKind, NetworkEventView,
+    NetworkFailure, SocketRequestView,
 };
 use split_core::service_network::site::Site;
 use split_core::speech::speaker_parts::SpeakerParts;
@@ -22,10 +22,11 @@ use split_core::voice_providers::{
 
 mod fixed_text;
 use fixed_text::{
-    EVENT_KIND_COMMENT, FUNCTIONS, MARK_PREFIXES_OPENING, NETWORK_FAILURE_COMMENT, NETWORK_TYPES,
-    OPENING, PROVIDER_BOX_COMMENT, REQUEST_TYPES, SERVICE_NAMES_OPENING, SITE_COMMENT,
-    SITE_OF_SERVICE_OPENING, SITE_ORIGINS_OPENING, SITE_SIGN_INS_OPENING, SPEAKER_CALLBACKS,
-    SPEAKER_TYPES, VOICE_BOX_TYPES, VOICES_FILES_OPENING, VOICES_NEWS_COMMENT,
+    COOKIES_COMMENT, EVENT_KIND_COMMENT, FORMAT_AGAIN, FUNCTIONS, MARK_PREFIXES_OPENING,
+    NETWORK_FAILURE_COMMENT, NETWORK_TYPES, OPENING, PROVIDER_BOX_COMMENT, REQUEST_TYPES,
+    SERVICE_NAMES_OPENING, SITE_COMMENT, SITE_OF_SERVICE_OPENING, SITE_ORIGINS_OPENING,
+    SITE_SIGN_INS_OPENING, SITE_SWITCH_ACCOUNT_OPENING, SPEAKER_CALLBACKS, SPEAKER_TYPES,
+    VOICE_BOX_TYPES, VOICES_FILES_OPENING, VOICES_NEWS_COMMENT,
 };
 
 /// The header's text.
@@ -83,6 +84,13 @@ pub(crate) fn header() -> io::Result<String> {
         Site::ALL,
         Site::sign_in_address,
     );
+    header += &text_function(
+        SITE_SWITCH_ACCOUNT_OPENING,
+        "Site",
+        Site::ALL,
+        Site::switch_account_address,
+    );
+    header += FORMAT_AGAIN;
     let site_of = |service: Service| format!("Site::k{:?}", service.site());
     header += &switch_function(
         SITE_OF_SERVICE_OPENING,
@@ -103,10 +111,13 @@ pub(crate) fn header() -> io::Result<String> {
 /// What Edge's network code is asked, and what it tells.
 fn network_types() -> String {
     let methods = named(HttpMethod::ALL, |method| method as i32);
+    let cookies = named(Cookies::ALL, |cookies| cookies as i32);
     let kinds = named(NetworkEventKind::ALL, |kind| kind as i32);
     let failures = named(NetworkFailure::ALL, |failure| failure as i32);
     [
         &enumeration("HttpMethod", &methods),
+        COOKIES_COMMENT,
+        &enumeration("Cookies", &cookies),
         REQUEST_TYPES,
         EVENT_KIND_COMMENT,
         &enumeration("NetworkEventKind", &kinds),
@@ -275,6 +286,7 @@ fn network_layout_checks() -> String {
         ("profile", offset_of!(HttpRequestView, profile)),
         ("id", offset_of!(HttpRequestView, id)),
         ("method", offset_of!(HttpRequestView, method)),
+        ("cookies", offset_of!(HttpRequestView, cookies)),
         ("address", offset_of!(HttpRequestView, address)),
         ("addressLength", offset_of!(HttpRequestView, address_length)),
         ("headers", offset_of!(HttpRequestView, headers)),

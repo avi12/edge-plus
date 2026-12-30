@@ -43,6 +43,7 @@ inline void __fastcall h_show_voice_box(void* bubble, const Rect* bounds,
   const ReadAloudChoice wanted = Wanted();
   // The user may have signed in since the last time, or as somebody else.
   ReadVoicesOf(wanted);
+  ReadAccountsOf(wanted);
   // A copy that Edge can write to: it adds the border.
   Rect grown = *bounds;
   if (availability::IsAvailable(

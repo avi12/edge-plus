@@ -81,6 +81,44 @@ pub unsafe extern "C" fn split_is_signed_out(
     .unwrap_or(false)
 }
 
+/// Has the service with the number `service` asked who is signed in to it in `profile`, unless it said so
+/// a moment ago. Returns at once; the voices listener is told when that is known or somebody else. Only
+/// when the user switched the service on.
+///
+/// # Safety
+/// As for [`split_speaker_read_voices`].
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_read_account(
+    speaker: &SpeakerHandle,
+    service: i32,
+    profile: ProfileId,
+) {
+    caught("reading an account", || {
+        if let Some(service) = service_numbered(service) {
+            speaker.voice_lists.read_identity(service, profile);
+        }
+    });
+}
+
+/// Gives `take` who is signed in to the services in `profile`, by the services' names, as an object
+/// literal of a script in plain ASCII. It is for the user's own eyes: it must not be logged or kept.
+///
+/// # Safety
+/// As for [`split_speaker_read_voices`], and `take` must keep to what [`TakeText`] says.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_signed_in_accounts(
+    speaker: &SpeakerHandle,
+    profile: ProfileId,
+    take: TakeText,
+    context: *mut c_void,
+) {
+    caught("listing accounts", || {
+        let literal = speaker.voice_lists.accounts_of(profile);
+        // SAFETY: the caller vouches for `take` and its context.
+        unsafe { take(context, literal.as_ptr(), literal.len()) };
+    });
+}
+
 /// Ends what is being read from the service and forgets its lists, and who is signed in there. The file
 /// that keeps the last list stays until [`split_remove_voices`]. Not from the voices listener.
 ///

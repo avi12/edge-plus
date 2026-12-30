@@ -26,10 +26,13 @@ namespace edgeplus::edge {
 
 struct UrlLoadRequest {
   void* browserContext;
-  // https, of `origin`.
+  // https, of `origin` unless no cookies go along.
   std::string_view address;
   // "https://claude.ai": who asks, and the site whose cookies are its own.
   std::string_view origin;
+  // Else nobody's cookies go along and none that comes back is kept, as for a
+  // server that is not the site's own.
+  bool hasCookies;
   std::string_view method;
   // "Name: value\r\n" lines, which may be none.
   std::string_view headers;
@@ -68,8 +71,13 @@ inline constexpr int32_t kLoadDisableCache = 1 << 4;
 // net::MEDIUM, a fetch's own: somebody waits for the answer. Edge's default for a
 // load from no page, IDLE, lets everything else go first.
 inline constexpr int32_t kRequestPriorityMedium = 4;
-// network::mojom::RequestMode and RedirectMode. A redirect ends the load.
+// network::mojom::RequestMode, CredentialsMode and RedirectMode. Another server
+// need not say that the site may read it: nothing of the user's goes there. A
+// redirect ends the load.
+inline constexpr int32_t kRequestModeNoCors = 1;
 inline constexpr int32_t kRequestModeCors = 2;
+inline constexpr int32_t kCredentialsModeOmit = 0;
+inline constexpr int32_t kCredentialsModeInclude = 2;
 inline constexpr int32_t kRedirectModeError = 1;
 // What Edge's logs name a request that has no traffic annotation of its own
 // ("undefined").
@@ -124,7 +132,10 @@ inline void SetSite(void* request, std::string_view origin) {
   Field<int32_t>(request, off::RESOURCE_REQUEST_load_flags) = kLoadDisableCache;
   Field<int32_t>(request, off::RESOURCE_REQUEST_priority) =
       kRequestPriorityMedium;
-  Field<int32_t>(request, off::RESOURCE_REQUEST_mode) = kRequestModeCors;
+  Field<int32_t>(request, off::RESOURCE_REQUEST_mode) =
+      wanted.hasCookies ? kRequestModeCors : kRequestModeNoCors;
+  Field<int32_t>(request, off::RESOURCE_REQUEST_credentials_mode) =
+      wanted.hasCookies ? kCredentialsModeInclude : kCredentialsModeOmit;
   Field<int32_t>(request, off::RESOURCE_REQUEST_redirect_mode) =
       kRedirectModeError;
   return request;

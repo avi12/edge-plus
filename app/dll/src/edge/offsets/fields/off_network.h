@@ -37,9 +37,11 @@ inline constexpr uintptr_t RESOURCE_REQUEST_site_for_cookies = 0x90;
 inline constexpr uintptr_t RESOURCE_REQUEST_request_initiator = 0xf0;
 inline constexpr uintptr_t RESOURCE_REQUEST_has_request_initiator = 0x140;
 inline constexpr uintptr_t RESOURCE_REQUEST_headers = 0x290;
-inline constexpr uintptr_t RESOURCE_REQUEST_load_flags = 0x2c0;     // int32
-inline constexpr uintptr_t RESOURCE_REQUEST_priority = 0x2c8;       // int32
-inline constexpr uintptr_t RESOURCE_REQUEST_mode = 0x2d8;           // int32
+inline constexpr uintptr_t RESOURCE_REQUEST_load_flags = 0x2c0;  // int32
+inline constexpr uintptr_t RESOURCE_REQUEST_priority = 0x2c8;    // int32
+inline constexpr uintptr_t RESOURCE_REQUEST_mode = 0x2d8;        // int32
+// int32: SavesCookies compares it with kInclude (2).
+inline constexpr uintptr_t RESOURCE_REQUEST_credentials_mode = 0x2e0;
 inline constexpr uintptr_t RESOURCE_REQUEST_redirect_mode = 0x2e4;  // int32
 // std::optional<TrustedParams> and its engaged byte.
 inline constexpr uintptr_t RESOURCE_REQUEST_trusted_params = 0x418;

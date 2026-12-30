@@ -134,6 +134,7 @@ class NetworkBridge {
            .profile = request->profile,
            .what = HttpLoad{
                .method = request->method,
+               .cookies = request->cookies,
                .address = {request->address, request->addressLength},
                .headers =
                    SecretText({request->headers, request->headersLength}),

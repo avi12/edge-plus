@@ -1,5 +1,6 @@
 //! The DLL's logic that needs neither Edge nor Windows.
 
+pub mod account_identity;
 pub mod audio;
 pub mod chatgpt;
 pub mod claude;

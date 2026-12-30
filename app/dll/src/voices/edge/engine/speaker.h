@@ -18,6 +18,8 @@ namespace edgeplus::voices {
 
 // What is said of the voices in Edge's own list as long as nothing is known.
 inline constexpr std::string_view kNoEdgeVoiceDetails = "{}";
+// The accounts that are known as long as there is no engine.
+inline constexpr std::string_view kNoAccounts = "{}";
 // The list of playback devices of a voice box without one.
 inline constexpr std::string_view kNoAudioOutputs = "null";
 
@@ -127,6 +129,21 @@ class Speaker {
   // Whether the service said that nobody is signed in to it in `profile`.
   [[nodiscard]] bool IsSignedOut(Service service, ProfileId profile) const {
     return split_is_signed_out(handle_.get(), service, profile);
+  }
+
+  // Has the service asked who is signed in to it in `profile`, unless it said so a
+  // moment ago. Never waits; the voices listener hears when that is known or
+  // somebody else.
+  void ReadAccount(Service service, ProfileId profile) {
+    split_speaker_read_account(handle_.get(), service, profile);
+  }
+
+  // Who is signed in to the services in `profile`: an object literal for the script
+  // in the voice box, in plain ASCII. Never to be logged or kept.
+  [[nodiscard]] std::string SignedInAccounts(ProfileId profile) const {
+    std::string accounts{kNoAccounts};
+    split_signed_in_accounts(handle_.get(), profile, &KeepText, &accounts);
+    return accounts;
   }
 
   // Ends what is being read from the service and forgets its lists. Not from the

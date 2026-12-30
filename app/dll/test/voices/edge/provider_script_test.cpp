@@ -28,10 +28,12 @@ void CheckScriptText() {
   constexpr std::string_view kVoiceDetails =
       R"({"Microsoft Aria Online (Natural) - English":"Female \u00b7 Calm"})";
   constexpr std::string_view kOutputs = R"({"inUse":"default","outputs":[]})";
-  constexpr VoiceBoxAccounts kAccounts{.signedOut = {.hasClaude = true},
-                                       .canConnect = true};
+  const VoiceBoxAccounts kAccounts{.signedOut = {.hasClaude = true},
+                                   .signedIn = R"({"OpenAI":null})",
+                                   .canConnect = true};
   constexpr std::string_view kAccountsLiteral =
-      "{ signedOut: [\"Anthropic\", ], canConnect: true }";
+      "{ signedOut: [\"Anthropic\", ], signedIn: {\"OpenAI\":null}, "
+      "canConnect: true }";
   const std::string script =
       ProviderPickerScript({.offered = {.hasGoogle = true, .hasClaude = true},
                             .hasEdgesLanguages = true,
@@ -78,7 +80,8 @@ void CheckNotes() {
   Check(literal.starts_with("{ boxName: \"42\", layout: "
                             "\"x-token-box-layout\", output: "
                             "\"x-token-audio-output\", connect: "
-                            "\"x-token-connect\" }"),
+                            "\"x-token-connect\", switchAccount: "
+                            "\"x-token-switch-account\" }"),
         "each note has a name in the script", literal);
   Check(ScriptNoteOf("x-token-box-layout", "x-token") == ScriptNote::kBoxLayout,
         "a box that tells what it shows");

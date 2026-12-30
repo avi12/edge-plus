@@ -1,6 +1,8 @@
-//! What a site is asked, and where. An address is always one of the site's own.
+//! What a site is asked, and where. An address is always one of the site's own, but for the picture of
+//! an account, which is asked for without the sign-in.
 
-use crate::service_network::boundary::HttpMethod;
+use crate::account_identity::PictureAddress;
+use crate::service_network::boundary::{Cookies, HttpMethod};
 use crate::service_network::secrets::{AccessToken, SecretBytes};
 use crate::service_network::site::Site;
 use crate::url_encoding::form_of;
@@ -19,6 +21,7 @@ const JSON_TYPE: (&str, &str) = ("Content-Type", "application/json");
 pub struct HttpRequest {
     site: Site,
     method: HttpMethod,
+    cookies: Cookies,
     address: String,
     /// `Name: value` lines.
     headers: SecretBytes,
@@ -39,10 +42,20 @@ impl HttpRequest {
         Self {
             site,
             method,
+            cookies: Cookies::OfProfile,
             address: address_of(site.origin(), path, query),
             headers: ACCEPT_ANYTHING.to_owned().into(),
             body: SecretBytes::default(),
             most_bytes,
+        }
+    }
+
+    /// Asks for the picture of an account at `site`, wherever it lies, as nobody.
+    pub(crate) fn of_picture(site: Site, address: &PictureAddress, most_bytes: usize) -> Self {
+        Self {
+            cookies: Cookies::None,
+            address: address.as_str().to_owned(),
+            ..Self::new(site, HttpMethod::Get, "", &[], most_bytes)
         }
     }
 
@@ -80,7 +93,8 @@ impl HttpRequest {
     /// request to another stays without it.
     #[must_use]
     pub(crate) fn authorized(self, token: &AccessToken) -> Self {
-        if self.site != Site::Chatgpt || !token.is_usable() {
+        let is_to_its_site = self.site == Site::Chatgpt && self.cookies == Cookies::OfProfile;
+        if !is_to_its_site || !token.is_usable() {
             return self;
         }
         let headers = self.headers.as_slice();
@@ -103,6 +117,11 @@ impl HttpRequest {
     /// How it asks.
     pub const fn method(&self) -> HttpMethod {
         self.method
+    }
+
+    /// Whether the sign-in goes along.
+    pub const fn cookies(&self) -> Cookies {
+        self.cookies
     }
 
     /// Where it goes.

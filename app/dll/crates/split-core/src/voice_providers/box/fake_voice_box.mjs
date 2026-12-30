@@ -116,17 +116,21 @@ const notes = {
   layout: "layout",
   output: "output",
   connect: "connect",
+  switchAccount: "switch",
 };
 // What the DLL was told in this step.
 let toldLayouts = [];
 let toldOfOutput = [];
 let toldToConnect = [];
+let toldToSwitch = [];
 const speechSynthesis = {
   preload: (_queue, [{ text, lang }]) => {
     if (lang === notes.output) {
       toldOfOutput.push(text);
     } else if (lang === notes.layout) {
       toldLayouts.push(text);
+    } else if (lang === notes.switchAccount) {
+      toldToSwitch.push(text);
     } else {
       toldToConnect.push(text);
     }
@@ -170,6 +174,20 @@ const addLanguages = () => addVoices(otherClaudeVoice, canadianVoice, frenchVoic
 const connectButton = () =>
   container.children.find(({ className, hidden }) => className === "edge-plus-connect" && !hidden)?.children[0];
 const connect = () => connectButton().dispatchEvent(new Event("click"));
+const accountRow = () => container.children.find(({ className, hidden }) => className === "edge-plus-account" && !hidden);
+const switchButton = () => accountRow()?.children[1]?.children[1];
+const shownAccount = () => {
+  const row = accountRow();
+  if (!row) {
+    return null;
+  }
+  const [badge, words] = row.children;
+  return {
+    badge: badge?.children[0]?.src ?? badge?.textContent ?? null,
+    text: words?.children[0].textContent ?? null,
+    button: switchButton()?.textContent ?? null,
+  };
+};
 const useVoice = (voice) => {
   pane.voiceOptionsPaneState = stateWith(voice);
   stateWatcher?.handleChange();
@@ -188,16 +206,18 @@ const { script, showAccountsFunction, showEdgeVoiceDetailsFunction, showOutputsF
 let hasEdgesLanguages = false;
 let edgeVoiceDetails = {};
 let outputs = null;
-let accounts = { signedOut: [], canConnect: true };
+let accounts = { signedOut: [], signedIn: {}, canConnect: true };
 const offer = (...services) => {
   const contents = { offered: services, hasEdgesLanguages, edgeVoiceDetails, outputs };
   const given = [contents, accounts, notes].map((value) => JSON.stringify(value));
   runInContext(`(${script})(${given.join(", ")})`, world);
 };
-const showSignedOut = (...signedOut) => {
-  accounts = { ...accounts, signedOut };
+const showAccounts = (known) => {
+  accounts = { ...accounts, ...known };
   runInContext(`${showAccountsFunction}(${JSON.stringify(accounts)})`, world);
 };
+const showSignedOut = (...signedOut) => showAccounts({ signedOut });
+const showSignedIn = (signedIn) => showAccounts({ signedIn });
 const showEdgeVoiceDetails = (details) => {
   edgeVoiceDetails = details;
   runInContext(`${showEdgeVoiceDetailsFunction}(${JSON.stringify(details)})`, world);
@@ -266,9 +286,23 @@ const scenarios = {
       useVoice(microsoftVoice);
     },
   ],
+  showsAccount: [
+    () => {
+      accounts = { ...accounts, signedIn: { OpenAI: null } };
+      offer("OpenAI");
+    },
+    () => picker().pick("OpenAI"),
+    () => showSignedIn({ OpenAI: { name: "ada@made.up", initials: "AL", picture: null } }),
+    () => showSignedIn({ OpenAI: { name: "ada@made.up", initials: "AL", picture: "data:picture" } }),
+    () => switchButton().dispatchEvent(new Event("click")),
+    () => showSignedOut("OpenAI"),
+    () => showAccounts({ signedOut: [], signedIn: { OpenAI: { name: "ada@made.up", initials: "AL", picture: null } } }),
+    () => showSignedIn({}),
+  ],
   isPrivate: [
     () => {
-      accounts = { signedOut: ["OpenAI"], canConnect: false };
+      const signedIn = { Anthropic: { name: "Ada", initials: "A", picture: null } };
+      accounts = { signedOut: ["OpenAI"], signedIn, canConnect: false };
       removeVoices(chatgptVoice);
       offer("Anthropic", "OpenAI");
     },
@@ -535,6 +569,8 @@ const shown = () => ({
   toldLayouts,
   canConnect: Boolean(connectButton()),
   toldToConnect,
+  account: shownAccount(),
+  toldToSwitch,
   outputs: outputList()?.options.map(({ value, children: [{ textContent }] }) => `${value} ${textContent}`) ?? [],
   output: outputList()?.value ?? null,
   toldOfOutput,
@@ -546,6 +582,7 @@ const shown = () => ({
 const steps = scenarios[process.argv[2]].map((step) => {
   toldLayouts = [];
   toldToConnect = [];
+  toldToSwitch = [];
   toldOfOutput = [];
   seen.listWrites = 0;
   seen.isKeyTaken = false;

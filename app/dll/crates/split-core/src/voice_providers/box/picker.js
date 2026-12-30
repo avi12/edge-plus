@@ -3,7 +3,8 @@
   // if it was asked for, and works without the others:
   // - A "Provider" list above the voices, while a service is offered. The voices are then one
   //   provider's only, and choosing one there puts a voice of it in use. Under them, where Edge's link
-  //   to more voices is for Microsoft's, goes a button to connect one that nobody is signed in to.
+  //   to more voices is for Microsoft's, goes a button to connect one that nobody is signed in to, or
+  //   who is.
   // - A "Language" field right above the voices (language_field.js), which are then those of that
   //   language: for a provider whose voices are each of one, and for Microsoft with `hasEdgesLanguages`.
   // - An "Audio output" list under it all, of the devices to hear the voices from. Alone, it leaves
@@ -11,7 +12,7 @@
   // A run takes the place of the one before it; one with none of them leaves the box as Edge made it.
   // What it relies on in Edge's page (159.0.4402.78) is in docs/re/read-aloud-voices.md.
   "use strict";
-  const { providers, growth, styles, separator, connectButton, noVoicesHint } = box;
+  const { providers, growth, styles, separator, connectButton, accountRow, noVoicesHint } = box;
   const { offered, hasEdgesLanguages, edgeVoiceDetails, outputs: outputList } = shown;
   const stateName = "edgePlusVoiceProviders";
   const promptId = "edgePlusVoicePrompt";
@@ -21,6 +22,7 @@
   const outputTitle = "Audio output";
   const addedList = "edge-plus-list";
   const connectRow = "edge-plus-connect";
+  const accountRowClass = "edge-plus-account";
   const addedProviderClass = "edge-plus-added-provider";
   const svgNamespace = "http://www.w3.org/2000/svg";
   // As a box opens, Edge has its page show the voice of its own last pick, and the one in use only
@@ -140,6 +142,49 @@
     return element("div", { className: connectRow, hidden: true }, [button]);
   };
 
+  // Who is signed in: the picture, or the initials until it is there or where there is none, and a button
+  // to sign in as somebody else. Empty while the service is being asked.
+  const makeAccountRow = (press) => {
+    const container = element("div", { className: accountRowClass, hidden: true });
+    let written;
+    const pictureOf = ({ picture, initials }) => {
+      const badge = element("span", { className: "edge-plus-picture", ariaHidden: "true", textContent: initials });
+      if (picture) {
+        const image = element("img", { src: picture, alt: "" });
+        image.addEventListener("error", () => badge.replaceChildren(initials));
+        badge.replaceChildren(image);
+      }
+      return badge;
+    };
+    const makeSwitchButton = () => {
+      const button = element("button", { type: "button", textContent: accountRow.switchAccount });
+      button.addEventListener("click", press);
+      return button;
+    };
+    const showAccount = (account, canSwitch) => {
+      container.hidden = account === undefined;
+      const wanted = JSON.stringify([account, canSwitch]);
+      // The button would lose the focus.
+      if (wanted === written) {
+        return;
+      }
+      written = wanted;
+      if (!account) {
+        container.replaceChildren();
+        return;
+      }
+      const text = [accountRow.signedInAs, account.name].join(" ");
+      container.replaceChildren(
+        pictureOf(account),
+        element("div", {}, [
+          element("span", { textContent: text, title: account.name }),
+          ...(canSwitch ? [makeSwitchButton()] : []),
+        ]),
+      );
+    };
+    return { container, showAccount };
+  };
+
   const makeOutputList = (first) => {
     const { list, container } = listOf(outputTitle, {}, []);
     let written;
@@ -204,6 +249,7 @@
     });
     const { list: picker, container } = listOf(providerTitle, {}, listed.map(optionOf));
     const connect = makeConnectButton(() => tell(notes.connect, picker.value));
+    const account = makeAccountRow(() => tell(notes.switchAccount, picker.value));
     const outputs = outputList && makeOutputList(outputList);
     const languageField = makeLanguageField(element, languageTitle, (language) => useLanguage(language));
 
@@ -242,14 +288,14 @@
       }
     };
     // The height of the box follows from it.
-    const tellLayout = (isLineShown) => {
+    const tellLayout = (underVoices) => {
       clearTimeout(telling);
       const layout = JSON.stringify({
         boxName: notes.boxName,
         hasProviderList,
         hasLanguageList: !languageField.container.hidden,
         hasOutputList: Boolean(outputs),
-        isLineShown,
+        underVoices,
       });
       // A hidden box is told of once it is shown again.
       if (document.hidden || layout === toldLayout) {
@@ -292,10 +338,20 @@
         lastVoices[lastVoiceKey(provider, languageOf(voiceInUse))] = voiceInUse;
       }
     };
+    // One of the kinds that the DLL knows (box_layout.rs).
+    const showUnderVoices = (provider) => {
+      const { canConnect, signedIn } = accounts;
+      const accountShown = isSignedOut(provider) ? undefined : signedIn[provider.name];
+      account.showAccount(accountShown, canConnect);
+      connect.hidden = !(isSignedOut(provider) && canConnect);
+      if (accountShown !== undefined) {
+        return "account";
+      }
+      return provider === edgesOwn || !connect.hidden ? "link" : "nothing";
+    };
     const showVoice = () => {
       if (!isSortingVoices) {
-        // The line has Edge's own link.
-        tellLayout(true);
+        tellLayout("link");
         return;
       }
       if (voiceInUse) {
@@ -311,8 +367,7 @@
       if (prompt.textContent !== promptText) {
         prompt.textContent = promptText;
       }
-      connect.hidden = !(isSignedOut(provider) && accounts.canConnect);
-      tellLayout(provider === edgesOwn || !connect.hidden);
+      tellLayout(showUnderVoices(provider));
       select(options.find(({ value }) => value === voiceInUse) ?? prompt);
     };
     const showVoiceInUse = () => {
@@ -388,7 +443,7 @@
     if (hasProviderList) {
       voicesContainer.prepend(container);
     }
-    voicesContainer.append(connect);
+    voicesContainer.append(connect, account.container);
     if (outputs) {
       voicesContainer.append(outputs.container);
     }
@@ -404,6 +459,7 @@
       container.remove();
       languageField.container.remove();
       connect.remove();
+      account.container.remove();
       outputs?.container.remove();
       prompt.remove();
       for (const option of voices.options) {

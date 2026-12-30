@@ -6,7 +6,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::service_network::boundary::{ExchangeId, HttpMethod, NetworkFailure};
+use crate::service_network::boundary::{Cookies, ExchangeId, HttpMethod, NetworkFailure};
 use crate::service_network::edge_network::{EdgeNetwork, ProfileNetwork, ServiceNetwork};
 use crate::service_network::exchange::request::{HttpRequest, SocketAddress};
 use crate::service_network::exchange::response::ResponseHead;
@@ -17,6 +17,8 @@ use crate::service_network::site::{ProfileId, Site};
 /// What each token of a made-up service starts with. No address may have it in it.
 pub(crate) const TOKEN_MARK: &str = "secret-token-";
 pub(crate) const PROFILE: ProfileId = ProfileId(4);
+/// Where the pictures of accounts lie: nobody is asked anything else without cookies.
+pub(crate) const PICTURE_ORIGIN: &str = "https://pictures.made.up";
 
 const SETTLE_STEP: Duration = Duration::from_millis(2);
 const LONGEST_SETTLING: Duration = Duration::from_secs(5);
@@ -33,6 +35,7 @@ pub(crate) enum GivenUp {
 pub(crate) struct Received {
     pub(crate) id: ExchangeId,
     pub(crate) method: HttpMethod,
+    pub(crate) cookies: Cookies,
     pub(crate) path: String,
     pub(crate) query: BTreeMap<String, String>,
     headers: String,
@@ -179,11 +182,16 @@ impl FakeEdge {
 impl EdgeNetwork for FakeEdge {
     fn load(&self, profile: ProfileId, id: ExchangeId, request: &HttpRequest) -> bool {
         assert_eq!(profile, PROFILE);
-        let (path, query) = parts_of(request.address(), request.site().origin());
+        let origin = match request.cookies() {
+            Cookies::OfProfile => request.site().origin(),
+            Cookies::None => PICTURE_ORIGIN,
+        };
+        let (path, query) = parts_of(request.address(), origin);
         let text = |bytes: &[u8]| String::from_utf8(bytes.to_vec()).unwrap();
         let received = Received {
             id,
             method: request.method(),
+            cookies: request.cookies(),
             path,
             query,
             headers: text(request.headers()),
@@ -192,7 +200,7 @@ impl EdgeNetwork for FakeEdge {
         };
         assert_eq!(received.header("Accept"), Some("*/*"));
         let has_token = received.headers.contains(TOKEN_MARK);
-        assert!(!has_token || request.site() == Site::Chatgpt);
+        assert!(!has_token || origin == Site::Chatgpt.origin());
         locked(&self.record.received).push(received.clone());
         let (service, line) = (Arc::clone(&self.service), self.line(id));
         thread::spawn(move || service.answer(&received, &line));

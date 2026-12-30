@@ -7,6 +7,7 @@
 //! only when the user picked one of these voices.
 
 mod app_start;
+pub(crate) mod identity;
 mod organization;
 mod speech_stream;
 #[cfg(test)]

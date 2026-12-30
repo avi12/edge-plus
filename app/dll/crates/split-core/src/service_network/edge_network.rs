@@ -21,7 +21,7 @@ const MOST_ORGANIZATION_BYTES: usize = 4 * 1024;
 /// What Edge does for us. Each returns at once; false means that nothing will come. What happens to an
 /// exchange goes to the [`Arrivals`] the network was made with, by its id.
 pub trait EdgeNetwork: Send + Sync + 'static {
-    /// Sends `request` with the cookies of `profile`. No redirect is followed and nothing is taken
+    /// Sends `request`, with the cookies of `profile` if it is to have any. No redirect is followed and nothing is taken
     /// from a cache.
     fn load(&self, profile: ProfileId, id: ExchangeId, request: &HttpRequest) -> bool;
 

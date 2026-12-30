@@ -27,11 +27,26 @@ impl HttpMethod {
     pub const ALL: [Self; 3] = [Self::Get, Self::Post, Self::Patch];
 }
 
+/// Whether the user's sign-in goes along with a request.
+#[repr(i32)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cookies {
+    /// Those that the profile has of the site.
+    OfProfile = 1,
+    /// None, and none that comes back is kept: for a server that is not the site's own.
+    None = 2,
+}
+
+impl Cookies {
+    /// Each of them.
+    pub const ALL: [Self; 2] = [Self::OfProfile, Self::None];
+}
+
 /// A request to send. Its texts are UTF-8, good during the call.
 #[repr(C)]
 #[derive(Clone, Copy, Debug)]
 pub struct HttpRequestView {
-    /// Which site is asked. The address is one of its.
+    /// Which site is asked. The address is one of its, unless no cookies go along.
     pub site: Site,
     /// With whose sign-in.
     pub profile: ProfileId,
@@ -39,6 +54,8 @@ pub struct HttpRequestView {
     pub id: ExchangeId,
     /// How it is asked.
     pub method: HttpMethod,
+    /// Whether the sign-in goes along.
+    pub cookies: Cookies,
     /// Where.
     pub address: *const u8,
     /// How many bytes it has.

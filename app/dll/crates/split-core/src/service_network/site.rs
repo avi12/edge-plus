@@ -43,6 +43,22 @@ impl Site {
             Self::Gemini => "https://gemini.google.com/app",
         }
     }
+
+    /// Where a user who is signed in to it signs in as somebody else, in a tab of Edge. Each site's own
+    /// button for that goes there: the plain page for signing in sends them on at once. Claude's signs
+    /// them out first.
+    pub const fn switch_account_address(self) -> &'static str {
+        match self {
+            Self::Claude => {
+                "https://claude.ai/logout?returnTo=%2Flogin%3Ffrom%3Dlogout%26selectAccount%3Dtrue"
+            }
+            Self::Chatgpt => {
+                "https://chatgpt.com/auth/login?next=%2F%3Faccount_switch%3Dtrue%26account_switch_login%3Dadd_account"
+            }
+            // Its voices speak through no account, so none is shown.
+            Self::Gemini => self.sign_in_address(),
+        }
+    }
 }
 
 /// Names the Edge profile whose sign-in is used. C++ compares it and never follows it. A private
@@ -59,6 +75,7 @@ mod tests {
     fn an_address_is_of_its_own_site() {
         for site in Site::ALL {
             assert!(site.sign_in_address().starts_with(site.origin()));
+            assert!(site.switch_account_address().starts_with(site.origin()));
             let (_, host) = site.origin().split_once("://").unwrap();
             assert_eq!(site.socket_origin(), format!("wss://{host}"));
         }

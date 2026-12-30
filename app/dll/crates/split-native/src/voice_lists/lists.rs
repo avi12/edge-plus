@@ -1,5 +1,8 @@
-//! A service's voices as each profile's account has them: read once, then remembered. The last list
+//! A service's voices as each profile's account has them, and whose account that is: read once, then
+//! remembered. The last list
 //! that was read is also kept in a file, and stands in until a profile's own is read.
+
+mod identity;
 
 use std::collections::HashMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -14,6 +17,8 @@ use split_core::voice_lists::language_code::{LanguageCode, LanguageTag};
 use split_core::voice_lists::{ServiceVoices, VoicesNews, fetch_voices};
 
 use super::known_list::{KnownList, ReadingId};
+use identity::KnownIdentity;
+
 use super::preferred_languages::preferred_languages;
 use super::voice_file::VoiceFile;
 use crate::google::voice_sample::speech_of;
@@ -23,11 +28,12 @@ use crate::service_network::speech_service::log_failure;
 /// The most languages of pages that are remembered to be asked for. The one that was first goes.
 const MOST_LANGUAGES: usize = 8;
 
-/// Told of some profile's voices, on a thread of the lists' own or the caller's.
+/// Told of some profile's voices or account, on a thread of the lists' own or the caller's.
 type Listener = dyn Fn(VoicesNews) + Send + Sync;
 
 struct State<List> {
     lists: HashMap<ProfileId, KnownList<List>>,
+    identities: HashMap<ProfileId, KnownIdentity>,
     /// Those of the pages that each profile read, which its list is asked for in too.
     languages: HashMap<ProfileId, Vec<LanguageCode>>,
     /// The latest list that any profile read, or the file's: shown for a profile without its own,
@@ -37,7 +43,22 @@ struct State<List> {
     last_reading: u32,
 }
 
+impl<List> State<List> {
+    const fn next_reading(&mut self) -> ReadingId {
+        self.last_reading = self.last_reading.wrapping_add(1);
+        ReadingId(self.last_reading)
+    }
+}
+
 impl<List: ServiceVoices> State<List> {
+    /// The voices of `profile` are about to be read, for these languages of its pages. That takes the
+    /// place of what is being read for it, if anything is.
+    fn begin_reading(&mut self, profile: ProfileId) -> (ReadingId, Vec<LanguageCode>) {
+        let id = self.next_reading();
+        self.lists.entry(profile).or_default().wait_for(id);
+        (id, self.languages_of(profile).clone())
+    }
+
     /// At first the languages of the list that was kept, so that no page has to tell them again.
     fn languages_of(&mut self, profile: ProfileId) -> &mut Vec<LanguageCode> {
         let latest = self.latest.as_deref();
@@ -103,6 +124,7 @@ impl<List: ServiceVoices> VoiceLists<List> {
     ) -> Self {
         let state = State {
             lists: HashMap::new(),
+            identities: HashMap::new(),
             languages: HashMap::new(),
             latest: file.load().map(Arc::new),
             readings: Vec::new(),
@@ -170,18 +192,14 @@ impl<List: ServiceVoices> VoiceLists<List> {
         }
     }
 
-    /// Takes the place of what is being read for `profile`, if anything is.
     fn start_reading(&self, mut state: MutexGuard<'_, State<List>>, profile: ProfileId) {
-        state.last_reading = state.last_reading.wrapping_add(1);
-        let id = ReadingId(state.last_reading);
-        let languages = state.languages_of(profile).clone();
+        let (id, languages) = state.begin_reading(profile);
         let shared = Arc::clone(&self.shared);
         let stop = self.stopping().token();
         let reading =
             thread::Builder::new().spawn(move || shared.read(profile, id, &languages, &stop));
-        let known = state.lists.entry(profile).or_default();
-        known.wait_for(id);
         if reading.is_err() {
+            let known = state.lists.entry(profile).or_default();
             known.end_with(Err(ServiceFailure::NotAsked));
         }
         state.readings.retain(|reading| !reading.is_finished());
@@ -206,10 +224,11 @@ impl<List: ServiceVoices> VoiceLists<List> {
         }
     }
 
-    /// Forgets the voices of `profile`, which is going away: another may get its id.
+    /// Forgets the voices and the account of `profile`, which is going away: another may get its id.
     pub(super) fn forget(&self, profile: ProfileId) {
         let mut state = self.shared.state();
         state.lists.remove(&profile);
+        state.identities.remove(&profile);
         state.languages.remove(&profile);
     }
 
@@ -221,6 +240,7 @@ impl<List: ServiceVoices> VoiceLists<List> {
         let readings = {
             let mut state = self.shared.state();
             state.lists.clear();
+            state.identities.clear();
             state.languages.clear();
             state.latest = None;
             mem::take(&mut state.readings)
@@ -285,6 +305,12 @@ impl<List: ServiceVoices> Shared<List> {
             self.save(list);
         }
         (self.listener)(news);
+    }
+
+    /// Reads the voices of `profile` on this thread, however new the known ones are.
+    fn read_anew(&self, profile: ProfileId, stop: &StopToken) {
+        let (id, languages) = self.state().begin_reading(profile);
+        self.read(profile, id, &languages, stop);
     }
 
     fn save(&self, list: &List) {

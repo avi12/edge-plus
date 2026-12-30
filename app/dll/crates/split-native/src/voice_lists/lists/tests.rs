@@ -8,22 +8,22 @@ use super::*;
 use crate::service_network::fixed_service::{FixedAnswer, FixedService};
 use crate::voice_lists::known_list::{LONGEST_TRUST, PAUSE_AFTER_FAILURE};
 
-const PROFILE: ProfileId = ProfileId(4);
+pub(super) const PROFILE: ProfileId = ProfileId(4);
 /// What a reader has that just opened.
 const UNKNOWN: ProfileId = ProfileId(0);
 const PATIENCE: Duration = Duration::from_secs(5);
-const SIGNED_OUT: FixedAnswer = FixedAnswer::Status(401);
-const COVE: FixedAnswer = FixedAnswer::Bodies(&[
+pub(super) const SIGNED_OUT: FixedAnswer = FixedAnswer::Status(401);
+pub(super) const COVE: FixedAnswer = FixedAnswer::Bodies(&[
     (SESSION, r#"{"accessToken":"made-up"}"#),
     (VOICES, r#"{"voices":[{"voice":"cove","name":"Cove"}]}"#),
 ]);
-const SESSION: &str = "/api/auth/session";
-const VOICES: &str = "/settings/voices";
+pub(super) const SESSION: &str = "/api/auth/session";
+pub(super) const VOICES: &str = "/settings/voices";
 
 const COVE_LIST: &str = r#"{"voices":[{"id":"cove","name":"Cove",
     "description":null,"accent":null,"gender":null}]}"#;
 
-fn temporary_file(name: &str) -> VoiceFile<ChatgptVoices> {
+pub(super) fn temporary_file(name: &str) -> VoiceFile<ChatgptVoices> {
     let folder = std::env::temp_dir().join(format!("edgeplus-voice-lists-{name}"));
     std::fs::create_dir_all(&folder).unwrap();
     let file = VoiceFile::new(folder.join("chatgpt-voices.json"));
@@ -31,7 +31,7 @@ fn temporary_file(name: &str) -> VoiceFile<ChatgptVoices> {
     file
 }
 
-fn wait_until(is_so: impl Fn() -> bool) {
+pub(super) fn wait_until(is_so: impl Fn() -> bool) {
     let begun = Instant::now();
     while !is_so() {
         assert!(begun.elapsed() < PATIENCE);
@@ -52,7 +52,7 @@ impl<List: ServiceVoices> VoiceLists<List> {
         state.lists.get_mut(&PROFILE).unwrap().age(earlier);
     }
 
-    fn is_reading(&self) -> bool {
+    pub(super) fn is_reading(&self) -> bool {
         let mut state = self.shared.state();
         state.readings.retain(|reading| !reading.is_finished());
         !state.readings.is_empty()

@@ -39,6 +39,7 @@ pub(super) const VOICES_NEWS_COMMENT: &str = "
 // - kSignedOut: it has none, nobody being signed in to it.
 // - kSignInEnded: the same, as it showed when a text was to be said in a voice the
 //   user picked. Told once until somebody signs in again.
+// - kAccount: who is signed in to it there is known now, or is somebody else.
 ";
 
 pub(super) const SITE_COMMENT: &str = "
@@ -56,6 +57,17 @@ pub(super) const SITE_SIGN_INS_OPENING: &str = "// Where the user signs in to th
   switch (site) {
 ";
 
+pub(super) const SITE_SWITCH_ACCOUNT_OPENING: &str =
+    "// Where a user who is signed in to the site signs in as somebody else, in a tab.
+// clang-format off: an address stays in one piece.
+[[nodiscard]] constexpr std::string_view SiteSwitchAccountAddress(Site site) {
+  switch (site) {
+";
+
+pub(super) const FORMAT_AGAIN: &str = "// clang-format on
+
+";
+
 pub(super) const SITE_OF_SERVICE_OPENING: &str =
     "// The site that a service is asked at with the user's sign-in: Google's only for its
 // list of voices.
@@ -70,7 +82,12 @@ pub(super) const PROVIDER_BOX_COMMENT: &str = r#"// The "Provider", "Language" a
 // with; and the functions it leaves there to show other outputs or accounts.
 "#;
 
-/// After the methods.
+pub(super) const COOKIES_COMMENT: &str = "
+// Whether the user's sign-in goes along with a request: that of the profile at the site,
+// or none, for a server that is not the site's own.
+";
+
+/// After those.
 pub(super) const REQUEST_TYPES: &str = r"
 // Names the profile whose session on the site is used: the address of its
 // content::BrowserContext, compared and never followed. A private window names the
@@ -88,7 +105,8 @@ struct HttpRequestView {
   ProfileId profile;
   ExchangeId id;
   HttpMethod method;
-  // One of the site's.
+  Cookies cookies;
+  // One of the site's, unless no cookies go along.
   const char* address;
   size_t addressLength;
   // `Name: value` lines, each ending in CR LF. They may hold the account's token.
@@ -259,6 +277,13 @@ void split_speaker_forget_voices(const SpeakerHandle* speaker,
 // it there.
 bool split_is_signed_out(const SpeakerHandle* speaker, Service service,
                          ProfileId profile) noexcept;
+// Has the service asked who is signed in to it, for the voice boxes.
+void split_speaker_read_account(const SpeakerHandle* speaker, Service service,
+                                ProfileId profile) noexcept;
+// Who is signed in to the services in the profile, by their names: an object literal of a
+// script. For the user's own eyes, never for a log or a file.
+void split_signed_in_accounts(const SpeakerHandle* speaker, ProfileId profile,
+                              TakeText take, void* context) noexcept;
 void split_speaker_end_voices(const SpeakerHandle* speaker,
                               Service service) noexcept;
 void split_voice_table(const SpeakerHandle* speaker, Service service,

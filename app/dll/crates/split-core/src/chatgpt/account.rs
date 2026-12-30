@@ -47,8 +47,8 @@ impl ReadAloudModel {
     }
 }
 
-/// What the site says of who is signed in. The rest of it, the user's name and address among it, is
-/// passed over, and all of it is wiped once this was read.
+/// What the site says of the sign-in. The rest of it is passed over, and all of it is wiped once this
+/// was read.
 #[derive(Deserialize)]
 #[serde(rename_all = "camelCase")]
 struct ReturnedSession {
@@ -67,6 +67,32 @@ struct SignIn {
     token: AccessToken,
     account_id: Option<String>,
     read_at: Instant,
+}
+
+impl SignIn {
+    /// Blocks until it is known who is signed in.
+    ///
+    /// # Errors
+    /// When nobody is, or the site doesn't say.
+    fn look_up(network: &ProfileNetwork, patience: &Patience<'_>) -> Result<Self, ServiceFailure> {
+        let request = HttpRequest::new(
+            Site::Chatgpt,
+            HttpMethod::Get,
+            SESSION_PATH,
+            &[],
+            MOST_SESSION_BYTES,
+        );
+        let response = network.fetch(&request, patience)?;
+        response.head.check(failure_of)?;
+        let session: Option<ReturnedSession> = response.json(patience)?;
+        let session = session.ok_or(ServiceFailure::NotSignedIn)?;
+        let token = session.access_token.filter(AccessToken::is_usable);
+        Ok(Self {
+            token: token.ok_or(ServiceFailure::NotSignedIn)?,
+            account_id: session.account.and_then(|account| account.id),
+            read_at: Instant::now(),
+        })
+    }
 }
 
 /// What is known, between two requests.
@@ -139,24 +165,32 @@ impl ChatgptAccount {
         patience: &Patience<'_>,
     ) -> Result<(), ServiceFailure> {
         self.forget_sign_in();
-        let request = HttpRequest::new(
-            Site::Chatgpt,
-            HttpMethod::Get,
-            SESSION_PATH,
-            &[],
-            MOST_SESSION_BYTES,
-        );
-        let response = network.fetch(&request, patience)?;
-        response.head.check(failure_of)?;
-        let session: Option<ReturnedSession> = response.json(patience)?;
-        let session = session.ok_or(ServiceFailure::NotSignedIn)?;
-        let token = session.access_token.filter(AccessToken::is_usable);
-        self.state().sign_in = Some(SignIn {
-            token: token.ok_or(ServiceFailure::NotSignedIn)?,
-            account_id: session.account.and_then(|account| account.id),
-            read_at: Instant::now(),
-        });
+        let sign_in = SignIn::look_up(network, patience)?;
+        self.state().sign_in = Some(sign_in);
         Ok(())
+    }
+
+    /// `request` in the name of whoever is signed in now, which is looked up. A text may go out
+    /// meanwhile: until the answer is there, it does under the sign-in that was known.
+    ///
+    /// # Errors
+    /// As for [`sign_in`](Self::sign_in).
+    pub(super) fn authorize_anew(
+        &self,
+        request: HttpRequest,
+        network: &ProfileNetwork,
+        patience: &Patience<'_>,
+    ) -> Result<HttpRequest, ServiceFailure> {
+        let sign_in = SignIn::look_up(network, patience);
+        let mut state = self.state();
+        let is_answered = matches!(sign_in, Ok(_) | Err(ServiceFailure::NotSignedIn));
+        if is_answered {
+            state.forget_sign_in();
+        }
+        let sign_in = sign_in?;
+        let request = request.authorized(&sign_in.token);
+        state.sign_in = Some(sign_in);
+        Ok(request)
     }
 
     /// `request` in the name of the account.

@@ -46,6 +46,7 @@ impl EdgeNetwork for EdgeCalls {
             profile,
             id,
             method: request.method(),
+            cookies: request.cookies(),
             address: request.address().as_ptr(),
             address_length: request.address().len(),
             headers: request.headers().as_ptr(),

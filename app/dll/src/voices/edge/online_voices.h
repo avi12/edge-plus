@@ -33,7 +33,7 @@
 #include "voices/edge/engine/voices_folder.h"
 #include "voices/edge/network/account_profile.h"
 #include "voices/edge/output/edge_voices_output.h"
-#include "voices/edge/providers/connect_press.h"
+#include "voices/edge/providers/account_press.h"
 #include "voices/edge/providers/provider_boxes.h"
 #include "voices/edge/reader/reader_script.h"
 #include "voices/edge/reader/speech_token.h"
@@ -153,7 +153,10 @@ inline void TakeNote(ScriptNote note, const void* utterance) {
       ChooseAudioOutput(utterance);
       break;
     case ScriptNote::kConnect:
-      TakeConnectPress(utterance);
+      TakeAccountPress(utterance, SiteSignInAddress);
+      break;
+    case ScriptNote::kSwitchAccount:
+      TakeAccountPress(utterance, SiteSwitchAccountAddress);
       break;
   }
 }

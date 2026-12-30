@@ -37,8 +37,8 @@ static_assert(kEngineId.size() <= edge::kStdStringInlineCapacity);
 struct EngineNews {
   // A service's voices were read.
   void (*voicesChanged)();
-  // A service has none for a profile: nobody is signed in to it there.
-  void (*signedOut)();
+  // Nobody is signed in to a service in a profile, or it is known who is.
+  void (*accountsChanged)();
   // The same, seen as a text was to be read in one of its voices. `utterance` is
   // what Edge is speaking, valid for the call, or null.
   void (*signInEnded)(Service service, const void* utterance);
@@ -164,6 +164,18 @@ class VoiceEngine {
     speaker_.ReadVoicesIn(service, profile, language);
   }
 
+  // On the UI thread: has the service asked who is signed in to it in `profile`,
+  // unless it said so a moment ago. Lets its site be asked.
+  void ReadAccount(Service service, ProfileId profile) {
+    network_.OpenSite(SiteOf(service));
+    speaker_.ReadAccount(service, profile);
+  }
+
+  // Who is signed in to the services in `profile`, for the script in a voice box.
+  [[nodiscard]] std::string SignedInAccounts(ProfileId profile) const {
+    return speaker_.SignedInAccounts(profile);
+  }
+
   // Whether the service said that nobody is signed in to it in `profile`.
   [[nodiscard]] bool IsSignedOut(Service service, ProfileId profile) const {
     return speaker_.IsSignedOut(service, profile);
@@ -255,7 +267,8 @@ class VoiceEngine {
         news.voicesChanged();
         break;
       case VoicesNews::kSignedOut:
-        news.signedOut();
+      case VoicesNews::kAccount:
+        news.accountsChanged();
         break;
       case VoicesNews::kSignInEnded:
         news.signInEnded(service, SpokenUtterance());

@@ -53,6 +53,22 @@ inline void ReadVoicesOf(const ReadAloudChoice& choice) {
   }
 }
 
+// On the UI thread, as a voice box is shown: has the services of `choice` asked who
+// is signed in to them, in every profile that has a window, unless they said so
+// a moment ago.
+inline void ReadAccountsOf(const ReadAloudChoice& choice) {
+  VoiceEngine* engine =
+      choice.services.IsEmpty() ? nullptr : EngineOrNew(nullptr);
+  if (!engine) {
+    return;
+  }
+  for (const Service service : ServicesOf(choice.services)) {
+    ForEachShownProfile([engine, service](ProfileId profile) {
+      engine->ReadAccount(service, profile);
+    });
+  }
+}
+
 // The voice last picked, as a literal of the reader's script; empty when none
 // was. It is read from its file each time, which only a change of a reader does.
 [[nodiscard]] inline std::string KeptPickLiteral() {
@@ -107,16 +123,23 @@ inline void RefreshReaders(const char* reason) {
   Log("[voices] %s, in %d open reader frame(s)", reason, readerCount);
 }
 
-// Whether the service said that nobody is signed in to it in `profile`.
-[[nodiscard]] inline bool IsSignedOut(Service service, ProfileId profile) {
-  return g_engine != nullptr && g_engine->IsSignedOut(service, profile);
+// What a voice box of `browserContext` is to know of the services' accounts.
+[[nodiscard]] inline VoiceBoxAccounts AccountsOf(const void* browserContext) {
+  const ProfileId profile = ProfileIdOf(browserContext);
+  return {.signedOut = ServicesThat([profile](Service service) {
+            return g_engine != nullptr &&
+                   g_engine->IsSignedOut(service, profile);
+          }),
+          .signedIn = g_engine ? g_engine->SignedInAccounts(profile)
+                               : std::string{kNoAccounts},
+          .canConnect = edge::IsRegularProfile(browserContext)};
 }
 
 // The voice boxes show who is signed in now. A task for the engine's window, which
 // any thread may post. The readers are not told of a sign-in that ended: one whose
 // voice leaves its list pauses, and a Microsoft voice is just reading on there.
 inline void ShowAccounts() {
-  ShowAccountsInBoxes(IsSignedOut);
+  ShowAccountsInBoxes(AccountsOf);
 }
 
 // `utterance` was to be read in a voice of `service` as its sign-in ended.
@@ -143,7 +166,7 @@ inline void UpdateVoiceBoxes(const ReadAloudChoice& choice) {
                                     : std::string{kNoEdgeVoiceDetails},
        .outputs = canListOutputs ? g_engine->AudioOutputs()
                                  : std::string{kNoAudioOutputs}},
-      LikelyBoxGrowthFor(choice), IsSignedOut);
+      LikelyBoxGrowthFor(choice), AccountsOf);
 }
 
 // The voice boxes show what Microsoft says of its voices. A task for the engine's
@@ -178,7 +201,7 @@ inline VoiceEngine* EngineOrNew(void* controller) {
   if (!g_engine) {
     g_engine = VoiceEngine::Create(controller,
                                    {.voicesChanged = &ShowVoicesRead,
-                                    .signedOut = &ShowAccounts,
+                                    .accountsChanged = &ShowAccounts,
                                     .signInEnded = &ShowSignInEnded,
                                     .edgeVoicesChanged = &ShowEdgeVoiceDetails,
                                     .outputsChanged = &UpdateAudioOutput})

@@ -231,6 +231,7 @@ class EdgeNetwork {
     load->Start({.browserContext = browserContext,
                  .address = wantedLoad.address,
                  .origin = SiteOrigin(wanted.site),
+                 .hasCookies = wantedLoad.cookies == Cookies::kOfProfile,
                  .method = MethodName(wantedLoad.method),
                  .headers = wantedLoad.headers.View(),
                  .body = wantedLoad.body.View()});

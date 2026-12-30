@@ -12,14 +12,12 @@
 #include "edge/api/page/scripts.h"
 #include "edge/api/page/web_contents.h"
 #include "edge/api/speech/voice_box.h"
-#include "edge/api/window/profile_kind.h"
 #include "edge/resolve/availability.h"
 #include "voices/edge/offered_services.h"
 #include "voices/edge/engine/service_set.h"
 #include "voices/edge/engine/speaker.h"
 #include "voices/edge/engine/speech_engine.g.h"
 #include "voices/edge/engine/voices_folder.h"
-#include "voices/edge/network/account_profile.h"
 #include "voices/edge/providers/provider_script.h"
 #include "voices/edge/reader/speech_token.h"
 
@@ -59,24 +57,12 @@ inline void FitVoiceBox(std::string_view told, const ReadAloudChoice& choice) {
   }
 }
 
-// What `voiceBox` is to know of the accounts, `isSignedOut` telling of a service and
-// a profile whether nobody is signed in there.
-template <class IsSignedOut>
-[[nodiscard]] inline VoiceBoxAccounts AccountsOf(void* voiceBox,
-                                                 IsSignedOut isSignedOut) {
-  const void* browserContext = edge::BrowserContextOf(voiceBox);
-  const ProfileId profile = ProfileIdOf(browserContext);
-  return {.signedOut = ServicesThat([&](Service service) {
-            return isSignedOut(service, profile);
-          }),
-          .canConnect = edge::IsRegularProfile(browserContext)};
-}
-
 // Gives each box the lists with `contents` and `growth` more height, or takes
-// them out when there is none.
-template <class IsSignedOut>
+// them out when there is none. `accountsOf` tells what a box is to know of the
+// accounts of its content::BrowserContext.
+template <class AccountsOf>
 inline void UpdateProviderBoxes(const VoiceBoxContents& contents, int growth,
-                                IsSignedOut isSignedOut) {
+                                AccountsOf accountsOf) {
   using edge155::signatures::Feature;
   if (!availability::IsAvailable(Feature::kVoiceProviders)) {
     return;
@@ -85,22 +71,24 @@ inline void UpdateProviderBoxes(const VoiceBoxContents& contents, int growth,
     edge::ResizeVoiceBox(voiceBox, growth);
     const bool hasRun = edge::RunMainWorldScriptUnanswered(
         voiceBox,
-        ProviderPickerScript(contents, ProcessToken(),
-                             {.name = VoiceBoxName(voiceBox),
-                              .accounts = AccountsOf(voiceBox, isSignedOut)}));
+        ProviderPickerScript(
+            contents, ProcessToken(),
+            {.name = VoiceBoxName(voiceBox),
+             .accounts = accountsOf(edge::BrowserContextOf(voiceBox))}));
     Log("[voices] the lists of a voice box: %s",
         hasRun ? "updated" : "not reached");
   }
 }
 
 // The boxes that have the lists show who is signed in now.
-template <class IsSignedOut>
-inline void ShowAccountsInBoxes(IsSignedOut isSignedOut) {
+template <class AccountsOf>
+inline void ShowAccountsInBoxes(AccountsOf accountsOf) {
   for (void* voiceBox : edge::LiveVoiceBoxes()) {
     edge::RunMainWorldScriptUnanswered(
         voiceBox,
-        ShowScript(kShowAccountsFunction,
-                   AccountsLiteral(AccountsOf(voiceBox, isSignedOut))));
+        ShowScript(
+            kShowAccountsFunction,
+            AccountsLiteral(accountsOf(edge::BrowserContextOf(voiceBox)))));
   }
 }
 

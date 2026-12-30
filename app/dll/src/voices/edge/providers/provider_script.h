@@ -29,6 +29,9 @@ struct VoiceBoxContents {
 struct VoiceBoxAccounts {
   // The services that said nobody is signed in to them.
   ServiceSet signedOut;
+  // An object literal of who is signed in, by the services' names: "{}" while
+  // nobody is known. It is never logged or kept.
+  std::string signedIn;
   // Whether that can be changed from its window. An InPrivate one borrows the
   // regular profile's accounts.
   bool canConnect;
@@ -38,6 +41,8 @@ struct VoiceBoxAccounts {
     const VoiceBoxAccounts& accounts) {
   std::string literal = "{ signedOut: ";
   literal += ServiceNamesLiteral(accounts.signedOut);
+  literal += ", signedIn: ";
+  literal += accounts.signedIn;
   literal += ", canConnect: ";
   literal += accounts.canConnect ? "true" : "false";
   literal += " }";
@@ -58,9 +63,11 @@ struct VoiceBoxIdentity {
     std::string_view name;
     ScriptNote note;
   };
-  constexpr std::array kNotes{NamedNote{"layout", ScriptNote::kBoxLayout},
-                              NamedNote{"output", ScriptNote::kAudioOutput},
-                              NamedNote{"connect", ScriptNote::kConnect}};
+  constexpr std::array kNotes{
+      NamedNote{"layout", ScriptNote::kBoxLayout},
+      NamedNote{"output", ScriptNote::kAudioOutput},
+      NamedNote{"connect", ScriptNote::kConnect},
+      NamedNote{"switchAccount", ScriptNote::kSwitchAccount}};
   std::string literal = "{ boxName: ";
   literal += web_text::JsStringLiteral(boxName);
   for (const auto& [name, note] : kNotes) {

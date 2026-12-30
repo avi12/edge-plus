@@ -20,7 +20,7 @@ const OUTPUTS_ALONE: BoxLayout = BoxLayout {
     has_provider_list: false,
     has_language_list: false,
     has_output_list: true,
-    is_line_shown: true,
+    under_voices: UnderVoices::Link,
 };
 const LANGUAGES_ALONE: BoxLayout = BoxLayout {
     has_language_list: true,

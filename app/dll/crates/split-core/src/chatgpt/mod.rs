@@ -11,6 +11,7 @@
 
 mod account;
 pub(crate) mod accounts;
+pub(crate) mod identity;
 pub mod mp3_frames;
 mod read_aloud;
 #[cfg(test)]

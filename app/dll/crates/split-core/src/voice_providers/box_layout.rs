@@ -7,10 +7,28 @@ use crate::online_voices::Service;
 /// How much higher the box gets for each of the lists: its title, itself and the gaps, in CSS pixels.
 pub(super) const LIST_GROWTH: i32 = 64;
 
-/// How much lower the box is with nothing on the line under the voices: that line and the gap above
-/// it, in CSS pixels. It has Edge's link to more voices for Edge's own ones, and the
-/// [`CONNECT_BUTTON`](super::connect_button::CONNECT_BUTTON) for a provider nobody is signed in to.
-const LINE_HEIGHT: i32 = 27;
+/// What stands under the voices. A box that Edge made has a link there.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub(super) enum UnderVoices {
+    Nothing,
+    /// Edge's link to more voices for Edge's own ones, or the
+    /// [`CONNECT_BUTTON`](super::connect_button::CONNECT_BUTTON) for a provider nobody is signed in to.
+    Link,
+    /// Who is signed in to the provider.
+    Account,
+}
+
+impl UnderVoices {
+    /// Its height and the gap above it, in CSS pixels.
+    const fn height(self) -> i32 {
+        match self {
+            Self::Nothing => 0,
+            Self::Link => 27,
+            Self::Account => 40,
+        }
+    }
+}
 
 /// The lists that a box has whatever services are on. Both sides of the boundary know its layout.
 #[repr(C)]
@@ -23,18 +41,13 @@ pub struct VoiceBoxLists {
 }
 
 /// What a box shows besides the voices.
-#[expect(
-    clippy::struct_excessive_bools,
-    reason = "each is there or not, whatever the others are"
-)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct BoxLayout {
     pub(super) has_provider_list: bool,
     pub(super) has_language_list: bool,
     pub(super) has_output_list: bool,
-    /// Whether there is anything on the line under the voices.
-    pub(super) is_line_shown: bool,
+    pub(super) under_voices: UnderVoices,
 }
 
 impl BoxLayout {
@@ -46,7 +59,11 @@ impl BoxLayout {
             has_provider_list: !offered.is_empty(),
             has_language_list: in_use.map_or(lists.has_edges_languages, Service::has_language_list),
             has_output_list: lists.has_output_list,
-            is_line_shown: in_use.is_none(),
+            under_voices: match in_use {
+                None => UnderVoices::Link,
+                Some(service) if service.uses_account() => UnderVoices::Account,
+                Some(_) => UnderVoices::Nothing,
+            },
         }
     }
 
@@ -55,12 +72,7 @@ impl BoxLayout {
         let list_count = i32::from(self.has_provider_list)
             + i32::from(self.has_language_list)
             + i32::from(self.has_output_list);
-        let of_lists = list_count * LIST_GROWTH;
-        if self.is_line_shown {
-            of_lists
-        } else {
-            of_lists - LINE_HEIGHT
-        }
+        list_count * LIST_GROWTH + self.under_voices.height() - UnderVoices::Link.height()
     }
 }
 
@@ -101,31 +113,37 @@ mod tests {
     };
 
     #[test]
-    fn a_box_grows_by_its_lists_and_shrinks_by_an_empty_line() {
-        let growth = |has_language_list, has_output_list, is_line_shown| {
+    fn a_box_grows_by_its_lists_and_by_what_is_under_the_voices() {
+        let growth = |has_language_list, has_output_list, under_voices| {
             BoxLayout {
                 has_provider_list: true,
                 has_language_list,
                 has_output_list,
-                is_line_shown,
+                under_voices,
             }
             .growth()
         };
-        assert_eq!(growth(false, false, true), LIST_GROWTH);
-        assert_eq!(growth(false, true, true), 2 * LIST_GROWTH);
-        assert_eq!(growth(true, true, true), 3 * LIST_GROWTH);
-        assert_eq!(growth(false, true, false), 2 * LIST_GROWTH - LINE_HEIGHT);
+        assert_eq!(growth(false, false, UnderVoices::Link), LIST_GROWTH);
+        assert_eq!(growth(false, true, UnderVoices::Link), 2 * LIST_GROWTH);
+        assert_eq!(growth(true, true, UnderVoices::Link), 3 * LIST_GROWTH);
+        let two_lists = 2 * LIST_GROWTH;
+        assert_eq!(growth(false, true, UnderVoices::Nothing), two_lists - 27);
+        assert_eq!(growth(false, true, UnderVoices::Account), two_lists + 13);
     }
 
     #[test]
     fn a_box_is_likely_to_open_on_the_voice_last_picked() {
-        let is_line_shown =
-            |kept, offered: &[Service]| BoxLayout::likely(kept, offered, OUTPUTS).is_line_shown;
-        // Edge's own voices have a link there, and a voice in use has somebody signed in.
-        assert!(is_line_shown(None, &EVERYBODY));
-        assert!(!is_line_shown(Some(Service::Claude), &EVERYBODY));
+        let under_voices =
+            |kept, offered: &[Service]| BoxLayout::likely(kept, offered, OUTPUTS).under_voices;
+        assert_eq!(under_voices(None, &EVERYBODY), UnderVoices::Link);
+        // A voice in use has somebody signed in.
+        let of_claude = under_voices(Some(Service::Claude), &EVERYBODY);
+        assert_eq!(of_claude, UnderVoices::Account);
+        let of_google = under_voices(Some(Service::Google), &EVERYBODY);
+        assert_eq!(of_google, UnderVoices::Nothing);
         // Edge reads with a voice of its own once the service is off.
-        assert!(is_line_shown(Some(Service::Google), &[Service::Claude]));
+        let of_edge = under_voices(Some(Service::Google), &[Service::Claude]);
+        assert_eq!(of_edge, UnderVoices::Link);
     }
 
     #[test]
@@ -152,12 +170,12 @@ mod tests {
 
     #[test]
     fn a_layout_is_read_with_the_name_of_its_box() {
-        let told = r#"{"boxName":"42","hasProviderList":false,"hasLanguageList":true,"hasOutputList":true,"isLineShown":false}"#;
+        let told = r#"{"boxName":"42","hasProviderList":false,"hasLanguageList":true,"hasOutputList":true,"underVoices":"account"}"#;
         let layout = BoxLayout {
             has_provider_list: false,
             has_language_list: true,
             has_output_list: true,
-            is_line_shown: false,
+            under_voices: UnderVoices::Account,
         };
         let expected = ToldLayout {
             box_name: "42".to_owned(),

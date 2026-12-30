@@ -14,6 +14,7 @@ namespace edgeplus::voices::network {
 
 struct HttpLoad {
   HttpMethod method = HttpMethod::kGet;
+  Cookies cookies = Cookies::kOfProfile;
   std::string address;
   // "Name: value\r\n" lines, which may have the token of an account in them.
   SecretText headers;

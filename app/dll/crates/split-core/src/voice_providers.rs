@@ -1,6 +1,6 @@
 //! What Edge+ adds to Edge's own "Voice options" box of Read Aloud. First, whose voices it can speak
 //! with, for the "Provider" list above the voices, with a button to connect one that nobody is signed in
-//! to: a provider is added here alone. The "Language" field and the "Audio output" list are put there by
+//! to, or the account that is: a provider is added here alone. The "Language" field and the "Audio output" list are put there by
 //! the same script, with or without the list of providers.
 
 use std::io;
@@ -9,10 +9,12 @@ use serde::Serialize;
 
 use crate::online_voices::Service;
 use crate::voice_lists::{DESCRIPTION_SEPARATOR, ascii_json};
+use account_row::{ACCOUNT_ROW_WORDS, AccountRowWords};
 use box_layout::LIST_GROWTH;
 use connect_button::{CONNECT_BUTTON, ConnectButton};
 use picture::Picture;
 
+mod account_row;
 pub mod box_layout;
 mod connect_button;
 mod logos;
@@ -67,7 +69,9 @@ const NO_VOICES_HINT: &str = "No voices yet";
 ///   providers), `hasEdgesLanguages`, whether Microsoft's voices are listed by language,
 ///   `edgeVoiceDetails`, what Microsoft says of its voices, by their names in Edge's list, and
 ///   `outputs`, an [`OutputList`](crate::audio::audio_output::OutputList) or null for no list of them;
-/// - which services nobody is signed in to, and whether one can sign in from this box;
+/// - who is signed in: `signedOut`, the names of the services that nobody is, `signedIn`, an
+///   [`accounts_literal`](crate::account_identity::accounts_literal), and `canConnect`, whether that
+///   can be changed from this box;
 /// - what it tells the DLL with.
 ///
 /// With none of the three lists to show it takes them out again.
@@ -100,6 +104,7 @@ struct ProviderBox {
     separator: &'static str,
     providers: Vec<ListedProvider>,
     connect_button: ConnectButton,
+    account_row: AccountRowWords,
     no_voices_hint: &'static str,
 }
 
@@ -140,6 +145,7 @@ pub fn box_literal() -> io::Result<String> {
         separator: DESCRIPTION_SEPARATOR,
         providers: VOICE_PROVIDERS.map(ListedProvider::from).into(),
         connect_button: CONNECT_BUTTON,
+        account_row: ACCOUNT_ROW_WORDS,
         no_voices_hint: NO_VOICES_HINT,
     };
     ascii_json(&listed).ok_or_else(|| io::Error::other("the providers can't be written"))

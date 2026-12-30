@@ -44,7 +44,7 @@ pub enum EnglishLocale {
 /// Has a voice say a text, and gives its sound. None when it couldn't. Several are asked at a time.
 pub type VoiceSample<'sample> = dyn Fn(GoogleVoiceId, &str) -> Option<Vec<f32>> + Sync + 'sample;
 
-/// What the DLL is told of the voices some profile has from a service.
+/// What the DLL is told of the voices some profile has from a service, and of its account there.
 #[repr(i32)]
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum VoicesNews {
@@ -55,11 +55,18 @@ pub enum VoicesNews {
     /// The same, and it showed as a text was to be said in a voice the user picked. Told once until
     /// somebody signs in again.
     SignInEnded = 3,
+    /// Who is signed in to the service is known now, or it is somebody else than before.
+    Account = 4,
 }
 
 impl VoicesNews {
     /// Each of them.
-    pub const ALL: [Self; 3] = [Self::Read, Self::SignedOut, Self::SignInEnded];
+    pub const ALL: [Self; 4] = [
+        Self::Read,
+        Self::SignedOut,
+        Self::SignInEnded,
+        Self::Account,
+    ];
 }
 
 /// The voices of a service that says itself which it has. Written down as it is kept in a file: what
