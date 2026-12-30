@@ -311,6 +311,25 @@ name is UNKNOWN. Run it on a desktop of its own when `bun run dev` is running
 (that injects into every Edge): `pwsh tools\Sweep-Popups.ps1`, `-Only
 overflow_menu` for one row. Captures land in `app/dll/out/shots-re/sweep-*.png`.
 
+## Info bars and dialog buttons (159.0.4402.78)
+
+An info bar ("... started debugging this browser") is an `InfoBarView`: a solid
+background on a layer of its own, which `ApplyRounderCornerIfNeeded` (`0x101af116`)
+rounds, inside a thin outline that `InfoBarContainerView::OnPaintBorder` (cold part
+`0x89870c8`) strokes. Its colours were the kit's already, by name. The shape:
+
+- The layer's radius is asked of `EdgeLayoutProvider::GetCornerRadiusMetric`
+  (`0x10a0960`, vtable slot 7) as kind 27; only the info bar asks for that one. A
+  `views::MdTextButton` asks for kind 2 as it is made and keeps the answer (view
+  `+0x70c`), with its focus ring's. The skin answers 0 for both (`square_corners.h`).
+- The outline takes `AppLayerStyle::GetRoundedCornerRadius` (`0x2bda3e2`), which the
+  page's frame takes too, so it is squared by the return address of its
+  `SkRRect::setRectXY` call. Its colour is ui id 3040, whose name this build does not
+  carry; the skin makes it the frame's.
+
+A button that is on screen as the skin is switched keeps its corners until Edge makes
+it anew. [run]
+
 ## Runtime verification
 
 Throwaway Edge only: own `--user-data-dir` and LOCALAPPDATA under

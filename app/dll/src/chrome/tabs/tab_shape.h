@@ -96,15 +96,21 @@ inline bool __fastcall h_is_right_split_tab(void* tabObject) {
 using SetRectXY_t = void(__fastcall*)(void*, const void*, float, float);
 inline constinit SetRectXY_t o_set_rect_xy = nullptr;
 
-// SkRRect::setRectXY, for the one call that builds a vertical tab's outline:
-// the bounds are Edge's, every corner square.
+// SkRRect::setRectXY, for the calls that build a vertical tab's outline and the
+// one around the info bars: the bounds are Edge's, every corner square.
 inline void __fastcall h_set_rect_xy(void* roundedRect, const void* skRect,
                                      float radiusX, float radiusY) {
   const bool isTabOutline =
       (g_outlinedTab != nullptr) &&
       _ReturnAddress() ==
           edge::At(edge155::rva::EdgeTabStyleViews_GetPath_setRectXY_return);
-  if (!isTabOutline) {
+  const bool isInfoBarOutline =
+      g_isCyberpunkSkinOn &&
+      _ReturnAddress() ==
+          edge::At(edge155::rva::
+                       InfoBarContainerView_OnPaintBorder_setRectXY_return);
+  const bool isSquared = isTabOutline || isInfoBarOutline;
+  if (!isSquared) {
     o_set_rect_xy(roundedRect, skRect, radiusX, radiusY);
     return;
   }

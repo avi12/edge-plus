@@ -216,6 +216,17 @@ inline constexpr uintptr_t LocationBarView_RefreshBackground_background_return =
 // at +0x50 (when [+0x60] is set), or the shadow's margins less the 1px line.
 // A menu's top comes out 0. See docs/re/cyberpunk-skin.md, "Menu border".
 inline constexpr uintptr_t BubbleBorder_GetInsets = 0x307aee0;
+// int EdgeLayoutProvider::GetCornerRadiusMetric(this, views::ShapeContextTokens,
+// const gfx::Size&): the radius for what is drawn, by kind. Slot 7 of the
+// provider's vtable. Kind 2 is a views::MdTextButton (its UpdateBackgroundColor,
+// unless the button has radii of its own); 27 the info bars' layer
+// (InfoBarView::ApplyRounderCornerIfNeeded).
+inline constexpr uintptr_t EdgeLayoutProvider_GetCornerRadiusMetric = 0x10a0960;
+// The return address in InfoBarContainerView::OnPaintBorder of its call to
+// SkRRect::setRectXY: the thin outline around the bars, in the ui colour 3040 and
+// with AppLayerStyle's radius, which the page's frame has too.
+inline constexpr uintptr_t InfoBarContainerView_OnPaintBorder_setRectXY_return =
+    0x898723a;
 // The OS light/dark signal does NOT come through Edge. ui::NativeThemeObserver
 // is a base::CheckedObserver (the observer list uses CheckedObserverAdapter), so
 // a hand-rolled observer object would have to fake a weak-ptr factory. Instead

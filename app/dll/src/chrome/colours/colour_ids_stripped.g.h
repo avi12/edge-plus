@@ -64,6 +64,8 @@ inline constexpr StrippedId kStrippedBuildIds[] = {
     {"kColorEdgeCopilotToolbarLabelButtonBackgroundHovered", 3318},
     {"kColorEdgeCopilotToolbarLabelButtonBackgroundPressed", 3319},
     {"kColorEdgeLinkForegroundHovered", 607},
+    // Edge's name is not known: what InfoBarContainerView::OnPaintBorder draws.
+    {"kColorEdgeInfoBarOutline", 3040},
     {"kColorEdgeLocationBarBackgroundGrayVariant", 3044},
     {"kColorEdgeLocationBarBackgroundWhiteVariant", 3043},
     {"kColorEdgeLocationBarBorder", 3047},

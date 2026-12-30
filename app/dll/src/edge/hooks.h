@@ -17,6 +17,7 @@
 #include "chrome/tabs/tabdrag.h"
 #include "chrome/tabs/tabrows.h"
 #include "chrome/tabs/rows/tabrows_detach.h"
+#include "chrome/shape/square_corners.h"
 #include "chrome/toolbar/omnibox_frame.h"
 #include "core/log.h"
 #include "edge/api/binding.h"
@@ -314,6 +315,11 @@ inline void InstallSkinHooks() {
           omnibox_frame::h_create_background,
           &omnibox_frame::o_create_background,
           "LocationBarView::EdgeCreateRoundRectBackground (omnibox frame)");
+  Install(Feature::kCyberpunkSkin,
+          edge155::rva::EdgeLayoutProvider_GetCornerRadiusMetric,
+          square_corners::h_get_corner_radius,
+          &square_corners::o_get_corner_radius,
+          "EdgeLayoutProvider::GetCornerRadiusMetric (square corners)");
   Install(Feature::kCyberpunkSkin, edge155::rva::BubbleBorder_GetInsets,
           menu_border::h_get_insets, &menu_border::o_get_insets,
           "BubbleBorder::GetInsets (menu border's top edge)");

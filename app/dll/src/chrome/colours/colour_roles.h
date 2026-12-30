@@ -275,6 +275,7 @@ inline constexpr Entry kEntries[] = {
 
     // --- The frame around the page and the toolbar's own washes -------------
     {"kColorEdgeWebViewBorder", Role::kFrame},
+    {"kColorEdgeInfoBarOutline", Role::kFrame},
     {"kColorToolbarContentAreaSeparator", Role::kOff},
     {"kColorToolbarBackgroundSubtleEmphasis", Role::kHover},
     {"kColorEdgeCopilotToolbarLabelButtonBackground", Role::kHover},

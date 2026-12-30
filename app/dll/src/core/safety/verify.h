@@ -193,6 +193,8 @@ inline constexpr uint8_t kStockIndexCap = 2;
       edge155::rva::EdgeTabStyleViews_PaintTab,
       // Its omnibox frame (omnibox_frame.h).
       edge155::rva::LocationBarView_EdgeCreateRoundRectBackground,
+      // Its square buttons and info bars (square_corners.h).
+      edge155::rva::EdgeLayoutProvider_GetCornerRadiusMetric,
   };
   for (const uintptr_t rva : sites) {
     // A site with no place in this build belongs to a feature that stood down
