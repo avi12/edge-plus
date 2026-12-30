@@ -125,6 +125,9 @@ const listedInPrivate = privateVoices.map(({ name }) => name);
 const renamedInPrivate = renamedIn(privateVoices);
 // The English each voice is taken for where its text is read by another one.
 const english = Object.fromEntries(voices.map((voice) => list.entryOf(voice)).filter(Boolean).map((ours) => [ours.id, ours.english]));
+// Which of Edge's own voices reads this page when Edge has each of its voices, or none, saved for it.
+const savedOfEdges = Object.fromEntries([...edgeVoices.map(({ name }) => name), "none"].map((name) =>
+  [name, pageLanguage ? list.edgesVoiceFor(name, voices, pageLanguage)?.name ?? null : null]));
 const textLocale = list.textLocale(edgeVoices);
 const unlistedLanguage = list.unlistedLanguage() ?? null;
-console.log(JSON.stringify({ listed, listedInPrivate, picked, carried, carriedFromEnglish, gone, chatgptPicks, renamed, renamedInPrivate, english, textLocale, unlistedLanguage }));
+console.log(JSON.stringify({ listed, listedInPrivate, picked, carried, carriedFromEnglish, gone, chatgptPicks, renamed, renamedInPrivate, savedOfEdges, english, textLocale, unlistedLanguage }));

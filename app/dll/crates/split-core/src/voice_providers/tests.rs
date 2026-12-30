@@ -493,7 +493,8 @@ fn a_language_chosen_puts_a_voice_of_it_in_use() {
             (Some("French"), FRENCH_VOICE, 2),
             (Some("French"), OTHER_FRENCH_VOICE, 2),
             (None, MICROSOFT_VOICE, 1),
-            (Some("French"), OTHER_FRENCH_VOICE, 2),
+            // The page is in English.
+            english,
             // Picked elsewhere.
             (Some("French (Canada)"), CANADIAN_VOICE, 1),
         ]

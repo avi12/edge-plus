@@ -48,7 +48,7 @@ size_t CountOf(std::string_view text, std::string_view wanted) {
 }
 
 void CheckScriptText() {
-  const std::string prelude = ReaderPrelude(kToken, Tables(), false, "");
+  const std::string prelude = ReaderPrelude(kToken, Tables(), {});
   for (const std::string& script :
        {prelude, ReaderSleepScript(), ReaderRemoveScript()}) {
     Check(IsPrintableAscii(script), "a script is plain ASCII", script);
@@ -57,14 +57,14 @@ void CheckScriptText() {
   // Edge's script follows on a line of its own, and must not turn strict.
   Check(prelude.starts_with("(() => {\n\"use strict\";\n"),
         "only the prelude's own function is strict", prelude);
-  Check(ReaderPrelude(kToken, Tables(), false, "") == prelude,
+  Check(ReaderPrelude(kToken, Tables(), {}) == prelude,
         "the same token, the same prelude");
 }
 
 void CheckEveryScriptNamesTheSameState() {
   const std::string name =
       web_text::JsStringLiteral(reader_prelude::kStateName);
-  Check(CountOf(ReaderPrelude(kToken, Tables(), false, ""), name) == 1,
+  Check(CountOf(ReaderPrelude(kToken, Tables(), {}), name) == 1,
         "the prelude names its state once");
   Check(ReaderSleepScript() == "Object.getOwnPropertyDescriptor(globalThis, " +
                                    name + ")?.value.sleep();\n",
@@ -76,7 +76,7 @@ void CheckEveryScriptNamesTheSameState() {
 
 // Whichever service it is of, a table comes as Rust wrote it.
 void CheckTablesInPrelude() {
-  const std::string prelude = ReaderPrelude(kToken, Tables(), false, "");
+  const std::string prelude = ReaderPrelude(kToken, Tables(), {});
   std::string expected = "const offered = [\n  ...";
   expected += kGoogleTable;
   expected += ",\n  ...";
@@ -85,7 +85,7 @@ void CheckTablesInPrelude() {
   Check(prelude.find(expected) != std::string::npos,
         "every table is spread into the one list", prelude);
   const std::vector<std::string> noVoices = {"[]"};
-  Check(ReaderPrelude(kToken, noVoices, false, "")
+  Check(ReaderPrelude(kToken, noVoices, {})
                 .find("const offered = [\n  ...[],\n];\n") != std::string::npos,
         "a service none of whose voices are known adds none");
 }
@@ -117,12 +117,12 @@ void CheckVoiceNames() {
 }
 
 void CheckTokenInPrelude() {
-  const std::string prelude = ReaderPrelude(kToken, Tables(), false, "");
+  const std::string prelude = ReaderPrelude(kToken, Tables(), {});
   Check(CountOf(prelude, kToken) == 1, "the token is written once");
   Check(prelude.find("const mark = \"x-edgeplus-7f3a91c2-\";\n") !=
             std::string::npos,
         "the token is the start of the mark");
-  Check(ReaderPrelude("a\"b\\c", Tables(), false, "")
+  Check(ReaderPrelude("a\"b\\c", Tables(), {})
                 .find("const mark = \"a\\\"b\\\\c-\";\n") != std::string::npos,
         "a token can't leave its literal");
 }
@@ -191,10 +191,11 @@ void CheckPrivatePick() {
 }
 
 void CheckPrivateWindowInPrelude() {
-  const std::string prelude = ReaderPrelude(kToken, Tables(), true, "");
+  const std::string prelude =
+      ReaderPrelude(kToken, Tables(), {.isPrivateWindow = true});
   Check(prelude.find("const isPrivateWindow = true;\n") != std::string::npos,
         "the window says it is InPrivate");
-  Check(ReaderPrelude(kToken, Tables(), false, "")
+  Check(ReaderPrelude(kToken, Tables(), {})
                 .find("const isPrivateWindow = false;\n") != std::string::npos,
         "and says it is not");
   Check(prelude.find(
@@ -203,11 +204,22 @@ void CheckPrivateWindowInPrelude() {
         "the accounts are the services' own list");
 }
 
+void CheckEdgesLanguagesInPrelude() {
+  Check(ReaderPrelude(kToken, {}, {.hasEdgesLanguages = true})
+                .find("const hasEdgesLanguages = true;\n") != std::string::npos,
+        "Microsoft's voices follow the page");
+  Check(
+      ReaderPrelude(kToken, {}, {})
+              .find("const hasEdgesLanguages = false;\n") != std::string::npos,
+      "only when that is on");
+}
+
 void CheckPickedVoice() {
-  Check(ReaderPrelude(kToken, Tables(), false, "")
-                .find("const keptPick = null;\n") != std::string::npos,
+  Check(ReaderPrelude(kToken, Tables(), {}).find("const keptPick = null;\n") !=
+            std::string::npos,
         "no voice is kept before a pick");
-  Check(ReaderPrelude(kToken, Tables(), false, "{\"added\":\"google-nova\"}")
+  Check(ReaderPrelude(kToken, Tables(),
+                      {.keptPick = "{\"added\":\"google-nova\"}"})
                 .find("const keptPick = {\"added\":\"google-nova\"};\n") !=
             std::string::npos,
         "the kept pick is the script's");
@@ -229,10 +241,12 @@ void CheckCodeVersion() {
     const size_t from = prelude.find("const version = ");
     return prelude.substr(from, prelude.find('\n', from) - from);
   };
-  const std::string one = ReaderPrelude(kToken, Tables(), false, "");
+  const std::string one = ReaderPrelude(kToken, Tables(), {});
   Check(one.find("const version = \"") != std::string::npos,
         "the prelude names its version", one);
-  Check(versionOf(one) == versionOf(ReaderPrelude("other", {}, true, "null")),
+  Check(versionOf(one) ==
+            versionOf(ReaderPrelude(
+                "other", {}, {.isPrivateWindow = true, .keptPick = "null"})),
         "the lists, the token and the pick don't change it");
   Check(one.find("stateLeft.version !== version") != std::string::npos,
         "a state of another version is replaced");
@@ -245,6 +259,7 @@ void CheckCodeVersion() {
 int main() {
   return edgeplus::test::RunAll(
       {&edgeplus::voices::CheckScriptText, &edgeplus::voices::CheckPickedVoice,
+       &edgeplus::voices::CheckEdgesLanguagesInPrelude,
        &edgeplus::voices::CheckCodeVersion,
        &edgeplus::voices::CheckEveryScriptNamesTheSameState,
        &edgeplus::voices::CheckTablesInPrelude,

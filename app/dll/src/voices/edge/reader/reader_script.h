@@ -55,6 +55,10 @@ inline constexpr std::string_view kPrivatePickTag = "private/";
   return line;
 }
 
+[[nodiscard]] constexpr std::string_view JsBool(bool isTrue) {
+  return isTrue ? "true" : "false";
+}
+
 // What every run of the prelude has in common: its code and what the code is
 // written with.
 [[nodiscard]] inline std::string ReaderCode() {
@@ -84,14 +88,22 @@ inline constexpr std::string_view kPrivatePickTag = "private/";
   return code;
 }
 
+// What a run of the prelude is told besides the voices.
+struct ReaderSituation {
+  bool isPrivateWindow = false;
+  // Microsoft's voices follow the language of the page.
+  bool hasEdgesLanguages = false;
+  // The voice last picked, a literal that Rust writes, or empty when none was.
+  std::string keptPick;
+};
+
 // Goes in front of Edge's Read Aloud script, and runs alone in a reader that is
 // already open, whose list it changes to the voices of `tables`. A second run
 // also takes the new token and wakes the voices. It never throws, or Edge's
-// script behind it would not run. `keptPick` is the voice last picked, a
-// literal that Rust writes, or empty when none was.
+// script behind it would not run.
 [[nodiscard]] inline std::string ReaderPrelude(
     std::string_view token, std::span<const std::string> tables,
-    bool isPrivateWindow, std::string_view keptPick) {
+    const ReaderSituation& situation) {
   const std::string code = ReaderCode();
   const std::string version =
       std::to_string(std::hash<std::string_view>{}(code));
@@ -99,8 +111,12 @@ inline constexpr std::string_view kPrivatePickTag = "private/";
   script += JsConstant("version", web_text::JsStringLiteral(version));
   script += JsConstant("mark", web_text::JsStringLiteral(LanguageMark(token)));
   script += JsConstant("offered", VoicesLiteral(tables));
-  script += JsConstant("isPrivateWindow", isPrivateWindow ? "true" : "false");
-  script += JsConstant("keptPick", keptPick.empty() ? "null" : keptPick);
+  script += JsConstant("isPrivateWindow", JsBool(situation.isPrivateWindow));
+  script +=
+      JsConstant("hasEdgesLanguages", JsBool(situation.hasEdgesLanguages));
+  script += JsConstant("keptPick", situation.keptPick.empty()
+                                       ? "null"
+                                       : std::string_view(situation.keptPick));
   script += code;
   return script;
 }
@@ -122,7 +138,7 @@ inline constexpr std::string_view kPrivatePickTag = "private/";
   return ReaderStateCall("sleep");
 }
 
-// No service is on: the list and the page's speech are as Edge made them.
+// Nothing of ours is wanted there: the list and the page's speech are as Edge made them.
 [[nodiscard]] inline std::string ReaderRemoveScript() {
   return ReaderStateCall("remove");
 }

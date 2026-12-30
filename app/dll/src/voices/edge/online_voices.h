@@ -95,8 +95,8 @@ inline void AddPrelude(void* script) {
   CatchUpWithSwitches();
   const ReadAloudChoice wanted = Wanted();
   ReadVoicesOf(wanted);
-  if (!wanted.services.IsEmpty()) {
-    edge::PrependToStdString(script, PreludeFor(wanted.services, nullptr));
+  if (wanted.HasReaderScript()) {
+    edge::PrependToStdString(script, PreludeFor(wanted, nullptr));
   }
 }
 
@@ -202,7 +202,7 @@ inline void TearDown() {
   if (!given.IsEmpty()) {
     guard::Run(edge155::signatures::Feature::kGoogleVoices, "voices going away",
                [&given] {
-                 if (!given.services.IsEmpty()) {
+                 if (given.HasReaderScript()) {
                    LeaveReaders();
                  }
                  UpdateVoiceBoxes(ReadAloudChoice{});

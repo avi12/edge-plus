@@ -39,9 +39,8 @@ inline VoiceEngine* EngineOrNew(void* controller);
 // Microsoft says of Edge's own, unless they are known or being read. The list
 // of audio outputs needs neither.
 inline void ReadVoicesOf(const ReadAloudChoice& choice) {
-  const bool hasVoicesToRead =
-      !choice.services.IsEmpty() || choice.hasEdgesLanguages;
-  VoiceEngine* engine = hasVoicesToRead ? EngineOrNew(nullptr) : nullptr;
+  VoiceEngine* engine =
+      choice.HasReaderScript() ? EngineOrNew(nullptr) : nullptr;
   if (!engine) {
     return;
   }
@@ -78,21 +77,24 @@ inline void ReadAccountsOf(const ReadAloudChoice& choice) {
   return literal;
 }
 
-// The script that lists `offered` in the readers of `browserContext`'s profile.
+// The script that puts `choice` in the readers of `browserContext`'s profile.
 // Without a profile it has the voices that were read last.
-[[nodiscard]] inline std::string PreludeFor(const ServiceSet& offered,
+[[nodiscard]] inline std::string PreludeFor(const ReadAloudChoice& choice,
                                             const void* browserContext) {
   const ProfileId profile = ProfileIdOf(browserContext);
   std::vector<std::string> tables;
   for (const Service service : kServices) {
-    const bool canList = g_engine != nullptr && offered.Contains(service);
+    const bool canList =
+        g_engine != nullptr && choice.services.Contains(service);
     if (canList) {
       tables.push_back(g_engine->VoiceTable(service, profile));
     }
   }
-  return ReaderPrelude(ProcessToken(), tables,
-                       edge::IsPrivateProfile(browserContext),
-                       KeptPickLiteral());
+  return ReaderPrelude(
+      ProcessToken(), tables,
+      {.isPrivateWindow = edge::IsPrivateProfile(browserContext),
+       .hasEdgesLanguages = choice.hasEdgesLanguages,
+       .keptPick = KeptPickLiteral()});
 }
 
 // On the UI thread, as a voice box is shown: the readers of InPrivate windows
@@ -100,12 +102,12 @@ inline void ReadAccountsOf(const ReadAloudChoice& choice) {
 // that use one. A pick made from then on is the window's own; a reader that was
 // never told leaves the DLL to refuse the text of an account's voice.
 inline void TellPrivateReaders() {
-  const ServiceSet offered = Wanted().services;
-  if (offered.IsEmpty()) {
+  const ReadAloudChoice wanted = Wanted();
+  if (wanted.services.IsEmpty()) {
     return;
   }
-  edge::RunInReaders([&offered](const void* context) {
-    return edge::IsPrivateProfile(context) ? PreludeFor(offered, context)
+  edge::RunInReaders([&wanted](const void* context) {
+    return edge::IsPrivateProfile(context) ? PreludeFor(wanted, context)
                                            : std::string("void 0;");
   });
 }
@@ -113,12 +115,12 @@ inline void TellPrivateReaders() {
 // On the UI thread: the readers that list a service's voices get the lists and
 // the picked voice as they are now.
 inline void RefreshReaders(const char* reason) {
-  const ServiceSet offered = Wanted().services;
-  if (offered.IsEmpty()) {
+  const ReadAloudChoice wanted = Wanted();
+  if (!wanted.HasReaderScript()) {
     return;
   }
-  const int readerCount = edge::RunInReaders([&offered](const void* context) {
-    return PreludeFor(offered, context);
+  const int readerCount = edge::RunInReaders([&wanted](const void* context) {
+    return PreludeFor(wanted, context);
   });
   Log("[voices] %s, in %d open reader frame(s)", reason, readerCount);
 }

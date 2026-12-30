@@ -28,6 +28,19 @@ struct ReadAloudChoice {
   [[nodiscard]] constexpr bool IsEmpty() const {
     return *this == ReadAloudChoice{};
   }
+
+  // Whether the readers run our script: it lists the services' voices, and has
+  // Microsoft's follow the language of the page.
+  [[nodiscard]] constexpr bool HasReaderScript() const {
+    return !services.IsEmpty() || hasEdgesLanguages;
+  }
+
+  // Whether the readers are to know the same of both.
+  [[nodiscard]] constexpr bool IsSameInReaders(
+      const ReadAloudChoice& other) const {
+    return services == other.services &&
+           hasEdgesLanguages == other.hasEdgesLanguages;
+  }
 };
 
 // Whose switch is on. All of them need what Google's voices do: our scripts

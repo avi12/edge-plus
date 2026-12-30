@@ -324,8 +324,8 @@ everything catch up first (`CatchUpWithSwitches`), a box that Edge kept hidden t
   script sends the box each voice of `getVoices()` as `uri`, `name` and `lang`
   (`voiceOptionsPaneState.supportedVoices`) [static], so the language comes from the first
   part of the `lang`, Windows' own voices included, and its name from `Intl.DisplayNames`. The
-  field starts with the language of the voice in use, and that is the page's: Edge itself
-  chooses the voice for the language it detects there. Another language puts the voice last
+  field starts with the language of the voice in use, and that is the page's (below). Another
+  language puts the voice last
   used of it in use, or else an online one, first of a country in `navigator.languages`, for
   Windows' sound worse. A voice whose `lang` is none is listed under "Other". With no service
   on there is no "Provider" list above the field. [run]
@@ -616,14 +616,24 @@ gemini.google.com with the profile's sign-in, by the path ChatGPT's list takes
 
 ## The kept pick
 
-Edge saves a pick by the voice's name, per page language, in one profile. Edge+ keeps the
-last one itself (`voice-choice.json`, `voice_choice.rs`): an added voice by its id, one of
+Edge saves a pick by the voice's name, per page language, in one profile. Edge+ keeps the last
+one itself (`voice-choice.json`, `voice_choice.rs`): an added voice by its id, one of
 Microsoft's by its name. The reader's prelude hears the pick as the box sends it
-(`ReadOutLoud_ChangeVoice`), and puts it over Edge's own when Edge's script parses its
-saved preferences. A pick made in an InPrivate or Guest window is not written, and a kept
-one never sends an InPrivate window's text to an account. The prelude is in the readers only
-with a service on: without one nothing is kept, and Edge's own saved picks stand, also with
-Microsoft's voices by language.
+(`ReadOutLoud_ChangeVoice`), and puts it over Edge's own when Edge's script parses its saved
+preferences. A pick made in an InPrivate or Guest window is not written, and a kept one never
+sends an InPrivate window's text to an account. The prelude is in the readers only with a
+service or Microsoft's voices by language on: without either nothing is kept, and Edge's own
+saved picks stand.
+
+**A voice for the page.** Edge's script chooses the voice anew each time reading starts, for the
+language the browser tells it (`ReadAloud_DetectedLanguage`). That is the one found as the page was
+loaded: a site that changes its text in place is still told as the old one. [run] So the prelude has
+Edge's own detector look at the text (`detectTextLanguage`, `und` when unsure) and tells Edge's
+script that language instead, for every provider. Under "Microsoft voices by language" a Microsoft
+pick then stands for one of Microsoft's in the page's language (`edgesVoiceFor`): the one Edge saved
+for it if it reads it, else an online one of the page's country. A voice of another language that is
+picked lasts until reading starts again. In the box, a change of provider also goes to a voice of the
+page's language, not to that provider's last one of whatever language. [run]
 
 Edge's own saved picks are by the whole name, so one for a voice that is worded otherwise
 now (a service rewords its voices) is found again by the voice's own name (`voiceRenamed`).

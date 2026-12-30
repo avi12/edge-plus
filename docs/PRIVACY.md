@@ -28,7 +28,8 @@ Only in `%LOCALAPPDATA%\EdgePlus`:
   they were asked for in). It holds nothing of your
   account. The app deletes it when you turn Google off.
 - `voice-choice.json`: the Read Aloud voice you picked last while Google, Anthropic or
-  OpenAI was on under "Voices for Read Aloud", so that it comes back.
+  OpenAI was on under "Voices for Read Aloud", or "Microsoft voices by language" was on, so
+  that it comes back.
   A pick made in an InPrivate or Guest window is not written.
 - `audio-output.json`: the speakers or headphones you picked for Read Aloud, by the ID
   Windows gives them. It is one choice for all windows, so a pick made in an InPrivate
@@ -258,12 +259,13 @@ Google's voices. The app never sends to one provider what another could not read
 
 ## Microsoft voices by language
 
-With "Microsoft voices by language" on (it is off by default), the "Voice options" of
-Read Aloud list the voices Edge has itself by their language. Edge tells the box which
-voices there are, their languages and which of them is in use, so the app asks nobody for
-that and does not look at the page. The switch changes nothing about where the text
-goes: with one of Microsoft's online voices Edge sends it to Microsoft, as it does without
-the app.
+With "Microsoft voices by language" on (it is off by default), the "Voice options" of Read
+Aloud list the voices Edge has itself by their language. Edge tells the box which voices
+there are, their languages and which of them is in use, so the app asks nobody for that. To
+start with a voice for the page, the app has Edge's own language detection look at the
+page's text, on your device; nothing of the text is kept or sent for it. With the provider
+switches it does the same. The switch changes nothing about where the text goes: with one of
+Microsoft's online voices Edge sends it to Microsoft, as it does without the app.
 
 **What Microsoft says of its voices.** With this switch or another provider's voices
 on, the "Voice options" also show the gender and character of Microsoft's voices. The app

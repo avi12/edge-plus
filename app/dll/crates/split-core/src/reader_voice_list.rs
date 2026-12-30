@@ -61,6 +61,8 @@ struct Shown {
     chatgpt_picks: ChatgptPicks,
     renamed: HashMap<String, Option<String>>,
     renamed_in_private: HashMap<String, Option<String>>,
+    /// The voice of Edge's own that reads the page with each of them saved for it, and with `none`.
+    saved_of_edges: HashMap<String, Option<String>>,
     english: HashMap<String, String>,
     text_locale: Option<String>,
     unlisted_language: Option<String>,
@@ -369,6 +371,27 @@ fn the_fallback_follows_the_text_language() {
     assert_eq!(run("he", &["en-US"]).text_locale.as_deref(), Some("he-IL"));
     assert_eq!(run("fr", &["en-US"]).text_locale.as_deref(), Some("fr-FR"));
     assert_eq!(run("en", &["en-US"]).text_locale.as_deref(), Some("en-US"));
+}
+
+#[test]
+fn a_voice_of_edges_own_is_one_for_the_page() {
+    let reads = |page, saved: &str| run(page, &["en-US"]).saved_of_edges[saved].clone();
+    let ava = "Microsoft Ava - en-US";
+    let hila = "Microsoft Hila - he-IL";
+    assert_eq!(reads("he", ava).as_deref(), Some(hila));
+    assert_eq!(reads("he", "none").as_deref(), Some(hila));
+    assert_eq!(reads("en", hila).as_deref(), Some(ava));
+    assert_eq!(
+        reads("en-GB", hila).as_deref(),
+        Some("Microsoft Sonia - en-GB")
+    );
+    let zira = "Microsoft Zira";
+    assert_eq!(reads("en", zira).as_deref(), Some(zira), "it reads English");
+    assert_eq!(
+        reads("no", ava).as_deref(),
+        Some("Microsoft Pernille - nb-NO")
+    );
+    assert_eq!(reads("ja", ava), None);
 }
 
 #[test]

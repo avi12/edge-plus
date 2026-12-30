@@ -23,6 +23,17 @@ void CheckEachSwitchAlone() {
         "Microsoft's voices go by language without a service");
 }
 
+void CheckReaderScript() {
+  Check(!SwitchedOn({.audioOutputActive = 1}).HasReaderScript(),
+        "the readers need no script for the audio output");
+  const ReadAloudChoice languages = SwitchedOn({.voicesByLanguageActive = 1});
+  Check(languages.HasReaderScript(),
+        "they do to have a voice follow the page's language");
+  Check(!languages.IsSameInReaders({}), "and hear when that is switched");
+  Check(ReadAloudChoice{.hasOutputChoice = true}.IsSameInReaders({}),
+        "but not of the audio output");
+}
+
 // Last: a feature that stood down stays so.
 void CheckStoodDownFeatures() {
   constexpr config::Wire kEverySwitchOn{.googleVoicesActive = 1,
@@ -43,5 +54,6 @@ void CheckStoodDownFeatures() {
 
 int main() {
   return edgeplus::test::RunAll({&edgeplus::voices::CheckEachSwitchAlone,
+                                 &edgeplus::voices::CheckReaderScript,
                                  &edgeplus::voices::CheckStoodDownFeatures});
 }

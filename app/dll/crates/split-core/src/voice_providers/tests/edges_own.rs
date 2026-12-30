@@ -168,11 +168,12 @@ fn edges_own_provider_has_its_languages_beside_the_others() {
         languages_and_voices(&steps),
         [
             (None, GOOGLE_VOICE, 1),
-            // Of the page, and nothing is picked yet.
-            (Some("Hebrew"), PROMPT, 2),
+            // Of the page.
+            (Some("Hebrew"), HEBREW_VOICE, 2),
             (Some("English"), ARIA_VOICE, 3),
             (None, GOOGLE_VOICE, 1),
-            (Some("English"), ARIA_VOICE, 3),
+            // Not the English one that was used last.
+            (Some("Hebrew"), HEBREW_VOICE, 2),
             (Some("Hebrew"), PROMPT, 2),
             (None, GOOGLE_VOICE, 1),
             (Some("Hebrew"), PROMPT, 2),

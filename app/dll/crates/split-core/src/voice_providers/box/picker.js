@@ -381,31 +381,41 @@
       option.selected = true;
       voices.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
     };
-    // Choosing a provider puts a voice of it in use: the one last in use from it, else its first,
-    // which is one for the language of the page. Edge's own list starts with whatever language, so
-    // without a last one it waits for a pick.
+    // The voice of a language to put in use: the one last in use of it, else its first. Of Microsoft's
+    // the online ones go before those of Windows, and one of the user's own country before the others.
+    const voiceOfLanguage = (provider, language) => {
+      const ofLanguage = optionsOf(provider).filter(({ value }) => languageOf(value) === language);
+      const last = ofLanguage.find(({ value }) => value === lastVoices[lastVoiceKey(provider, language)]);
+      const online = ofLanguage.filter(({ value }) => edgesOnlineVoice.test(value));
+      const isOfUsersCountry = ({ value }) => navigator.languages.includes(edgesLocales.get(value));
+      return last ?? online.find(isOfUsersCountry) ?? online[0] ?? ofLanguage[0];
+    };
+    // The voice of a provider to put in use: one for the language of the page where they are listed by
+    // it, else the one last in use, else the first. The first of a service is one for the page, and
+    // Edge says the page's language of a service's voice in use. Microsoft's list starts with whatever
+    // language, so with no last one, or none for the page, it waits for a pick.
+    const voiceOf = (provider) => {
+      const options = optionsOf(provider);
+      if (isListedByLanguage(provider) && options.length > 0) {
+        const language = provider.isEdgesOwn ? edgesLanguages.get(voiceInUse) : languageOf(options[0].value);
+        return voiceOfLanguage(provider, language);
+      }
+      const last = options.find(({ value }) => value === lastVoices[provider.name]);
+      return last ?? (provider.isEdgesOwn ? undefined : options[0]);
+    };
     const useVoiceOf = (provider) => {
       providerBrowsed = provider;
       showVoice();
       if (provider === providerOf(voiceInUse)) {
         return;
       }
-      const options = optionsOf(provider);
-      const last = options.find(({ value }) => value === lastVoices[provider.name]);
-      const wanted = last ?? (provider.isEdgesOwn ? undefined : options[0]);
+      const wanted = voiceOf(provider);
       if (wanted) {
         use(wanted);
       }
     };
-    // The same for a language: the voice last in use of it, else its first. Of Microsoft's the online
-    // ones go before those of Windows, and one of the user's own country before the others.
     const useLanguage = (language) => {
-      const provider = providerInView();
-      const ofLanguage = optionsOf(provider).filter(({ value }) => languageOf(value) === language);
-      const last = ofLanguage.find(({ value }) => value === lastVoices[lastVoiceKey(provider, language)]);
-      const online = ofLanguage.filter(({ value }) => edgesOnlineVoice.test(value));
-      const isOfUsersCountry = ({ value }) => navigator.languages.includes(edgesLocales.get(value));
-      const wanted = last ?? online.find(isOfUsersCountry) ?? online[0] ?? ofLanguage[0];
+      const wanted = voiceOfLanguage(providerInView(), language);
       if (wanted && wanted.value !== voiceInUse) {
         use(wanted);
       }

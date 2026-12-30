@@ -52,16 +52,16 @@ inline void DestroyClosedEngines() {
   }
 }
 
-// `offered` have their switch on. The readers already open follow, and how many
+// The services of `choice` have their switch on. The readers already open follow, and how many
 // frames that were is returned; one opened later is given its script as Edge
 // asks for it. A service that isn't wanted any more is cut off first: what it
 // was saying ends, and nothing more is asked of its site. The last list of its
 // voices is deleted too, once nothing can write it.
-inline int ApplyServices(const ServiceSet& offered) {
+inline int ApplyToReaders(const ReadAloudChoice& choice) {
   CloseSignInNotices();
   const std::wstring folder = VoicesFolderPath();
   for (const Service service : kServices) {
-    if (offered.Contains(service)) {
+    if (choice.services.Contains(service)) {
       continue;
     }
     if (g_engine) {
@@ -69,9 +69,9 @@ inline int ApplyServices(const ServiceSet& offered) {
     }
     split_remove_voices(folder.data(), folder.size(), service);
   }
-  return edge::RunInReaders([&offered](const void* context) {
-    return offered.IsEmpty() ? ReaderRemoveScript()
-                             : PreludeFor(offered, context);
+  return edge::RunInReaders([&choice](const void* context) {
+    return choice.HasReaderScript() ? PreludeFor(choice, context)
+                                    : ReaderRemoveScript();
   });
 }
 
@@ -87,17 +87,17 @@ inline void LogChoice(const ReadAloudChoice& choice, int readerCount) {
 }
 
 // The engine lives as long as anything of `choice` is wanted. The readers hear
-// only of other services.
+// only of what is another thing to them.
 inline void ApplyChoice(const ReadAloudChoice& choice) {
   if (g_given == choice) {
     return;
   }
-  const bool hasSameServices = g_given && g_given->services == choice.services;
+  const bool isSameInReaders = g_given && g_given->IsSameInReaders(choice);
   g_given = choice;
   if (!choice.IsEmpty()) {
     EngineOrNew(nullptr);
   }
-  const int readerCount = hasSameServices ? 0 : ApplyServices(choice.services);
+  const int readerCount = isSameInReaders ? 0 : ApplyToReaders(choice);
   LogChoice(choice, readerCount);
   if (g_engine) {
     g_engine->UseChosenAudioOutput(choice.hasOutputChoice);

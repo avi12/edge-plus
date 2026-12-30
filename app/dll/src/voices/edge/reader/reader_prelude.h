@@ -51,8 +51,13 @@ const languageOf = (tag) => attempt(() => new Intl.Locale(tag).language);
 // that was open before us has asked already, so for it we have the text of the
 // page looked at again (an open PDF has none here: its language is known the
 // next time it is read).
+//
+// The browser's answer is of the page as it was loaded, and by what the page
+// states: a site that changes its text in place, or states another language than
+// it is in, is answered wrongly. So Edge's script is told what the text itself
+// is found to be in, wherever that can be told.
 inline constexpr std::string_view kPageLanguage = R"js(
-const watchPageLanguage = (onVoicePicked) => {
+const watchPageLanguage = ({ onVoicePicked, onReadingStarted }) => {
   const longestText = 65535;
   const isKnown = (language) => Boolean(language) && language !== "und";
   let runtime;
@@ -60,6 +65,7 @@ const watchPageLanguage = (onVoicePicked) => {
   let found;
   const onMessage = ([type, language]) => {
     if (type === "ReadAloud_DetectedLanguage") {
+      onReadingStarted();
       found = language;
     }
   };
@@ -70,6 +76,17 @@ const watchPageLanguage = (onVoicePicked) => {
     }
   };
   let raise;
+  let detect;
+  const textLanguage = () => {
+    const language = detect?.call(runtime, document.body.innerText.slice(0, longestText));
+    // In the code that voices have: Hebrew is found as "iw".
+    return isKnown(language) ? new Intl.Locale(language).toString() : undefined;
+  };
+  const byText = (message) => {
+    const [type, , ...rest] = message;
+    const language = type === "ReadAloud_DetectedLanguage" ? attempt(textLanguage) : undefined;
+    return language ? [type, language, ...rest] : message;
+  };
   const leaveRuntime = () => {
     subscription?.release();
     delete runtime?.detectTextLanguage;
@@ -95,11 +112,11 @@ const watchPageLanguage = (onVoicePicked) => {
           onVoicePicked(voiceURI);
         }
       });
-      return raise.call(this, message);
+      return raise.call(this, byText(message));
     };
-    const { detectTextLanguage } = runtime;
+    detect = runtime.detectTextLanguage;
     runtime.detectTextLanguage = function (text) {
-      found = detectTextLanguage.call(this, text);
+      found = detect.call(this, text);
       return found;
     };
   };
@@ -264,6 +281,16 @@ const listOurVoices = (pageLanguage) => {
       const eligible = isPickedForPage && ofService.some(isPicked) ? ofService : ofService.filter(isForPage);
       return eligible.find(isPicked) ?? eligible.find(isAlike) ?? first;
     },
+    // Edge's own voice for a page in `language`: the one saved for that language, if it reads it,
+    // else an online one of the page's country.
+    edgesVoiceFor(savedURI, voices, language) {
+      const readers = voices.filter((voice) =>
+        !entries.has(voice) && spokenLanguageOf(voice.lang) === spokenLanguageOf(language));
+      const online = readers.filter(({ localService }) => !localService);
+      const locale = localeFor(pageLanguage(), online.map(({ lang }) => lang));
+      return readers.find(({ voiceURI }) => voiceURI === savedURI) ??
+        online.find(({ lang }) => lang === locale) ?? readers[0];
+    },
     // The id a text for the voice of an entry carries. Where the voice reads in the place of `pick`,
     // which is gone, that asks for whichever is set in the account, so that nothing is set there.
     idInMark({ id, accountVoiceId }, pick) {
@@ -355,14 +382,25 @@ const install = () => {
   let pick = null;
   let isPickedPrivately = false;
   let isPrivate = false;
+  // Whether Edge's own voices are chosen by the language of the page.
+  let isFollowingPage = false;
+  // Whether the user picked the voice since this page began to be read. One of another language than
+  // the page's was meant for this reading alone.
+  let isPickedHere = false;
   let toldLanguage;
-  const page = watchPageLanguage((voiceURI) => {
-    pick = pickNamed(voiceURI);
-    isPickedPrivately = isPrivate;
-    tellPick();
+  const page = watchPageLanguage({
+    onVoicePicked(voiceURI) {
+      pick = pickNamed(voiceURI);
+      isPickedHere = true;
+      isPickedPrivately = isPrivate;
+      tellPick();
+    },
+    onReadingStarted() {
+      isPickedHere = false;
+    },
   });
   const {
-    addTo, entryOf, idInMark, isOffered, offer, pickNamed, textLocale, unlistedLanguage, voiceNamed, voicePicked, voiceRenamed,
+    addTo, edgesVoiceFor, entryOf, idInMark, isOffered, offer, pickNamed, textLocale, unlistedLanguage, voiceNamed, voicePicked, voiceRenamed,
   } = listOurVoices(page.current);
   const synthesis = SpeechSynthesis.prototype;
   const { getVoices, speak, preload } = synthesis;
@@ -403,9 +441,18 @@ const install = () => {
       tell(language, pageLanguageTag);
     }
   };
+  // The voice of Edge's own that reads this page while they follow its language. None when the user
+  // picked one here, or when the voice to read it is one of ours.
+  const edgesVoiceForPage = (saved, voices, language) => {
+    const isOursSaved = voices.some((voice) => voice.voiceURI === saved?.voiceURI && entryOf(voice));
+    const isEdges = Boolean(pick?.edges) || !isOursSaved;
+    const isWanted = isFollowingPage && isEdges && !isPickedHere;
+    return isWanted ? edgesVoiceFor(saved?.voiceURI, voices, language) : undefined;
+  };
   // Puts the pick where Edge's script looks up the voice it saved for the page's language, so
   // that it selects it itself, on every page whose language the voice can read. Without such a
-  // pick, a saved voice of ours that is named otherwise by now is found again.
+  // pick, a saved voice of ours that is named otherwise by now is found again, or else there is
+  // one of Edge's own for the language.
   const putPick = (settings) => {
     const language = languageOf(page.current());
     if (!language) {
@@ -413,7 +460,8 @@ const install = () => {
     }
     const voices = addTo(getVoices.call(speechSynthesis));
     const saved = settings.find((setting) => languageOf(setting.language) === language);
-    const voice = (pick && voicePicked(pick, voices, language)) || voiceRenamed(saved?.voiceURI, voices, language);
+    const voice = (pick && voicePicked(pick, voices, language)) ||
+      voiceRenamed(saved?.voiceURI, voices, language) || edgesVoiceForPage(saved, voices, language);
     if (!voice) {
       return;
     }
@@ -465,7 +513,7 @@ const install = () => {
   };
   // The list is only sent again when it is new: an open reader then shows our
   // voices at once.
-  const update = (newMark, newVoices, isPrivateNow, newKeptPick) => {
+  const update = ({ newMark, newVoices, isPrivateNow, isFollowingPageNow, newKeptPick }) => {
     // Another copy of the DLL has been told nothing.
     if (newMark !== currentMark) {
       toldLanguage = undefined;
@@ -473,6 +521,7 @@ const install = () => {
     currentMark = newMark;
     reading.setMark(newMark);
     isPrivate = isPrivateNow;
+    isFollowingPage = isFollowingPageNow;
     // An InPrivate window's own pick is kept nowhere else, so it stays.
     if (!isPickedPrivately) {
       pick = newKeptPick;
@@ -567,7 +616,13 @@ attempt(() => {
   if (!Object.hasOwn(globalThis, reader)) {
     install();
   }
-  globalThis[reader].update(mark, offered, isPrivateWindow, keptPick);
+  globalThis[reader].update({
+    newMark: mark,
+    newVoices: offered,
+    isPrivateNow: isPrivateWindow,
+    isFollowingPageNow: hasEdgesLanguages,
+    newKeptPick: keptPick,
+  });
 });
 })();
 )js";
