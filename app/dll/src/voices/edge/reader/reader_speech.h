@@ -61,7 +61,7 @@ const similarVoice = ({ lang }, { isFemale }, voices) => {
 // A `cancel` empties the line first, so what the browser reports afterwards is
 // about a copy nobody waits for, and never taken for a failure.
 inline constexpr std::string_view kReading = R"js(
-const makeReading = ({ entryOf, isOffered, textLocale, nativeVoices, nativeSpeak, nativePreload }) => {
+const makeReading = ({ entryOf, idInMark, isOffered, textLocale, nativeVoices, nativeSpeak, nativePreload }) => {
   const restMilliseconds = 5 * 60 * 1000;
   const segmenter = new Intl.Segmenter(undefined, { granularity: "word" });
   const picks = new WeakMap();
@@ -101,7 +101,7 @@ const makeReading = ({ entryOf, isOffered, textLocale, nativeVoices, nativeSpeak
     Object.assign(copy, { rate, pitch, volume });
     const ours = entryOf(voice);
     if (ours) {
-      copy.lang = currentMark + (ours.isPrivatePick ? privatePickTag : "") + ours.id;
+      copy.lang = currentMark + (ours.isPrivatePick ? privatePickTag : "") + idInMark(ours);
     } else {
       copy.voice = voice;
       copy.lang = voice.lang;

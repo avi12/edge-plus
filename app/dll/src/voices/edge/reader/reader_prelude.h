@@ -30,8 +30,9 @@ inline constexpr std::string_view kStateName = "edgePlusGoogleVoices";
 // list, or empty, `id`, `isFemale`: undefined when nobody knows, `english`: its
 // locale for English, just "en" when nobody knows which, `language`: the one its
 // service lists it for, undefined when it states none, `hasLanguageList`: whether
-// it is on the pages of other languages too, `readsAnyLanguage`, and `tag`, which
-// ends its name in the list).
+// it is on the pages of other languages too, `readsAnyLanguage`, `accountVoiceId`: on
+// the voice set in the user's account only, the id that asks for whichever is set
+// there, and `tag`, which ends its name in the list).
 inline constexpr std::string_view kOpening = R"js((() => {
 "use strict";
 const attempt = (action) => {
@@ -234,16 +235,18 @@ const listOurVoices = (pageLanguage) => {
     // The voice of `voices` that `pick` names, when it can read a page in `language`. A service may
     // have others for each language: then the pick stands for the one most like it, but for pages in
     // the language it was made on, whatever voice was chosen for them there. For a voice that
-    // its service lists no more, the service's first reads, but for ChatGPT's: it reads in the voice
-    // set in the user's account, and only a pick of the user's changes that. An InPrivate window's
-    // text goes to an account only after a pick of its own, never by a kept one.
+    // its service lists no more, the service's first reads, but for ChatGPT's: to read in another
+    // voice sets that in the user's account, which only a pick of the user's may do, so the one that
+    // is set there reads. An InPrivate window's text goes to an account only after a pick of its own,
+    // never by a kept one.
     voicePicked(pick, voices, language) {
       const readers = voices.filter(({ lang }) => spokenLanguageOf(lang) === spokenLanguageOf(language));
       if (pick.edges) {
         return readers.find((voice) => !entries.has(voice) && voice.voiceURI === pick.edges);
       }
       const owner = ownerOf(pick.added);
-      const picked = current.find(({ id }) => id === pick.added);
+      const picked = current.find(({ id }) => id === pick.added) ??
+        current.find(({ id, accountVoiceId }) => accountVoiceId && ownerOf(id) === owner);
       if (!picked && owner === accountVoiceOwner) {
         return undefined;
       }
@@ -251,7 +254,7 @@ const listOurVoices = (pageLanguage) => {
         const entry = entries.get(voice);
         return entry && ownerOf(entry.id) === owner && !entry.isPrivatePick;
       });
-      const isPicked = (voice) => entries.get(voice).id === pick.added;
+      const isPicked = (voice) => entries.get(voice).id === picked?.id;
       const isAlike = (voice) => picked && entries.get(voice).isFemale === picked.isFemale;
       const isPickedForPage = pick.pageLanguage && spokenLanguageOf(pick.pageLanguage) === spokenLanguageOf(language);
       // Those for the page stand first (entriesForPage).
@@ -260,6 +263,13 @@ const listOurVoices = (pageLanguage) => {
         spokenLanguageOf(entries.get(voice).language) === spokenLanguageOf(entries.get(first).language);
       const eligible = isPickedForPage && ofService.some(isPicked) ? ofService : ofService.filter(isForPage);
       return eligible.find(isPicked) ?? eligible.find(isAlike) ?? first;
+    },
+    // The id a text for the voice of an entry carries. Where the voice reads in the place of `pick`,
+    // which is gone, that asks for whichever is set in the account, so that nothing is set there.
+    idInMark({ id, accountVoiceId }, pick) {
+      const isPickGone = pick?.added && ownerOf(pick.added) === ownerOf(id) &&
+        !current.some((entry) => entry.id === pick.added);
+      return isPickGone && accountVoiceId ? accountVoiceId : id;
     },
     // The added voice that a saved pick of Edge's named before its words changed: Edge keeps a
     // pick by the whole name, which starts with the voice's own, and in earlier builds with the
@@ -352,12 +362,13 @@ const install = () => {
     tellPick();
   });
   const {
-    addTo, entryOf, isOffered, offer, pickNamed, textLocale, unlistedLanguage, voiceNamed, voicePicked, voiceRenamed,
+    addTo, entryOf, idInMark, isOffered, offer, pickNamed, textLocale, unlistedLanguage, voiceNamed, voicePicked, voiceRenamed,
   } = listOurVoices(page.current);
   const synthesis = SpeechSynthesis.prototype;
   const { getVoices, speak, preload } = synthesis;
   const reading = makeReading({
     entryOf,
+    idInMark: (entry) => idInMark(entry, pick),
     isOffered,
     textLocale,
     nativeVoices: () => getVoices.call(speechSynthesis),

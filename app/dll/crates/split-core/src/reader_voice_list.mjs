@@ -44,7 +44,8 @@ const entry = (name, english, readsAnyLanguage, id, description = "") =>
 const claude = (name, description) =>
   ({ ...entry(name, "en-US", true, `claude-${name}`, description), service: "Anthropic", tag: "\u2062" });
 // The service that reads in the voice set in the user's account.
-const chatgpt = (id, name) => ({ ...entry(name, "en-US", true, `chatgpt-${id}`), service: "OpenAI", tag: "\u2060" });
+const chatgpt = (id, name, accountVoiceId) =>
+  ({ ...entry(name, "en-US", true, `chatgpt-${id}`), service: "OpenAI", tag: "\u2060", accountVoiceId });
 // A service that lists its voices by language.
 const stating = (name, language, description, id, english = "en-US") =>
   ({ ...entry(name, english, true, id, description), service: "Stating", language, tag: "\u2064" });
@@ -101,10 +102,23 @@ const renamedIn = (among) =>
   Object.fromEntries(saved.map((name) => [name, list.voiceRenamed(name, among, pageLanguage)?.name ?? null]));
 const renamed = renamedIn(voices);
 const gone = Object.fromEntries(["google", "speaking", "unlisted"].map((service) => [service, readsForGone(service)]));
-list.offer([...offered, chatgpt("cove", "Cove"), chatgpt("juniper", "Juniper")]);
-const chatgptVoices = list.addTo(edgeVoices);
-const chatgptPicks = Object.fromEntries(["juniper", "gone"].map((id) =>
-  [id, list.voicePicked({ added: `chatgpt-${id}` }, chatgptVoices, pageLanguage)?.name ?? null]));
+// Which voice reads, and what its text is marked with, when the pick is one of ChatGPT's: two that are
+// listed, and one that is gone.
+const chatgptPicksWith = (accountVoice, isPrivate) => {
+  const listedAs = (id, name) => chatgpt(id, name, id === accountVoice ? "chatgpt-*" : undefined);
+  list.offer([...offered, listedAs("cove", "Cove"), listedAs("juniper", "Juniper")], isPrivate);
+  const chatgptVoices = list.addTo(edgeVoices);
+  return Object.fromEntries(["cove", "juniper", "gone"].map((id) => {
+    const pick = { added: `chatgpt-${id}` };
+    const voice = list.voicePicked(pick, chatgptVoices, pageLanguage);
+    return [id, voice ? { name: voice.name, id: list.idInMark(list.entryOf(voice), pick) } : null];
+  }));
+};
+const chatgptPicks = {
+  juniperInAccount: chatgptPicksWith("juniper"),
+  unknownAccount: chatgptPicksWith(undefined),
+  privateWindow: chatgptPicksWith("juniper", true),
+};
 list.offer(offered, true);
 const privateVoices = list.addTo(edgeVoices);
 const listedInPrivate = privateVoices.map(({ name }) => name);

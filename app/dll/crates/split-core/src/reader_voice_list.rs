@@ -58,12 +58,30 @@ struct Shown {
     carried: HashMap<String, Option<String>>,
     carried_from_english: HashMap<String, Option<String>>,
     gone: HashMap<String, Option<String>>,
-    chatgpt_picks: HashMap<String, Option<String>>,
+    chatgpt_picks: ChatgptPicks,
     renamed: HashMap<String, Option<String>>,
     renamed_in_private: HashMap<String, Option<String>>,
     english: HashMap<String, String>,
     text_locale: Option<String>,
     unlisted_language: Option<String>,
+}
+
+/// Which voice reads for a pick of `cove` or `juniper`, which are listed, and for one of `gone`, which
+/// isn't.
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct ChatgptPicks {
+    juniper_in_account: HashMap<String, Option<MarkedReader>>,
+    /// `ChatGPT` didn't say which voice the account reads in.
+    unknown_account: HashMap<String, Option<MarkedReader>>,
+    private_window: HashMap<String, Option<MarkedReader>>,
+}
+
+/// A voice that reads, and what its texts are marked with.
+#[derive(Debug, Deserialize)]
+struct MarkedReader {
+    name: String,
+    id: String,
 }
 
 /// What a pick of one listed voice is kept as, and the voice that gives back.
@@ -294,12 +312,27 @@ fn a_voice_no_longer_listed_gives_way_to_the_first_of_its_service() {
     assert_eq!(reader_of("en", "unlisted"), None);
 }
 
-/// Reading in another of `ChatGPT`'s voices sets that voice in the user's account.
+/// Reading in another of `ChatGPT`'s voices sets that voice in the user's account, so one that is
+/// gone gives way to the account's own only.
 #[test]
-fn a_chatgpt_voice_no_longer_listed_gives_way_to_none_of_its_own() {
+fn a_chatgpt_voice_no_longer_listed_gives_way_to_the_one_set_in_the_account() {
     let picks = run("en", &["en-US"]).chatgpt_picks;
-    assert_eq!(picks["juniper"].as_deref(), Some("Juniper\u{2060}"));
-    assert_eq!(picks["gone"], None);
+    let reader_of = |picks: &HashMap<String, Option<MarkedReader>>, pick: &str| {
+        let reader = picks[pick].as_ref();
+        reader.map(|reader| (reader.name.clone(), reader.id.clone()))
+    };
+    let reader = |name: &str, id: &str| Some((format!("{name}\u{2060}"), id.to_owned()));
+    let known = |pick| reader_of(&picks.juniper_in_account, pick);
+    assert_eq!(known("cove"), reader("Cove", "chatgpt-cove"));
+    // The same voice twice: picked, it is set in the account again when it has to be, and in the place
+    // of another it never is.
+    assert_eq!(known("juniper"), reader("Juniper", "chatgpt-juniper"));
+    assert_eq!(known("gone"), reader("Juniper", "chatgpt-*"));
+    let unknown = |pick| reader_of(&picks.unknown_account, pick);
+    assert_eq!(unknown("cove"), reader("Cove", "chatgpt-cove"));
+    assert_eq!(unknown("gone"), None);
+    // An InPrivate window's text goes to an account only after a pick made there.
+    assert_eq!(reader_of(&picks.private_window, "gone"), None);
 }
 
 /// Edge knows a voice by its name alone, so two of one name would be one.
