@@ -66,7 +66,8 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   pane's tab), no flared feet, and the selected tab in solid red with ink that
   reads on it, black on a dark theme and white on a light one's deeper red.
   Edge's own outline and colours are changed, so nothing is painted over the
-  tab, and turning the skin off gives Edge's own tabs back
+  tab, and turning the skin off gives Edge's own tabs back. Info bars, dialog
+  buttons, Read Aloud's bar and its "Voice options" wear it too
   (`app/dll/src/chrome/tabs/tab_shape.h`, `app/dll/src/theme/skin/cyberpunk_skin.h`).
 - **Settings and extensions pages follow the theme** — `edge://settings` and
   `edge://extensions` take their light or dark from Windows or Edge's
