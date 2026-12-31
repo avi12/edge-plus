@@ -1,6 +1,7 @@
 // box_detours.h — the detours that give a voice box its added lists
 // (provider_boxes.h) and the skin (read_aloud_skin_mode.h) as its page is made,
-// and the room for the lists each time Edge shows it.
+// the room for the lists each time Edge shows it, and its place while it is open
+// (box_place.h).
 #pragma once
 #include <array>
 #include "chrome/tabs/tab_shape.h"
@@ -12,6 +13,7 @@
 #include "edge/resolve/availability.h"
 #include "theme/skin/read_aloud_skin_mode.h"
 #include "voices/edge/online_voices.h"
+#include "voices/edge/providers/box_place.h"
 #include "voices/edge/providers/provider_boxes.h"
 
 namespace edgeplus::voices {
@@ -63,13 +65,17 @@ inline void __fastcall h_show_voice_box(void* bubble, const Rect* bounds,
   // Edge moves the box into place only after it has shown it.
   const ScopedShowCloak cloak;
   o_show_voice_box(bubble, &grown, shownBubble, onShown, onClosed);
+  box_place::Remember(bubble, grown);
 }
 
-inline std::array<edge::HookSite, 2> BoxHookSites() {
+inline std::array<edge::HookSite, 3> BoxHookSites() {
   return {edge::HookAt(edge155::rva::ReadAloudUI_CreateReadAloudPageHandler,
                        h_create_page_handler, &o_create_page_handler),
           edge::HookAt(edge155::rva::ReadAloudSettingsBubbleView_CreateAndShow,
-                       h_show_voice_box, &o_show_voice_box)};
+                       h_show_voice_box, &o_show_voice_box),
+          edge::HookAt(edge155::rva::BubbleDialogDelegate_GetBubbleBounds,
+                       box_place::h_get_bubble_bounds,
+                       &box_place::o_get_bubble_bounds)};
 }
 
 }  // namespace edgeplus::voices

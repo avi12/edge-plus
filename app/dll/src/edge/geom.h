@@ -42,6 +42,20 @@ struct Size {
   int32_t height = 0;
 };
 
+// `from` moved and grown by what `change` says, and the change that takes `from`
+// to `to`.
+[[nodiscard]] inline constexpr Rect Changed(const Rect& from,
+                                            const Rect& change) noexcept {
+  return {from.x + change.x, from.y + change.y, from.width + change.width,
+          from.height + change.height};
+}
+
+[[nodiscard]] inline constexpr Rect ChangeBetween(const Rect& from,
+                                                  const Rect& to) noexcept {
+  return {to.x - from.x, to.y - from.y, to.width - from.width,
+          to.height - from.height};
+}
+
 [[nodiscard]] inline constexpr bool Contains(const Rect& rect,
                                              const Point& point) noexcept {
   return point.x >= rect.x && point.x < rect.x + rect.width &&

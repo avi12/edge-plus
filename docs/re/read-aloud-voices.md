@@ -333,9 +333,16 @@ everything catch up first (`CatchUpWithSwitches`), a box that Edge kept hidden t
   `GetLayoutConstant(0x23)`, and the bounds `CreateAndShowReadAloudSettingsBubbleView` is
   given each time, so both grow. An open box follows a larger preferred size by itself, at
   the wrong end of the bar, and a smaller one not at all; it gets its bounds after that.
-  Edge's own box jumps to that end too when the theme changes while it is open. The page
+  The page
   can't change either, so what it takes out of the box leaves a gap until the DLL is told
   (`FitVoiceBox`). [run]
+- **An open box keeps its place** through `BubbleDialogDelegate::GetBubbleBounds`
+  (`0x2fa5090`), which `SizeToContents` asks each time Edge fits a bubble again: on a change
+  of theme, of size or of the window's place. It goes by the anchor, the start of the bar,
+  while `CreateAndShow...` sets bounds of its own, so Edge's own box jumps to that end when
+  the theme changes. `box_place.h` keeps the change between the two as the box is shown and
+  adds it to each later answer; a box already open as the DLL is loaded is taken
+  where it stands. [run]
 - **Edge shows the box, then moves it into place**: a new one at the wrong end of the bar
   (without us too), a kept one where it was left, which after a swap of the DLL is that
   end as well. Its window is cloaked while Edge shows it (`core/cloak.h`), so no frame of

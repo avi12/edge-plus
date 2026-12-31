@@ -16,10 +16,18 @@ static_assert(GrowVertically(Rect{0, 10, 5, 20}, 3) == Rect{0, 7, 5, 26},
 static_assert(Contains(GrowVertically(Rect{0, 10, 5, 20}, 3), Point{2, 8}) &&
                   !Contains(Rect{0, 10, 5, 20}, Point{2, 8}),
               "a point just above the rows is within reach");
+static_assert(ChangeBetween(Rect{8, 170, 288, 389}, Rect{959, 169, 288, 390}) ==
+                  Rect{951, -1, 0, 1},
+              "a change says how far a rect moved and grew");
+static_assert(Changed(Rect{8, 170, 288, 400},
+                      ChangeBetween(Rect{8, 170, 288, 389},
+                                    Rect{959, 169, 288, 390})) ==
+                  Rect{959, 169, 288, 401},
+              "a rect that grew keeps its place, and grows");
 
 }  // namespace edgeplus
 
 int main() {
-  std::printf("OK: 5 checks passed\n");
+  std::printf("OK: 7 checks passed\n");
   return 0;
 }

@@ -3,6 +3,7 @@
 // them, and how high the box is. UI thread only.
 #pragma once
 #include <cstddef>
+#include <optional>
 #include <string_view>
 #include <vector>
 #include "edge/api/binding.h"
@@ -60,6 +61,31 @@ inline constexpr std::string_view kVoiceBoxUrl = "edge://read-aloud-bar/pane";
   return nullptr;
 }
 
+// Where the window of `widget` is on the screen.
+[[nodiscard]] inline Rect WidgetBounds(void* widget) {
+  Rect bounds;
+  using BoundsFn = Rect*(__fastcall*)(void*, Rect*);
+  Callable<BoundsFn>(edge155::rva::Widget_GetWindowBoundsInScreen)(widget,
+                                                                   &bounds);
+  return bounds;
+}
+
+// Where the box `voiceBubble` is on the screen; nullopt while it is hidden.
+[[nodiscard]] inline std::optional<Rect> OpenVoiceBubbleBounds(
+    void* voiceBubble) {
+  using WidgetFn = void*(__fastcall*)(void*);
+  void* widget = VirtualFunction<WidgetFn>(
+      voiceBubble, edge155::off::VIEW_get_widget_slot)(voiceBubble);
+  using IsVisibleFn = bool(__fastcall*)(void*);
+  const bool isOpen =
+      widget != nullptr &&
+      Callable<IsVisibleFn>(edge155::rva::Widget_IsVisible)(widget);
+  if (!isOpen) {
+    return std::nullopt;
+  }
+  return WidgetBounds(widget);
+}
+
 // How high Edge makes a box.
 [[nodiscard]] inline int VoiceBubbleOwnHeight() {
   using LayoutFn = int(__fastcall*)(int);
@@ -99,10 +125,7 @@ inline void ResizeVoiceBox(void* voiceBox, int growth) {
   if (VoiceBubbleGrowth(voiceBubble) == growth) {
     return;
   }
-  Rect bounds;
-  using BoundsFn = Rect*(__fastcall*)(void*, Rect*);
-  Callable<BoundsFn>(edge155::rva::Widget_GetWindowBoundsInScreen)(widget,
-                                                                   &bounds);
+  Rect bounds = WidgetBounds(widget);
   SetVoiceBubbleGrowth(voiceBubble, growth);
   LayoutImmediately(root);
   bounds.height = ViewPreferredSize(root).height;

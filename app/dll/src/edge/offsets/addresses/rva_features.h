@@ -366,8 +366,17 @@ inline constexpr uintptr_t Widget_GetWidgetForNativeWindow = 0x1155ed8;
 // void Widget::SetBounds(this, const gfx::Rect&): both in DIPs.
 inline constexpr uintptr_t Widget_GetWindowBoundsInScreen = 0x2bdc10e;
 inline constexpr uintptr_t Widget_SetBounds = 0x25d9678;
+// bool Widget::IsVisible(this).
+inline constexpr uintptr_t Widget_IsVisible = 0x2760bf0;
 // The vftable (offset 0) of the box's view.
 inline constexpr uintptr_t ReadAloudSettingsBubbleView_vftable = 0x12342388;
+// The one of its views::DialogDelegate, which is what the call below is given.
+inline constexpr uintptr_t ReadAloudSettingsBubbleView_delegate_vftable =
+    0x1244a338;
+// gfx::Rect BubbleDialogDelegate::GetBubbleBounds(this, hidden return pointer):
+// where a bubble belongs by its anchor, in DIPs on the screen. Edge asks each time
+// it fits one to its contents, as it does when the theme changes.
+inline constexpr uintptr_t BubbleDialogDelegate_GetBubbleBounds = 0x2fa5090;
 // --- what Edge's own voices are heard from (docs/re/read-aloud-voices.md) ---
 // void RenderFrameHostImpl::CreateAudioOutputStreamFactory(this,
 // PendingReceiver<RendererAudioOutputStreamFactory>): the UI thread, once a frame

@@ -50,6 +50,8 @@ inline constexpr int LAYOUTCONSTANT_read_aloud_pane_height = 0x23;
 // ReadAloudSettingsBubbleView: its views::WebView*, whose preferred size is the
 // box's.
 inline constexpr uintptr_t READALOUDBUBBLE_web_view = 0x838;
+// The same view's views::BubbleDialogDelegate part.
+inline constexpr uintptr_t READALOUDBUBBLE_delegate = 0x330;
 // content::WebContentsImpl: its WebContentsView*, and that one's vtable slot of
 // aura::Window* GetTopLevelNativeWindow(this), null while the page is in no
 // window.
@@ -57,6 +59,8 @@ inline constexpr uintptr_t WEBCONTENTS_view = 0xe8;
 inline constexpr uintptr_t WEBCONTENTSVIEW_top_level_window_slot = 0x18;
 // views::Widget: its RootView*, the top of its views.
 inline constexpr uintptr_t WIDGET_root_view = 0x1a0;
+// views::View: the vtable slot of Widget* GetWidget(this), null in no window.
+inline constexpr uintptr_t VIEW_get_widget_slot = 0x50;
 // --- what Edge's own voices are heard from ---
 // content::GlobalRenderFrameHostToken: an int32 process id and a 16-byte token.
 inline constexpr size_t GLOBALFRAMETOKEN_size = 0x18;
