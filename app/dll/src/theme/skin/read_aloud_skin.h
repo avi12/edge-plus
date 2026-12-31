@@ -79,7 +79,8 @@ inline constexpr char kStructureCss[] = R"CSS(
     color: var(--ep-fg-muted) !important;
   }
   .label-marker, fluent-menu-button::part(content), fluent-link, select, option,
-  .edge-plus-language input, .edge-plus-languages, .edge-plus-account, .edge-plus-connect {
+  .edge-plus-language input, .edge-plus-languages, .edge-plus-account, .edge-plus-account button,
+  .edge-plus-connect button {
     font-family: "Share Tech Mono", Consolas, monospace !important;
   }
   .voice-option-container {
@@ -102,6 +103,11 @@ inline constexpr char kStructureCss[] = R"CSS(
   }
   .edge-plus-account .edge-plus-picture {
     border-radius: 0 !important;
+  }
+  .edge-plus-account button {
+    border: 2px solid var(--ep-on) !important;
+    border-radius: 0 !important;
+    color: var(--ep-on) !important;
   }
   .thumb {
     border: 2px solid var(--ep-panel) !important;
