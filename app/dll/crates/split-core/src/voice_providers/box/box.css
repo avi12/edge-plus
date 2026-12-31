@@ -85,19 +85,22 @@ select:not(.edge-plus-list) option:disabled {
     font-family: var(--smtc-text-style-default-regular-font-family);
     font-size: var(--smtc-text-global-caption1-font-size);
     line-height: inherit;
-    text-decoration: underline;
-    text-underline-offset: 2px;
     cursor: pointer;
-    &:hover {
-      text-decoration-thickness: 2px;
-    }
-    &:active {
-      opacity: 0.7;
-    }
     &:focus-visible {
       outline: 2px solid currentColor;
       outline-offset: 2px;
     }
+  }
+}
+/* Edge underlines its own link only under the pointer. */
+.edge-plus-connect button, .edge-plus-account button, fluent-link {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+  &:active {
+    opacity: 0.7;
   }
 }
 .edge-plus-list-container {

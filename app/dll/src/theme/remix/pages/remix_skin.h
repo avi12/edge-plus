@@ -204,7 +204,10 @@ mai-checkbox:is([state--checked], :state(checked)) {
   border-color: var(--ep-accent) !important;
   background: color-mix(in srgb, var(--ep-accent) 22%, transparent) !important;
 }
-mai-link { color: var(--ep-on) !important; }
+mai-link {
+  color: var(--ep-on) !important;
+  text-decoration: underline !important;
+}
 mai-link:hover { color: var(--ep-fg) !important; }
 mai-tab { border-radius: 0 !important; background: transparent !important; font-family: "Share Tech Mono", Consolas, monospace !important; }
 .toast { border-radius: 0 !important; border: 2px solid var(--ep-off) !important; background: var(--ep-panel) !important; box-shadow: none !important; }
