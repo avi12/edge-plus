@@ -43,20 +43,15 @@ select:not(.edge-plus-list) option:disabled {
   line-height: 16px;
   div {
     display: flex;
-    flex: 1;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
     min-width: 0;
   }
-  /* A full name takes two lines beside the button; a longer one is cut. */
   div span {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    min-width: 0;
+    max-width: 100%;
     overflow: hidden;
-    overflow-wrap: anywhere;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .edge-plus-picture {
     display: grid;
@@ -82,38 +77,27 @@ select:not(.edge-plus-list) option:disabled {
   }
   button {
     appearance: none;
+    padding: 0;
+    border: 0;
+    border-radius: 2px;
+    background: none;
     color: var(--smtc-ctrl-link-foreground-brand-rest, var(--smtc-foreground-ctrl-brand-rest));
     font-family: var(--smtc-text-style-default-regular-font-family);
     font-size: var(--smtc-text-global-caption1-font-size);
     line-height: inherit;
+    text-decoration: underline;
+    text-underline-offset: 2px;
     cursor: pointer;
+    &:hover {
+      text-decoration-thickness: 2px;
+    }
+    &:active {
+      opacity: 0.7;
+    }
     &:focus-visible {
       outline: 2px solid currentColor;
       outline-offset: 2px;
     }
-  }
-}
-.edge-plus-connect button {
-  padding: 0;
-  border: 0;
-  border-radius: 2px;
-  background: none;
-  &:hover {
-    text-decoration: underline;
-  }
-}
-.edge-plus-account button {
-  flex: none;
-  height: 24px;
-  padding: 0 8px;
-  border: 1px solid currentColor;
-  border-radius: var(--smtc-corner-ctrl-rest);
-  background: transparent;
-  &:hover {
-    background: color-mix(in srgb, currentColor 14%, transparent);
-  }
-  &:active {
-    background: color-mix(in srgb, currentColor 28%, transparent);
   }
 }
 .edge-plus-list-container {

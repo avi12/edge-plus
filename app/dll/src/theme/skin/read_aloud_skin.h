@@ -104,9 +104,7 @@ inline constexpr char kStructureCss[] = R"CSS(
   .edge-plus-account .edge-plus-picture {
     border-radius: 0 !important;
   }
-  .edge-plus-account button {
-    border: 2px solid var(--ep-on) !important;
-    border-radius: 0 !important;
+  .edge-plus-account button, .edge-plus-connect button {
     color: var(--ep-on) !important;
   }
   .thumb {
