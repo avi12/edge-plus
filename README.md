@@ -91,7 +91,8 @@ hiding the developer-mode prompt, which only edits Edge's `Preferences`.
   word being said highlighted as usual. Its "Voice options" get a "Provider"
   list, Microsoft first, and show the voices of the one you choose; choosing one
   switches to the voice you last used from it, or its first. Google's
-  list of voices comes from Google: sign in to gemini.google.com once for it.
+  list of voices comes from Google: the ones it offers everyone, and all of them
+  once you are signed in to Google.
   Edge+ keeps the voice you pick, for every page and after a restart. The
   text being read goes to Google only while a Google voice is picked. When
   Google can't be reached, the closest Microsoft voice reads on, and the text

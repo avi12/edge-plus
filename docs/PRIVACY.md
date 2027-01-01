@@ -94,8 +94,22 @@ Windows' settings and the language of a page you read aloud (its two-letter code
 an InPrivate or Guest window), and nothing else: it changes no setting of your
 account, and never sees your cookies or your password.
 
-Google names the accent of hardly any voice. To tell which English each of the others
-speaks, the app has Google say three short sentences of the app's own with it, once
+You don't need to be signed in. Without a sign-in the app reads the fewer voices that
+Gemini offers everyone from a script of that page, which lies on Google's `gstatic.com`
+and is asked for without cookies. "Sign in to Google to add more voices" opens
+Google's own sign-in page in a tab, and only when you press it.
+
+**It shows which Google account that is.** As you open "Voice options" the app reads
+Gemini's page again and shows you the name and the picture of the account that is signed in. The
+page also has its email address, which is not shown: the app uses it to notice that it is another
+account. The picture is asked for where the page says it lies, without cookies. All of it
+stays in the app's memory and is never written down, logged or sent anywhere. With several Google
+accounts the app asks as the one of the Gemini page you have open: it looks for such an address among your
+tabs as you open "Voice options", never in an InPrivate window, and keeps only the number Google gives
+the account. "Switch account" opens Google's own page for that in a tab.
+
+Google names the accent of hardly any voice, and to a visitor no gender. To tell which
+English each of the others speaks, and its gender, the app has Google say three short sentences of the app's own with it, once
 for each voice, and listens for the accent on your computer. You don't hear it, no
 text of yours is in it, and it carries no account.
 

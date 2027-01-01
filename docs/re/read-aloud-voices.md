@@ -365,10 +365,12 @@ everything catch up first (`CatchUpWithSwitches`), a box that Edge kept hidden t
   engine's window (`providers/account_press.h`), for a tab in front closes the box: it opens the
   site's sign-in page. Edge+ signs nobody in or out. An InPrivate or Guest window's box has no
   button, and the DLL refuses its note from one. [run, with stand-ins for both sites]
+  Google has voices for a visitor too, so there it is a link worded like Edge's own to more
+  voices (`add_voices_label`), and the voices stay in the list. [run, signed out at the real site]
 - **"Signed in as"** (`voice_providers/account_row.rs`, `account_identity/`) stands there while
   somebody is, with the picture or the initials, and "Switch account". The service is asked as a
   box is shown, at most every 5 s and in memory only: Claude at `/api/account` (`email_address`,
-  `full_name`; no picture), ChatGPT at `/backend-api/me` (`email`, `name`, `picture`). The box is
+  `full_name`; no picture), ChatGPT at `/backend-api/me` (`email`, `name`, `picture`), Google by Gemini's page (below). The box is
   told in two steps, for the picture comes later, and `null` for an account keeps the room of the
   row until the first answer. Somebody else, or nobody, has the list of voices read anew. When it
   can't be had there is no row, and the voices go on. [run, with stand-ins for both sites]
@@ -376,7 +378,7 @@ everything catch up first (`CatchUpWithSwitches`), a box that Edge kept hidden t
   who is signed in straight back, so each link is the one the site's own button uses: chatgpt.com's
   login with `account_switch=true` in `next`, and claude.ai's `/logout` that returns to its login
   with `selectAccount=true`, which signs out first. [ChatGPT's: run, up to its form; Claude's:
-  static]
+  static] Google's is `AccountChooser` of accounts.google.com, which goes on to Gemini.
 - **Microsoft's rows are worded there**, `Aria · Female · Positive · Confident · English
   (United States)`: the script gives an option a `label`, and leaves its value and text
   Edge's own, which are what Edge saves and compares. They end with the language, as Edge
@@ -534,7 +536,7 @@ that Claude's has.
 
 ## Gemini's list of Google's voices
 
-Google's speech needs no sign-in. Only the list of its voices is asked for at
+Google's speech needs no sign-in. Only the full list of its voices is asked for at
 gemini.google.com with the profile's sign-in, by the path ChatGPT's list takes
 (`split-core`'s `google/voice_call.rs` and `voice_lists/`, `split-native`'s `voice_lists/`).
 
@@ -545,6 +547,24 @@ gemini.google.com with the profile's sign-in, by the path ChatGPT's list takes
   What the call has to carry (`SNlM0e`, `FdrFJe`, `cfb2h`) is in the HTML of `/app`, which is
   read first. `SNlM0e` is there for a signed-in account only; it goes back to the site and
   nowhere else, and our copies of it are wiped.
+- **Signed out** (`google/visitor_voices.rs`) `/app` is there too, without `SNlM0e`, and the list
+  comes from the page's own script. The page names one script (`/m=_b` on `gstatic.com`); its address with
+  `/m=hhkX1d` has Gemini Live's part, and with `/d=0/` that part alone, 450 KB. It holds ten
+  voices as `{name:"orbit",label:"Orbit",description:"..."}`: all but Flare, Glow and Polaris.
+  They are in English whatever the page's language, and have no gender. The script is public and asked
+  for without cookies. A 200 without `SNlM0e` is what "signed out" means; a redirect or a 429 is not
+  (Google's robot check), and is left alone for a minute. When the script isn't where it was, the kept
+  list stays. `hhkX1d` is a name of the build: when it goes, look for `label:"Orbit"` in the scripts
+  Gemini Live loads. [run, 2027-01-01]
+- **Who is signed in** (`google/identity.rs`) is read from `/app` as well: Google's bar is in its
+  HTML, and the account's button is a link whose `aria-label` is "Google Account: name (address)", in the
+  page's language, around the picture. That the bar is in the HTML was seen signed out, with the
+  "Sign in" link in that place; the button itself is known from Google's other pages and was tested
+  with a stand-in. Without it the row says "Signed in". The log tells whether a name was found.
+- **Several accounts** (`google/account_number.rs`): Google numbers them, and a page of any but the
+  first is under `/u/<number>/`. As a box is shown, the last tab at gemini.google.com of the
+  profile's regular windows tells which one the user switched to; the page and the call are
+  asked for under that number from then on, in memory only. One that is refused is forgotten for the first.
 - **Nothing is written:** no voice is picked, no setting saved, no text sent.
 - **The language decides the list**, and the words that describe a voice are in it. [run,
   one signed-in account, 2026-12-29]
@@ -573,7 +593,7 @@ gemini.google.com with the profile's sign-in, by the path ChatGPT's list takes
   | The call's third argument, `context` | Five settings, none about accents: the first returns no voices, the second words the closing line for a screen reader, the third and the fourth (`2`, `3`) reword the samples ("click" for "swipe") |
   | `en-GB`, `en-AU`, `en-IN`, `en-IE`, `en-CA`, `en-NZ`, `en-ZA` | The same 13 voices, words as for `en` |
   | The apps' own server (`robinfrontend-pa.googleapis.com`, `RobinService`) | Refused (403). Its voice in Gemini for Mac has no field for an accent |
-  | The speech service's label of each answer (`28599812`, field 6) | A language that only follows the request, a gender and a code that doesn't sort by accent |
+  | The speech service's label of each answer (`28599812`, field 6) | A language that only follows the request, a gender (used for a voice whose list says none) and a code that doesn't sort by accent |
   | The Gemini API's and Vertex's lists | An `accent` field, but a developer's key or sign-in is needed, and their documents name none of the 13 (Puck, Charon) |
   | Cloud Text-to-Speech, Google's help pages and its post on regional voices | None of the 13, or no accent |
 
@@ -613,8 +633,8 @@ gemini.google.com with the profile's sign-in, by the path ChatGPT's list takes
 - **The server's list is the only one** (`google/voice_list.rs`): no voice is written in
   the code, and a new list replaces the one before. The list is kept in
   `%LOCALAPPDATA%\EdgePlus\google-voices.json` until the switch goes off, and is shown
-  signed out and offline too. Before a first list there are none, and the box says to sign
-  in to Gemini.
+  offline too. Signed out the visitors' list takes its place. What was heard of a voice that
+  only the other list has is kept.
 - **Any voice the server names** can be read with: its id goes from the mark to the
   request as it is (`GoogleVoiceId`). A gender the server doesn't state stays unknown.
 - **Polaris, Flare and Glow have no description** in any language: the server sends an empty
