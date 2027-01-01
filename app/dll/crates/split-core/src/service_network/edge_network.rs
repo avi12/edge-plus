@@ -13,6 +13,7 @@ use super::failure::ServiceFailure;
 use super::secrets::SecretBytes;
 use super::site::ProfileId;
 use crate::chatgpt::accounts::ChatgptAccounts;
+use crate::google::account_number::{AccountNumber, AccountNumbers};
 use crate::online_voices::Service;
 
 /// The most that the name of an organization has.
@@ -46,6 +47,7 @@ pub struct ServiceNetwork {
     edge: Arc<dyn EdgeNetwork>,
     arrivals: Arrivals,
     chatgpt_accounts: Arc<ChatgptAccounts>,
+    google_accounts: Arc<AccountNumbers>,
 }
 
 impl ServiceNetwork {
@@ -55,6 +57,7 @@ impl ServiceNetwork {
             edge: Arc::new(edge),
             arrivals,
             chatgpt_accounts: Arc::default(),
+            google_accounts: Arc::default(),
         }
     }
 
@@ -70,12 +73,15 @@ impl ServiceNetwork {
     /// its id.
     pub fn forget(&self, profile: ProfileId) {
         self.chatgpt_accounts.forget(profile);
+        self.google_accounts.forget(profile);
     }
 
     /// Forgets every account at `service`, which is switched off.
     pub fn forget_all(&self, service: Service) {
-        if service == Service::Chatgpt {
-            self.chatgpt_accounts.forget_all();
+        match service {
+            Service::Google => self.google_accounts.forget_all(),
+            Service::Chatgpt => self.chatgpt_accounts.forget_all(),
+            Service::Claude => {}
         }
     }
 }
@@ -96,6 +102,21 @@ pub struct ProfileNetwork {
 }
 
 impl ProfileNetwork {
+    /// As which of Google's accounts that are signed in it is asked.
+    pub(crate) fn google_account(&self) -> AccountNumber {
+        self.network.google_accounts.of(self.profile)
+    }
+
+    /// Google is asked as the account `number` from now on.
+    pub fn use_google_account(&self, number: AccountNumber) {
+        self.network.google_accounts.set(self.profile, number);
+    }
+
+    /// Nobody is signed in any more as the one it was.
+    pub(crate) fn forget_google_account(&self) {
+        self.network.google_accounts.forget(self.profile);
+    }
+
     /// Sends `request` and doesn't wait for its answer.
     ///
     /// # Errors

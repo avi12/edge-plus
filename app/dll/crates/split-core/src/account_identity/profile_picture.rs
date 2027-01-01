@@ -14,28 +14,6 @@ use crate::stop::StopToken;
 
 /// It is shown 24 pixels wide.
 const MOST_BYTES: usize = 512 * 1024;
-const LONGEST_ADDRESS: usize = 2048;
-const SECURE_START: &str = "https://";
-
-/// Where a picture lies.
-#[derive(Clone, PartialEq, Eq)]
-pub(crate) struct PictureAddress(String);
-
-impl PictureAddress {
-    /// None for what is not on the web, or not asked for in secret.
-    pub(super) fn new(address: String) -> Option<Self> {
-        let rest = address.strip_prefix(SECURE_START)?;
-        let has_host = rest.starts_with(|first: char| first.is_ascii_alphanumeric());
-        let is_address = has_host
-            && address.len() <= LONGEST_ADDRESS
-            && address.bytes().all(|byte| byte.is_ascii_graphic());
-        is_address.then_some(Self(address))
-    }
-
-    pub(crate) fn as_str(&self) -> &str {
-        &self.0
-    }
-}
 
 /// The kinds of pictures that are shown. None of them can hold a script.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -119,7 +97,7 @@ pub fn fetch_picture(
         return Ok(None);
     };
     let patience = Patience::new(PATIENCE, stop);
-    let request = HttpRequest::of_picture(service.site(), address, MOST_BYTES);
+    let request = HttpRequest::of_public(service.site(), address, MOST_BYTES);
     let response = network.fetch(&request, &patience)?;
     response.head.check(|_status| ServiceFailure::Refused)?;
     let picture = response.whole(&patience)?;
@@ -151,26 +129,5 @@ mod tests {
         for bytes in [&b""[..], b"<svg xmlns=", b"<!doctype html>", b"RIFF"] {
             assert_eq!(uri_of(bytes), None);
         }
-    }
-
-    #[test]
-    fn only_a_secure_address_is_one() {
-        let is_address = |text: &str| PictureAddress::new(text.to_owned()).is_some();
-        assert!(is_address("https://cdn.example/a.png?size=1"));
-        for text in [
-            "",
-            "http://cdn.example/a.png",
-            "data:image/png;base64,AA==",
-            "https://",
-            "https:///a.png",
-            "https://cdn.example/a b",
-            "https://cdn.example/a\r\nCookie: b",
-        ] {
-            assert!(!is_address(text), "{text:?}");
-        }
-        assert!(!is_address(&format!(
-            "https://a/{}",
-            "a".repeat(LONGEST_ADDRESS)
-        )));
     }
 }

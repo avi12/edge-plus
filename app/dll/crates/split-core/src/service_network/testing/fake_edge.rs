@@ -17,8 +17,12 @@ use crate::service_network::site::{ProfileId, Site};
 /// What each token of a made-up service starts with. No address may have it in it.
 pub(crate) const TOKEN_MARK: &str = "secret-token-";
 pub(crate) const PROFILE: ProfileId = ProfileId(4);
-/// Where the pictures of accounts lie: nobody is asked anything else without cookies.
+/// Where the pictures of accounts lie.
 pub(crate) const PICTURE_ORIGIN: &str = "https://pictures.made.up";
+/// Where the script of Gemini's page lies.
+pub(crate) const SCRIPT_ORIGIN: &str = "https://scripts.gstatic.com";
+/// Nobody is asked anything else without cookies.
+const PUBLIC_ORIGINS: [&str; 2] = [PICTURE_ORIGIN, SCRIPT_ORIGIN];
 
 const SETTLE_STEP: Duration = Duration::from_millis(2);
 const LONGEST_SETTLING: Duration = Duration::from_secs(5);
@@ -184,7 +188,10 @@ impl EdgeNetwork for FakeEdge {
         assert_eq!(profile, PROFILE);
         let origin = match request.cookies() {
             Cookies::OfProfile => request.site().origin(),
-            Cookies::None => PICTURE_ORIGIN,
+            Cookies::None => PUBLIC_ORIGINS
+                .into_iter()
+                .find(|origin| request.address().starts_with(origin))
+                .unwrap(),
         };
         let (path, query) = parts_of(request.address(), origin);
         let text = |bytes: &[u8]| String::from_utf8(bytes.to_vec()).unwrap();

@@ -61,9 +61,10 @@ impl<List: ServiceVoices> KnownList<List> {
         self.last.as_ref()?.failure
     }
 
-    /// Whether the service said last that nobody is signed in.
+    /// Whether the service said last that nobody is signed in. Some have voices for a visitor too.
     pub(super) fn is_signed_out(&self) -> bool {
-        self.failure() == Some(ServiceFailure::NotSignedIn)
+        let is_visitor = self.list.as_ref().is_some_and(|list| list.is_of_visitor());
+        is_visitor || self.failure() == Some(ServiceFailure::NotSignedIn)
     }
 
     /// Whether no other list may stand in for the profile's own.
@@ -86,8 +87,6 @@ impl<List: ServiceVoices> KnownList<List> {
             return true;
         };
         let good_for = match last.failure {
-            // Everybody's list, whoever is signed in.
-            None if List::IS_SHOWN_SIGNED_OUT => return false,
             None => LONGEST_TRUST,
             Some(ServiceFailure::NotSignedIn) => PAUSE_SIGNED_OUT,
             Some(_) => PAUSE_AFTER_FAILURE,

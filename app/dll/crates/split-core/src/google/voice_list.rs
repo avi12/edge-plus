@@ -1,19 +1,24 @@
 //! Gemini's own list of voices, the only source of Google's: no voice is written here.
 //!
 //! Every voice Google has is asked for: Gemini Live's own picker leaves out two for each language.
-//! A voice Google no longer names goes. It needs a sign-in and changes its order from one
+//! A voice Google no longer names goes. That needs a sign-in, without which only
+//! Gemini's list for visitors is to be had ([`visitor_voices`]), and changes its order from one
 //! answer to the next. English is asked for twice, as Google words it for everybody and as America's:
 //! only the second names the accent of a voice that has another, and leaves other words out for it.
 //! Of no other voice does Google state the accent, by this call or any other. So each of those says a
-//! text once, and its sound tells ([`english_of_speech`]). A voice reads whatever language the text is
+//! text once, and its sound tells ([`english_of_speech`]); with the sound comes the voice's gender, which
+//! the list for visitors leaves out. A voice reads whatever language the text is
 //! in, as the service does.
 
 use std::collections::HashMap;
+use std::ops::Not;
 use std::thread;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
+use super::app_page::AppPage;
+use super::visitor_voices;
 use super::voice_call::fetch_lists;
 use super::voice_reply::read_voices;
 use super::voices::GoogleVoiceId;
@@ -75,19 +80,55 @@ impl ServerVoice {
 #[derive(Clone, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub struct GoogleVoices {
     voices: Vec<ServerVoice>,
-    /// The English of each voice whose accent Google doesn't name, as its sound told it.
+    /// Of the voices of which Google's list doesn't say all.
     #[serde(default, skip_serializing_if = "HashMap::is_empty")]
-    heard_english: HashMap<GoogleVoiceId, EnglishLocale>,
+    heard: HashMap<GoogleVoiceId, HeardVoice>,
+    /// Whether it is the list for visitors.
+    #[serde(default, skip_serializing_if = "Not::not")]
+    is_of_visitor: bool,
+}
+
+/// What a voice told by saying a text.
+#[derive(Clone, Debug, PartialEq, Eq, Deserialize, Serialize)]
+struct HeardVoice {
+    english: EnglishLocale,
+    /// Google's word for it.
+    gender: Option<String>,
 }
 
 impl GoogleVoices {
     /// What the `lines` of Gemini's reply say.
     fn read<'line>(lines: impl IntoIterator<Item = &'line str>) -> Result<Self, ServiceFailure> {
+        Ok(Self::of(read_voices(lines)?))
+    }
+
+    fn of(voices: Vec<ServerVoice>) -> Self {
         let mut list = Self::default();
-        for voice in read_voices(lines)? {
+        for voice in voices {
             list.add(voice);
         }
-        Ok(list)
+        list
+    }
+
+    /// Blocks until the list for visitors is there, which the script of `page` has.
+    ///
+    /// # Errors
+    /// When it can't be had. That nobody is signed in is all that is known when it isn't where it was.
+    fn fetch_for_visitor(
+        network: &ProfileNetwork,
+        page: &AppPage,
+        patience: &Patience<'_>,
+    ) -> Result<Self, ServiceFailure> {
+        match visitor_voices::fetch(network, page, patience) {
+            Ok(voices) => Ok(Self {
+                is_of_visitor: true,
+                ..Self::of(voices)
+            }),
+            Err(ServiceFailure::Refused | ServiceFailure::Unreadable) => {
+                Err(ServiceFailure::NotSignedIn)
+            }
+            Err(failure) => Err(failure),
+        }
     }
 
     fn add(&mut self, voice: ServerVoice) {
@@ -121,8 +162,8 @@ impl GoogleVoices {
         if let Some(named) = self.descriptions_of(id).find_map(english_of_description) {
             return named;
         }
-        match self.heard_english.get(&id) {
-            Some(&heard) if heard != EnglishLocale::Unstated => heard,
+        match self.heard.get(&id).map(|heard| heard.english) {
+            Some(heard) if heard != EnglishLocale::Unstated => heard,
             _ if self.descriptions_of(id).next().is_some() => EnglishLocale::default(),
             _ => EnglishLocale::Unstated,
         }
@@ -132,17 +173,24 @@ impl GoogleVoices {
     /// heard: words for another language than America's English leave an accent out.
     fn accent_of(&self, id: GoogleVoiceId) -> Option<&str> {
         self.named_accent_of(id).or_else(|| {
-            let is_heard = self.heard_english.contains_key(&id);
+            let is_heard = self.heard.contains_key(&id);
             is_heard.then(|| self.english_of(id).accent()).flatten()
         })
     }
 
-    /// The voices whose accent is neither named nor was heard, each once.
+    /// Google's word for the gender, from its list for any language or with the sound.
+    fn gender_of(&self, id: GoogleVoiceId) -> Option<&str> {
+        let mut entries = self.voices.iter().filter(|voice| voice.server_id == id);
+        let listed = entries.find_map(|voice| voice.gender.as_deref());
+        listed.or_else(|| self.heard.get(&id)?.gender.as_deref())
+    }
+
+    /// The voices whose accent or gender is neither named nor was heard, each once.
     fn unheard(&self) -> Vec<GoogleVoiceId> {
         let mut unheard = Vec::new();
         for id in self.voices.iter().map(|voice| voice.server_id) {
-            let is_known =
-                self.heard_english.contains_key(&id) || self.named_accent_of(id).is_some();
+            let is_named = self.named_accent_of(id).is_some() && self.gender_of(id).is_some();
+            let is_known = self.heard.contains_key(&id) || is_named;
             if !is_known && !unheard.contains(&id) {
                 unheard.push(id);
             }
@@ -157,7 +205,7 @@ impl GoogleVoices {
             voice.name.clone(),
         )
         .with_words(&VoiceWords {
-            gender: voice.gender.as_deref(),
+            gender: self.gender_of(voice.server_id),
             description: voice.description.as_deref(),
             accent: self.accent_of(voice.server_id),
         })
@@ -177,8 +225,16 @@ impl ServiceVoices for GoogleVoices {
         languages: &[LanguageTag],
         patience: &Patience<'_>,
     ) -> Result<Self, ServiceFailure> {
-        let lines = fetch_lists(network, languages, patience)?;
+        let page = AppPage::fetch(network, patience)?;
+        if page.request_token().is_none() {
+            return Self::fetch_for_visitor(network, &page, patience);
+        }
+        let lines = fetch_lists(network, &page, languages, patience)?;
         Self::read(lines.iter().map(String::as_str))
+    }
+
+    fn is_of_visitor(&self) -> bool {
+        self.is_of_visitor
     }
 
     fn languages(&self) -> Vec<LanguageCode> {
@@ -197,14 +253,15 @@ impl ServiceVoices for GoogleVoices {
 
     fn hear(&mut self, kept: Option<&Self>, sample: &VoiceSample<'_>) {
         if let Some(kept) = kept {
-            let heard_before = |id| Some((id, *kept.heard_english.get(&id)?));
-            let known = self.unheard().into_iter().filter_map(heard_before);
-            self.heard_english.extend(known);
+            // Also of a voice that isn't in this list: an account has more of them than a visitor.
+            let heard = kept.heard.iter();
+            self.heard
+                .extend(heard.map(|(id, heard)| (*id, heard.clone())));
         }
         for voices in self.unheard().chunks(HEARD_AT_ONCE) {
-            let heard = english_heard_of(voices, sample);
+            let heard = heard_of(voices, sample);
             let is_each_heard = heard.len() == voices.len();
-            self.heard_english.extend(heard);
+            self.heard.extend(heard);
             if !is_each_heard {
                 // Google can't be reached now. The next reading of the list asks again.
                 return;
@@ -218,12 +275,19 @@ impl ServiceVoices for GoogleVoices {
     }
 }
 
-/// The English of each of `voices`, which say their text at the same time. One that can't is left out.
-fn english_heard_of(
+/// What each of `voices` tells, which say their text at the same time. One that can't is left out.
+fn heard_of(
     voices: &[GoogleVoiceId],
     sample: &VoiceSample<'_>,
-) -> Vec<(GoogleVoiceId, EnglishLocale)> {
-    let hear = |id| Some((id, english_of_speech(&sample(id, ACCENT_TEXT)?)));
+) -> Vec<(GoogleVoiceId, HeardVoice)> {
+    let hear = |id| {
+        let spoken = sample(id, ACCENT_TEXT)?;
+        let heard = HeardVoice {
+            english: english_of_speech(&spoken.sound),
+            gender: kept_words(spoken.gender),
+        };
+        Some((id, heard))
+    };
     thread::scope(|scope| {
         let voices = voices.iter().copied();
         let listeners: Vec<_> = voices.map(|id| scope.spawn(move || hear(id))).collect();

@@ -1,8 +1,8 @@
-//! What a site is asked, and where. An address is always one of the site's own, but for the picture of
-//! an account, which is asked for without the sign-in.
+//! What a site is asked, and where. An address is always one of the site's own, but for what
+//! anybody may have, which is asked for without the sign-in.
 
-use crate::account_identity::PictureAddress;
 use crate::service_network::boundary::{Cookies, HttpMethod};
+use crate::service_network::public_address::PublicAddress;
 use crate::service_network::secrets::{AccessToken, SecretBytes};
 use crate::service_network::site::Site;
 use crate::url_encoding::form_of;
@@ -50,8 +50,8 @@ impl HttpRequest {
         }
     }
 
-    /// Asks for the picture of an account at `site`, wherever it lies, as nobody.
-    pub(crate) fn of_picture(site: Site, address: &PictureAddress, most_bytes: usize) -> Self {
+    /// Asks for what a page of `site` shows or runs from `address`, wherever that is, as nobody.
+    pub(crate) fn of_public(site: Site, address: &PublicAddress, most_bytes: usize) -> Self {
         Self {
             cookies: Cookies::None,
             address: address.as_str().to_owned(),

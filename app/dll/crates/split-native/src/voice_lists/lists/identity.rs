@@ -7,12 +7,14 @@ use std::time::{Duration, Instant};
 use split_core::account_identity::{
     AccountIdentity, AccountRow, ProfilePicture, ShownAccount, fetch_identity, fetch_picture,
 };
+use split_core::online_voices::Service;
 use split_core::service_network::failure::ServiceFailure;
 use split_core::service_network::site::ProfileId;
 use split_core::stop::StopToken;
 use split_core::voice_lists::{ServiceVoices, VoicesNews};
 
 use super::{ReadingId, Shared, State, VoiceLists};
+use crate::log;
 use crate::service_network::speech_service::log_failure;
 
 /// A box that is shown again sooner has the user it had: nobody signs in as somebody else that fast.
@@ -88,12 +90,12 @@ impl<List> State<List> {
 }
 
 impl<List: ServiceVoices> VoiceLists<List> {
-    /// Has the service asked who is signed in to it in `profile`, unless its voices speak through no
-    /// account, or it said so a moment ago. Returns at once.
+    /// Has the service asked who is signed in to it in `profile`, unless it said so a
+    /// moment ago. Returns at once.
     pub(in crate::voice_lists) fn read_identity(&self, profile: ProfileId) {
         let mut state = self.shared.state();
         let known = state.identities.entry(profile).or_default();
-        if !List::SERVICE.uses_account() || !known.is_due() {
+        if !known.is_due() {
             return;
         }
         let id = state.next_reading();
@@ -124,7 +126,11 @@ impl<List: ServiceVoices> Shared<List> {
         if let Err(failure) = answer {
             log_failure(List::SERVICE, "account", failure);
         }
-        let is_signed_out = answer == Err(ServiceFailure::NotSignedIn);
+        let is_signed_out = match answer {
+            Ok(_) => Some(false),
+            Err(ServiceFailure::NotSignedIn) => Some(true),
+            Err(_) => None,
+        };
         // Without an answer it may be somebody else by now.
         let identity = answer.unwrap_or_default();
         let has_picture_to_fetch;
@@ -138,6 +144,9 @@ impl<List: ServiceVoices> Shared<List> {
             change
         };
         if change != IdentityChange::None {
+            if let Some(identity) = &identity {
+                log_account(List::SERVICE, identity);
+            }
             (self.listener)(VoicesNews::Account);
         }
         if let Some(identity) = identity.filter(|_| has_picture_to_fetch) {
@@ -147,7 +156,9 @@ impl<List: ServiceVoices> Shared<List> {
             known.awaited = None;
         }
         // Theirs are other voices, or none.
-        if change == IdentityChange::SomebodyElse || is_signed_out {
+        let was_signed_out = self.state().is_signed_out(profile);
+        let has_signed_in_or_out = is_signed_out.is_some_and(|is_out| is_out != was_signed_out);
+        if change == IdentityChange::SomebodyElse || has_signed_in_or_out {
             self.read_anew(profile, stop);
         }
     }
@@ -178,6 +189,19 @@ impl<List: ServiceVoices> Shared<List> {
     }
 }
 
+/// Nothing of who it is.
+fn log_account(service: Service, identity: &AccountIdentity) {
+    let name = service.name();
+    let what = if identity.is_named() {
+        "with"
+    } else {
+        "without"
+    };
+    log::write(format_args!(
+        "[voices] {name} tells of an account {what} a name"
+    ));
+}
+
 #[cfg(test)]
 impl<List: ServiceVoices> VoiceLists<List> {
     /// Has who is signed in read as if the last time were long ago, and waits for it.
@@ -198,6 +222,7 @@ mod tests {
     use split_core::account_identity::accounts_literal;
     use split_core::chatgpt::voices::ChatgptVoices;
     use split_core::google::voice_list::GoogleVoices;
+    use split_core::voice_lists::voice_table;
 
     use super::super::tests::{COVE, PROFILE, SESSION, SIGNED_OUT, VOICES, temporary_file};
     use super::*;
@@ -313,13 +338,57 @@ mod tests {
         assert_eq!(nameless.told(), [VoicesNews::Account]);
     }
 
+    const GEMINI: &str = "gemini.google.com/app";
+    const SCRIPT: &str = "gstatic.com";
+    const VISITOR: FixedAnswer = FixedAnswer::Bodies(&[
+        (
+            GEMINI,
+            r#"<script src="https://www.gstatic.com/d=1/m=_b"></script>"#,
+        ),
+        (
+            SCRIPT,
+            r#"[{name:"lyra",label:"Lyra",description:"Bright"}]"#,
+        ),
+    ]);
+    const ACCOUNT: FixedAnswer = FixedAnswer::Bodies(&[
+        (
+            GEMINI,
+            r#"{"SNlM0e":"made-up"}<a aria-label="Account: Ada (ada@made.up)">"#,
+        ),
+        (
+            "batchexecute",
+            r#"[["wrb.fr","ehqUIc","[[[\"E22\",\"en\",\"Polaris\",\"Bright\",[],\"male\"]]]",null,null,null,"generic"]]"#,
+        ),
+    ]);
+
     #[test]
-    fn a_service_without_accounts_is_not_asked() {
-        let service = FixedService::new(ADA);
-        let file = VoiceFile::<GoogleVoices>::new(std::path::PathBuf::new());
+    fn a_visitor_of_google_has_voices_and_an_account_has_its_own() {
+        let service = FixedService::new(VISITOR);
+        // Both were heard before, so that nobody has to say a text.
+        let heard = r#"{"english":"en-US","gender":"male"}"#;
+        let kept = format!(r#"{{"voices":[],"heard":{{"lyra":{heard},"E22":{heard}}}}}"#);
+        let path = std::env::temp_dir().join("edgeplus-voice-lists-visitor.json");
+        std::fs::write(&path, kept).unwrap();
+        let file = VoiceFile::<GoogleVoices>::new(path.clone());
         let lists = VoiceLists::new(service.network(), file, |_| {});
+        let has_voice = |id: &str| voice_table(lists.list_of(PROFILE).as_deref()).contains(id);
         lists.read_identity_again();
-        assert_eq!(service.count_of(""), 0);
+        assert!(lists.is_signed_out(PROFILE) && has_voice("google-lyra"));
         assert_eq!(lists.account_of(PROFILE), None);
+        lists.read_identity_again();
+        assert_eq!(
+            service.count_of(SCRIPT),
+            1,
+            "they are known to be a visitor"
+        );
+        service.answer_with(ACCOUNT);
+        lists.read_identity_again();
+        assert!(!lists.is_signed_out(PROFILE) && has_voice("google-E22"));
+        assert!(!has_voice("google-lyra") && lists.account_of(PROFILE).is_some());
+        service.answer_with(VISITOR);
+        lists.read_identity_again();
+        assert!(lists.is_signed_out(PROFILE) && has_voice("google-lyra"));
+        assert_eq!(lists.account_of(PROFILE), None);
+        std::fs::remove_file(path).unwrap();
     }
 }

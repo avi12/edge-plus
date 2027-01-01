@@ -61,6 +61,11 @@ inline void ReadAccountsOf(const ReadAloudChoice& choice) {
   if (!engine) {
     return;
   }
+  if (choice.services.Contains(Service::kGoogle)) {
+    ForEachRegularPage([engine](ProfileId profile, const std::string& address) {
+      engine->SeePage(profile, address);
+    });
+  }
   for (const Service service : ServicesOf(choice.services)) {
     ForEachShownProfile([engine, service](ProfileId profile) {
       engine->ReadAccount(service, profile);

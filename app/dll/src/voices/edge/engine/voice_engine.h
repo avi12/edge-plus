@@ -171,6 +171,12 @@ class VoiceEngine {
     speaker_.ReadAccount(service, profile);
   }
 
+  // A page at `address` is open in `profile`: one of Gemini tells which of the
+  // user's Google accounts they switched to.
+  void SeePage(ProfileId profile, std::string_view address) const {
+    speaker_.SeePage(profile, address);
+  }
+
   // Who is signed in to the services in `profile`, for the script in a voice box.
   [[nodiscard]] std::string SignedInAccounts(ProfileId profile) const {
     return speaker_.SignedInAccounts(profile);

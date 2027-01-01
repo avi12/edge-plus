@@ -17,6 +17,8 @@ pub trait SpeechSink {
     /// All words of the text, from a service that doesn't say when it says them. They come before
     /// the sound.
     fn add_untimed_words(&mut self, words: &[TextRange]);
+    /// The service's word for the gender of the voice, from one that says it with the sound.
+    fn add_gender(&mut self, _gender: &str) {}
 }
 
 /// Plays one recording while it is still arriving. Dropping it silences it and waits for its thread.

@@ -4,6 +4,7 @@ use std::mem;
 use std::sync::Mutex;
 
 use super::*;
+use crate::voice_lists::SpokenSample;
 use crate::voice_lists::voice_table;
 
 /// A full `ehqUIc` reply, framed as the batched endpoint sends it, carrying `answer`.
@@ -187,7 +188,7 @@ fn a_voice_without_words_is_listed_with_the_accent_that_was_heard() {
         ("E5", EnglishLocale::Unstated),
     ] {
         let id = GoogleVoiceId::new(id).unwrap();
-        list.heard_english.insert(id, english);
+        list.heard.insert(id, heard_as(english));
     }
     let rows = [
         "Flare: Female · American Accent",
@@ -315,7 +316,10 @@ fn only_a_voice_whose_accent_google_does_not_name_is_heard_and_once() {
     let sample = |id: GoogleVoiceId, _: &str| {
         asked.lock().unwrap().push(id.as_str().to_owned());
         // Silence, of which no accent can be told.
-        Some(vec![0.0; 48_000])
+        Some(SpokenSample {
+            sound: vec![0.0; 48_000],
+            gender: Some("female".to_owned()),
+        })
     };
     let capella = r#"["capella","en-US","Capella","British Accent",[],"female","bye"]"#;
     let hebrew = r#"["orbit","he","Orbit","אנרגטי",[],"male","bye"]"#;
@@ -334,12 +338,44 @@ fn only_a_voice_whose_accent_google_does_not_name_is_heard_and_once() {
     assert!(asked.lock().unwrap().is_empty());
 }
 
+fn heard_as(english: EnglishLocale) -> HeardVoice {
+    HeardVoice {
+        english,
+        gender: None,
+    }
+}
+
+#[test]
+fn a_voice_is_of_the_gender_that_was_heard_where_the_list_says_none() {
+    let id = GoogleVoiceId::new("orbit").unwrap();
+    let voice = ServerVoice {
+        server_id: id,
+        name: "Orbit".to_owned(),
+        description: Some("Deep \u{B7} British Accent".to_owned()),
+        gender: None,
+        language: None,
+    };
+    let mut list = GoogleVoices::of(vec![voice]);
+    assert_eq!(list.unheard(), [id], "its gender isn't known");
+    list.hear(None, &|_, _| {
+        Some(SpokenSample {
+            sound: Vec::new(),
+            gender: Some("male".to_owned()),
+        })
+    });
+    assert_eq!(list.gender_of(id), Some("male"));
+    assert_eq!(list.unheard(), []);
+    let table = voice_table(Some(&list));
+    let words = r#""description":"Male \u00b7 Deep \u00b7 British Accent""#;
+    assert!(table.contains(words), "{table}");
+}
+
 #[test]
 fn what_was_heard_is_the_english_of_a_voice_without_words() {
     let mut list = list_from(&server_answer());
     let flare = list.voices[0].server_id;
     let british = EnglishLocale::Britain;
-    list.heard_english.insert(flare, british);
+    list.heard.insert(flare, heard_as(british));
     let american = EnglishLocale::UnitedStates;
     assert_eq!(english_of_all(&list), [british, american, american]);
 }
@@ -358,7 +394,7 @@ fn a_voice_that_was_heard_has_an_accent_beside_words_that_name_none() {
         (EnglishLocale::Unstated, "American Accent"),
     ] {
         let orbit = GoogleVoiceId::new("orbit").unwrap();
-        list.heard_english.insert(orbit, heard);
+        list.heard.insert(orbit, heard_as(heard));
         let row = format!("Orbit: Male · Energetic · Deeper voice · {accent}");
         assert_eq!(rows_of(&list, "en")[2], row, "{heard:?}");
     }
@@ -369,7 +405,7 @@ fn a_voice_that_could_not_be_heard_is_asked_again_with_the_next_list() {
     let mut list = list_from(&server_answer());
     list.hear(None, &|_, _| None);
     assert_eq!(english_of_all(&list)[0], EnglishLocale::Unstated);
-    assert!(list.heard_english.is_empty());
+    assert!(list.heard.is_empty());
 }
 
 #[test]

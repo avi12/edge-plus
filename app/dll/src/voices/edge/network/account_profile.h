@@ -4,6 +4,7 @@
 #pragma once
 #include <windows.h>
 #include "core/address.h"
+#include "edge/api/page/web_contents.h"
 #include "edge/api/tabs/tab_strip.h"
 #include "edge/api/window/browser.h"
 #include "edge/api/window/profile_kind.h"
@@ -42,6 +43,26 @@ template <class Visit>
 inline void ForEachShownProfile(Visit visit) {
   ForEachShownBrowserContext([&visit](void* browserContext) {
     visit(ProfileIdOf(browserContext));
+  });
+}
+
+// Calls `visit` with the address of each tab of each regular window, and its
+// profile.
+template <class Visit>
+inline void ForEachRegularPage(Visit visit) {
+  control::ForEachBrowserWindow([&visit](HWND window) {
+    void* tabStrip = edge::TsmForWindow(window);
+    const void* browserContext =
+        tabStrip ? edge::ProfileForTabStrip(tabStrip) : nullptr;
+    if (!browserContext || !edge::IsRegularProfile(browserContext)) {
+      return;
+    }
+    const int count = edge::TabCount(tabStrip);
+    for (int i = 0; i < count; i++) {
+      if (void* page = edge::TabWebContentsAt(tabStrip, i)) {
+        visit(ProfileIdOf(browserContext), edge::TabUrl(page));
+      }
+    }
   });
 }
 

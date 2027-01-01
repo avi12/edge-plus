@@ -127,6 +127,10 @@ class Speaker {
   }
 
   // Whether the service said that nobody is signed in to it in `profile`.
+  void SeePage(ProfileId profile, std::string_view address) const {
+    split_speaker_see_page(handle_.get(), profile, address.data(),
+                           address.size());
+  }
   [[nodiscard]] bool IsSignedOut(Service service, ProfileId profile) const {
     return split_is_signed_out(handle_.get(), service, profile);
   }

@@ -101,6 +101,9 @@ impl<'call> SpeechReceiver<'call> {
         if !reply.audio.is_empty() {
             self.sink.add_audio(reply.audio);
         }
+        if let Some(gender) = reply.gender {
+            self.sink.add_gender(gender);
+        }
         if let Some(word) = reply.mark.and_then(|mark| self.words.read(&mark)) {
             self.sink.add_word(word);
         }

@@ -12,6 +12,7 @@ pub mod edge_network;
 pub mod exchange;
 pub mod failure;
 pub(crate) mod lenient;
+pub(crate) mod public_address;
 pub mod secrets;
 pub mod site;
 pub mod speech;

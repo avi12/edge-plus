@@ -6,16 +6,22 @@ use serde_json::{Value, json};
 
 use super::*;
 use crate::google::voice_list::GoogleVoices;
-use crate::service_network::testing::fake_edge::{FakeNetwork, FakeService, Line, Received};
+use crate::service_network::boundary::Cookies;
+use crate::service_network::testing::fake_edge::{
+    FakeNetwork, FakeService, Line, Received, SCRIPT_ORIGIN,
+};
 use crate::stop::StopSource;
-use crate::voice_lists::{fetch_voices, voice_table};
+use crate::voice_lists::{ServiceVoices, fetch_voices, voice_table};
 
 const TOKEN: &str = "secret-token-1";
+const VISITORS_SCRIPT: &str = r#"a=[{name:"lyra",label:"Lyra",description:"Bright"}]"#;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Scenario {
     SignedIn,
     SignedOut,
+    /// The list for visitors is no longer where it was.
+    SignedOutWithoutList,
     /// The sign-in ended after the page was made.
     SignedOutMeanwhile,
     AppRefused,
@@ -45,13 +51,18 @@ fn answer_with(list: Option<&str>, status: &Value) -> String {
 
 impl FakeService for Scenario {
     fn answer(&self, request: &Received, line: &Line) {
-        let is_app = request.path == APP_PATH;
+        let is_app = request.path == "/app";
         match self {
             Self::Offline => line.break_off(),
             Self::AppRefused => line.answer(500, "", TOKEN),
-            Self::SignedOut => {
+            Self::SignedOut if request.path == "/js/d=0/m=hhkX1d" => {
+                assert_eq!(request.cookies, Cookies::None);
+                line.answer(200, "", VISITORS_SCRIPT);
+            }
+            Self::SignedOut | Self::SignedOutWithoutList => {
                 let app = app_with(&json!({ "cfb2h": "build-1", "FdrFJe": "-42" }));
-                line.answer(200, "", &app);
+                let script = format!(r#"<script src="{SCRIPT_ORIGIN}/js/d=1/m=_b"></script>"#);
+                line.answer(200, "", &(app + &script));
             }
             _ if is_app => line.answer(200, "", &signed_in_app()),
             Self::PageInsteadOfAnswer => line.answer(200, "", &signed_in_app()),
@@ -134,9 +145,26 @@ fn a_signed_in_account_lists_the_voices_and_nothing_else_is_done() {
 }
 
 #[test]
+fn a_visitor_gets_the_voices_that_the_page_has_for_one() {
+    let (list, received) = fetch_from(Scenario::SignedOut);
+    let list = list.unwrap();
+    assert!(list.is_of_visitor());
+    let table = voice_table(Some(&list));
+    assert!(table.contains(r#""id":"google-lyra""#), "{table}");
+    assert!(!table.contains(r#""language":"#), "{table}");
+    assert_eq!(received.len(), 2);
+    let (list, _) = fetch_from(Scenario::SignedIn);
+    assert!(!list.unwrap().is_of_visitor());
+}
+
+#[test]
 fn what_goes_wrong() {
     for (scenario, failure, request_count) in [
-        (Scenario::SignedOut, ServiceFailure::NotSignedIn, 1),
+        (
+            Scenario::SignedOutWithoutList,
+            ServiceFailure::NotSignedIn,
+            2,
+        ),
         (Scenario::SignedOutMeanwhile, ServiceFailure::NotSignedIn, 2),
         (Scenario::AppRefused, ServiceFailure::Refused, 1),
         (Scenario::CallRefused, ServiceFailure::Refused, 2),
@@ -167,12 +195,4 @@ fn each_language_is_asked_for_once_and_english_when_none_is_known() {
     let calls = calls_for(&[tag("en-GB")]).unwrap();
     assert!(calls.contains(r#"[\"en\",true]"#), "{calls}");
     assert!(calls.contains(r#"[\"en-US\",true]"#), "{calls}");
-}
-
-#[test]
-fn a_value_is_read_as_the_text_it_is() {
-    let page = br#"{"other":"SNlM0e","SNlM0e":"a\u003d:\/1","cfb2h":7}"#;
-    assert_eq!(value_in(page, "SNlM0e").as_deref(), Some("a=:/1"));
-    assert_eq!(value_in(page, "cfb2h"), None);
-    assert_eq!(value_in(page, "missing"), None);
 }

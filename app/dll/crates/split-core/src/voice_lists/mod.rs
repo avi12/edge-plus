@@ -41,8 +41,18 @@ pub enum EnglishLocale {
     Unstated,
 }
 
-/// Has a voice say a text, and gives its sound. None when it couldn't. Several are asked at a time.
-pub type VoiceSample<'sample> = dyn Fn(GoogleVoiceId, &str) -> Option<Vec<f32>> + Sync + 'sample;
+/// A text as a voice said it.
+#[derive(Clone, Debug, Default)]
+pub struct SpokenSample {
+    /// Its sound.
+    pub sound: Vec<f32>,
+    /// The service's word for the gender of the voice, if it said one.
+    pub gender: Option<String>,
+}
+
+/// Has a voice say a text. None when it couldn't. Several are asked at a time.
+pub type VoiceSample<'sample> =
+    dyn Fn(GoogleVoiceId, &str) -> Option<SpokenSample> + Sync + 'sample;
 
 /// What the DLL is told of the voices some profile has from a service, and of its account there.
 #[repr(i32)]
@@ -81,7 +91,12 @@ pub trait ServiceVoices:
     /// Whether the kept list is still shown to a profile whose own can't be read.
     const IS_SHOWN_SIGNED_OUT: bool = false;
 
-    /// Blocks until the voices of the account that is signed in are known. A service that lists them
+    /// Whether these are the voices offered to somebody who isn't signed in.
+    fn is_of_visitor(&self) -> bool {
+        false
+    }
+
+    /// Blocks until the voices of the account that is signed in are known, or those for a visitor. A service that lists them
     /// by language is asked for `languages` too, the ones that matter most first.
     ///
     /// # Errors

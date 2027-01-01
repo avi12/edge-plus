@@ -6,36 +6,45 @@ use split_core::google::words::TextRange;
 use split_core::speech::SpokenWord;
 use split_core::speech::backend::{SpeechDecoder, SpeechSink};
 use split_core::stop::StopToken;
+use split_core::voice_lists::SpokenSample;
 
 use super::client::{SpeechRequest, SynthesisResult, synthesize};
 use crate::audio::decoding::mp3_decoder::Mp3Decoder;
 
 /// `text` as `voice` says it. Blocks until it is said. None when it can't be, or not to its end.
-pub(crate) fn speech_of(voice: GoogleVoiceId, text: &str, stop: &StopToken) -> Option<Vec<f32>> {
+pub(crate) fn speech_of(
+    voice: GoogleVoiceId,
+    text: &str,
+    stop: &StopToken,
+) -> Option<SpokenSample> {
     let text: Vec<u16> = text.encode_utf16().collect();
     let request = SpeechRequest { text: &text, voice };
     let mut sample = Sample {
         decoder: Mp3Decoder::create()?,
-        speech: Vec::new(),
+        spoken: SpokenSample::default(),
         is_whole: true,
     };
     let result = synthesize(&request, &mut sample, stop);
     let is_whole = result == SynthesisResult::Finished
         && sample.is_whole
-        && sample.decoder.finish(&mut sample.speech);
-    is_whole.then_some(sample.speech)
+        && sample.decoder.finish(&mut sample.spoken.sound);
+    is_whole.then_some(sample.spoken)
 }
 
 struct Sample {
     decoder: Mp3Decoder,
-    speech: Vec<f32>,
+    spoken: SpokenSample,
     /// Whether everything so far could be decoded.
     is_whole: bool,
 }
 
 impl SpeechSink for Sample {
     fn add_audio(&mut self, sound: &[u8]) {
-        self.is_whole &= self.decoder.decode(sound, &mut self.speech);
+        self.is_whole &= self.decoder.decode(sound, &mut self.spoken.sound);
+    }
+
+    fn add_gender(&mut self, gender: &str) {
+        self.spoken.gender = Some(gender.to_owned());
     }
 
     fn add_word(&mut self, _word: SpokenWord) {}
@@ -65,7 +74,8 @@ mod tests {
         ] {
             let voice = GoogleVoiceId::new(id).unwrap();
             let speech = speech_of(voice, ACCENT_TEXT, &stop).unwrap();
-            assert_eq!(english_of_speech(&speech), english, "{id}");
+            assert_eq!(english_of_speech(&speech.sound), english, "{id}");
+            assert!(speech.gender.is_some(), "{id}");
         }
     }
 }

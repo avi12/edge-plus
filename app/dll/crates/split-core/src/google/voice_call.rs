@@ -3,12 +3,12 @@
 
 use serde::Serialize;
 
+use super::app_page::{AppPage, fetch_from_site};
 use super::voice_reply::{LIST_CALL, answer_lines};
 use crate::service_network::boundary::HttpMethod;
 use crate::service_network::edge_network::ProfileNetwork;
 use crate::service_network::exchange::patience::Patience;
 use crate::service_network::exchange::request::HttpRequest;
-use crate::service_network::exchange::response::Response;
 use crate::service_network::failure::ServiceFailure;
 use crate::service_network::secrets::SecretBytes;
 use crate::service_network::site::Site;
@@ -17,10 +17,6 @@ use crate::voice_lists::language_code::LanguageTag;
 #[cfg(test)]
 mod tests;
 
-/// The site's app, which holds what its calls have to carry.
-const APP_PATH: &str = "/app";
-/// It has less than one.
-const MOST_APP_BYTES: usize = 8 * 1024 * 1024;
 const CALL_PATH: &str = "/_/BardChatUi/data/batchexecute";
 const MOST_ANSWER_BYTES: usize = 16 * 1024 * 1024;
 
@@ -33,8 +29,6 @@ const IS_EVERY_VOICE_LISTED: bool = true;
 
 /// The values of the app's page, by the names Google gives them.
 mod page_name {
-    /// There for a signed-in account only.
-    pub(super) const REQUEST_TOKEN: &str = "SNlM0e";
     pub(super) const SESSION: &str = "FdrFJe";
     pub(super) const BUILD: &str = "cfb2h";
     pub(super) const LANGUAGE: &str = "TuX5cc";
@@ -51,28 +45,15 @@ struct PageValues {
 
 impl PageValues {
     /// None when nobody is signed in.
-    fn read(page: &[u8]) -> Option<Self> {
-        let text = |name| value_in(page, name).unwrap_or_default();
+    fn read(page: &AppPage) -> Option<Self> {
+        let text = |name| page.value(name).unwrap_or_default();
         Some(Self {
-            request_token: value_in(page, page_name::REQUEST_TOKEN)
-                .filter(|token| !token.is_empty())?
-                .into(),
+            request_token: page.request_token()?,
             session: text(page_name::SESSION),
             build: text(page_name::BUILD),
             language: LanguageTag::try_from(text(page_name::LANGUAGE)).ok(),
         })
     }
-}
-
-/// The text that the page's script calls `name`.
-fn value_in(page: &[u8], name: &str) -> Option<String> {
-    let marker = format!("\"{name}\":");
-    let start = page
-        .windows(marker.len())
-        .position(|window| window == marker.as_bytes())?;
-    let rest = page.get(start + marker.len()..)?;
-    let mut texts = serde_json::Deserializer::from_slice(rest).into_iter::<String>();
-    texts.next()?.ok()
 }
 
 /// One call: what it is, its arguments as JSON, nothing, and its number.
@@ -117,36 +98,23 @@ fn calls_for(languages: &[LanguageTag]) -> Result<String, ServiceFailure> {
         .map_err(|_unwritable| ServiceFailure::Unreadable)
 }
 
-fn fetch_from_site(
-    network: &ProfileNetwork,
-    request: &HttpRequest,
-    patience: &Patience<'_>,
-) -> Result<Response, ServiceFailure> {
-    let response = network.fetch(request, patience)?;
-    response.head.check(|_status| ServiceFailure::Refused)?;
-    Ok(response)
-}
-
-/// Blocks until the lists for Gemini's own language and for each of `wanted` are there: the lines of
-/// the answer that hold them. Whatever else came with them could hold a token.
+/// Blocks until the lists for Gemini's own language and for each of `wanted` are there, for the
+/// account that `page` is of: the lines of the answer that hold them. Whatever else came with them could hold a token.
 ///
 /// # Errors
 /// When nobody is signed in, or the site gives no list.
 pub(super) fn fetch_lists(
     network: &ProfileNetwork,
+    page: &AppPage,
     wanted: &[LanguageTag],
     patience: &Patience<'_>,
 ) -> Result<Vec<String>, ServiceFailure> {
-    let app = HttpRequest::new(Site::Gemini, HttpMethod::Get, APP_PATH, &[], MOST_APP_BYTES);
-    let page = fetch_from_site(network, &app, patience)?.whole(patience)?;
-    let values = PageValues::read(page.as_slice()).ok_or(ServiceFailure::NotSignedIn)?;
-    drop(page);
-
+    let values = PageValues::read(page).ok_or(ServiceFailure::NotSignedIn)?;
     let languages = languages_to_ask_for(values.language.as_ref(), wanted);
     let words_in = languages.first().map_or(ENGLISH, LanguageTag::as_str);
     let query = [
         ("rpcids", LIST_CALL),
-        ("source-path", APP_PATH),
+        ("source-path", &page.path()),
         ("bl", &values.build),
         ("f.sid", &values.session),
         ("hl", words_in),
@@ -155,7 +123,7 @@ pub(super) fn fetch_lists(
     let call = HttpRequest::new(
         Site::Gemini,
         HttpMethod::Post,
-        CALL_PATH,
+        &page.account().path(CALL_PATH),
         &query,
         MOST_ANSWER_BYTES,
     )

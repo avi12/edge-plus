@@ -53,13 +53,13 @@ pub(super) const SITE_ORIGINS_OPENING: &str =
 ";
 
 pub(super) const SITE_SIGN_INS_OPENING: &str = "// Where the user signs in to the site, in a tab.
+// clang-format off: an address stays in one piece.
 [[nodiscard]] constexpr std::string_view SiteSignInAddress(Site site) {
   switch (site) {
 ";
 
 pub(super) const SITE_SWITCH_ACCOUNT_OPENING: &str =
     "// Where a user who is signed in to the site signs in as somebody else, in a tab.
-// clang-format off: an address stays in one piece.
 [[nodiscard]] constexpr std::string_view SiteSwitchAccountAddress(Site site) {
   switch (site) {
 ";
@@ -273,13 +273,16 @@ void split_speaker_read_voices_in(const SpeakerHandle* speaker, Service service,
                                   size_t languageLength) noexcept;
 void split_speaker_forget_voices(const SpeakerHandle* speaker,
                                  ProfileId profile) noexcept;
-// Whether the profile has no voices of the service because nobody is signed in to
-// it there.
+// Whether the service said that nobody is signed in to it in the profile.
 bool split_is_signed_out(const SpeakerHandle* speaker, Service service,
                          ProfileId profile) noexcept;
 // Has the service asked who is signed in to it, for the voice boxes.
 void split_speaker_read_account(const SpeakerHandle* speaker, Service service,
                                 ProfileId profile) noexcept;
+// Tells of a page that is open in the profile, UTF-8: one of Gemini names which of the
+// Google accounts that are signed in the user switched to.
+void split_speaker_see_page(const SpeakerHandle* speaker, ProfileId profile,
+                            const char* address, size_t addressLength) noexcept;
 // Who is signed in to the services in the profile, by their names: an object literal of a
 // script. For the user's own eyes, never for a log or a file.
 void split_signed_in_accounts(const SpeakerHandle* speaker, ProfileId profile,

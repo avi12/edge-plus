@@ -12,7 +12,7 @@ use crate::stop::StopSource;
 const PICTURE_PATH: &str = "/ada.gif";
 const PICTURE: &str = "GIF89a";
 
-/// Both services, which answer alike.
+/// Every service, which answer alike.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Site {
     KnowsAda,
@@ -33,6 +33,11 @@ impl FakeService for Site {
             (Self::SignedOut, _) => return line.answer(401, "", ""),
             (_, "/api/auth/session") => {
                 json!({ "accessToken": format!("{TOKEN_MARK}1"), "user": { "name": "Eve" } })
+            }
+            (_, "/app") => {
+                let button = r#"<a aria-label="Account: Ada (ada@made.up)">"#;
+                let values = json!({ "SNlM0e": format!("{TOKEN_MARK}1") });
+                return line.answer(200, "", &format!("{values}{button}"));
             }
             (Self::HasPageForPicture, PICTURE_PATH) => json!("no picture"),
             (_, PICTURE_PATH) => return line.answer(200, "", PICTURE),
@@ -78,7 +83,8 @@ fn each_service_says_who_is_signed_in() {
     // It is asked anew, for it may be somebody else by now.
     assert!(ask(&network, Service::Chatgpt).is_ok());
     assert_eq!(network.received_at("/session").len(), 2);
-    assert_eq!(ask(&network, Service::Google), Ok(None));
+    let ada = ada_with(None);
+    assert_eq!(ask(&network, Service::Google), Ok(Some(ada)));
     assert!(network.is_idle());
 }
 

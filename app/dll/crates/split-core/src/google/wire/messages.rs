@@ -69,6 +69,12 @@ message_fields! {
         Audio = 1,
         IsEndOfData = 2,
         Timing = 5,
+        Speaker = 6,
+    }
+
+    /// What is said of the voice that speaks.
+    SpeakerField {
+        Gender = 4,
     }
 
     /// One end of a word.
@@ -169,10 +175,17 @@ pub(crate) struct Reply<'a> {
     pub(crate) audio: &'a [u8],
     /// The end of a word it tells of.
     pub(crate) mark: Option<WordMark>,
+    /// Google's word for the gender of the voice, if it says one.
+    pub(crate) gender: Option<&'a str>,
     /// Nothing comes after it.
     pub(crate) is_last: bool,
     /// The service turned the text down.
     pub(crate) error_code: Option<u64>,
+}
+
+fn read_gender<'a>(speech: &Message<'a>) -> Option<&'a str> {
+    let speaker = speech.child(SpeechField::Speaker)?;
+    str::from_utf8(speaker.block(SpeakerField::Gender)?).ok()
 }
 
 fn read_mark(timing: &Message) -> Option<WordMark> {
@@ -204,6 +217,7 @@ pub(crate) fn read_reply(bytes: &[u8]) -> Option<Reply<'_>> {
     Some(Reply {
         audio: speech.block(SpeechField::Audio).unwrap_or_default(),
         mark: read_mark(&timing),
+        gender: read_gender(&speech),
         is_last: is_end_of_data || status == Some(ReplyStatus::Done),
         error_code: is_turned_down
             .then(|| message.number(ReplyField::ErrorCode).unwrap_or_default()),
@@ -241,12 +255,17 @@ mod tests {
 
     #[test]
     fn reads_sound_and_the_end_of_the_data() {
+        let speaker = MessageWriter::default()
+            .text(SpeakerField::Gender, "female")
+            .into_bytes();
         let speech = MessageWriter::default()
             .text(SpeechField::Audio, "mp3")
             .number(SpeechField::IsEndOfData, 1)
+            .block(SpeechField::Speaker, &speaker)
             .into_bytes();
         let expected = Reply {
             audio: b"mp3",
+            gender: Some("female"),
             is_last: true,
             ..Reply::default()
         };

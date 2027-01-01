@@ -1,7 +1,9 @@
 //! The voices there are: those of each service, and what is said of Edge's own.
 
 use std::ffi::c_void;
+use std::slice;
 
+use split_core::google::account_number::AccountNumber;
 use split_core::service_network::site::ProfileId;
 use split_core::voice_lists::language_code::LanguageCode;
 
@@ -64,7 +66,7 @@ pub unsafe extern "C" fn split_speaker_forget_voices(speaker: &SpeakerHandle, pr
     });
 }
 
-/// Whether `profile` has no voices of the service because nobody is signed in to it there.
+/// Whether the service said that nobody is signed in to it in `profile`.
 ///
 /// # Safety
 /// As for [`split_speaker_read_voices`].
@@ -96,6 +98,34 @@ pub unsafe extern "C" fn split_speaker_read_account(
     caught("reading an account", || {
         if let Some(service) = service_numbered(service) {
             speaker.voice_lists.read_identity(service, profile);
+        }
+    });
+}
+
+/// Tells that `profile` has a page at `address` open. One of Gemini names which of the Google accounts
+/// that are signed in the user switched to, which is asked for from now on. Any other is passed over.
+///
+/// # Safety
+/// As for [`split_speaker_read_voices`], and `address` must be null or hold `address_length` bytes.
+#[unsafe(no_mangle)]
+pub unsafe extern "C" fn split_speaker_see_page(
+    speaker: &SpeakerHandle,
+    profile: ProfileId,
+    address: *const u8,
+    address_length: usize,
+) {
+    caught("seeing a page", || {
+        if address.is_null() {
+            return;
+        }
+        // SAFETY: the caller vouches for the length, and it isn't null.
+        let address = unsafe { slice::from_raw_parts(address, address_length) };
+        let account = str::from_utf8(address)
+            .ok()
+            .and_then(AccountNumber::of_page);
+        if let Some(account) = account {
+            let network = speaker.network.of_profile(profile);
+            network.use_google_account(account);
         }
     });
 }

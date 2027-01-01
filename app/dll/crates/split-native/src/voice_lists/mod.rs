@@ -130,7 +130,7 @@ impl AllVoiceLists {
         self.of(service).sign_in_ended(profile);
     }
 
-    /// Whether `profile` has none of `service`'s voices because nobody is signed in to it there.
+    /// Whether `service` said that nobody is signed in to it in `profile`.
     pub fn is_signed_out(&self, service: Service, profile: ProfileId) -> bool {
         self.of(service).is_signed_out(profile)
     }

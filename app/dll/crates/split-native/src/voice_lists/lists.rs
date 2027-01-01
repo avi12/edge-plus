@@ -68,6 +68,11 @@ impl<List: ServiceVoices> State<List> {
         })
     }
 
+    fn is_signed_out(&self, profile: ProfileId) -> bool {
+        let known = self.lists.get(&profile);
+        known.is_some_and(KnownList::is_signed_out)
+    }
+
     /// A list that some profile's account has now.
     fn read_by_any(&self) -> Option<Arc<List>> {
         self.lists.values().find_map(KnownList::list).cloned()
@@ -155,15 +160,9 @@ impl<List: ServiceVoices> VoiceLists<List> {
             .cloned()
     }
 
-    /// Whether `profile` has no voices because nobody is signed in to the service there.
+    /// Whether the service said that nobody is signed in to it in `profile`.
     pub(super) fn is_signed_out(&self, profile: ProfileId) -> bool {
-        // The lock is let go before `list_of` takes it.
-        let is_nobody_signed_in = {
-            let state = self.shared.state();
-            let known = state.lists.get(&profile);
-            known.is_some_and(KnownList::is_signed_out)
-        };
-        is_nobody_signed_in && self.list_of(profile).is_none()
+        self.shared.state().is_signed_out(profile)
     }
 
     /// Has the voices of `profile` read, unless they are known or being read. Those of an account are
@@ -187,7 +186,10 @@ impl<List: ServiceVoices> VoiceLists<List> {
             languages.remove(0);
         }
         languages.push(language);
-        if !state.lists.get(&profile).is_some_and(KnownList::is_resting) {
+        let is_resting = state.lists.get(&profile).is_some_and(KnownList::is_resting);
+        // A visitor's voices are the same for every language.
+        let has_more_to_say = !is_resting && !state.is_signed_out(profile);
+        if has_more_to_say {
             self.start_reading(state, profile);
         }
     }

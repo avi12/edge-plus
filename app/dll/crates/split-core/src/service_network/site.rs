@@ -40,7 +40,9 @@ impl Site {
         match self {
             Self::Claude => "https://claude.ai/login",
             Self::Chatgpt => "https://chatgpt.com/auth/login",
-            Self::Gemini => "https://gemini.google.com/app",
+            Self::Gemini => {
+                "https://accounts.google.com/ServiceLogin?continue=https%3A%2F%2Fgemini.google.com%2Fapp"
+            }
         }
     }
 
@@ -55,8 +57,9 @@ impl Site {
             Self::Chatgpt => {
                 "https://chatgpt.com/auth/login?next=%2F%3Faccount_switch%3Dtrue%26account_switch_login%3Dadd_account"
             }
-            // Its voices speak through no account, so none is shown.
-            Self::Gemini => self.sign_in_address(),
+            Self::Gemini => {
+                "https://accounts.google.com/AccountChooser?continue=https%3A%2F%2Fgemini.google.com%2Fapp"
+            }
         }
     }
 }
@@ -74,8 +77,13 @@ mod tests {
     #[test]
     fn an_address_is_of_its_own_site() {
         for site in Site::ALL {
-            assert!(site.sign_in_address().starts_with(site.origin()));
-            assert!(site.switch_account_address().starts_with(site.origin()));
+            // Google's sites have one page for that between them.
+            let sign_in_origin = match site {
+                Site::Gemini => "https://accounts.google.com/",
+                Site::Claude | Site::Chatgpt => site.origin(),
+            };
+            assert!(site.sign_in_address().starts_with(sign_in_origin));
+            assert!(site.switch_account_address().starts_with(sign_in_origin));
             let (_, host) = site.origin().split_once("://").unwrap();
             assert_eq!(site.socket_origin(), format!("wss://{host}"));
         }
