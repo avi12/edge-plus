@@ -29,6 +29,9 @@ pub struct VoiceProvider {
     /// What the box says in place of its voices while nobody is signed in to it. Edge's own are always
     /// there.
     signed_out_hint: Option<&'static str>,
+    /// The words of the link under its voices while nobody is signed in to it, of one that has some for a
+    /// visitor too.
+    add_voices_label: Option<&'static str>,
 }
 
 /// Each of them, in the order they are listed.
@@ -37,21 +40,25 @@ pub const VOICE_PROVIDERS: [VoiceProvider; 4] = [
         service: None,
         logo: logos::MICROSOFT,
         signed_out_hint: None,
+        add_voices_label: None,
     },
     VoiceProvider {
         service: Some(Service::Google),
         logo: logos::GOOGLE,
         signed_out_hint: Some("Not signed in to Gemini"),
+        add_voices_label: Some("Sign in to Google to add more voices"),
     },
     VoiceProvider {
         service: Some(Service::Claude),
         logo: logos::ANTHROPIC,
         signed_out_hint: Some("Not signed in to Claude"),
+        add_voices_label: None,
     },
     VoiceProvider {
         service: Some(Service::Chatgpt),
         logo: logos::OPENAI,
         signed_out_hint: Some("Not signed in to ChatGPT"),
+        add_voices_label: None,
     },
 ];
 
@@ -117,6 +124,7 @@ struct ListedProvider {
     has_language_list: bool,
     logo: Picture,
     signed_out_hint: Option<&'static str>,
+    add_voices_label: Option<&'static str>,
     /// What ends the names of its voices; none for Edge's own.
     tag: Option<&'static str>,
 }
@@ -130,6 +138,7 @@ impl From<VoiceProvider> for ListedProvider {
             has_language_list: provider.service.is_some_and(Service::has_language_list),
             logo: provider.logo,
             signed_out_hint: provider.signed_out_hint,
+            add_voices_label: provider.add_voices_label,
         }
     }
 }

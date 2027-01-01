@@ -61,6 +61,7 @@ struct Shown {
     told_layouts: Vec<String>,
     /// Whether the button for that is shown.
     can_connect: bool,
+    connect_label: Option<String>,
     /// Whose sign-in page was asked for.
     told_to_connect: Vec<String>,
     account: Option<ShownRow>,
@@ -228,9 +229,44 @@ fn a_provider_can_be_connected_only_while_nobody_is_signed_in_to_it() {
         [false, false, true, true, true, false, false, true]
     );
     for (i, step) in steps.iter().enumerate() {
+        let label = step.can_connect.then_some("Connect");
+        assert_eq!(step.connect_label.as_deref(), label, "step {i}");
         let want: &[&str] = if i == 4 { &["Anthropic"] } else { &[] };
         assert_eq!(step.told_to_connect, want, "step {i}");
     }
+}
+
+#[test]
+fn a_visitor_picks_from_the_voices_there_are_and_has_a_link_to_more() {
+    let steps = play("isVisitor");
+    let other = "Orbit (Warm)\u{2063}";
+    assert_eq!(
+        provider_and_voice(&steps),
+        [
+            (Some("Microsoft"), MICROSOFT_VOICE),
+            (Some("Google"), GOOGLE_VOICE),
+            (Some("Google"), GOOGLE_VOICE),
+            (Some("Google"), GOOGLE_VOICE),
+            (Some("Google"), other),
+            // That one was the account's.
+            (Some("Google"), PROMPT),
+            (Some("Google"), GOOGLE_VOICE),
+            // Picked elsewhere, and none was lost.
+            (Some("Microsoft"), MICROSOFT_VOICE),
+        ]
+    );
+    let link = Some("Sign in to Google to add more voices");
+    let links: Vec<_> = steps
+        .iter()
+        .map(|step| step.connect_label.as_deref())
+        .collect();
+    assert_eq!(links, [None, link, link, None, None, link, link, None]);
+    let accounts: Vec<_> = steps.iter().map(|step| step.account.is_some()).collect();
+    assert_eq!(
+        accounts,
+        [false, false, false, true, true, false, false, false]
+    );
+    assert_eq!(steps[2].told_to_connect, ["Google"]);
 }
 
 #[test]

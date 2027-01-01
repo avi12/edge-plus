@@ -288,6 +288,26 @@ const scenarios = {
       useVoice(microsoftVoice);
     },
   ],
+  // Google has voices for a visitor, and more for an account.
+  isVisitor: [
+    () => {
+      addVoices(otherGoogleVoice);
+      accounts = { ...accounts, signedOut: ["Google"] };
+      offer("Google");
+    },
+    () => picker().pick("Google"),
+    () => connect(),
+    () => showAccounts({ signedOut: [], signedIn: { Google: { name: "Ada", initials: "A", picture: null } } }),
+    () => voices.pick(otherGoogleVoice),
+    // The sign-in ends, and the voice with it: Edge reads on with another.
+    () => {
+      removeVoices(otherGoogleVoice);
+      showAccounts({ signedOut: ["Google"], signedIn: {} });
+      useVoice(microsoftVoice);
+    },
+    () => voices.pick(googleVoice),
+    () => useVoice(microsoftVoice),
+  ],
   showsAccount: [
     () => {
       accounts = { ...accounts, signedIn: { OpenAI: null } };
@@ -571,6 +591,7 @@ const shown = () => ({
   voiceCount: voices.options.filter(({ disabled }) => !disabled).length,
   toldLayouts,
   canConnect: Boolean(connectButton()),
+  connectLabel: connectButton()?.children.at(-1).textContent ?? null,
   toldToConnect,
   account: shownAccount(),
   toldToSwitch,

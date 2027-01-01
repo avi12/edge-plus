@@ -3,8 +3,8 @@
   // if it was asked for, and works without the others:
   // - A "Provider" list above the voices, while a service is offered. The voices are then one
   //   provider's only, and choosing one there puts a voice of it in use. Under them, where Edge's link
-  //   to more voices is for Microsoft's, goes a button to connect one that nobody is signed in to, or
-  //   who is.
+  //   to more voices is for Microsoft's, goes a button to connect one that nobody is signed in to (a
+  //   link to more voices, if a visitor has some), or who is.
   // - A "Language" field right above the voices (language_field.js), which are then those of that
   //   language: for a provider whose voices are each of one, and for Microsoft with `hasEdgesLanguages`.
   // - An "Audio output" list under it all, of the devices to hear the voices from. Alone, it leaves
@@ -135,11 +135,20 @@
     speechSynthesis.preload?.(0, [note]);
   };
 
+  // Where a visitor has voices too, it reads as Edge's link to more voices does.
   const makeConnectButton = (press) => {
-    const { label, icon } = connectButton;
-    const button = element("button", { type: "button" }, [drawn(icon), element("span", { textContent: label })]);
+    const button = element("button", { type: "button" });
     button.addEventListener("click", press);
-    return element("div", { className: connectRow, hidden: true }, [button]);
+    const container = element("div", { className: connectRow, hidden: true }, [button]);
+    const showConnect = ({ addVoicesLabel }, canConnect) => {
+      container.hidden = !canConnect;
+      const label = addVoicesLabel ?? connectButton.label;
+      if (button.textContent !== label) {
+        const icons = addVoicesLabel ? [] : [drawn(connectButton.icon)];
+        button.replaceChildren(...icons, element("span", { textContent: label }));
+      }
+    };
+    return { container, showConnect };
   };
 
   // Who is signed in: the picture, or the initials until it is there or where there is none, and a button
@@ -257,10 +266,12 @@
     const languageOf = (voice) =>
       providerOf(voice).isEdgesOwn ? edgesLanguages.get(voice) ?? baseLanguageOf("") : partsOf(voice).at(-1);
     const isSignedOut = ({ name }) => accounts.signedOut.includes(name);
-    // None of one that nobody is signed in to: a reader that is open may still list them.
+    // Where a visitor has none, none of one that nobody is signed in to: a reader that is open may still
+    // list them.
+    const hasVoicesNow = (provider) => Boolean(provider.addVoicesLabel) || !isSignedOut(provider);
     const optionsOf = (provider) =>
       [...voices.options].filter((option) =>
-        option !== prompt && providerOf(option.value) === provider && !isSignedOut(provider));
+        option !== prompt && providerOf(option.value) === provider && hasVoicesNow(provider));
     // Disabled and not only out of sight: a letter typed on the closed list picks any voice that is
     // enabled, displayed or not, and the text would go to a provider nobody chose.
     const offerOnly = (offeredOptions) => {
@@ -317,7 +328,8 @@
     // The one to show. A sign-in that ended takes the picked voice away, and Microsoft's that reads
     // on then was picked by nobody.
     const providerWanted = () => {
-      const hasLostVoice = providerPicked && isSignedOut(providerPicked);
+      const isListed = ({ value }) => value === lastVoices[providerPicked.name];
+      const hasLostVoice = providerPicked && isSignedOut(providerPicked) && !optionsOf(providerPicked).some(isListed);
       return providerBrowsed ?? (hasLostVoice ? providerPicked : providerOf(voiceInUse));
     };
     // The voice of a service that was just switched off is in use until Edge takes another.
@@ -344,11 +356,12 @@
       const { canConnect, signedIn } = accounts;
       const accountShown = isSignedOut(provider) ? undefined : signedIn[provider.name];
       account.showAccount(accountShown, canConnect);
-      connect.hidden = !(isSignedOut(provider) && canConnect);
+      const canConnectProvider = isSignedOut(provider) && canConnect;
+      connect.showConnect(provider, canConnectProvider);
       if (accountShown !== undefined) {
         return "account";
       }
-      return provider === edgesOwn || !connect.hidden ? "link" : "nothing";
+      return provider === edgesOwn || canConnectProvider ? "link" : "nothing";
     };
     const showVoice = () => {
       if (!isSortingVoices) {
@@ -454,7 +467,7 @@
     if (hasProviderList) {
       voicesContainer.prepend(container);
     }
-    voicesContainer.append(connect, account.container);
+    voicesContainer.append(connect.container, account.container);
     if (outputs) {
       voicesContainer.append(outputs.container);
     }
@@ -469,7 +482,7 @@
       pane.$fastController.unsubscribe(stateWatcher, "voiceOptionsPaneState");
       container.remove();
       languageField.container.remove();
-      connect.remove();
+      connect.container.remove();
       account.container.remove();
       outputs?.container.remove();
       prompt.remove();

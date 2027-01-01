@@ -13,7 +13,8 @@ pub(super) const LIST_GROWTH: i32 = 64;
 pub(super) enum UnderVoices {
     Nothing,
     /// Edge's link to more voices for Edge's own ones, or the
-    /// [`CONNECT_BUTTON`](super::connect_button::CONNECT_BUTTON) for a provider nobody is signed in to.
+    /// [`CONNECT_BUTTON`](super::connect_button::CONNECT_BUTTON) for a provider nobody is signed in to,
+    /// which is a link to more voices where a visitor has some.
     Link,
     /// Who is signed in to the provider.
     Account,
@@ -61,8 +62,7 @@ impl BoxLayout {
             has_output_list: lists.has_output_list,
             under_voices: match in_use {
                 None => UnderVoices::Link,
-                Some(service) if service.uses_account() => UnderVoices::Account,
-                Some(_) => UnderVoices::Nothing,
+                Some(_) => UnderVoices::Account,
             },
         }
     }
@@ -140,7 +140,7 @@ mod tests {
         let of_claude = under_voices(Some(Service::Claude), &EVERYBODY);
         assert_eq!(of_claude, UnderVoices::Account);
         let of_google = under_voices(Some(Service::Google), &EVERYBODY);
-        assert_eq!(of_google, UnderVoices::Nothing);
+        assert_eq!(of_google, UnderVoices::Account);
         // Edge reads with a voice of its own once the service is off.
         let of_edge = under_voices(Some(Service::Google), &[Service::Claude]);
         assert_eq!(of_edge, UnderVoices::Link);
